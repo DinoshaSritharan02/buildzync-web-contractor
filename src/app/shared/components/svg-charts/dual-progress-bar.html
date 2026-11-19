@@ -1,0 +1,37 @@
+<div
+  [style.display]="sideBySide() ? 'grid' : 'flex'"
+  [style.gridTemplateColumns]="sideBySide() ? 'repeat(auto-fit, minmax(230px, 1fr))' : null"
+  [style.flexDirection]="sideBySide() ? null : 'column'"
+  [style.gap]="sideBySide() ? '18px' : '10px'"
+>
+  <div>
+    <div class="progress-label-row flex-between text-xs mb-1">
+      <span class="progress-title">
+        <span class="progress-dot reported-dot"></span>
+        Contractor Reported Progress
+      </span>
+      <strong class="reported-val">{{ reported() }}%</strong>
+    </div>
+    <div class="progress-track">
+      <div
+        class="progress-fill reported-fill"
+        [style.width.%]="reported()"
+      ></div>
+    </div>
+  </div>
+  <div>
+    <div class="progress-label-row flex-between text-xs mb-1">
+      <span class="progress-title">
+        <span class="progress-dot accepted-dot"></span>
+        Owner Accepted Progress
+      </span>
+      <strong class="accepted-val">{{ accepted() }}%</strong>
+    </div>
+    <div class="progress-track">
+      <div
+        class="progress-fill accepted-fill"
+        [style.width.%]="accepted()"
+      ></div>
+    </div>
+  </div>
+</div>
