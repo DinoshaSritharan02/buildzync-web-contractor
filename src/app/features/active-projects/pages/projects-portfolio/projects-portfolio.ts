@@ -1,0 +1,93 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/formatters';
+import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
+import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
+import { MOCK_PROJECTS_LIST } from '../../../../shared/fixtures/active-project.fixture';
+import { Project } from '../../../../shared/models/project.model';
+
+export type PortfolioFilter = 'ALL' | 'ACTIVE' | 'PRIVATE' | 'HANDOVER';
+
+@Component({
+  selector: 'app-projects-portfolio',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink,
+    FormsModule,
+    BzIconComponent,
+    StatusBadgeComponent,
+    DualProgressBarComponent,
+  ],
+  templateUrl: './projects-portfolio.html',
+  styleUrls: ['./projects-portfolio.scss'],
+})
+export class ProjectsPortfolioComponent {
+  public readonly auth = inject(AuthContextService);
+
+  public readonly searchQuery = signal<string>('');
+  public readonly activeFilter = signal<PortfolioFilter>('ALL');
+  public readonly allProjects = signal<Project[]>(MOCK_PROJECTS_LIST);
+
+  public readonly filteredProjects = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const filter = this.activeFilter();
+    const projects = this.allProjects();
+
+    return projects.filter((p) => {
+      // Role scope check: If Site Supervisor, only show assigned projects
+      if (this.auth.isSupervisor() && !this.auth.hasProjectAccess(p.id)) {
+        return false;
+      }
+
+      // Status filter
+      if (filter === 'ACTIVE' && p.status !== 'ACTIVE') return false;
+      if (filter === 'HANDOVER' && p.status !== 'HANDOVER') return false;
+      if (filter === 'PRIVATE' && p.status !== 'DRAFT') return false;
+
+      // Search query
+      if (q) {
+        const matchesName = p.name.toLowerCase().includes(q);
+        const matchesClient = p.clientName.toLowerCase().includes(q);
+        const matchesDistrict = p.district.toLowerCase().includes(q);
+        const matchesLocation = p.location.toLowerCase().includes(q);
+        if (!matchesName && !matchesClient && !matchesDistrict && !matchesLocation) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  });
+
+  public readonly portfolioStats = computed(() => {
+    const list = this.allProjects();
+    const active = list.filter((p) => p.status === 'ACTIVE').length;
+    const handover = list.filter((p) => p.status === 'HANDOVER').length;
+    const totalCents = list.reduce((acc, p) => acc + (Number(p.contractValueMinorUnits) || 0), 0);
+
+    return {
+      totalCount: list.length,
+      activeCount: active,
+      handoverCount: handover,
+      totalValueFormatted: formatLkrCompact(totalCents / 100),
+    };
+  });
+
+  public setFilter(filter: PortfolioFilter): void {
+    this.activeFilter.set(filter);
+  }
+
+  public formatProjectValue(centsStr: string): string {
+    const amount = Number(centsStr) / 100;
+    return formatLkr(amount);
+  }
+
+  public formatDate(iso: string): string {
+    return formatDateShort(iso);
+  }
+}
