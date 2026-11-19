@@ -1,0 +1,519 @@
+<div class="workspace-container">
+  <!-- Back Breadcrumb -->
+  <div class="breadcrumb-bar mb-3">
+    <a routerLink="/contractor/projects" class="back-link flex-row">
+      <app-bz-icon name="arrow-left" [size]="16" />
+      <span>Back to Projects Portfolio</span>
+    </a>
+  </div>
+
+  <!-- Access Denied State (Supervisor Unassigned Project) -->
+  <div class="access-denied-card" *ngIf="!hasAccess()">
+    <div class="denied-icon-wrap">
+      <app-bz-icon name="lock" [size]="36" />
+    </div>
+    <h2 class="denied-title">403 · Unassigned Project Scope</h2>
+    <p class="denied-desc">
+      Your account does not have authorization to access project <strong>{{ projectId() }}</strong>. Site Supervisors may only inspect sites to which they have been explicitly assigned.
+    </p>
+    <a routerLink="/contractor/projects" class="bz-btn bz-btn-secondary">
+      Return to Assigned Sites
+    </a>
+  </div>
+
+  <ng-container *ngIf="hasAccess()">
+    <!-- Project Hero Header Card (CON-SCR-017) -->
+    <header class="project-hero-card mb-4">
+      <div class="hero-top flex-between mb-3">
+        <div class="hero-identity flex-row">
+          <div class="hero-badge-wrap">
+            <app-status-badge [status]="project().status" />
+          </div>
+          <span class="project-id-tag bz-money">{{ project().id }}</span>
+          <span class="district-badge flex-row">
+            <app-bz-icon name="building" [size]="13" />
+            {{ project().district }}
+          </span>
+        </div>
+
+        <div class="hero-role-indicator">
+          <span class="supervisor-mode-pill" *ngIf="isSupervisor()">
+            <app-bz-icon name="user" [size]="14" />
+            Site Supervisor Hub · Zero Commercial Data
+          </span>
+          <span class="pm-mode-pill" *ngIf="!isSupervisor()">
+            <app-bz-icon name="briefcase" [size]="14" />
+            Project Manager Command
+          </span>
+        </div>
+      </div>
+
+      <div class="hero-main flex-between mb-4">
+        <div>
+          <h1 class="hero-title">{{ project().name }}</h1>
+          <p class="hero-location text-sm text-muted">
+            <app-bz-icon name="building" [size]="14" />
+            {{ project().location }}
+          </p>
+        </div>
+
+        <div class="hero-finance" *ngIf="!isSupervisor()">
+          <span class="finance-label text-xs text-muted">Agreed Contract Sum</span>
+          <span class="finance-amount bz-money">{{ formatProjectValue(project().contractValueMinorUnits) }}</span>
+        </div>
+      </div>
+
+      <!-- Hero Progress & Dates Bar -->
+      <div class="hero-meta-bar bz-grid bz-grid-2-1">
+        <div class="progress-box">
+          <div class="flex-between text-xs mb-1">
+            <span class="font-bold">Execution Progress</span>
+            <span class="tabular-nums font-bold">{{ project().progressPercentage }}% Complete</span>
+          </div>
+          <app-dual-progress-bar
+            [reported]="project().progressPercentage"
+            [accepted]="project().status === 'COMPLETED' ? 100 : (project().progressPercentage > 20 ? project().progressPercentage - 10 : 0)"
+          />
+        </div>
+
+        <div class="dates-box flex-between text-xs">
+          <div>
+            <span class="text-muted">Client Owner:</span>
+            <strong class="d-block">{{ project().clientName }}</strong>
+          </div>
+          <div>
+            <span class="text-muted">Target Handover:</span>
+            <strong class="d-block">{{ formatDate(project().targetCompletionDate) }}</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 7 Execution Workflow Tabs (CON-SCR-017) -->
+    <nav class="workflow-tabs-strip mb-4" aria-label="Project Execution Modules">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'planning'"
+        (click)="setTab('planning')"
+      >
+        <app-bz-icon name="calendar" [size]="16" />
+        <span>1. WBS & Tasks</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'siteops'"
+        (click)="setTab('siteops')"
+      >
+        <app-bz-icon name="user" [size]="16" />
+        <span>2. Workforce & Muster</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'materials'"
+        (click)="setTab('materials')"
+      >
+        <app-bz-icon name="file-text" [size]="16" />
+        <span>3. Materials & GRN</span>
+      </button>
+
+      <!-- Finance & Claims Tab (PM Only) -->
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'finance'"
+        (click)="setTab('finance')"
+        *ngIf="!isSupervisor()"
+      >
+        <app-bz-icon name="finance" [size]="16" />
+        <span>4. Finance & Claims</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'documents'"
+        (click)="setTab('documents')"
+      >
+        <app-bz-icon name="file-text" [size]="16" />
+        <span>5. Drawings & Docs</span>
+      </button>
+
+      <!-- Scope Variations Tab (PM Only) -->
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'variations'"
+        (click)="setTab('variations')"
+        *ngIf="!isSupervisor()"
+      >
+        <app-bz-icon name="settings" [size]="16" />
+        <span>6. Variations</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'quality'"
+        (click)="setTab('quality')"
+      >
+        <app-bz-icon name="check-circle" [size]="16" />
+        <span>7. Digital Handover</span>
+      </button>
+    </nav>
+
+    <!-- Tab 1: WBS & Milestones / Tasks (CON-SCR-018) -->
+    <section class="tab-pane" *ngIf="activeTab() === 'planning'">
+      <div class="pane-header flex-between mb-3">
+        <div>
+          <h2 class="pane-title">WBS Baseline Milestones & Field Tasks</h2>
+          <p class="pane-sub text-sm text-muted">
+            Track structural phases, supervisor evidence photos, and gate-approved tasks visible to the Project Owner.
+          </p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" *ngIf="!isSupervisor()">
+          <app-bz-icon name="plus" [size]="14" />
+          New Milestone
+        </button>
+      </div>
+
+      <div class="milestones-stack">
+        <div class="milestone-card mb-4" *ngFor="let ms of milestones()">
+          <div class="milestone-header flex-between">
+            <div class="flex-row">
+              <span class="ms-index">Phase {{ ms.orderIndex }}</span>
+              <h3 class="ms-title">{{ ms.title }}</h3>
+            </div>
+            <div class="flex-row">
+              <span class="text-xs text-muted">Target: {{ formatDate(ms.targetCompletionDate) }}</span>
+              <app-status-badge [status]="ms.status" />
+            </div>
+          </div>
+
+          <div class="tasks-table-wrap mt-3">
+            <table class="tasks-table">
+              <thead>
+                <tr>
+                  <th>Task Name</th>
+                  <th>Supervisor Progress</th>
+                  <th>Published Progress</th>
+                  <th>Owner Acceptance</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let t of ms.tasks">
+                  <td>
+                    <div class="task-info">
+                      <strong class="d-block">{{ t.title }}</strong>
+                      <span class="text-xs text-muted">{{ t.description }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="tabular-nums font-bold">{{ t.reportedPercentage }}%</span>
+                  </td>
+                  <td>
+                    <span class="tabular-nums font-bold">{{ t.publishedPercentage }}%</span>
+                  </td>
+                  <td>
+                    <span class="tabular-nums font-bold">{{ t.acceptedPercentage }}%</span>
+                  </td>
+                  <td>
+                    <app-status-badge [status]="t.status" />
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-secondary bz-btn-sm"
+                      *ngIf="!isSupervisor() && t.publishedPercentage < t.reportedPercentage"
+                    >
+                      Publish to Owner
+                    </button>
+                    <span class="text-xs text-muted" *ngIf="t.publishedPercentage >= t.reportedPercentage">
+                      Synced
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Workforce & Muster Roll (CON-SCR-019) -->
+    <section class="tab-pane" *ngIf="activeTab() === 'siteops'">
+      <div class="pane-header flex-between mb-3">
+        <div>
+          <h2 class="pane-title">Daily Workforce & Morning Muster Roll</h2>
+          <p class="pane-sub text-sm text-muted">
+            Daily site labor attendance, morning verification photo with privacy auto-purge, and daily site diaries.
+          </p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm">
+          <app-bz-icon name="plus" [size]="14" />
+          Add Labourer
+        </button>
+      </div>
+
+      <div class="bz-grid bz-grid-3 mb-4">
+        <div class="bz-kpi-card">
+          <span class="bz-kpi-label">Today's On-Site Attendance</span>
+          <div class="bz-kpi-val">18 / 20</div>
+          <div class="bz-kpi-foot">90% muster turnout</div>
+        </div>
+
+        <div class="bz-kpi-card">
+          <span class="bz-kpi-label">Morning Muster Photo</span>
+          <div class="bz-kpi-val text-success">Verified</div>
+          <div class="bz-kpi-foot">Auto-purge scheduled after 24h</div>
+        </div>
+
+        <div class="bz-kpi-card">
+          <span class="bz-kpi-label">Daily Weather & Site Log</span>
+          <div class="bz-kpi-val text-info">Submitted</div>
+          <div class="bz-kpi-foot">Clear skies · 8h full shift</div>
+        </div>
+      </div>
+
+      <div class="muster-notice-card flex-row">
+        <app-bz-icon name="info" [size]="18" />
+        <span class="text-sm">
+          <strong>Privacy Compliance Rule:</strong> Morning muster roll worker photos are strictly for PM attendance verification and are automatically purged from private storage after 24 hours. Wage rates are hidden from site supervisor views.
+        </span>
+      </div>
+    </section>
+
+    <!-- Tab 3: Materials & Physical GRN (CON-SCR-020) -->
+    <section class="tab-pane" *ngIf="activeTab() === 'materials'">
+      <div class="pane-header flex-between mb-3">
+        <div>
+          <h2 class="pane-title">Materials Pipeline & Physical Gate Receipts (GRN)</h2>
+          <p class="pane-sub text-sm text-muted">
+            Field requisitions, finish option curation, purchase orders, and physical site delivery goods receipts.
+          </p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" *ngIf="isSupervisor()">
+          <app-bz-icon name="plus" [size]="14" />
+          Record Physical Delivery (GRN)
+        </button>
+      </div>
+
+      <div class="pipeline-grid bz-grid bz-grid-2-1">
+        <!-- Requisitions & POs -->
+        <div class="pipeline-card">
+          <h3 class="pipeline-title">Active Site Material Requisitions</h3>
+          <ul class="pipeline-list">
+            <li class="pipeline-item flex-between">
+              <div>
+                <strong>Portland Pozzolana Cement (50kg bags)</strong>
+                <span class="d-block text-xs text-muted">Req #REQ-104 · Qty: 200 Bags</span>
+              </div>
+              <app-status-badge status="Approved" />
+            </li>
+            <li class="pipeline-item flex-between">
+              <div>
+                <strong>Tor Steel Rebar (12mm & 16mm)</strong>
+                <span class="d-block text-xs text-muted">Req #REQ-105 · Qty: 3.5 Metric Tons</span>
+              </div>
+              <app-status-badge status="PO Issued" />
+            </li>
+          </ul>
+        </div>
+
+        <!-- GRN Attestation Box -->
+        <div class="grn-box">
+          <div class="grn-header flex-row mb-2">
+            <app-bz-icon name="check-circle" [size]="20" />
+            <h3 class="grn-title">Physical GRN Gate Attestation</h3>
+          </div>
+          <p class="grn-desc text-xs text-muted mb-3">
+            Mandatory invariant: Only the assigned Site Supervisor physically inspects arriving materials and signs off the Delivery Note with photo proof. PM purchasing authority cannot forge this attestation.
+          </p>
+          <div class="recent-grn-receipt">
+            <span class="text-xs text-muted">Latest Gate Receipt:</span>
+            <strong class="d-block text-sm">GRN-2026-042 · Ready-Mix Concrete Grade 30</strong>
+            <span class="text-xs text-success">Attested by Sunil Silva (Site Supervisor)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Finance & Claims (CON-SCR-021) - PM Only -->
+    <section class="tab-pane" *ngIf="activeTab() === 'finance' && !isSupervisor()">
+      <div class="pane-header flex-between mb-3">
+        <div>
+          <h2 class="pane-title">Project Commercials, Claims & Bank Receipts</h2>
+          <p class="pane-sub text-sm text-muted">
+            Three-component milestone progress claims, external remittance verification, and contract adjustment ledger.
+          </p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm">
+          <app-bz-icon name="plus" [size]="14" />
+          Issue Progress Claim
+        </button>
+      </div>
+
+      <!-- Financial KPIs -->
+      <div class="bz-grid bz-grid-3 mb-4">
+        <div class="bz-kpi-card">
+          <span class="bz-kpi-label">Contract Value</span>
+          <div class="bz-kpi-val bz-money">{{ formatProjectValue(project().contractValueMinorUnits) }}</div>
+          <div class="bz-kpi-foot">Baseline agreed sum</div>
+        </div>
+
+        <div class="bz-kpi-card">
+          <span class="bz-kpi-label">Verified Cash Inflow</span>
+          <div class="bz-kpi-val bz-money">LKR 15,750,000</div>
+          <div class="bz-kpi-foot">Reconciled bank transfers</div>
+        </div>
+
+        <div class="bz-kpi-card">
+          <span class="bz-kpi-label">Pending Claim #03</span>
+          <div class="bz-kpi-val bz-money">LKR 6,200,000</div>
+          <div class="bz-kpi-foot">Owner review in mobile app</div>
+        </div>
+      </div>
+
+      <div class="finance-safeguard-banner mb-3 flex-row">
+        <app-bz-icon name="info" [size]="18" />
+        <span class="text-sm">
+          <strong>Payment Invariant:</strong> BuildZync records external bank transfer verification only. No wallet or automated payment gateway is executed inside the application.
+        </span>
+      </div>
+    </section>
+
+    <!-- Tab 5: Drawings & Documents (CON-SCR-022) -->
+    <section class="tab-pane" *ngIf="activeTab() === 'documents'">
+      <div class="pane-header flex-between mb-3">
+        <div>
+          <h2 class="pane-title">Controlled Construction Drawings & Revisions</h2>
+          <p class="pane-sub text-sm text-muted">
+            Official Architectural, Structural, and MEP drawings with publication gates to Owner mobile app.
+          </p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" *ngIf="!isSupervisor()">
+          <app-bz-icon name="plus" [size]="14" />
+          Upload Drawing Revision
+        </button>
+      </div>
+
+      <div class="documents-list">
+        <div class="doc-item flex-between">
+          <div class="flex-row">
+            <div class="doc-icon">
+              <app-bz-icon name="file-text" [size]="20" />
+            </div>
+            <div>
+              <strong>AR-01 · Ground Floor Architectural Layout Plan</strong>
+              <span class="d-block text-xs text-muted">Revision 3.1 · Architectural · PDF (14.2 MB)</span>
+            </div>
+          </div>
+          <div class="flex-row">
+            <span class="pub-badge text-success">Published to Owner</span>
+            <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm">View Sheet</button>
+          </div>
+        </div>
+
+        <div class="doc-item flex-between">
+          <div class="flex-row">
+            <div class="doc-icon">
+              <app-bz-icon name="file-text" [size]="20" />
+            </div>
+            <div>
+              <strong>ST-04 · Foundation Footing & Tie-Beam Reinforcement Details</strong>
+              <span class="d-block text-xs text-muted">Revision 2.0 · Structural Engineering · PDF (8.7 MB)</span>
+            </div>
+          </div>
+          <div class="flex-row">
+            <span class="pub-badge text-success">Published to Owner</span>
+            <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm">View Sheet</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 6: Scope Variations (CON-SCR-023) - PM Only -->
+    <section class="tab-pane" *ngIf="activeTab() === 'variations' && !isSupervisor()">
+      <div class="pane-header flex-between mb-3">
+        <div>
+          <h2 class="pane-title">Scope Variations & Owner Change Authorizations</h2>
+          <p class="pane-sub text-sm text-muted">
+            Proposed design changes, assessed cost and schedule impacts, and immutable Owner mobile authorizations.
+          </p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm">
+          <app-bz-icon name="plus" [size]="14" />
+          Propose Variation
+        </button>
+      </div>
+
+      <div class="variation-item flex-between">
+        <div>
+          <div class="flex-row mb-1">
+            <strong>VAR-001 · Living Room Imported Teak Flooring Upgrade</strong>
+            <span class="variation-delta text-success font-bold bz-money">+ LKR 850,000 · +7 Days</span>
+          </div>
+          <p class="text-xs text-muted m-0">
+            Client requested upgrade from local porcelain tiles to solid Burma Teak parquet flooring.
+          </p>
+        </div>
+        <div class="flex-row">
+          <span class="status-pill-success">Owner Approved</span>
+          <span class="baseline-pill">Baseline Applied Once</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 7: Digital Handover (CON-SCR-024) -->
+    <section class="tab-pane" *ngIf="activeTab() === 'quality'">
+      <div class="pane-header flex-between mb-3">
+        <div>
+          <h2 class="pane-title">Digital Handover Package & Closeout Sign-off</h2>
+          <p class="pane-sub text-sm text-muted">
+            Assemble warranty certificates, as-built drawing archives, and publish the formal closeout package to the Owner mobile app.
+          </p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" *ngIf="!isSupervisor()">
+          Publish Handover to Owner
+        </button>
+      </div>
+
+      <div class="handover-package-card">
+        <div class="handover-checklist-header mb-3">
+          <h3 class="checklist-title">Handover Readiness Checklist</h3>
+          <span class="text-sm text-muted">2 of 3 categories ready</span>
+        </div>
+
+        <ul class="checklist-items">
+          <li class="check-item flex-between">
+            <span class="flex-row">
+              <app-bz-icon name="check-circle" [size]="16" class="text-success" />
+              As-Built Drawing Sets (Architectural, Structural, MEP)
+            </span>
+            <span class="badge-ready">Ready (3 Files)</span>
+          </li>
+          <li class="check-item flex-between">
+            <span class="flex-row">
+              <app-bz-icon name="check-circle" [size]="16" class="text-success" />
+              Manufacturer Equipment Warranty Certificates
+            </span>
+            <span class="badge-ready">Ready (8 Certificates)</span>
+          </li>
+          <li class="check-item flex-between">
+            <span class="flex-row">
+              <app-bz-icon name="calendar" [size]="16" class="text-warning" />
+              Final Defect Rectification Verification Sign-off
+            </span>
+            <span class="badge-pending">Pending Final Inspection</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </ng-container>
+</div>

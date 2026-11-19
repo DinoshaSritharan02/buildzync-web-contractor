@@ -3,12 +3,21 @@ import { Routes } from '@angular/router';
 /**
  * Dev4 Feature Routes: Active Project PM and Site Supervisor
  *
- * Dev4 implements child routes here (WBS, Daily Reports, Task Evidence, Procurement, Finance, etc.).
- * Dev4 does NOT need to modify root app.routes.ts.
+ * Owned exclusively by Dev4 under M0-12 / M4 / M5 / M6 milestones.
  */
 export const ACTIVE_PROJECTS_ROUTES: Routes = [
-  // Dev4 will define active project and supervisor routes here, e.g.:
-  // { path: '', loadComponent: () => import('./pages/projects-list/...').then(m => m.ProjectsListPage) },
-  // { path: ':id', loadComponent: () => import('./pages/project-overview/...').then(m => m.ProjectOverviewPage) },
-  // { path: ':id/daily-reports', loadComponent: () => ... },
+  {
+    path: '',
+    loadComponent: () =>
+      import('./pages/projects-portfolio/projects-portfolio').then(
+        (m) => m.ProjectsPortfolioComponent,
+      ),
+  },
+  {
+    path: ':projectId',
+    loadComponent: () =>
+      import('./pages/project-workspace/project-workspace').then(
+        (m) => m.ProjectWorkspaceComponent,
+      ),
+  },
 ];

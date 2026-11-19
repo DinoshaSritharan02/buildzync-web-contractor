@@ -1,0 +1,210 @@
+<div class="portfolio-container">
+  <!-- Command Header -->
+  <header class="bz-cmd-banner mb-4">
+    <div class="bz-cmd-kicker">CON-SCR-011 · Construction Project Management</div>
+    <div class="flex-between">
+      <div>
+        <h1 class="bz-page-title">Projects Portfolio</h1>
+        <p class="bz-page-sub">
+          Monitor your active construction sites, inspect milestones, and track physical progress vs client acceptance.
+        </p>
+      </div>
+      <div class="header-badge" *ngIf="auth.isSupervisor()">
+        <span class="supervisor-pill">
+          <app-bz-icon name="user" [size]="14" />
+          Site Supervisor Mode
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Supervisor Role Notice -->
+  <div class="supervisor-notice-banner mb-4" *ngIf="auth.isSupervisor()">
+    <app-bz-icon name="info" [size]="18" />
+    <div class="notice-text">
+      <strong>Field Operations Scope:</strong> You are viewing only construction sites explicitly assigned to your supervisor account. Contract financial details and margins are strictly redacted.
+    </div>
+  </div>
+
+  <!-- KPI Stat Strip -->
+  <section class="bz-grid bz-grid-3 mb-4" *ngIf="!auth.isSupervisor()">
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">Active Sites</span>
+        <div class="bz-kpi-icon navy">
+          <app-bz-icon name="building" [size]="18" />
+        </div>
+      </div>
+      <div class="bz-kpi-val">{{ portfolioStats().activeCount }}</div>
+      <div class="bz-kpi-foot">Under live physical construction</div>
+    </div>
+
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">Handover Phase</span>
+        <div class="bz-kpi-icon navy">
+          <app-bz-icon name="check-circle" [size]="18" />
+        </div>
+      </div>
+      <div class="bz-kpi-val">{{ portfolioStats().handoverCount }}</div>
+      <div class="bz-kpi-foot">Pending closeout & digital sign-off</div>
+    </div>
+
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">Portfolio Contract Value</span>
+        <div class="bz-kpi-icon navy">
+          <app-bz-icon name="finance" [size]="18" />
+        </div>
+      </div>
+      <div class="bz-kpi-val bz-money">{{ portfolioStats().totalValueFormatted }}</div>
+      <div class="bz-kpi-foot">Aggregated contract value in LKR</div>
+    </div>
+  </section>
+
+  <!-- Filter & Search Controls -->
+  <section class="controls-bar flex-between mb-4">
+    <!-- Filter Pills -->
+    <div class="filter-pills flex-row">
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="activeFilter() === 'ALL'"
+        (click)="setFilter('ALL')"
+      >
+        All Sites ({{ allProjects().length }})
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="activeFilter() === 'ACTIVE'"
+        (click)="setFilter('ACTIVE')"
+      >
+        Active ({{ portfolioStats().activeCount }})
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="activeFilter() === 'HANDOVER'"
+        (click)="setFilter('HANDOVER')"
+      >
+        Handover ({{ portfolioStats().handoverCount }})
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="activeFilter() === 'PRIVATE'"
+        (click)="setFilter('PRIVATE')"
+        *ngIf="!auth.isSupervisor()"
+      >
+        Private / Draft
+      </button>
+    </div>
+
+    <!-- Search Input -->
+    <div class="search-box">
+      <app-bz-icon name="search" [size]="16" class="search-icon" />
+      <input
+        type="text"
+        placeholder="Search project, client, district..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        class="search-input"
+        aria-label="Search projects"
+      />
+      <button
+        *ngIf="searchQuery()"
+        type="button"
+        class="clear-btn"
+        (click)="searchQuery.set('')"
+        aria-label="Clear search"
+      >
+        <app-bz-icon name="x" [size]="14" />
+      </button>
+    </div>
+  </section>
+
+  <!-- Projects Grid -->
+  <section class="projects-grid bz-grid bz-grid-3" *ngIf="filteredProjects().length > 0">
+    <article
+      *ngFor="let p of filteredProjects()"
+      class="project-card"
+      [routerLink]="['/contractor/projects', p.id]"
+    >
+      <div class="card-cover">
+        <img
+          *ngIf="p.coverImageUrl"
+          [src]="p.coverImageUrl"
+          [alt]="p.name"
+          class="cover-img"
+          loading="lazy"
+        />
+        <div class="cover-overlay">
+          <app-status-badge [status]="p.status" />
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="card-meta flex-between text-xs text-muted mb-1">
+          <span class="district-tag flex-row">
+            <app-bz-icon name="building" [size]="12" />
+            {{ p.district }}
+          </span>
+          <span class="timeline-tag">Due: {{ formatDate(p.targetCompletionDate) }}</span>
+        </div>
+
+        <h3 class="card-title">{{ p.name }}</h3>
+        <p class="card-location text-sm text-muted mb-3">{{ p.location }}</p>
+
+        <!-- Financial Value (PM Only) -->
+        <div class="card-finance mb-3" *ngIf="!auth.isSupervisor()">
+          <span class="text-xs text-muted">Contract Sum</span>
+          <span class="finance-val bz-money">{{ formatProjectValue(p.contractValueMinorUnits) }}</span>
+        </div>
+
+        <!-- Progress Section -->
+        <div class="card-progress mb-3">
+          <div class="flex-between text-xs mb-1">
+            <span class="font-bold">Construction Progress</span>
+            <span class="tabular-nums font-bold">{{ p.progressPercentage }}%</span>
+          </div>
+          <app-dual-progress-bar
+            [reported]="p.progressPercentage"
+            [accepted]="p.status === 'COMPLETED' ? 100 : (p.progressPercentage > 20 ? p.progressPercentage - 10 : 0)"
+          />
+        </div>
+
+        <!-- Client & CTA Footer -->
+        <div class="card-footer flex-between pt-2">
+          <div class="client-info flex-row text-xs text-muted">
+            <app-bz-icon name="user" [size]="14" />
+            <span class="client-name">{{ p.clientName }}</span>
+          </div>
+
+          <span class="open-link flex-row">
+            Open Site
+            <app-bz-icon name="arrow-right" [size]="14" />
+          </span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- Empty State -->
+  <section class="empty-state" *ngIf="filteredProjects().length === 0">
+    <div class="empty-icon-wrap">
+      <app-bz-icon name="building" [size]="36" />
+    </div>
+    <h3 class="empty-title">No Projects Found</h3>
+    <p class="empty-desc">
+      No construction projects match your active search "{{ searchQuery() }}" and filter "{{ activeFilter() }}".
+    </p>
+    <button
+      type="button"
+      class="bz-btn bz-btn-secondary"
+      (click)="searchQuery.set(''); setFilter('ALL')"
+    >
+      Reset Filters
+    </button>
+  </section>
+</div>

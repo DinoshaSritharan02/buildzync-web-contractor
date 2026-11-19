@@ -1,0 +1,78 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { AuthContextService, MOCK_CONTRACTOR_PM_USER, MOCK_SUPERVISOR_USER } from '../../../../core/auth/auth-context.service';
+import { ProjectWorkspaceComponent } from './project-workspace';
+
+describe('ProjectWorkspaceComponent', () => {
+  let component: ProjectWorkspaceComponent;
+  let fixture: ComponentFixture<ProjectWorkspaceComponent>;
+  let authService: AuthContextService;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ProjectWorkspaceComponent],
+      providers: [
+        provideRouter([]),
+        AuthContextService,
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: {
+                get: (key: string) => (key === 'projectId' ? 'proj-active-001' : null),
+              },
+              queryParamMap: {
+                get: (key: string) => null,
+              },
+            },
+          },
+        },
+      ],
+    }).compileComponents();
+
+    authService = TestBed.inject(AuthContextService);
+    authService.setUser(MOCK_CONTRACTOR_PM_USER);
+
+    fixture = TestBed.createComponent(ProjectWorkspaceComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  it('should create the workspace component', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('should display the project name and default to planning tab', () => {
+    expect(component.project().name).toBe('Colombo Horizon Luxury Residence');
+    expect(component.activeTab()).toBe('planning');
+  });
+
+  it('should allow PM to switch to finance tab', () => {
+    component.setTab('finance');
+    expect(component.activeTab()).toBe('finance');
+  });
+
+  it('should prevent Site Supervisor from switching to finance or variations tab', () => {
+    authService.setUser(MOCK_SUPERVISOR_USER);
+    expect(component.isSupervisor()).toBe(true);
+
+    // Attempt to navigate to finance
+    component.setTab('finance');
+    // Tab should remain on planning
+    expect(component.activeTab()).toBe('planning');
+
+    // Attempt to navigate to variations
+    component.setTab('variations');
+    expect(component.activeTab()).toBe('planning');
+
+    // Allowed tab for supervisor
+    component.setTab('siteops');
+    expect(component.activeTab()).toBe('siteops');
+  });
+
+  it('should detect when user has no access to an unassigned project', () => {
+    authService.setUser(MOCK_SUPERVISOR_USER);
+    component.projectId.set('proj-unassigned-999');
+    expect(component.hasAccess()).toBe(false);
+  });
+});
