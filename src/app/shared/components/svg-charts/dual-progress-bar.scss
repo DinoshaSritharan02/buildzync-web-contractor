@@ -1,0 +1,59 @@
+.progress-label-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+
+.progress-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: #1F2937;
+}
+
+.progress-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+
+  &.reported-dot {
+    background: #FF7A00;
+  }
+
+  &.accepted-dot {
+    background: #10B981;
+  }
+}
+
+.reported-val {
+  color: #E06900;
+}
+
+.accepted-val {
+  color: #059669;
+}
+
+.progress-track {
+  height: 8px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #EEF2F6;
+  border: 1px solid rgba(203, 213, 225, 0.55);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &.reported-fill {
+    background: linear-gradient(90deg, #FF7A00 0%, #FFA34D 100%);
+  }
+
+  &.accepted-fill {
+    background: linear-gradient(90deg, #059669 0%, #34D399 100%);
+  }
+}

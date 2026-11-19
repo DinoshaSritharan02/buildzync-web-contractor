@@ -1,0 +1,12 @@
+.bz-project-title-link {
+  font-weight: 800;
+  font-size: 15px;
+  color: #1F2937;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: #FF7A00;
+  }
+}

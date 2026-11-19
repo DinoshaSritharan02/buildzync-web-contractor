@@ -1,0 +1,97 @@
+:root {
+  /* Official BuildZync Brand Palette */
+  --bz-orange: #FF7A00;
+  --bz-orange-hover: #E06900;
+  --bz-orange-soft: #FFF4E8;
+  --bz-orange-border: #FED7AA;
+
+  --bz-navy: #1F2937;
+  --bz-navy-dark: #111827;
+  --bz-navy-light: #374151;
+  --bz-navy-soft: #F1F5F9;
+
+  --bz-blue: #00A8FF;
+  --bz-blue-dark: #0284C7;
+  --bz-blue-soft: #E5F6FF;
+
+  --bz-stone: #867369;
+  --bz-stone-soft: #F4F1EE;
+
+  /* Aliased Core Tokens */
+  --bz-primary: var(--bz-orange);
+  --bz-primary-hover: var(--bz-orange-hover);
+  --bz-secondary: var(--bz-navy);
+  --bz-tertiary: var(--bz-blue);
+  --bz-neutral: var(--bz-stone);
+
+  /* Surfaces & Backgrounds */
+  --bz-bg: #F4F7FB;
+  --bz-background: #F4F7FB;
+  --bz-surface: #FFFFFF;
+  --bz-surface-card: #FFFFFF;
+  --bz-surface-subtle: #F8FAFC;
+  --bz-surface-muted: #F8FAFC;
+  --bz-glass: rgba(255, 255, 255, 0.90);
+
+  /* Borders */
+  --bz-border: rgba(218, 226, 236, 0.92);
+  --bz-border-strong: #CBD5E1;
+  --bz-border-subtle: #F1F5F9;
+  --bz-border-focus: var(--bz-orange);
+
+  /* Text Colors */
+  --bz-text: #0F172A;
+  --bz-text-primary: #0F172A;
+  --bz-text-secondary: #475569;
+  --bz-text-muted: #64748B;
+  --bz-text-inverse: #FFFFFF;
+
+  /* Semantic Status Colors */
+  --bz-success: #059669;
+  --bz-success-soft: #ECFDF5;
+  --bz-success-border: #A7F3D0;
+
+  --bz-warning: #D97706;
+  --bz-warning-soft: #FFFBEB;
+  --bz-warning-border: #FDE68A;
+
+  --bz-danger: #DC2626;
+  --bz-danger-soft: #FEF2F2;
+  --bz-danger-border: #FECACA;
+  --bz-error: #DC2626;
+
+  --bz-info: #2563EB;
+  --bz-info-soft: #EFF6FF;
+  --bz-info-border: #BFDBFE;
+
+  /* Typography */
+  --bz-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --bz-font: var(--bz-font-family);
+  --bz-font-size-xs: 12px;
+  --bz-font-size-sm: 14px;
+  --bz-font-size-base: 16px;
+  --bz-font-size-lg: 18px;
+  --bz-font-size-xl: 20px;
+  --bz-font-size-2xl: 24px;
+
+  /* Spacing Scale */
+  --bz-space-1: 4px;
+  --bz-space-2: 8px;
+  --bz-space-3: 12px;
+  --bz-space-4: 16px;
+  --bz-space-5: 20px;
+  --bz-space-6: 24px;
+  --bz-space-8: 32px;
+
+  /* Border Radius */
+  --bz-radius-sm: 8px;
+  --bz-radius-md: 12px;
+  --bz-radius-lg: 16px;
+  --bz-radius-full: 9999px;
+
+  /* Elevation Shadows */
+  --bz-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --bz-shadow-md: 0 10px 26px -4px rgba(15, 23, 42, 0.08), 0 3px 8px rgba(15, 23, 42, 0.03);
+  --bz-shadow-lg: 0 20px 44px -8px rgba(15, 23, 42, 0.14);
+  --bz-shadow-glow: 0 10px 26px rgba(255, 122, 0, 0.28);
+}
