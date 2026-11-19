@@ -42,8 +42,15 @@ export interface ProjectTask {
   acceptedPercentage: number;
   status: TaskStatus;
   assignedSupervisorId?: string;
+  assigneeName?: string;
   dueDate: string;
   evidencePhotos?: string[];
+  instructionText?: string;
+  supervisorCompletionNotes?: string;
+  ownerIssueNote?: string;
+  isRectificationTask?: boolean;
+  parentTaskId?: string;
+  publishedToOwner?: boolean;
 }
 
 export interface Milestone {
@@ -51,7 +58,9 @@ export interface Milestone {
   projectId: string;
   title: string;
   orderIndex: number;
+  phaseName?: string;
   targetCompletionDate: string;
+  percentComplete?: number;
   status: 'Pending' | 'InProgress' | 'Completed' | 'QualityAccepted';
   tasks: ProjectTask[];
 }
