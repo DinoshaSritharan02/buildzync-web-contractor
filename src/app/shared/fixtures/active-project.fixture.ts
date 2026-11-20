@@ -80,6 +80,22 @@ export const MOCK_TASKS: ProjectTask[] = [
   },
 ];
 
+export interface SupervisorSiteSummary {
+  assignedSitesCount: number;
+  openTasksCount: number;
+  todayAttendanceCheckedIn: number;
+  todayAttendanceTotal: number;
+  gateDeliveriesPending: number;
+}
+
+export const MOCK_SUPERVISOR_SUMMARY: SupervisorSiteSummary = {
+  assignedSitesCount: 1,
+  openTasksCount: 2,
+  todayAttendanceCheckedIn: 18,
+  todayAttendanceTotal: 20,
+  gateDeliveriesPending: 2,
+};
+
 export const MOCK_MILESTONES: Milestone[] = [
   {
     id: 'ms-001',

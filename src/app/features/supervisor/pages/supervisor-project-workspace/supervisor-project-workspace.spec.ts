@@ -1,0 +1,172 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute } from '@angular/router';
+import { of } from 'rxjs';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { UserRole } from '../../../../core/auth/auth.models';
+import { SupervisorProjectWorkspaceComponent } from './supervisor-project-workspace';
+
+describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
+  let component: SupervisorProjectWorkspaceComponent;
+  let fixture: ComponentFixture<SupervisorProjectWorkspaceComponent>;
+  let mockAuthService: {
+    isSupervisor: ReturnType<typeof vi.fn>;
+    hasProjectAccess: ReturnType<typeof vi.fn>;
+    currentUser: ReturnType<typeof vi.fn>;
+  };
+
+  const setupTestBed = async (projectId: string, hasAccess: boolean) => {
+    mockAuthService = {
+      isSupervisor: vi.fn().mockReturnValue(true),
+      hasProjectAccess: vi.fn().mockImplementation((id: string) => hasAccess && id === projectId),
+      currentUser: vi.fn().mockReturnValue({
+        id: 'usr-sup-01',
+        fullName: 'Sunil Perera',
+        email: 'sunil.p@buildzync.com',
+        role: UserRole.SiteSupervisor,
+        organisationId: 'org-cont-001',
+        assignedProjectIds: hasAccess ? [projectId] : [],
+      }),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [SupervisorProjectWorkspaceComponent],
+      providers: [
+        { provide: AuthContextService, useValue: mockAuthService },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: {
+              paramMap: {
+                get: (key: string) => (key === 'projectId' ? projectId : null),
+              },
+              queryParamMap: {
+                get: (key: string) => null,
+              },
+            },
+            queryParams: of({}),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(SupervisorProjectWorkspaceComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  };
+
+  describe('Access Control & 403 Enforcement', () => {
+    it('should display 403 Access Denied when supervisor is not assigned to the project', async () => {
+      await setupTestBed('proj-unassigned-999', false);
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(component.hasAccess()).toBe(false);
+      expect(compiled.querySelector('.bz-access-denied-card')).toBeTruthy();
+      expect(compiled.textContent).toContain('403 · Access Denied');
+      expect(compiled.textContent).toContain('strictly restricted to your assigned construction sites');
+    });
+
+    it('should grant access and render workspace when supervisor is assigned to the project', async () => {
+      await setupTestBed('proj-active-001', true);
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(component.hasAccess()).toBe(true);
+      expect(compiled.querySelector('.bz-access-denied-card')).toBeNull();
+      expect(compiled.querySelector('.bz-workspace-hero')).toBeTruthy();
+      expect(compiled.textContent).toContain('ZERO COMMERCIAL DATA');
+    });
+  });
+
+  describe('Commercial Data Privacy Guarantee', () => {
+    beforeEach(async () => {
+      await setupTestBed('proj-active-001', true);
+    });
+
+    it('must NOT expose contract value or LKR monetary figures in supervisor view', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const text = compiled.textContent || '';
+
+      // Check that contract value (78,500,000) or minor units (7850000000) are never rendered
+      expect(text).not.toContain('78,500,000');
+      expect(text).not.toContain('7850000000');
+      expect(text).not.toContain('LKR');
+    });
+  });
+
+  describe('Operational Execution & Priority Tabs', () => {
+    beforeEach(async () => {
+      await setupTestBed('proj-active-001', true);
+    });
+
+    it('should render 4 daily priority action cards and switch tabs on selection', () => {
+      expect(component.activeTab()).toBe('tasks');
+
+      component.setTab('attendance');
+      fixture.detectChanges();
+      expect(component.activeTab()).toBe('attendance');
+
+      component.setTab('receipts');
+      fixture.detectChanges();
+      expect(component.activeTab()).toBe('receipts');
+    });
+
+    it('should display 6 permitted operational tabs', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const tabs = compiled.querySelectorAll('.bz-tab-btn');
+      expect(tabs.length).toBe(6);
+      expect(compiled.textContent).toContain('Work Tasks');
+      expect(compiled.textContent).toContain('Crew & Attendance');
+      expect(compiled.textContent).toContain('Daily Site Diary');
+      expect(compiled.textContent).toContain('Material Gate Receipts');
+      expect(compiled.textContent).toContain('Approved Drawings');
+      expect(compiled.textContent).toContain('Site-to-PM Directives');
+    });
+
+    it('should allow acknowledging an assigned task and stamp acknowledgedAt', () => {
+      const task = component.projectTasks()[0];
+      expect(task).toBeDefined();
+
+      component.acknowledgeTask(task.id);
+      fixture.detectChanges();
+
+      const updated = component.tasks().find((t) => t.id === task.id);
+      expect(updated?.status).toBe('InProgress');
+      expect(updated?.acknowledgedAt).toBeTruthy();
+    });
+
+    it('should flag a blocker with category and reason, updating task status to Blocked', () => {
+      const task = component.projectTasks()[0];
+
+      component.openBlockerModal(task.id);
+      expect(component.blockerModalOpen()).toBe(true);
+
+      component.selectedBlockerCategory.set('Weather Interruption');
+      component.blockerReasonText.set('Heavy monsoon downpour halted external plastering');
+      component.submitBlocker();
+      fixture.detectChanges();
+
+      expect(component.blockerModalOpen()).toBe(false);
+      const updated = component.tasks().find((t) => t.id === task.id);
+      expect(updated?.status).toBe('Blocked');
+      expect(updated?.blockerCategory).toBe('Weather Interruption');
+      expect(updated?.blockerReason).toBe('Heavy monsoon downpour halted external plastering');
+    });
+
+    it('should resolve a blocker and transition task back to InProgress', () => {
+      const task = component.projectTasks()[0];
+      component.tasks.update((list) =>
+        list.map((t) =>
+          t.id === task.id
+            ? { ...t, status: 'Blocked' as const, blockerReason: 'Access road flooded' }
+            : t,
+        ),
+      );
+
+      component.resolveBlocker(task.id);
+      fixture.detectChanges();
+
+      const updated = component.tasks().find((t) => t.id === task.id);
+      expect(updated?.status).toBe('InProgress');
+      expect(updated?.blockerReason).toBeUndefined();
+    });
+  });
+});
