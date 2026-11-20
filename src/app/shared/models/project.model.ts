@@ -26,7 +26,9 @@ export interface Project {
 export type TaskStatus =
   | 'NotStarted'
   | 'InProgress'
+  | 'Blocked'
   | 'ReportedComplete'
+  | 'Completed'
   | 'Published'
   | 'Accepted'
   | 'Flagged';
@@ -51,6 +53,9 @@ export interface ProjectTask {
   isRectificationTask?: boolean;
   parentTaskId?: string;
   publishedToOwner?: boolean;
+  blockerCategory?: 'Material Delay' | 'Weather Interruption' | 'Drawing Clarification' | 'Labour Shortage' | 'Safety Concern';
+  blockerReason?: string;
+  acknowledgedAt?: string;
 }
 
 export interface Milestone {

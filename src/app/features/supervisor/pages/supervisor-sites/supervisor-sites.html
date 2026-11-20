@@ -1,0 +1,136 @@
+<div class="supervisor-sites-container">
+  <!-- Top Command Bar -->
+  <header class="sites-header flex-between mb-4">
+    <div>
+      <div class="role-kicker flex-row gap-2 text-xs font-bold text-orange-600 mb-1">
+        <app-bz-icon name="hardhat" [size]="14" />
+        <span>SCOPED PORTAL · SITE SUPERVISOR & FIELD ENGINEER</span>
+      </div>
+      <h1 class="page-title">My Assigned Construction Sites</h1>
+      <p class="page-subtitle text-sm text-muted">
+        Select a site from your authorized construction portfolio ({{ assignedSites().length }} Assigned Sites).
+      </p>
+    </div>
+
+    <div class="role-scope-badge flex-row gap-2">
+      <app-bz-icon name="shield" [size]="14" />
+      <span>Zero Commercial & Rate Visibility</span>
+    </div>
+  </header>
+
+  <!-- Filter & Search Toolbar -->
+  <section class="toolbar-card mb-4 flex-between">
+    <div class="search-input-wrap flex-row gap-2">
+      <app-bz-icon name="dashboard" [size]="16" />
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search assigned sites by project name or location..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+      <button
+        type="button"
+        class="bz-btn-clear"
+        *ngIf="searchQuery()"
+        (click)="searchQuery.set('')"
+      >
+        <app-bz-icon name="x" [size]="14" />
+      </button>
+    </div>
+
+    <!-- District Filter Pills -->
+    <div class="district-pills flex-row gap-2" *ngIf="availableDistricts().length > 1">
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="selectedDistrict() === 'ALL'"
+        (click)="setDistrict('ALL')"
+      >
+        All Districts
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        *ngFor="let d of availableDistricts()"
+        [class.active]="selectedDistrict() === d"
+        (click)="setDistrict(d)"
+      >
+        {{ d }}
+      </button>
+    </div>
+  </section>
+
+  <!-- Sites Grid (Desktop 2-Col, Mobile 1-Col) -->
+  <div class="sites-grid bz-grid bz-grid-2" *ngIf="filteredSites().length > 0; else emptySitesTpl">
+    <div class="site-card" *ngFor="let site of filteredSites()">
+      <div class="site-card-header flex-between mb-2">
+        <span class="district-badge text-xs font-bold text-muted uppercase">
+          {{ site.district }} REGION
+        </span>
+        <app-status-badge [status]="site.status" />
+      </div>
+
+      <div class="site-card-body mb-3">
+        <h3 class="site-title">{{ site.name }}</h3>
+        <p class="site-loc text-xs text-muted mb-2">
+          <app-bz-icon name="building" [size]="13" />
+          {{ site.location }}
+        </p>
+
+        <div class="client-summary-box mb-3 text-xs">
+          <span class="text-muted">Project Client:</span>
+          <strong>{{ site.clientName }}</strong>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-box mb-2">
+          <div class="flex-between text-xs mb-1">
+            <span class="text-muted">Reported Field Progress</span>
+            <strong class="tabular-nums">{{ site.progressPercentage }}%</strong>
+          </div>
+          <app-dual-progress-bar
+            [reported]="site.progressPercentage"
+            [accepted]="site.progressPercentage > 20 ? site.progressPercentage - 10 : 0"
+          />
+        </div>
+      </div>
+
+      <div class="site-card-footer flex-between pt-3 border-top">
+        <div class="date-meta text-xs text-muted">
+          <span>Target Handover:</span>
+          <strong class="d-block">{{ formatDate(site.targetCompletionDate) }}</strong>
+        </div>
+
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          (click)="openSite(site.id)"
+        >
+          Open Site Execution Hub →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #emptySitesTpl>
+    <div class="empty-state-card text-center p-5">
+      <app-bz-icon name="building" [size]="40" />
+      <h3 class="mt-2 mb-1">No Construction Sites Found</h3>
+      <p class="text-xs text-muted mb-3" *ngIf="searchQuery()">
+        No assigned site matches "{{ searchQuery() }}". Try clearing your search filter.
+      </p>
+      <p class="text-xs text-muted mb-3" *ngIf="!searchQuery()">
+        You currently have zero assigned construction projects. Please contact your Contractor PM to assign your user account to an active project.
+      </p>
+      <button
+        type="button"
+        class="bz-btn bz-btn-secondary bz-btn-sm"
+        *ngIf="searchQuery()"
+        (click)="searchQuery.set(''); selectedDistrict.set('ALL')"
+      >
+        Reset Filters
+      </button>
+    </div>
+  </ng-template>
+</div>

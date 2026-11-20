@@ -44,6 +44,17 @@ export const routes: Routes = [
             (m) => m.ACTIVE_PROJECTS_ROUTES,
           ),
       },
+      // Dev4: Restricted Supervisor routes (CON-SCR-025 to CON-SCR-028)
+      {
+        path: 'supervisor',
+        canActivate: [
+          roleGuard([UserRole.SiteSupervisor, UserRole.SiteEngineer]),
+        ],
+        loadChildren: () =>
+          import('./features/supervisor/supervisor.routes').then(
+            (m) => m.SUPERVISOR_ROUTES,
+          ),
+      },
       // Dev3: Pre-active & PM-only business features
       {
         path: 'tenders',
@@ -107,6 +118,26 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/agreements/agreements.routes').then(
             (m) => m.AGREEMENTS_ROUTES,
+          ),
+      },
+    ],
+  },
+  {
+    path: 'supervisor',
+    canActivate: [
+      authGuard,
+      roleGuard([UserRole.SiteSupervisor, UserRole.SiteEngineer]),
+    ],
+    loadComponent: () =>
+      import('./shells/contractor-shell/contractor-shell').then(
+        (m) => m.ContractorShell,
+      ),
+    children: [
+      {
+        path: '',
+        loadChildren: () =>
+          import('./features/supervisor/supervisor.routes').then(
+            (m) => m.SUPERVISOR_ROUTES,
           ),
       },
     ],

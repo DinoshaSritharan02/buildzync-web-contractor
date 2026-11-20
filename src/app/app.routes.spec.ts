@@ -72,7 +72,6 @@ describe('App Routing Smoke Tests', () => {
     expect(canNavProfile).toBe(true);
     expect(location.path()).toBe('/contractor/profile');
   });
-
   it('should redirect unknown routes to root "" (LandingPage)', async () => {
     await router.navigate(['/some/unknown/deep/route']);
     expect(location.path()).toBe('');

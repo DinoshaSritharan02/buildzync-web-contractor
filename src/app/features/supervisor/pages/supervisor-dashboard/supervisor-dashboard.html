@@ -1,0 +1,204 @@
+<div class="supervisor-dashboard-container">
+  <!-- Scoped Role Banner (CON-SCR-025) -->
+  <section class="bz-cmd-banner supervisor-banner mb-4">
+    <div class="bz-cmd-kicker flex-row gap-2">
+      <app-bz-icon name="hardhat" [size]="14" />
+      <span>FIELD EXECUTION WORKSPACE · ZERO COMMERCIAL DATA</span>
+    </div>
+    <div class="flex-between">
+      <div>
+        <h1 class="bz-page-title">Site Operations Command Hub</h1>
+        <p class="bz-page-sub">
+          Assigned to <strong>{{ currentUser()?.fullName }}</strong> · Field Execution for {{ currentUser()?.organisationName }}
+        </p>
+      </div>
+      <div class="confidential-badge">
+        <app-bz-icon name="shield" [size]="14" />
+        <span>Rates & Pricing Redacted</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 Field Operations KPIs -->
+  <section class="kpi-grid bz-grid bz-grid-4 mb-4">
+    <!-- KPI 1: Assigned Sites -->
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">Assigned Sites</span>
+        <span class="bz-kpi-icon navy">
+          <app-bz-icon name="building" [size]="18" />
+        </span>
+      </div>
+      <div class="bz-kpi-val tabular-nums">{{ assignedSites().length }}</div>
+      <div class="bz-kpi-foot text-muted">Authorised project sites</div>
+    </div>
+
+    <!-- KPI 2: Open Field Tasks -->
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">Open Field Tasks</span>
+        <span class="bz-kpi-icon orange">
+          <app-bz-icon name="clipboard" [size]="18" />
+        </span>
+      </div>
+      <div class="bz-kpi-val tabular-nums">{{ priorityTasks().length }}</div>
+      <div class="bz-kpi-foot text-muted">Directives awaiting completion</div>
+    </div>
+
+    <!-- KPI 3: Today's Attendance -->
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">Today's Attendance</span>
+        <span class="bz-kpi-icon emerald">
+          <app-bz-icon name="users" [size]="18" />
+        </span>
+      </div>
+      <div class="bz-kpi-val tabular-nums">
+        {{ summary().todayAttendanceCheckedIn }} <small class="text-sm font-normal">/ {{ summary().todayAttendanceTotal }}</small>
+      </div>
+      <div class="bz-kpi-foot text-muted">Labourers checked in on site</div>
+    </div>
+
+    <!-- KPI 4: Gate Deliveries -->
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">Gate Receipts</span>
+        <span class="bz-kpi-icon blue">
+          <app-bz-icon name="truck" [size]="18" />
+        </span>
+      </div>
+      <div class="bz-kpi-val tabular-nums">{{ summary().gateDeliveriesPending }}</div>
+      <div class="bz-kpi-foot text-muted">Pending physical attestation</div>
+    </div>
+  </section>
+
+  <!-- Quick Field Navigation Strip -->
+  <section class="quick-nav-bar flex-row gap-3 mb-4">
+    <a routerLink="/supervisor/sites" class="quick-nav-pill active flex-row gap-2">
+      <app-bz-icon name="building" [size]="15" />
+      <span>My Assigned Sites</span>
+    </a>
+    <a routerLink="/supervisor/tasks" class="quick-nav-pill flex-row gap-2">
+      <app-bz-icon name="clipboard" [size]="15" />
+      <span>Field Work Tasks</span>
+    </a>
+  </section>
+
+  <!-- 2-Column Responsive Workspace Grid -->
+  <div class="dashboard-split-grid bz-grid bz-grid-2-1">
+    <!-- Left: Assigned Sites Directory -->
+    <section class="sites-section">
+      <div class="section-header flex-between mb-3">
+        <div>
+          <h2 class="section-title">My Assigned Construction Sites</h2>
+          <p class="section-sub text-xs text-muted">Select an active construction project to manage daily field execution.</p>
+        </div>
+        <a routerLink="/supervisor/sites" class="bz-btn bz-btn-ghost bz-btn-sm text-xs">
+          View All Sites →
+        </a>
+      </div>
+
+      <div class="sites-cards-stack" *ngIf="assignedSites().length > 0; else noSitesTpl">
+        <div class="site-field-card mb-3" *ngFor="let site of assignedSites()">
+          <div class="site-card-top flex-between mb-2">
+            <div class="site-info">
+              <span class="site-district text-xs font-bold text-muted uppercase">{{ site.district }} DISTRICT</span>
+              <h3 class="site-name">{{ site.name }}</h3>
+              <p class="site-location text-xs text-muted mb-0">
+                <app-bz-icon name="building" [size]="12" />
+                {{ site.location }}
+              </p>
+            </div>
+            <app-status-badge [status]="site.status" />
+          </div>
+
+          <div class="progress-wrap mb-3">
+            <div class="flex-between text-xs mb-1">
+              <span class="text-muted">Physical Field Progress</span>
+              <strong class="tabular-nums">{{ site.progressPercentage }}% Complete</strong>
+            </div>
+            <app-dual-progress-bar
+              [reported]="site.progressPercentage"
+              [accepted]="site.progressPercentage > 20 ? site.progressPercentage - 10 : 0"
+            />
+          </div>
+
+          <div class="site-card-footer flex-between pt-2 border-top">
+            <span class="text-xs text-muted">Target Handover: <strong>{{ formatDate(site.targetCompletionDate) }}</strong></span>
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              (click)="openSite(site.id)"
+            >
+              Open Site Execution Hub →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noSitesTpl>
+        <div class="empty-state-box text-center p-4">
+          <app-bz-icon name="shield" [size]="36" />
+          <h4 class="mt-2 mb-1">No Construction Sites Assigned</h4>
+          <p class="text-xs text-muted">
+            You are not currently assigned to any active project. Contact your Project Manager to grant site access.
+          </p>
+        </div>
+      </ng-template>
+    </section>
+
+    <!-- Right: Priority Field Tasks & Directives -->
+    <aside class="tasks-section">
+      <div class="section-header flex-between mb-3">
+        <div>
+          <h2 class="section-title">Priority Field Tasks</h2>
+          <p class="section-sub text-xs text-muted">Directives requiring field action or acknowledgment.</p>
+        </div>
+        <a routerLink="/supervisor/tasks" class="bz-btn bz-btn-ghost bz-btn-sm text-xs">
+          All Tasks →
+        </a>
+      </div>
+
+      <div class="tasks-feed-stack" *ngIf="priorityTasks().length > 0; else noTasksTpl">
+        <div class="priority-task-item mb-3" *ngFor="let t of priorityTasks()">
+          <div class="task-top flex-between mb-1">
+            <span class="task-due text-xs text-muted">Due: <strong>{{ formatDate(t.dueDate) }}</strong></span>
+            <app-status-badge [status]="t.status" />
+          </div>
+
+          <h4 class="task-title mb-1">{{ t.title }}</h4>
+
+          <div class="directive-box mb-2" *ngIf="t.instructionText">
+            <div class="flex-row gap-1 text-xs font-bold text-sky-700">
+              <app-bz-icon name="clipboard" [size]="12" />
+              <span>PM Directive:</span>
+            </div>
+            <p class="directive-text text-xs mb-0">{{ t.instructionText }}</p>
+          </div>
+
+          <div class="task-actions flex-between pt-2 border-top">
+            <span class="text-xs text-muted tabular-nums">Progress: {{ t.reportedPercentage }}%</span>
+            <button
+              type="button"
+              class="bz-btn bz-btn-secondary bz-btn-sm"
+              *ngIf="t.status === 'NotStarted'"
+              (click)="acknowledgeTask(t.id)"
+            >
+              Acknowledge Instruction
+            </button>
+            <span class="acknowledged-tag text-xs font-bold text-emerald-600" *ngIf="t.status !== 'NotStarted'">
+              ✓ Acknowledged
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noTasksTpl>
+        <div class="empty-state-box text-center p-3">
+          <app-bz-icon name="clipboard" [size]="28" />
+          <p class="text-xs text-muted mt-2 mb-0">No pending priority tasks for your assigned sites.</p>
+        </div>
+      </ng-template>
+    </aside>
+  </div>
+</div>

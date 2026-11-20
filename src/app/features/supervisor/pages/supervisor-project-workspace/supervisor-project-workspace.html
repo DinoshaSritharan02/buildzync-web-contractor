@@ -1,0 +1,598 @@
+<div class="bz-supervisor-workspace-page">
+  <!-- 403 / UNASSIGNED ACCESS DENIED VIEW -->
+  @if (!hasAccess() || !project()) {
+    <div class="bz-access-denied-container">
+      <div class="bz-access-denied-card">
+        <div class="bz-denied-icon-wrap">
+          <app-bz-icon name="lock" [size]="48" color="var(--bz-danger)"></app-bz-icon>
+        </div>
+        <h2 class="bz-denied-title">403 · Access Denied</h2>
+        <p class="bz-denied-message">
+          You are not assigned to this project. Field operations and site execution features are strictly restricted to your assigned construction sites.
+        </p>
+        <div class="bz-denied-meta">
+          <span class="bz-mono-badge">Project ID: {{ projectId() }}</span>
+          <span class="bz-mono-badge">Role: Site Supervisor</span>
+        </div>
+        <div class="bz-denied-actions">
+          <a routerLink="/supervisor/sites" class="bz-btn-primary">
+            <app-bz-icon name="building" [size]="16"></app-bz-icon>
+            <span>Return to Assigned Sites</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <!-- PERMITTED SUPERVISOR EXECUTION WORKSPACE -->
+    <header class="bz-workspace-hero">
+      <div class="bz-hero-top">
+        <nav class="bz-breadcrumbs" aria-label="Breadcrumb">
+          <a routerLink="/supervisor/sites" class="bz-breadcrumb-link">Assigned Sites</a>
+          <span class="bz-breadcrumb-sep">/</span>
+          <span class="bz-breadcrumb-current">{{ project()?.name }}</span>
+        </nav>
+        <div class="bz-hero-badges">
+          <span class="bz-field-badge">
+            <app-bz-icon name="shield" [size]="14"></app-bz-icon>
+            <span>ZERO COMMERCIAL DATA · STRICT FIELD ACCESS</span>
+          </span>
+          <app-status-badge [status]="project()?.status || 'ACTIVE'"></app-status-badge>
+        </div>
+      </div>
+
+      <div class="bz-hero-main">
+        <div class="bz-title-block">
+          <h1 class="bz-hero-title">{{ project()?.name }}</h1>
+          <div class="bz-meta-row">
+            <span class="bz-meta-item">
+              <app-bz-icon name="map-pin" [size]="14"></app-bz-icon>
+              <span>{{ project()?.location }}, {{ project()?.district }}</span>
+            </span>
+            <span class="bz-meta-sep">•</span>
+            <span class="bz-meta-item">
+              <app-bz-icon name="user" [size]="14"></app-bz-icon>
+              <span>Client: {{ project()?.clientName }}</span>
+            </span>
+            <span class="bz-meta-sep">•</span>
+            <span class="bz-meta-item">
+              <app-bz-icon name="calendar" [size]="14"></app-bz-icon>
+              <span>Target Completion: {{ formatDate(project()?.targetCompletionDate || '') }}</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="bz-progress-box">
+          <app-dual-progress-bar
+            [reported]="project()?.progressPercentage || 0"
+            [accepted]="(project()?.progressPercentage || 0) > 20 ? (project()?.progressPercentage || 0) - 10 : 0"
+          ></app-dual-progress-bar>
+        </div>
+      </div>
+
+      <!-- 4 DAILY PRIORITY ACTION CARDS -->
+      <div class="bz-daily-action-cards">
+        <div
+          class="bz-action-card"
+          [class.active]="activeTab() === 'attendance'"
+          (click)="setTab('attendance')"
+        >
+          <div class="bz-action-card-header">
+            <div class="bz-action-icon bz-icon-emerald">
+              <app-bz-icon name="users" [size]="18"></app-bz-icon>
+            </div>
+            <span class="bz-action-tag">Daily Attendance</span>
+          </div>
+          <div class="bz-action-card-body">
+            <div class="bz-action-stat">{{ totalAttendanceHeadcount() }} Workers Present</div>
+            <div class="bz-action-sub">4 Trade Crews Checked-In Today</div>
+          </div>
+        </div>
+
+        <div
+          class="bz-action-card"
+          [class.active]="activeTab() === 'tasks'"
+          (click)="setTab('tasks')"
+        >
+          <div class="bz-action-card-header">
+            <div class="bz-action-icon bz-icon-indigo">
+              <app-bz-icon name="tasks" [size]="18"></app-bz-icon>
+            </div>
+            <span class="bz-action-tag">Field Tasks</span>
+          </div>
+          <div class="bz-action-card-body">
+            <div class="bz-action-stat">{{ openTasksCount() }} Open / {{ blockedTasksCount() }} Blocked</div>
+            <div class="bz-action-sub">WBS instructions & daily progress</div>
+          </div>
+        </div>
+
+        <div
+          class="bz-action-card"
+          [class.active]="activeTab() === 'reports'"
+          (click)="setTab('reports')"
+        >
+          <div class="bz-action-card-header">
+            <div class="bz-action-icon bz-icon-amber">
+              <app-bz-icon name="document" [size]="18"></app-bz-icon>
+            </div>
+            <span class="bz-action-tag">Site Diary</span>
+          </div>
+          <div class="bz-action-card-body">
+            <div class="bz-action-stat">Draft In Progress</div>
+            <div class="bz-action-sub">Weather: Clear (31°C) · Zone 2 Active</div>
+          </div>
+        </div>
+
+        <div
+          class="bz-action-card"
+          [class.active]="activeTab() === 'receipts'"
+          (click)="setTab('receipts')"
+        >
+          <div class="bz-action-card-header">
+            <div class="bz-action-icon bz-icon-sky">
+              <app-bz-icon name="truck" [size]="18"></app-bz-icon>
+            </div>
+            <span class="bz-action-tag">Gate Receipts</span>
+          </div>
+          <div class="bz-action-card-body">
+            <div class="bz-action-stat">{{ materialReceipts().length }} GRN Logged</div>
+            <div class="bz-action-sub">Cement & Rebar Verified Inward</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 6 SCOPED OPERATIONAL TABS NAVIGATION -->
+    <nav class="bz-tabs-nav" aria-label="Field Workspace Sections">
+      <button
+        type="button"
+        class="bz-tab-btn"
+        [class.active]="activeTab() === 'tasks'"
+        (click)="setTab('tasks')"
+      >
+        <app-bz-icon name="tasks" [size]="16"></app-bz-icon>
+        <span>Work Tasks ({{ projectTasks().length }})</span>
+      </button>
+
+      <button
+        type="button"
+        class="bz-tab-btn"
+        [class.active]="activeTab() === 'attendance'"
+        (click)="setTab('attendance')"
+      >
+        <app-bz-icon name="users" [size]="16"></app-bz-icon>
+        <span>Crew & Attendance</span>
+      </button>
+
+      <button
+        type="button"
+        class="bz-tab-btn"
+        [class.active]="activeTab() === 'reports'"
+        (click)="setTab('reports')"
+      >
+        <app-bz-icon name="document" [size]="16"></app-bz-icon>
+        <span>Daily Site Diary</span>
+      </button>
+
+      <button
+        type="button"
+        class="bz-tab-btn"
+        [class.active]="activeTab() === 'receipts'"
+        (click)="setTab('receipts')"
+      >
+        <app-bz-icon name="truck" [size]="16"></app-bz-icon>
+        <span>Material Gate Receipts</span>
+      </button>
+
+      <button
+        type="button"
+        class="bz-tab-btn"
+        [class.active]="activeTab() === 'drawings'"
+        (click)="setTab('drawings')"
+      >
+        <app-bz-icon name="document" [size]="16"></app-bz-icon>
+        <span>Approved Drawings</span>
+      </button>
+
+      <button
+        type="button"
+        class="bz-tab-btn"
+        [class.active]="activeTab() === 'chat'"
+        (click)="setTab('chat')"
+      >
+        <app-bz-icon name="chat" [size]="16"></app-bz-icon>
+        <span>Site-to-PM Directives</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: WORK TASKS -->
+    @if (activeTab() === 'tasks') {
+      <section class="bz-tab-section" aria-labelledby="tab-tasks-heading">
+        <div class="bz-section-header">
+          <div>
+            <h2 id="tab-tasks-heading" class="bz-section-title">Site Work Tasks & Directives</h2>
+            <p class="bz-section-sub">
+              Execute project tasks, acknowledge PM instructions, and report field impediments immediately.
+            </p>
+          </div>
+          <a routerLink="/supervisor/tasks" class="bz-btn-secondary">
+            <span>View All Field Tasks</span>
+            <app-bz-icon name="arrow-right" [size]="14"></app-bz-icon>
+          </a>
+        </div>
+
+        @if (projectTasks().length === 0) {
+          <div class="bz-empty-tab">
+            <app-bz-icon name="tasks" [size]="32" color="var(--bz-text-muted)"></app-bz-icon>
+            <p>No active tasks assigned to this project site currently.</p>
+          </div>
+        } @else {
+          <div class="bz-tasks-list">
+            @for (task of projectTasks(); track task.id) {
+              <div class="bz-task-card" [class.bz-task-blocked]="task.status === 'Blocked'">
+                <div class="bz-task-card-header">
+                  <div class="bz-task-title-group">
+                    <span class="bz-task-id">{{ task.id }}</span>
+                    <h3 class="bz-task-name">{{ task.title }}</h3>
+                  </div>
+                  <app-status-badge [status]="task.status"></app-status-badge>
+                </div>
+
+                <div class="bz-task-details">
+                  <span class="bz-detail-pill">
+                    <app-bz-icon name="calendar" [size]="13"></app-bz-icon>
+                    <span>Target: {{ formatDate(task.dueDate) }}</span>
+                  </span>
+                  @if (task.acknowledgedAt) {
+                    <span class="bz-detail-pill bz-acknowledged-pill">
+                      <app-bz-icon name="check" [size]="13"></app-bz-icon>
+                      <span>Acknowledged by Supervisor</span>
+                    </span>
+                  }
+                </div>
+
+                @if (task.blockerReason) {
+                  <div class="bz-task-blocker-banner">
+                    <div class="bz-blocker-tag">
+                      <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+                      <span>BLOCKER: {{ task.blockerCategory || 'General Delay' }}</span>
+                    </div>
+                    <p class="bz-blocker-text">{{ task.blockerReason }}</p>
+                  </div>
+                }
+
+                <div class="bz-task-card-actions">
+                  @if (task.status === 'NotStarted') {
+                    <button
+                      type="button"
+                      class="bz-action-btn bz-btn-ack"
+                      (click)="acknowledgeTask(task.id)"
+                    >
+                      <app-bz-icon name="check" [size]="14"></app-bz-icon>
+                      <span>Acknowledge Instruction</span>
+                    </button>
+                  }
+                  @if (task.status === 'InProgress') {
+                    <button
+                      type="button"
+                      class="bz-action-btn bz-btn-complete"
+                      (click)="completeTask(task.id)"
+                    >
+                      <app-bz-icon name="check" [size]="14"></app-bz-icon>
+                      <span>Mark Work Complete</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="bz-action-btn bz-btn-blocker"
+                      (click)="openBlockerModal(task.id)"
+                    >
+                      <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+                      <span>Flag Field Blocker</span>
+                    </button>
+                  }
+                  @if (task.status === 'Blocked') {
+                    <button
+                      type="button"
+                      class="bz-action-btn bz-btn-resolve"
+                      (click)="resolveBlocker(task.id)"
+                    >
+                      <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
+                      <span>Resolve & Resume Work</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <!-- TAB 2: CREW & ATTENDANCE -->
+    @if (activeTab() === 'attendance') {
+      <section class="bz-tab-section" aria-labelledby="tab-attendance-heading">
+        <div class="bz-section-header">
+          <div>
+            <h2 id="tab-attendance-heading" class="bz-section-title">Site Crew & Attendance Roll Call</h2>
+            <p class="bz-section-sub">
+              Today's shift headcount by trade gang. Logged on-site for health, safety, and daily execution.
+            </p>
+          </div>
+          <span class="bz-commercial-disclaimer">
+            <app-bz-icon name="lock" [size]="14"></app-bz-icon>
+            <span>Commercial payroll & wage rates omitted</span>
+          </span>
+        </div>
+
+        <div class="bz-attendance-table-wrap">
+          <table class="bz-table">
+            <thead>
+              <tr>
+                <th>Trade Gang</th>
+                <th>Headcount</th>
+                <th>Assigned Shift</th>
+                <th>Supervisor In-Charge</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (rec of attendanceRecords(); track rec.id) {
+                <tr>
+                  <td class="bz-td-bold">{{ rec.trade }}</td>
+                  <td>
+                    <span class="bz-headcount-badge">{{ rec.headcount }} Workers</span>
+                  </td>
+                  <td>{{ rec.shift }}</td>
+                  <td>{{ rec.supervisorInCharge }}</td>
+                  <td>
+                    <span class="bz-status-pill bz-status-success">{{ rec.status }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <!-- TAB 3: DAILY SITE DIARY -->
+    @if (activeTab() === 'reports') {
+      <section class="bz-tab-section" aria-labelledby="tab-diary-heading">
+        <div class="bz-section-header">
+          <div>
+            <h2 id="tab-diary-heading" class="bz-section-title">Daily Site Diary & Execution Log</h2>
+            <p class="bz-section-sub">
+              Field observations, site weather, plant machinery status, and health & safety notes.
+            </p>
+          </div>
+        </div>
+
+        <div class="bz-diary-grid">
+          <div class="bz-diary-card">
+            <h3 class="bz-diary-card-title">Weather & Environmental Conditions</h3>
+            <div class="bz-condition-row">
+              <span class="bz-cond-label">Condition:</span>
+              <span class="bz-cond-value">Clear & Sunny, 31°C</span>
+            </div>
+            <div class="bz-condition-row">
+              <span class="bz-cond-label">Rain Interruption:</span>
+              <span class="bz-cond-value">Nil (0.0 mm recorded)</span>
+            </div>
+            <div class="bz-condition-row">
+              <span class="bz-cond-label">Ground Conditions:</span>
+              <span class="bz-cond-value">Dry / Stable for heavy plant access</span>
+            </div>
+          </div>
+
+          <div class="bz-diary-card">
+            <h3 class="bz-diary-card-title">Plant & Heavy Equipment on Site</h3>
+            <ul class="bz-plant-list">
+              <li>Tower Crane TC-01: Operational (Pre-shift checklist verified)</li>
+              <li>Ready-Mix Concrete Pump: Positioned at Gate 2</li>
+              <li>Bar Bending & Cutting Station: 2 units in active use</li>
+            </ul>
+          </div>
+
+          <div class="bz-diary-card bz-diary-card-wide">
+            <h3 class="bz-diary-card-title">Site Supervisor Field Observations</h3>
+            <p class="bz-diary-notes">
+              Morning toolbox talk conducted at 07:15 AM with all 18 workers present. Focus topic: working at heights & harness tie-off compliance for 1st-floor formwork staging. Ready-mix concrete pour scheduled for 14:00 today. Rebar inspection completed with consulting engineer representative.
+            </p>
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- TAB 4: MATERIAL GATE RECEIPTS (GRN) -->
+    @if (activeTab() === 'receipts') {
+      <section class="bz-tab-section" aria-labelledby="tab-receipts-heading">
+        <div class="bz-section-header">
+          <div>
+            <h2 id="tab-receipts-heading" class="bz-section-title">Material Gate Inward Receipts (GRN)</h2>
+            <p class="bz-section-sub">
+              Physical material dockets received at site gate. Verify quantities and physical delivery condition.
+            </p>
+          </div>
+          <span class="bz-commercial-disclaimer">
+            <app-bz-icon name="lock" [size]="14"></app-bz-icon>
+            <span>Unit rates and commercial supplier invoice amounts omitted</span>
+          </span>
+        </div>
+
+        <div class="bz-receipts-grid">
+          @for (item of materialReceipts(); track item.id) {
+            <div class="bz-receipt-card">
+              <div class="bz-receipt-header">
+                <span class="bz-receipt-docket">{{ item.docketNumber }}</span>
+                <span class="bz-receipt-time">{{ item.timeReceived }}</span>
+              </div>
+              <h3 class="bz-receipt-mat">{{ item.material }}</h3>
+              <div class="bz-receipt-meta">
+                <div class="bz-receipt-item">
+                  <span class="bz-meta-lbl">Inward Quantity:</span>
+                  <span class="bz-meta-val bz-text-emerald">{{ item.quantity }}</span>
+                </div>
+                <div class="bz-receipt-item">
+                  <span class="bz-meta-lbl">Supplier:</span>
+                  <span class="bz-meta-val">{{ item.supplier }}</span>
+                </div>
+                <div class="bz-receipt-item">
+                  <span class="bz-meta-lbl">Vehicle Reg:</span>
+                  <span class="bz-meta-val">{{ item.vehicleNumber }}</span>
+                </div>
+                <div class="bz-receipt-item">
+                  <span class="bz-meta-lbl">Inspected By:</span>
+                  <span class="bz-meta-val">{{ item.inspectedBy }}</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- TAB 5: APPROVED DRAWINGS -->
+    @if (activeTab() === 'drawings') {
+      <section class="bz-tab-section" aria-labelledby="tab-drawings-heading">
+        <div class="bz-section-header">
+          <div>
+            <h2 id="tab-drawings-heading" class="bz-section-title">Approved Construction Drawings</h2>
+            <p class="bz-section-sub">
+              Latest "APPROVED FOR CONSTRUCTION" drawings issued by Project Manager & Engineering team.
+            </p>
+          </div>
+        </div>
+
+        <div class="bz-drawings-grid">
+          @for (dwg of approvedDrawings(); track dwg.id) {
+            <div class="bz-drawing-card">
+              <div class="bz-drawing-header">
+                <span class="bz-dwg-badge">{{ dwg.discipline }}</span>
+                <span class="bz-dwg-rev">{{ dwg.revision }}</span>
+              </div>
+              <h3 class="bz-dwg-number">{{ dwg.drawingNumber }}</h3>
+              <p class="bz-dwg-title">{{ dwg.title }}</p>
+              <div class="bz-dwg-footer">
+                <span class="bz-dwg-status">{{ dwg.status }}</span>
+                <span class="bz-dwg-date">Issued: {{ dwg.dateIssued }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- TAB 6: SITE-TO-PM DIRECTIVES -->
+    @if (activeTab() === 'chat') {
+      <section class="bz-tab-section" aria-labelledby="tab-chat-heading">
+        <div class="bz-section-header">
+          <div>
+            <h2 id="tab-chat-heading" class="bz-section-title">Site-to-PM Field Directives</h2>
+            <p class="bz-section-sub">
+              Direct field coordination channel between Project Manager and Site Supervisor.
+            </p>
+          </div>
+        </div>
+
+        <div class="bz-directives-feed">
+          @for (msg of directives(); track msg.id) {
+            <div class="bz-directive-item">
+              <div class="bz-msg-header">
+                <span class="bz-msg-sender">{{ msg.sender }}</span>
+                <span class="bz-msg-role">({{ msg.role }})</span>
+                <span class="bz-msg-time">{{ msg.time }}</span>
+              </div>
+              <p class="bz-msg-text">{{ msg.message }}</p>
+            </div>
+          }
+
+          <div class="bz-directive-input-box">
+            <textarea
+              class="bz-directive-input"
+              rows="3"
+              placeholder="Send quick field update or query to Project Manager..."
+              [ngModel]="newDirectiveText()"
+              (ngModelChange)="newDirectiveText.set($event)"
+            ></textarea>
+            <div class="bz-directive-input-footer">
+              <button
+                type="button"
+                class="bz-btn-primary"
+                [disabled]="!newDirectiveText().trim()"
+                (click)="postDirectiveMessage()"
+              >
+                <app-bz-icon name="send" [size]="14"></app-bz-icon>
+                <span>Send Directive Update</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    }
+  }
+
+  <!-- INLINE BLOCKER MODAL -->
+  @if (blockerModalOpen()) {
+    <div class="bz-overlay bz-overlay--center" (click)="closeBlockerModal()">
+      <div class="bz-modal" (click)="$event.stopPropagation()">
+        <div class="bz-modal-head">
+          <div class="flex-row gap-2">
+            <app-bz-icon name="alert-triangle" [size]="18" color="var(--bz-warning)"></app-bz-icon>
+            <h3 class="bz-modal-title m-0">Flag Field Work Blocker</h3>
+          </div>
+          <button type="button" class="bz-btn-ghost text-white" (click)="closeBlockerModal()" aria-label="Close dialog">
+            ✕
+          </button>
+        </div>
+
+        <div class="bz-modal-body">
+          <p class="text-xs text-muted mb-3">
+            Flagging a blocker immediately escalates this item to the Project Manager's active project dashboard.
+          </p>
+
+          <div class="bz-form-group mb-3">
+            <label class="bz-form-label" for="blockerCategory">Blocker Category</label>
+            <select
+              id="blockerCategory"
+              class="bz-form-select"
+              [ngModel]="selectedBlockerCategory()"
+              (ngModelChange)="selectedBlockerCategory.set($event)"
+            >
+              <option value="Material Delay">Material Delay / Supply Shortage</option>
+              <option value="Weather Interruption">Severe Weather Interruption</option>
+              <option value="Drawing Clarification">Drawing / Engineering Clarification Required</option>
+              <option value="Labour Shortage">Subcontractor / Labour Gang Shortage</option>
+              <option value="Safety Concern">Site Safety / Structural Hazard</option>
+            </select>
+          </div>
+
+          <div class="bz-form-group">
+            <label class="bz-form-label" for="blockerReason">Blocker Description / Impediment</label>
+            <textarea
+              id="blockerReason"
+              class="bz-form-textarea"
+              rows="4"
+              placeholder="Describe exact field bottleneck, zone location, and estimated delay..."
+              [ngModel]="blockerReasonText()"
+              (ngModelChange)="blockerReasonText.set($event)"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="bz-modal-foot">
+          <button type="button" class="bz-btn bz-btn-secondary" (click)="closeBlockerModal()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-danger"
+            [disabled]="!blockerReasonText().trim()"
+            (click)="submitBlocker()"
+          >
+            <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+            <span>Confirm & Escalate Blocker</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
