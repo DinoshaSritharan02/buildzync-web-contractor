@@ -1,0 +1,488 @@
+<div class="wbs-planning-container">
+  <!-- WBS Tab Subheader & Action Bar -->
+  <div class="wbs-top-bar flex-between mb-4">
+    <div>
+      <h2 class="wbs-title">WBS Baseline Milestones & Work Packages</h2>
+      <p class="wbs-subtitle text-sm text-muted">
+        Manage structural phases, review supervisor evidence photos, conduct AI visual pre-checks, and gate progress visible to the Owner.
+      </p>
+    </div>
+
+    <div class="top-actions flex-row" *ngIf="isPm()">
+      <button
+        type="button"
+        class="bz-btn bz-btn-primary bz-btn-sm"
+        (click)="showAddMilestone.set(!showAddMilestone())"
+      >
+        <app-bz-icon name="clipboard" [size]="14" />
+        {{ showAddMilestone() ? 'Cancel' : '+ Add Milestone' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Inline Milestone Creation Drawer / Form (PM Only) -->
+  <div class="inline-form-card mb-4" *ngIf="showAddMilestone()">
+    <div class="form-header flex-between mb-3">
+      <strong class="form-title">Create New Baseline Milestone</strong>
+      <button type="button" class="bz-btn-icon-close" (click)="showAddMilestone.set(false)">
+        <app-bz-icon name="x" [size]="16" />
+      </button>
+    </div>
+    <div class="form-grid bz-grid bz-grid-3 mb-3">
+      <div class="form-group">
+        <label class="form-label text-xs font-bold text-muted">Milestone Title</label>
+        <input
+          type="text"
+          class="form-input"
+          placeholder="e.g., Roof Structure & Waterproofing"
+          [(ngModel)]="newMsTitle"
+        />
+      </div>
+      <div class="form-group">
+        <label class="form-label text-xs font-bold text-muted">Structural Phase</label>
+        <select class="form-select" [(ngModel)]="newMsPhase">
+          <option value="Substructure">Substructure & Groundwork</option>
+          <option value="Superstructure">Superstructure & Masonry</option>
+          <option value="Roofing">Roofing & Waterproofing</option>
+          <option value="Finishes">Architectural Finishes</option>
+          <option value="External Works">External Works & Landscaping</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label text-xs font-bold text-muted">Target Completion Date</label>
+        <input type="date" class="form-input" [(ngModel)]="newMsDate" />
+      </div>
+    </div>
+    <div class="flex-row gap-2 justify-end">
+      <button
+        type="button"
+        class="bz-btn bz-btn-ghost bz-btn-sm"
+        (click)="showAddMilestone.set(false)"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="bz-btn bz-btn-primary bz-btn-sm"
+        [disabled]="!newMsTitle.trim()"
+        (click)="createMilestone()"
+      >
+        Save Milestone
+      </button>
+    </div>
+  </div>
+
+  <!-- 2-Column Responsive Layout -->
+  <div class="wbs-workspace-layout">
+    <!-- Left Column: Milestone Baseline Timeline Explorer -->
+    <aside class="milestones-sidebar">
+      <div class="sidebar-header flex-between mb-3">
+        <span class="sidebar-title text-xs font-bold text-muted">BASELINE MILESTONES ({{ milestones().length }})</span>
+      </div>
+
+      <div class="milestones-nav-stack">
+        <div
+          class="milestone-nav-card"
+          *ngFor="let ms of milestones()"
+          [class.active]="ms.id === selectedMilestoneId()"
+          (click)="selectMilestone(ms.id)"
+        >
+          <div class="ms-card-top flex-between mb-2">
+            <span class="ms-phase-tag">Phase {{ ms.orderIndex }} · {{ ms.phaseName }}</span>
+            <app-status-badge [status]="ms.status" />
+          </div>
+
+          <h4 class="ms-card-title mb-2">{{ ms.title }}</h4>
+
+          <div class="ms-progress-bar-wrap mb-2">
+            <app-dual-progress-bar
+              [reported]="ms.percentComplete ?? 0"
+              [accepted]="ms.status === 'QualityAccepted' ? 100 : ((ms.percentComplete ?? 0) > 20 ? (ms.percentComplete ?? 0) - 10 : 0)"
+            />
+          </div>
+
+          <div class="ms-card-meta flex-between text-xs text-muted">
+            <span>Target: {{ formatDate(ms.targetCompletionDate) }}</span>
+            <span class="tasks-pill">{{ ms.tasks.length || 0 }} Tasks</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Column: Selected Milestone Task Management & Verification Grid -->
+    <main class="milestone-tasks-content">
+      <!-- Active Milestone Summary Banner -->
+      <div class="active-ms-banner mb-4" *ngIf="selectedMilestone() as currentMs">
+        <div class="banner-top flex-between mb-2">
+          <div>
+            <span class="text-xs font-bold text-muted uppercase">Selected Phase {{ currentMs.orderIndex }}</span>
+            <h3 class="banner-title">{{ currentMs.title }}</h3>
+          </div>
+          <div class="banner-actions flex-row gap-2">
+            <app-status-badge [status]="currentMs.status" />
+            <button
+              type="button"
+              class="bz-btn bz-btn-secondary bz-btn-sm"
+              *ngIf="isPm()"
+              (click)="showAddTask.set(!showAddTask())"
+            >
+              <app-bz-icon name="clipboard" [size]="14" />
+              {{ showAddTask() ? 'Cancel' : '+ Add Task' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="banner-meta flex-row gap-4 text-xs text-muted pt-2 border-top">
+          <span><strong>Phase:</strong> {{ currentMs.phaseName }}</span>
+          <span><strong>Target Due Date:</strong> {{ formatDate(currentMs.targetCompletionDate) }}</span>
+          <span><strong>Overall Progress:</strong> {{ currentMs.percentComplete ?? 0 }}%</span>
+        </div>
+      </div>
+
+      <!-- Inline Task Creation Drawer (PM Only) -->
+      <div class="inline-form-card mb-4" *ngIf="showAddTask()">
+        <div class="form-header flex-between mb-3">
+          <strong class="form-title">Assign Field Task to Site Supervisor</strong>
+          <button type="button" class="bz-btn-icon-close" (click)="showAddTask.set(false)">
+            <app-bz-icon name="x" [size]="16" />
+          </button>
+        </div>
+
+        <div class="form-grid bz-grid bz-grid-2 mb-3">
+          <div class="form-group">
+            <label class="form-label text-xs font-bold text-muted">Task Title</label>
+            <input
+              type="text"
+              class="form-input"
+              placeholder="e.g., Column Rebar Placement & Formwork Alignment"
+              [(ngModel)]="newTaskTitle"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label text-xs font-bold text-muted">Assignee (Site Supervisor)</label>
+            <input type="text" class="form-input" [(ngModel)]="newTaskAssignee" />
+          </div>
+          <div class="form-group">
+            <label class="form-label text-xs font-bold text-muted">Scope / Description</label>
+            <input
+              type="text"
+              class="form-input"
+              placeholder="Short description of field scope"
+              [(ngModel)]="newTaskDesc"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label text-xs font-bold text-muted">Target Due Date</label>
+            <input type="date" class="form-input" [(ngModel)]="newTaskDueDate" />
+          </div>
+          <div class="form-group form-col-full">
+            <label class="form-label text-xs font-bold text-muted">Supervisor Directive & Compliance Notes</label>
+            <textarea
+              class="form-textarea"
+              rows="2"
+              placeholder="e.g., Verify vertical plumb line with total station. Retain cube test samples for 28-day curing."
+              [(ngModel)]="newTaskInstruction"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="flex-row gap-2 justify-end">
+          <button
+            type="button"
+            class="bz-btn bz-btn-ghost bz-btn-sm"
+            (click)="showAddTask.set(false)"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm"
+            [disabled]="!newTaskTitle.trim()"
+            (click)="createChildTask()"
+          >
+            Assign Task
+          </button>
+        </div>
+      </div>
+
+      <!-- Tasks List for Current Milestone -->
+      <div class="tasks-feed-stack" *ngIf="currentMilestoneTasks().length > 0; else noTasksTpl">
+        <div
+          class="task-review-card mb-4"
+          *ngFor="let task of currentMilestoneTasks()"
+          [class.has-issue]="!!task.ownerIssueNote"
+          [class.is-rectification]="task.isRectificationTask"
+        >
+          <!-- Task Header -->
+          <div class="task-card-header flex-between mb-3">
+            <div class="task-title-group">
+              <div class="flex-row gap-2 mb-1">
+                <span class="badge-rectification" *ngIf="task.isRectificationTask">
+                  <app-bz-icon name="shield" [size]="12" /> Rectification Work Order
+                </span>
+                <span class="badge-published" *ngIf="task.publishedToOwner">
+                  <app-bz-icon name="check" [size]="12" /> Published to Owner
+                </span>
+                <span class="badge-internal" *ngIf="!task.publishedToOwner">
+                  Internal Only
+                </span>
+              </div>
+              <h4 class="task-name">{{ task.title }}</h4>
+              <p class="task-desc text-xs text-muted" *ngIf="task.description">
+                {{ task.description }}
+              </p>
+            </div>
+
+            <div class="task-badge-group">
+              <app-status-badge [status]="task.status" />
+            </div>
+          </div>
+
+          <!-- Progress Comparison Matrix -->
+          <div class="progress-matrix-bar bz-grid bz-grid-3 mb-3">
+            <div class="matrix-cell">
+              <span class="cell-label text-xs text-muted">Supervisor Reported</span>
+              <strong class="cell-value tabular-nums">{{ task.reportedPercentage }}%</strong>
+            </div>
+            <div class="matrix-cell">
+              <span class="cell-label text-xs text-muted">Published to Owner</span>
+              <strong class="cell-value tabular-nums">{{ task.publishedPercentage }}%</strong>
+            </div>
+            <div class="matrix-cell">
+              <span class="cell-label text-xs text-muted">Owner Accepted</span>
+              <strong class="cell-value tabular-nums">{{ task.acceptedPercentage }}%</strong>
+            </div>
+          </div>
+
+          <div class="task-dual-bar mb-3">
+            <app-dual-progress-bar
+              [reported]="task.reportedPercentage"
+              [accepted]="task.acceptedPercentage"
+            />
+          </div>
+
+          <!-- Directive Banner if present -->
+          <div class="instruction-box mb-3" *ngIf="task.instructionText">
+            <div class="instruction-label flex-row gap-1 text-xs font-bold">
+              <app-bz-icon name="clipboard" [size]="13" />
+              <span>Supervisor Directive:</span>
+            </div>
+            <p class="instruction-text text-xs mb-0">{{ task.instructionText }}</p>
+          </div>
+
+          <!-- Field Notes if present -->
+          <div class="field-notes-box mb-3" *ngIf="task.supervisorCompletionNotes">
+            <div class="notes-label flex-row gap-1 text-xs font-bold">
+              <app-bz-icon name="hardhat" [size]="13" />
+              <span>Supervisor Field Attestation:</span>
+            </div>
+            <p class="notes-text text-xs mb-0">{{ task.supervisorCompletionNotes }}</p>
+          </div>
+
+          <!-- Supervisor Evidence Photos -->
+          <div class="evidence-photos-wrap mb-3" *ngIf="task.evidencePhotos && task.evidencePhotos.length > 0">
+            <span class="evidence-title text-xs font-bold text-muted mb-2 d-block">
+              Field Evidence Photos ({{ task.evidencePhotos.length }}) — Click to Inspect:
+            </span>
+            <div class="photos-grid">
+              <div
+                class="photo-thumb-card"
+                *ngFor="let photo of task.evidencePhotos"
+                (click)="openLightbox(photo)"
+              >
+                <img [src]="photo" alt="Supervisor Evidence Photo" loading="lazy" />
+                <div class="photo-overlay">
+                  <app-bz-icon name="spark" [size]="14" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Owner Defect / Issue Banner -->
+          <div class="defect-alert-box mb-3" *ngIf="task.ownerIssueNote">
+            <div class="defect-header flex-between mb-1">
+              <span class="defect-title text-xs font-bold">
+                ⚠️ Client Owner Flagged Quality Deviation
+              </span>
+              <button
+                type="button"
+                class="bz-btn bz-btn-sm bz-btn-navy"
+                *ngIf="isPm()"
+                (click)="openRectification(task)"
+              >
+                + Create Rectification Task
+              </button>
+            </div>
+            <p class="defect-note text-xs mb-0">{{ task.ownerIssueNote }}</p>
+          </div>
+
+          <!-- AI Visual Pre-Check Box -->
+          <div class="ai-precheck-section mb-3">
+            <div class="ai-header flex-between mb-2">
+              <div class="flex-row gap-2">
+                <span class="ai-kicker text-xs font-bold">
+                  <app-bz-icon name="spark" [size]="14" />
+                  AI Visual Pre-Check
+                </span>
+                <span
+                  class="ai-score-pill font-bold tabular-nums"
+                  *ngIf="aiAssessments()[task.id] as ai"
+                >
+                  {{ ai.readinessScore }}% Readiness
+                </span>
+              </div>
+
+              <button
+                type="button"
+                class="bz-btn bz-btn-ghost bz-btn-sm ai-btn"
+                (click)="runAiVisualCheck(task.id)"
+              >
+                <app-bz-icon name="spark" [size]="13" />
+                {{ aiAssessments()[task.id] ? 'Re-run Visual Check' : 'Run Visual Check' }}
+              </button>
+            </div>
+
+            <!-- AI Assessment Results Card -->
+            <div class="ai-results-card" *ngIf="aiAssessments()[task.id] as assessment">
+              <div class="ai-match-line text-xs mb-2">
+                <strong>Stage Match:</strong> {{ assessment.stageMatch }}
+              </div>
+
+              <div class="ai-checks-grid mb-2">
+                <div
+                  class="ai-check-row flex-row gap-2 text-xs"
+                  *ngFor="let check of assessment.checks"
+                  [class.pass]="check.pass"
+                  [class.flag]="!check.pass"
+                >
+                  <span class="check-status-tag">{{ check.pass ? '✓ PASS' : '⚠ FLAG' }}</span>
+                  <span class="check-label font-bold">{{ check.label }}:</span>
+                  <span class="check-detail text-muted">{{ check.detail }}</span>
+                </div>
+              </div>
+
+              <div class="ai-suggested-note text-xs mb-2" *ngIf="assessment.suggestedNote">
+                <strong>Recommendation:</strong> {{ assessment.suggestedNote }}
+              </div>
+
+              <div class="ai-disclaimer text-xs text-muted">
+                {{ assessment.disclaimer }}
+              </div>
+            </div>
+          </div>
+
+          <!-- PM Quality Gate Control Bar -->
+          <div class="task-gate-bar flex-between pt-2 border-top" *ngIf="isPm()">
+            <div class="assignee-meta text-xs text-muted">
+              <span>Assigned to: <strong>{{ task.assigneeName }}</strong></span>
+              <span class="ms-2">Due: <strong>{{ formatDate(task.dueDate) }}</strong></span>
+            </div>
+
+            <div class="gate-actions flex-row gap-2">
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                *ngIf="task.publishedToOwner"
+                (click)="returnTaskForCorrection(task.id)"
+              >
+                Return for Revision
+              </button>
+
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+                *ngIf="!task.publishedToOwner || task.publishedPercentage < task.reportedPercentage"
+                (click)="publishTaskToOwner(task.id)"
+              >
+                <app-bz-icon name="check" [size]="14" />
+                Approve & Publish to Owner
+              </button>
+
+              <span class="synced-tag text-xs font-bold" *ngIf="task.publishedToOwner && task.publishedPercentage >= task.reportedPercentage">
+                ✓ Synced to Owner Portal
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noTasksTpl>
+        <div class="empty-state-box text-center p-4">
+          <app-bz-icon name="clipboard" [size]="32" />
+          <h4 class="mt-2 mb-1">No Work Orders In This Milestone</h4>
+          <p class="text-xs text-muted mb-3">
+            Click "+ Add Task" above to dispatch the first field task to the Site Supervisor.
+          </p>
+        </div>
+      </ng-template>
+    </main>
+  </div>
+
+  <!-- Rectification Modal Dialog -->
+  <div class="bz-modal-overlay" *ngIf="showRectificationModal()">
+    <div class="bz-modal-card">
+      <div class="modal-header flex-between mb-3">
+        <h3 class="modal-title flex-row gap-2">
+          <app-bz-icon name="shield" [size]="18" />
+          Create Linked Rectification Task
+        </h3>
+        <button type="button" class="bz-btn-icon-close" (click)="showRectificationModal.set(false)">
+          <app-bz-icon name="x" [size]="16" />
+        </button>
+      </div>
+
+      <div class="modal-body mb-4">
+        <div class="parent-context-box mb-3">
+          <span class="text-xs font-bold text-muted">FLAGGED PARENT TASK:</span>
+          <p class="font-bold mb-1">{{ activeRectificationTask()?.title }}</p>
+          <div class="issue-quoted text-xs text-muted">
+            "{{ activeRectificationTask()?.ownerIssueNote }}"
+          </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label text-xs font-bold text-muted">Rectification Task Title</label>
+          <input type="text" class="form-input" [(ngModel)]="rectTaskTitle" />
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs font-bold text-muted">Supervisor Directive & Remedy Instructions</label>
+          <textarea class="form-textarea" rows="3" [(ngModel)]="rectTaskInstruction"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer flex-row gap-2 justify-end">
+        <button
+          type="button"
+          class="bz-btn bz-btn-ghost bz-btn-sm"
+          (click)="showRectificationModal.set(false)"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          [disabled]="!rectTaskTitle.trim()"
+          (click)="submitRectificationTask()"
+        >
+          Dispatch Rectification Order
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Evidence Photo Lightbox Modal -->
+  <div class="bz-lightbox-overlay" *ngIf="previewPhoto() as photoUrl" (click)="closeLightbox()">
+    <div class="lightbox-card" (click)="$event.stopPropagation()">
+      <div class="lightbox-header flex-between mb-2">
+        <span class="text-xs font-bold text-muted">Field Supervisor Inspection Evidence</span>
+        <button type="button" class="bz-btn-icon-close" (click)="closeLightbox()">
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+      <div class="lightbox-body">
+        <img [src]="photoUrl" alt="High Resolution Field Evidence" class="lightbox-img" />
+      </div>
+    </div>
+  </div>
+</div>

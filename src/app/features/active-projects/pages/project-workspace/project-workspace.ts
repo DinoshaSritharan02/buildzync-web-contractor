@@ -13,6 +13,7 @@ import {
   MOCK_TASKS,
 } from '../../../../shared/fixtures/active-project.fixture';
 import { Milestone, Project, ProjectTask } from '../../../../shared/models/project.model';
+import { WbsPlanningTabComponent } from '../../components/wbs-planning-tab/wbs-planning-tab';
 
 export type WorkspaceTab =
   | 'planning'
@@ -32,6 +33,7 @@ export type WorkspaceTab =
     BzIconComponent,
     StatusBadgeComponent,
     DualProgressBarComponent,
+    WbsPlanningTabComponent,
   ],
   templateUrl: './project-workspace.html',
   styleUrls: ['./project-workspace.scss'],
