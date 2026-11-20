@@ -22,3 +22,94 @@ export interface AuthSession {
   expiresAt: string;
   user: AuthUser;
 }
+
+export type AuthMode = 'signin' | 'register' | 'otp' | 'reset' | 'forcePasswordChange';
+
+export interface GoogleAttemptRequest {
+  clientPlatform: 'web' | 'mobile';
+  redirectUri?: string;
+}
+
+export interface GoogleAttemptResponse {
+  attemptId: string;
+  authUrl: string;
+  state: string;
+  nonce: string;
+  expiresAt: string;
+}
+
+export interface GoogleExchangeRequest {
+  attemptId: string;
+  idToken?: string;
+  code?: string;
+  nonce?: string;
+}
+
+export interface GoogleExchangeResponse {
+  isNewUser: boolean;
+  onboardingTicket?: string;
+  session?: AuthSession;
+  email: string;
+  name?: string;
+}
+
+export interface GoogleOnboardingRequest {
+  onboardingTicket: string;
+  fullName: string;
+  legalCompanyName: string;
+  district: string;
+  phone?: string;
+}
+
+export interface ContractorRegisterRequest {
+  fullName: string;
+  email: string;
+  phone: string;
+  legalName: string;
+  district: string;
+  password?: string;
+}
+
+export interface ContractorRegisterResponse {
+  ok: boolean;
+  requiresOtp: boolean;
+  email: string;
+  error?: string;
+}
+
+export interface SignInResponse {
+  ok: boolean;
+  session?: AuthSession;
+  requiresOtp?: boolean;
+  requiresPasswordChange?: boolean;
+  userId?: string;
+  redirectTo?: string;
+  error?: string;
+}
+
+export interface StaffInvitation {
+  id: string;
+  orgId: string;
+  orgName: string;
+  inviteeName: string;
+  inviteeEmail: string;
+  inviteePhone: string;
+  role: UserRole.SiteEngineer | UserRole.SiteSupervisor;
+  assignedProjectIds: string[];
+  packageScope: string;
+  canAttestReceipt: boolean;
+  status: 'PendingInvite' | 'Accepted' | 'Revoked' | 'Expired';
+  invitedByPmName: string;
+  invitedAt: string;
+  expiresAt: string;
+  token: string;
+}
+
+export interface StaffInviteAcceptRequest {
+  token: string;
+  fullName: string;
+  phone: string;
+  password?: string;
+  activateNow: boolean;
+}
+

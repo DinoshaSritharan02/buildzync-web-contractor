@@ -568,6 +568,111 @@ select {
     border-color: var(--bz-success-border);
     color: #065F46;
   }
+  &.bz-banner--warning {
+    background: #FFFBEB;
+    border-color: #FDE68A;
+    color: #92400E;
+  }
+
+  &.bz-banner--danger {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #991B1B;
+  }
+}
+
+/* Global Form Controls */
+.bz-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.bz-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bz-navy, #0F172A);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  .req {
+    color: var(--bz-orange, #FF7A00);
+    font-weight: 700;
+  }
+}
+
+.bz-input,
+.bz-select {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--bz-border-strong, #CBD5E1);
+  background: #FFFFFF;
+  font-size: 13.5px;
+  color: var(--bz-text-primary, #0F172A);
+  box-sizing: border-box;
+  transition: all 0.15s ease;
+
+  &::placeholder {
+    color: var(--bz-text-muted, #94A3B8);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--bz-orange, #FF7A00);
+    box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.15);
+  }
+
+  &:disabled {
+    background: #F1F5F9;
+    color: #94A3B8;
+    cursor: not-allowed;
+  }
+}
+
+.bz-textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--bz-border-strong, #CBD5E1);
+  background: #FFFFFF;
+  font-size: 13.5px;
+  color: var(--bz-text-primary, #0F172A);
+  resize: vertical;
+  line-height: 1.5;
+  box-sizing: border-box;
+  transition: all 0.15s ease;
+
+  &::placeholder {
+    color: var(--bz-text-muted, #94A3B8);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--bz-orange, #FF7A00);
+    box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.15);
+  }
+}
+
+.bz-avatar-chip {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 800;
+  flex-shrink: 0;
+
+  &.orange {
+    background: #FFEDD5;
+    color: #C2410C;
+    border: 1px solid #FDBA74;
+  }
 }
 
 @keyframes bzFloatSlow {

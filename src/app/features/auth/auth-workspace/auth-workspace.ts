@@ -1,0 +1,472 @@
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
+import { AuthContextService } from '../../../core/auth/auth-context.service';
+import { AuthMode, StaffInvitation } from '../../../core/auth/auth.models';
+import { BzIconComponent } from '../../../shared/components/bz-icon/bz-icon';
+import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
+
+@Component({
+  selector: 'app-auth-workspace',
+  standalone: true,
+  imports: [FormsModule, RouterLink, BzIconComponent, StatusBadgeComponent],
+  templateUrl: './auth-workspace.html',
+  styleUrl: './auth-workspace.scss',
+})
+export class AuthWorkspaceComponent implements OnInit, OnDestroy {
+  readonly authService = inject(AuthService);
+  readonly authContext = inject(AuthContextService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
+  private otpTimerHandle: ReturnType<typeof setInterval> | null = null;
+
+  readonly mode = signal<AuthMode>('signin');
+  readonly errorMsg = signal('');
+  readonly infoMsg = signal('');
+  readonly isSubmitting = signal(false);
+
+  readonly inviteToken = signal<string | null>(null);
+  readonly loadedInvite = signal<StaffInvitation | null>(null);
+
+  readonly showLoginPw = signal(false);
+  readonly showRegPw = signal(false);
+  readonly showInvitePw = signal(false);
+  readonly showResetPw = signal(false);
+  readonly showForcePw = signal(false);
+  readonly googlePickerMode = signal<'signin' | 'register' | null>(null);
+  readonly resetCodeSent = signal(false);
+  readonly editingOtpEmail = signal(false);
+  readonly otpCooldown = signal(0);
+  readonly pendingForceChangeUserId = signal<string | null>(null);
+  readonly pendingForceChangeEmail = signal('');
+
+  // Sign in fields
+  loginEmail = 'nimal.perera@apexbuild.lk';
+  loginPassword = 'demo-password';
+  rememberDevice = true;
+
+  // Register fields
+  regName = '';
+  regEmail = '';
+  regPhone = '+94 77 500 1000';
+  regLegalName = '';
+  regDistrict = 'Colombo';
+  regPassword = '';
+  regConfirmPassword = '';
+
+  // OTP fields
+  otpEmail = '';
+  otpDigits: string[] = ['', '', '', '', '', ''];
+
+  // Reset fields
+  resetEmail = '';
+  resetOtp = '123456';
+  resetNewPw = '';
+  resetConfirmPw = '';
+
+  // Force password change fields
+  forceNewPw = '';
+  forceConfirmPw = '';
+
+  // Custom Google fields
+  customGoogleEmail = 'director@serendibbuilders.lk';
+  customGoogleCompany = 'Serendib Builders (Pvt) Ltd';
+
+  // Staff invite fields
+  inviteFullName = '';
+  invitePhone = '';
+  invitePassword = '';
+
+  ngOnInit(): void {
+    this.route.queryParamMap.subscribe((qp) => {
+      const m = qp.get('mode');
+      if (m === 'register' || m === 'signin' || m === 'otp' || m === 'reset' || m === 'forcePasswordChange') {
+        this.mode.set(m as AuthMode);
+        if (m === 'otp') {
+          this.startOtpTimer();
+        }
+      }
+      const prefillEmail = qp.get('email');
+      if (prefillEmail) {
+        this.loginEmail = prefillEmail;
+        this.loginPassword = '';
+      }
+      const inviteQp = qp.get('invite');
+      if (inviteQp) {
+        this.loadInviteByToken(inviteQp);
+      }
+    });
+
+    this.route.paramMap.subscribe((params) => {
+      const token = params.get('token');
+      if (token) {
+        this.loadInviteByToken(token);
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.otpTimerHandle) {
+      clearInterval(this.otpTimerHandle);
+      this.otpTimerHandle = null;
+    }
+  }
+
+  private loadInviteByToken(token: string): void {
+    this.inviteToken.set(token);
+    const inv = this.authService.getStaffInviteByToken(token);
+    this.loadedInvite.set(inv);
+    if (inv) {
+      this.inviteFullName = inv.inviteeName;
+      this.invitePhone = inv.inviteePhone;
+    }
+  }
+
+  switchMode(next: AuthMode): void {
+    this.errorMsg.set('');
+    this.infoMsg.set('');
+    this.mode.set(next);
+    if (next === 'otp') {
+      this.editingOtpEmail.set(false);
+      this.startOtpTimer();
+    }
+  }
+
+  goToReset(): void {
+    this.resetEmail = this.loginEmail;
+    this.resetCodeSent.set(false);
+    this.switchMode('reset');
+  }
+
+  quickDemo(userId: string): void {
+    this.authService.switchDemoPersona(userId);
+  }
+
+  openGooglePicker(m: 'signin' | 'register'): void {
+    this.errorMsg.set('');
+    this.googlePickerMode.set(m);
+  }
+
+  async selectGoogleAccount(email: string, fullName?: string, legalName?: string): Promise<void> {
+    this.errorMsg.set('');
+    this.googlePickerMode.set(null);
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.continueWithGoogle(email, fullName, legalName);
+      if (!res.ok) {
+        if (res.redirectTo) {
+          void this.router.navigateByUrl(res.redirectTo);
+          return;
+        }
+        this.errorMsg.set(res.error || 'Google authentication failed.');
+        return;
+      }
+      if (res.redirectTo) {
+        void this.router.navigateByUrl(res.redirectTo);
+      }
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  async submitSignIn(): Promise<void> {
+    this.errorMsg.set('');
+    this.infoMsg.set('');
+
+    if (!this.loginEmail.trim() || !this.loginEmail.includes('@')) {
+      this.errorMsg.set('Enter a valid work email address.');
+      return;
+    }
+
+    if (!this.loginPassword.trim()) {
+      this.errorMsg.set('Enter your workspace password.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.signInContractor(this.loginEmail, this.loginPassword);
+      if (res.redirectTo) {
+        void this.router.navigateByUrl(res.redirectTo);
+        return;
+      }
+      if (res.requiresOtp) {
+        this.otpEmail = this.loginEmail;
+        this.otpDigits = ['', '', '', '', '', ''];
+        this.editingOtpEmail.set(false);
+        this.mode.set('otp');
+        this.startOtpTimer();
+        this.infoMsg.set('Account requires OTP verification. Confirm the 6-digit code below.');
+        return;
+      }
+      if (res.requiresPasswordChange && res.userId) {
+        this.pendingForceChangeUserId.set(res.userId);
+        this.pendingForceChangeEmail.set(this.loginEmail.trim().toLowerCase());
+        this.forceNewPw = '';
+        this.forceConfirmPw = '';
+        this.mode.set('forcePasswordChange');
+        this.infoMsg.set('Temporary password accepted. Set a personal password to unlock your workspace.');
+        return;
+      }
+      if (!res.ok) {
+        this.errorMsg.set(res.error || 'Sign in failed.');
+        return;
+      }
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  async submitRegister(): Promise<void> {
+    this.errorMsg.set('');
+    this.infoMsg.set('');
+
+    if (!this.regName.trim()) {
+      this.errorMsg.set('Enter your full legal name.');
+      return;
+    }
+
+    if (!this.regEmail.trim() || !this.regEmail.includes('@')) {
+      this.errorMsg.set('Enter a valid corporate email address.');
+      return;
+    }
+
+    if (!this.regLegalName.trim()) {
+      this.errorMsg.set('Enter your contracting firm or company name.');
+      return;
+    }
+
+    if (this.regPassword.trim().length < 6) {
+      this.errorMsg.set('Create a password of at least 6 characters.');
+      return;
+    }
+
+    if (this.regPassword !== this.regConfirmPassword) {
+      this.errorMsg.set('Password and Confirm Password do not match.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.registerContractorCompany({
+        fullName: this.regName,
+        email: this.regEmail,
+        phone: this.regPhone || '+94 77 500 1000',
+        legalName: this.regLegalName,
+        district: this.regDistrict,
+        password: this.regPassword,
+      });
+
+      if (!res.ok) {
+        this.errorMsg.set(res.error || 'Registration error.');
+        return;
+      }
+
+      this.otpEmail = this.regEmail;
+      this.otpDigits = ['', '', '', '', '', ''];
+      this.editingOtpEmail.set(false);
+      this.mode.set('otp');
+      this.startOtpTimer();
+      this.infoMsg.set('Verification code dispatched to your work email.');
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  startOtpTimer(): void {
+    if (this.otpTimerHandle) {
+      clearInterval(this.otpTimerHandle);
+    }
+    this.otpCooldown.set(45);
+    this.otpTimerHandle = setInterval(() => {
+      const next = this.otpCooldown() - 1;
+      this.otpCooldown.set(Math.max(0, next));
+      if (next <= 0 && this.otpTimerHandle) {
+        clearInterval(this.otpTimerHandle);
+        this.otpTimerHandle = null;
+      }
+    }, 1000);
+  }
+
+  onOtpDigitInput(idx: number, val: string, inputEl?: HTMLInputElement): void {
+    const clean = val.replace(/\D/g, '').slice(-1);
+    this.otpDigits[idx] = clean;
+    if (clean && inputEl) {
+      const row = inputEl.closest('.bz-otp-row');
+      const boxes = row?.querySelectorAll<HTMLInputElement>('.bz-otp-box');
+      if (boxes && idx < boxes.length - 1) {
+        boxes[idx + 1].focus();
+      }
+    }
+  }
+
+  onOtpKeyDown(idx: number, ev: KeyboardEvent): void {
+    if (ev.key === 'Backspace' && !this.otpDigits[idx] && idx > 0) {
+      const target = ev.target as HTMLInputElement;
+      const row = target.closest('.bz-otp-row');
+      const boxes = row?.querySelectorAll<HTMLInputElement>('.bz-otp-box');
+      if (boxes) {
+        boxes[idx - 1].focus();
+      }
+    }
+  }
+
+  onOtpPaste(ev: ClipboardEvent): void {
+    const text = ev.clipboardData?.getData('text') ?? '';
+    const digits = text.replace(/\D/g, '').slice(0, 6);
+    if (!digits) return;
+    ev.preventDefault();
+    for (let i = 0; i < 6; i++) {
+      this.otpDigits[i] = digits[i] ?? '';
+    }
+    const container = ev.currentTarget as HTMLElement | null;
+    const boxes = container?.querySelectorAll<HTMLInputElement>('.bz-otp-box');
+    if (boxes?.length) {
+      const targetIdx = Math.min(digits.length, 6) - 1;
+      boxes[Math.max(0, targetIdx)]?.focus();
+    }
+  }
+
+  fillDemoOtp(): void {
+    this.errorMsg.set('');
+    this.otpDigits = ['1', '2', '3', '4', '5', '6'];
+  }
+
+  resendOtp(): void {
+    this.errorMsg.set('');
+    this.startOtpTimer();
+    this.infoMsg.set(`Fresh 6-digit verification code dispatched to ${this.otpEmail || 'kamal@summitbuild.lk'}.`);
+  }
+
+  async submitOtp(): Promise<void> {
+    this.errorMsg.set('');
+    const targetEmail = (this.otpEmail || 'kamal@summitbuild.lk').trim();
+    const code = this.otpDigits.join('');
+    if (code.length < 6) {
+      this.errorMsg.set('Please enter all 6 digits of your verification code.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.verifyContractorOtp(targetEmail, code);
+      if (!res.ok) {
+        this.errorMsg.set(res.error || 'OTP verification failed.');
+        return;
+      }
+      if (res.redirectTo) {
+        void this.router.navigateByUrl(res.redirectTo);
+      }
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  async sendResetCode(): Promise<void> {
+    this.errorMsg.set('');
+    this.infoMsg.set('');
+    if (!this.resetEmail.trim() || !this.resetEmail.includes('@')) {
+      this.errorMsg.set('Enter a valid work email address.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.requestPasswordReset(this.resetEmail);
+      if (!res.ok) {
+        this.errorMsg.set(res.error || 'Could not locate account.');
+        return;
+      }
+      this.resetCodeSent.set(true);
+      this.infoMsg.set(`6-digit recovery code sent to ${this.resetEmail} (Demo code: 123456).`);
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  async completeReset(): Promise<void> {
+    this.errorMsg.set('');
+    if (this.resetNewPw !== this.resetConfirmPw) {
+      this.errorMsg.set('New password and confirmation do not match.');
+      return;
+    }
+
+    if (this.resetNewPw.trim().length < 6) {
+      this.errorMsg.set('New password must be at least 6 characters.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.completePasswordReset(this.resetEmail, this.resetOtp, this.resetNewPw);
+      if (!res.ok) {
+        this.errorMsg.set(res.error || 'Could not update password.');
+        return;
+      }
+      this.loginEmail = this.resetEmail;
+      this.mode.set('signin');
+      this.infoMsg.set('Password updated cleanly! Sign in with your new credentials.');
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  async submitForcePasswordChange(): Promise<void> {
+    this.errorMsg.set('');
+    this.infoMsg.set('');
+    const uid = this.pendingForceChangeUserId();
+    if (!uid) {
+      this.mode.set('signin');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.completeFirstLoginPasswordChange(uid, this.forceNewPw, this.forceConfirmPw);
+      if (!res.ok) {
+        this.errorMsg.set(res.error || 'Could not update password.');
+        return;
+      }
+      this.pendingForceChangeUserId.set(null);
+      if (res.redirectTo) {
+        void this.router.navigateByUrl(res.redirectTo);
+      }
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  async acceptInvite(): Promise<void> {
+    const token = this.inviteToken();
+    if (!token) return;
+    this.errorMsg.set('');
+
+    if (this.invitePassword.trim().length < 6) {
+      this.errorMsg.set('Create a password of at least 6 characters.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.acceptStaffInvitation({
+        token,
+        fullName: this.inviteFullName,
+        phone: this.invitePhone,
+        password: this.invitePassword,
+        activateNow: true,
+      });
+
+      if (!res.ok) {
+        this.errorMsg.set(res.error || 'Could not accept invitation.');
+        return;
+      }
+      if (res.redirectTo) {
+        void this.router.navigateByUrl(res.redirectTo);
+      }
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+}

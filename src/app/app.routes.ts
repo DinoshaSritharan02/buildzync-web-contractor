@@ -97,6 +97,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'verification',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
+        loadChildren: () =>
+          import('./features/company-profile/company-profile.routes').then(
+            (m) => m.COMPANY_PROFILE_ROUTES,
+          ),
+      },
+      {
         path: 'quotations',
         canActivate: [roleGuard([UserRole.ContractorPM])],
         loadChildren: () =>
@@ -138,6 +146,15 @@ export const routes: Routes = [
     path: 'auth',
     loadComponent: () =>
       import('./shells/auth-shell/auth-shell').then((m) => m.AuthShell),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/auth/auth-workspace/auth-workspace').then(
+            (m) => m.AuthWorkspaceComponent,
+          ),
+      },
+    ],
   },
   {
     path: '**',
