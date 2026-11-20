@@ -1,0 +1,300 @@
+<div class="bz-supervisor-tasks-page">
+  <!-- PAGE HEADER -->
+  <header class="bz-page-header">
+    <div class="bz-header-content">
+      <div class="bz-title-group">
+        <h1 class="bz-page-title">Field Work Tasks & Directives</h1>
+        <p class="bz-page-sub">
+          Daily instructions, trade execution & immediate site blocker escalation.
+        </p>
+      </div>
+      <div class="bz-header-badges">
+        <span class="bz-field-badge">
+          <app-bz-icon name="shield" [size]="14"></app-bz-icon>
+          <span>ZERO COMMERCIAL DATA · STRICT FIELD ACCESS</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- SUMMARY METRICS ROW -->
+    <div class="bz-metrics-row">
+      <div class="bz-metric-card" (click)="setStatusFilter('ALL')">
+        <span class="bz-metric-label">Total Assigned Tasks</span>
+        <span class="bz-metric-val">{{ totalTasksCount() }}</span>
+      </div>
+      <div class="bz-metric-card bz-card-emerald" (click)="setStatusFilter('IN_PROGRESS')">
+        <span class="bz-metric-label">In Progress</span>
+        <span class="bz-metric-val">{{ inProgressCount() }}</span>
+      </div>
+      <div class="bz-metric-card bz-card-rose" (click)="setStatusFilter('BLOCKED')">
+        <span class="bz-metric-label">Blocked / Impediments</span>
+        <span class="bz-metric-val">{{ blockedCount() }}</span>
+      </div>
+      <div class="bz-metric-card bz-card-blue" (click)="setStatusFilter('COMPLETED')">
+        <span class="bz-metric-label">Completed</span>
+        <span class="bz-metric-val">{{ completedCount() }}</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTROLS: SITE SELECTOR, SEARCH & STATUS PILLS -->
+  <section class="bz-filter-bar">
+    <div class="bz-filter-row">
+      <div class="bz-control-group">
+        <label for="siteFilter" class="bz-control-label">Assigned Construction Site</label>
+        <select
+          id="siteFilter"
+          class="bz-select"
+          [ngModel]="selectedSiteId()"
+          (ngModelChange)="selectedSiteId.set($event)"
+        >
+          <option value="ALL">All Assigned Sites ({{ assignedSites().length }})</option>
+          @for (site of assignedSites(); track site.id) {
+            <option [value]="site.id">{{ site.name }} ({{ site.district }})</option>
+          }
+        </select>
+      </div>
+
+      <div class="bz-search-group">
+        <label for="taskSearch" class="bz-control-label">Search Tasks</label>
+        <div class="bz-input-icon-wrap">
+          <app-bz-icon name="search" [size]="16" class="bz-search-icon"></app-bz-icon>
+          <input
+            id="taskSearch"
+            type="text"
+            class="bz-search-input"
+            placeholder="Search by title, code or blocker reason..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="bz-pills-row">
+      <span class="bz-pills-label">Status Filter:</span>
+      <div class="bz-pills-group">
+        <button
+          type="button"
+          class="bz-pill-btn"
+          [class.active]="selectedStatusFilter() === 'ALL'"
+          (click)="setStatusFilter('ALL')"
+        >
+          All ({{ siteScopedTasks().length }})
+        </button>
+        <button
+          type="button"
+          class="bz-pill-btn"
+          [class.active]="selectedStatusFilter() === 'NOT_STARTED'"
+          (click)="setStatusFilter('NOT_STARTED')"
+        >
+          Pending / Not Started
+        </button>
+        <button
+          type="button"
+          class="bz-pill-btn"
+          [class.active]="selectedStatusFilter() === 'IN_PROGRESS'"
+          (click)="setStatusFilter('IN_PROGRESS')"
+        >
+          In Progress ({{ inProgressCount() }})
+        </button>
+        <button
+          type="button"
+          class="bz-pill-btn bz-pill-blocked"
+          [class.active]="selectedStatusFilter() === 'BLOCKED'"
+          (click)="setStatusFilter('BLOCKED')"
+        >
+          Blocked ({{ blockedCount() }})
+        </button>
+        <button
+          type="button"
+          class="bz-pill-btn"
+          [class.active]="selectedStatusFilter() === 'COMPLETED'"
+          (click)="setStatusFilter('COMPLETED')"
+        >
+          Completed ({{ completedCount() }})
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TASK CARDS LIST -->
+  <main class="bz-tasks-content">
+    @if (filteredTasks().length === 0) {
+      <div class="bz-empty-state">
+        <div class="bz-empty-icon">
+          <app-bz-icon name="tasks" [size]="48" color="var(--bz-text-muted)"></app-bz-icon>
+        </div>
+        <h3 class="bz-empty-title">No matching field tasks</h3>
+        <p class="bz-empty-desc">
+          No tasks match your selected site or status filter. Try clearing filters or selecting another site.
+        </p>
+        <button type="button" class="bz-btn-secondary" (click)="clearFilters()">
+          <span>Clear All Filters</span>
+        </button>
+      </div>
+    } @else {
+      <div class="bz-tasks-grid">
+        @for (task of filteredTasks(); track task.id) {
+          <div class="bz-task-item" [class.bz-task-blocked]="task.status === 'Blocked'">
+            <div class="bz-task-item-top">
+              <div class="bz-site-badge-group">
+                <span class="bz-site-name-badge">
+                  <app-bz-icon name="building" [size]="12"></app-bz-icon>
+                  <span>{{ getSiteName(task.projectId) }}</span>
+                </span>
+                <span class="bz-task-code">{{ task.id }}</span>
+              </div>
+              <app-status-badge [status]="task.status"></app-status-badge>
+            </div>
+
+            <h3 class="bz-task-title">{{ task.title }}</h3>
+
+            <div class="bz-task-meta-row">
+              <span class="bz-meta-pill">
+                <app-bz-icon name="calendar" [size]="13"></app-bz-icon>
+                <span>Target Completion: {{ formatDate(task.dueDate) }}</span>
+              </span>
+
+              @if (task.acknowledgedAt) {
+                <span class="bz-meta-pill bz-ack-pill">
+                  <app-bz-icon name="check" [size]="13"></app-bz-icon>
+                  <span>Instruction Acknowledged</span>
+                </span>
+              }
+            </div>
+
+            <!-- BLOCKER BANNER -->
+            @if (task.blockerReason) {
+              <div class="bz-blocker-box">
+                <div class="bz-blocker-head">
+                  <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+                  <span>BLOCKER ESCALATED: {{ task.blockerCategory || 'Field Delay' }}</span>
+                </div>
+                <p class="bz-blocker-msg">{{ task.blockerReason }}</p>
+              </div>
+            }
+
+            <div class="bz-task-item-actions">
+              @if (task.status === 'NotStarted') {
+                <button
+                  type="button"
+                  class="bz-btn-action bz-btn-ack"
+                  (click)="acknowledgeTask(task.id)"
+                >
+                  <app-bz-icon name="check" [size]="14"></app-bz-icon>
+                  <span>Acknowledge Instruction</span>
+                </button>
+              }
+
+              @if (task.status === 'InProgress') {
+                <button
+                  type="button"
+                  class="bz-btn-action bz-btn-complete"
+                  (click)="completeTask(task.id)"
+                >
+                  <app-bz-icon name="check" [size]="14"></app-bz-icon>
+                  <span>Mark Work Complete</span>
+                </button>
+                <button
+                  type="button"
+                  class="bz-btn-action bz-btn-blocker"
+                  (click)="openBlockerModal(task.id)"
+                >
+                  <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+                  <span>Flag Field Blocker</span>
+                </button>
+              }
+
+              @if (task.status === 'Blocked') {
+                <button
+                  type="button"
+                  class="bz-btn-action bz-btn-resolve"
+                  (click)="resolveBlocker(task.id)"
+                >
+                  <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
+                  <span>Resolve & Resume</span>
+                </button>
+              }
+
+              <a
+                [routerLink]="['/supervisor/sites', task.projectId]"
+                [queryParams]="{ tab: 'tasks' }"
+                class="bz-btn-action bz-btn-workspace"
+              >
+                <span>Open Project Workspace</span>
+                <app-bz-icon name="arrow-right" [size]="13"></app-bz-icon>
+              </a>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </main>
+
+  <!-- INLINE BLOCKER MODAL -->
+  @if (blockerModalOpen()) {
+    <div class="bz-modal-backdrop" (click)="closeBlockerModal()">
+      <div class="bz-modal-card" (click)="$event.stopPropagation()">
+        <div class="bz-modal-header">
+          <div class="bz-modal-title-group">
+            <app-bz-icon name="alert-triangle" [size]="20" color="var(--bz-warning)"></app-bz-icon>
+            <h3 class="bz-modal-title">Flag Field Work Blocker</h3>
+          </div>
+          <button type="button" class="bz-close-btn" (click)="closeBlockerModal()" aria-label="Close dialog">
+            ✕
+          </button>
+        </div>
+
+        <div class="bz-modal-body">
+          <p class="bz-modal-info">
+            Flagging a blocker immediately escalates this item to the Project Manager's active project dashboard.
+          </p>
+
+          <div class="bz-form-group">
+            <label class="bz-form-label" for="taskBlockerCategory">Blocker Category</label>
+            <select
+              id="taskBlockerCategory"
+              class="bz-form-select"
+              [ngModel]="selectedBlockerCategory()"
+              (ngModelChange)="selectedBlockerCategory.set($event)"
+            >
+              <option value="Material Delay">Material Delay / Supply Shortage</option>
+              <option value="Weather Interruption">Severe Weather Interruption</option>
+              <option value="Drawing Clarification">Drawing / Engineering Clarification Required</option>
+              <option value="Labour Shortage">Subcontractor / Labour Gang Shortage</option>
+              <option value="Safety Concern">Site Safety / Structural Hazard</option>
+            </select>
+          </div>
+
+          <div class="bz-form-group">
+            <label class="bz-form-label" for="taskBlockerReason">Blocker Description / Impediment</label>
+            <textarea
+              id="taskBlockerReason"
+              class="bz-form-textarea"
+              rows="4"
+              placeholder="Describe exact field bottleneck, zone location, and estimated delay..."
+              [ngModel]="blockerReasonText()"
+              (ngModelChange)="blockerReasonText.set($event)"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="bz-modal-footer">
+          <button type="button" class="bz-btn-secondary" (click)="closeBlockerModal()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="bz-btn-danger"
+            [disabled]="!blockerReasonText().trim()"
+            (click)="submitBlocker()"
+          >
+            <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+            <span>Confirm & Escalate Blocker</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

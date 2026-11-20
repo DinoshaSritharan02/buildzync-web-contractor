@@ -40,6 +40,10 @@ export function roleGuard(allowedRoles: readonly UserRole[]): CanActivateFn {
       return router.createUrlTree(['/contractor/projects']);
     }
 
+    if (authContext.isPM()) {
+      return router.createUrlTree(['/contractor/dashboard']);
+    }
+
     return router.createUrlTree(['/auth']);
   };
 }
