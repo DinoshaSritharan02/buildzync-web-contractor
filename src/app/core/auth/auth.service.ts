@@ -122,7 +122,7 @@ export class AuthService {
           user,
         };
         this.authContext.setSession(session);
-        return { ok: true, session, redirectTo: '/contractor/projects', userId: user.id };
+        return { ok: true, session, redirectTo: '/supervisor/dashboard', userId: user.id };
       }
 
       if (normalized === 'pending@company.lk') {
@@ -154,7 +154,7 @@ export class AuthService {
         const redirect =
           res.session.user.role === UserRole.ContractorPM
             ? '/contractor/dashboard'
-            : '/contractor/projects';
+            : '/supervisor/dashboard';
         return { ...res, redirectTo: res.redirectTo || redirect };
       }
       return res;
@@ -482,7 +482,7 @@ export class AuthService {
     if (!this.authContext.isDevEnvironment()) return;
     if (userId.includes('sup') || userId.includes('tharindu')) {
       this.authContext.switchRole(UserRole.SiteSupervisor);
-      void this.router.navigateByUrl('/contractor/projects');
+      void this.router.navigateByUrl('/supervisor/dashboard');
     } else {
       this.authContext.switchRole(UserRole.ContractorPM);
       void this.router.navigateByUrl('/contractor/dashboard');

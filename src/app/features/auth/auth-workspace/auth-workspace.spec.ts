@@ -283,7 +283,7 @@ describe('AuthWorkspaceComponent', () => {
       const navigateSpy = vi.spyOn(router, 'navigateByUrl');
       component.quickDemo('usr_sup_tharindu');
       expect(authContext.isSupervisor()).toBe(true);
-      expect(navigateSpy).toHaveBeenCalledWith('/contractor/projects');
+      expect(navigateSpy).toHaveBeenCalledWith('/supervisor/dashboard');
 
       component.quickDemo('usr_pm_nimal');
       expect(authContext.isPM()).toBe(true);

@@ -125,7 +125,9 @@ export class ContractorShell {
 
     if (this.authContext.isSupervisor()) {
       return [
-        { label: 'Assigned Projects', route: '/contractor/projects', icon: 'building' },
+        { label: 'Supervisor Dashboard', route: '/supervisor/dashboard', icon: 'dashboard' },
+        { label: 'Assigned Sites', route: '/supervisor/sites', icon: 'building' },
+        { label: 'Field Tasks', route: '/supervisor/tasks', icon: 'clipboard' },
       ];
     }
 
@@ -163,5 +165,17 @@ export class ContractorShell {
     this.notifications.set([]);
     this.authContext.clearSession();
     void this.router.navigateByUrl('/auth');
+  }
+
+  switchToSupervisor(): void {
+    this.profileMenuOpen.set(false);
+    this.authContext.switchRole(UserRole.SiteSupervisor);
+    void this.router.navigateByUrl('/supervisor/dashboard');
+  }
+
+  switchToPM(): void {
+    this.profileMenuOpen.set(false);
+    this.authContext.switchRole(UserRole.ContractorPM);
+    void this.router.navigateByUrl('/contractor/dashboard');
   }
 }
