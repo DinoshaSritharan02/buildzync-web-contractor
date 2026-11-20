@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { authGuard, roleGuard } from './core/auth/auth.guard';
+import { UserRole } from './core/auth/auth.models';
 
 export const routes: Routes = [
   {
@@ -8,6 +10,7 @@ export const routes: Routes = [
   },
   {
     path: 'contractor',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./shells/contractor-shell/contractor-shell').then(
         (m) => m.ContractorShell,
@@ -15,6 +18,7 @@ export const routes: Routes = [
     children: [
       {
         path: '',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
         loadComponent: () =>
           import(
             './features/contractor-dashboard/contractor-dashboard'
@@ -22,6 +26,7 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
         loadComponent: () =>
           import(
             './features/contractor-dashboard/contractor-dashboard'
@@ -30,14 +35,18 @@ export const routes: Routes = [
       // Dev4: Active project features (PM & Site Supervisor)
       {
         path: 'projects',
+        canActivate: [
+          roleGuard([UserRole.ContractorPM, UserRole.SiteSupervisor, UserRole.SiteEngineer]),
+        ],
         loadChildren: () =>
           import('./features/active-projects/active-projects.routes').then(
             (m) => m.ACTIVE_PROJECTS_ROUTES,
           ),
       },
-      // Dev3: Pre-active business features
+      // Dev3: Pre-active & PM-only business features
       {
         path: 'tenders',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
         loadChildren: () =>
           import('./features/tenders/tenders.routes').then(
             (m) => m.TENDERS_ROUTES,
@@ -45,6 +54,7 @@ export const routes: Routes = [
       },
       {
         path: 'ai-vault',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
         loadChildren: () =>
           import('./features/ai-vault/ai-vault.routes').then(
             (m) => m.AI_VAULT_ROUTES,
@@ -52,6 +62,7 @@ export const routes: Routes = [
       },
       {
         path: 'staff',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
         loadChildren: () =>
           import('./features/staff/staff.routes').then(
             (m) => m.STAFF_ROUTES,
@@ -59,6 +70,7 @@ export const routes: Routes = [
       },
       {
         path: 'clients',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
         loadChildren: () =>
           import('./features/clients/clients.routes').then(
             (m) => m.CLIENTS_ROUTES,
@@ -66,6 +78,7 @@ export const routes: Routes = [
       },
       {
         path: 'profile',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
         loadChildren: () =>
           import('./features/company-profile/company-profile.routes').then(
             (m) => m.COMPANY_PROFILE_ROUTES,
@@ -73,6 +86,7 @@ export const routes: Routes = [
       },
       {
         path: 'quotations',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
         loadChildren: () =>
           import('./features/quotations/quotations.routes').then(
             (m) => m.QUOTATIONS_ROUTES,
@@ -80,6 +94,7 @@ export const routes: Routes = [
       },
       {
         path: 'agreements',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
         loadChildren: () =>
           import('./features/agreements/agreements.routes').then(
             (m) => m.AGREEMENTS_ROUTES,

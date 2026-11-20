@@ -20,8 +20,21 @@ describe('BzIconComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render an svg element', () => {
+  it('should render an svg element with default size and fallback circle', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('svg')).toBeTruthy();
+    const svg = compiled.querySelector('svg');
+    expect(svg).toBeTruthy();
+    expect(svg?.getAttribute('width')).toBe('18');
+    expect(svg?.querySelector('circle')).toBeTruthy();
+  });
+
+  it('should switch svg paths when name and size inputs change', () => {
+    fixture.componentRef.setInput('name', 'dashboard');
+    fixture.componentRef.setInput('size', 24);
+    fixture.detectChanges();
+
+    const svg = (fixture.nativeElement as HTMLElement).querySelector('svg');
+    expect(svg?.getAttribute('width')).toBe('24');
+    expect(svg?.querySelectorAll('rect').length).toBe(4);
   });
 });

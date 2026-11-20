@@ -20,10 +20,31 @@ describe('StatusBadgeComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render success class for Active status', () => {
+  it('should render semantic tone classes based on status', () => {
+    const cases: Array<[string, string]> = [
+      ['Active', '.bz-badge--success'],
+      ['Pending Review', '.bz-badge--warning'],
+      ['Rejected', '.bz-badge--danger'],
+      ['Tendering', '.bz-badge--info'],
+      ['HandedOver', '.bz-badge--orange'],
+      ['OtherUnknown', '.bz-badge--neutral'],
+    ];
+
+    for (const [status, selector] of cases) {
+      fixture.componentRef.setInput('status', status);
+      fixture.detectChanges();
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.querySelector(selector)).toBeTruthy();
+    }
+  });
+
+  it('should display custom label override when provided', () => {
     fixture.componentRef.setInput('status', 'Active');
+    fixture.componentRef.setInput('label', 'Live Build');
     fixture.detectChanges();
+
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.bz-badge--success')).toBeTruthy();
+    expect(compiled.textContent).toContain('Live Build');
+    expect(compiled.textContent).not.toContain('Active');
   });
 });

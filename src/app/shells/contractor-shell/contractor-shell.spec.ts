@@ -1,11 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ContractorShell } from './contractor-shell';
-import { AuthContextService } from '../../core/auth/auth-context.service';
+import { AuthContextService, IS_DEV_MODE } from '../../core/auth/auth-context.service';
+import { UserRole } from '../../core/auth/auth.models';
 
 describe('ContractorShell', () => {
   let component: ContractorShell;
   let fixture: ComponentFixture<ContractorShell>;
+  let authContext: AuthContextService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -15,6 +17,7 @@ describe('ContractorShell', () => {
 
     fixture = TestBed.createComponent(ContractorShell);
     component = fixture.componentInstance;
+    authContext = TestBed.inject(AuthContextService);
     fixture.detectChanges();
     await fixture.whenStable();
   });
@@ -28,10 +31,38 @@ describe('ContractorShell', () => {
     expect(compiled.querySelector('.brand')?.textContent).toContain('BuildZync');
   });
 
-  it('should render navigation links', () => {
+  it('should render all 6 PM navigation links for ContractorPM role', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const navLinks = compiled.querySelectorAll('.nav-item');
-    expect(navLinks.length).toBeGreaterThanOrEqual(5);
+    expect(navLinks.length).toBe(6);
+    const navText = compiled.querySelector('.bz-nav')?.textContent ?? '';
+    expect(navText).toContain('Contractor Dashboard');
+    expect(navText).toContain('Projects Portfolio');
+    expect(navText).toContain('Tenders & Direct Req');
+    expect(navText).toContain('Company AI Vault');
+    expect(navText).toContain('Staff Management');
+    expect(navText).toContain('Clients');
+  });
+
+  it('should restrict sidebar navigation for SiteSupervisor and hide PM commercial links', () => {
+    authContext.switchRole(UserRole.SiteSupervisor);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const navLinks = compiled.querySelectorAll('.nav-item');
+    expect(navLinks.length).toBe(1);
+
+    const navText = compiled.querySelector('.bz-nav')?.textContent ?? '';
+    expect(navText).toContain('Assigned Projects');
+    expect(navText).not.toContain('Contractor Dashboard');
+    expect(navText).not.toContain('Tenders & Direct Req');
+    expect(navText).not.toContain('Company AI Vault');
+    expect(navText).not.toContain('Staff Management');
+    expect(navText).not.toContain('Clients');
+
+    expect(compiled.querySelector('.bz-topbar-title')?.textContent).toContain(
+      'Site Operations & Execution Portal',
+    );
   });
 
   it('should display current user full name and role', () => {
@@ -51,5 +82,27 @@ describe('ContractorShell', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.bz-icon-notif-btn')).toBeTruthy();
     expect(compiled.querySelector('.bz-avatar-chip')?.textContent?.trim()).toBe('KP');
+  });
+
+  it('should not render mock notifications or fallback PM identity when unauthenticated in prod mode', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [ContractorShell],
+      providers: [
+        provideRouter([]),
+        { provide: IS_DEV_MODE, useValue: false },
+        AuthContextService,
+      ],
+    });
+    const prodFixture = TestBed.createComponent(ContractorShell);
+    const prodComponent = prodFixture.componentInstance;
+    prodFixture.detectChanges();
+
+    const compiled = prodFixture.nativeElement as HTMLElement;
+    expect(prodComponent.notifications().length).toBe(0);
+    expect(prodComponent.navItems().length).toBe(0);
+    expect(compiled.querySelector('.user-badge')).toBeNull();
+    expect(compiled.textContent).not.toContain('PrimeBuild Construction Ltd');
+    expect(compiled.querySelector('.bz-avatar-chip')?.textContent?.trim()).toBe('--');
   });
 });

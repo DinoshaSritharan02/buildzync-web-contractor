@@ -1,12 +1,39 @@
 .bz-project-title-link {
   font-weight: 800;
   font-size: 15px;
-  color: #1F2937;
+  color: var(--bz-navy);
   letter-spacing: -0.01em;
   text-decoration: none;
   transition: color 0.15s ease;
 
   &:hover {
-    color: #FF7A00;
+    color: var(--bz-orange);
+  }
+}
+
+.bz-kpi-unit {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--bz-text-muted);
+}
+
+.bz-tile-footer {
+  border-top: 1px dashed var(--bz-border);
+}
+
+.bz-contract-amt {
+  color: var(--bz-navy);
+}
+
+.bz-action-title {
+  color: var(--bz-navy);
+}
+
+.bz-action-link {
+  color: var(--bz-orange);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--bz-orange-hover);
   }
 }

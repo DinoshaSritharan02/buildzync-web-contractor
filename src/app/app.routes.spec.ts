@@ -2,20 +2,22 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Location } from '@angular/common';
 import { routes } from './app.routes';
-import { ContractorShell } from './shells/contractor-shell/contractor-shell';
-import { AuthShell } from './shells/auth-shell/auth-shell';
+import { AuthContextService } from './core/auth/auth-context.service';
+import { UserRole } from './core/auth/auth.models';
 
 describe('App Routing Smoke Tests', () => {
   let router: Router;
   let location: Location;
+  let authContext: AuthContextService;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [provideRouter(routes)],
+      providers: [provideRouter(routes), AuthContextService],
     }).compileComponents();
 
     router = TestBed.inject(Router);
     location = TestBed.inject(Location);
+    authContext = TestBed.inject(AuthContextService);
     router.initialNavigation();
   });
 
@@ -24,10 +26,33 @@ describe('App Routing Smoke Tests', () => {
     expect(location.path()).toBe('/contractor');
   });
 
-  it('should navigate to "/contractor" and load ContractorShell', async () => {
+  it('should navigate to "/contractor" for authenticated ContractorPM', async () => {
+    authContext.switchRole(UserRole.ContractorPM);
     const canNavigate = await router.navigate(['/contractor']);
     expect(canNavigate).toBe(true);
     expect(location.path()).toBe('/contractor');
+  });
+
+  it('should redirect unauthenticated "/contractor" navigation to "/auth"', async () => {
+    authContext.clearSession();
+    await router.navigate(['/contractor']);
+    expect(location.path()).toBe('/auth');
+  });
+
+  it('should redirect SiteSupervisor from PM commercial routes to "/contractor/projects"', async () => {
+    authContext.switchRole(UserRole.SiteSupervisor);
+    await router.navigate(['/contractor/tenders']);
+    expect(location.path()).toBe('/contractor/projects');
+
+    await router.navigate(['/contractor']);
+    expect(location.path()).toBe('/contractor/projects');
+  });
+
+  it('should allow SiteSupervisor on "/contractor/projects"', async () => {
+    authContext.switchRole(UserRole.SiteSupervisor);
+    const canNavigate = await router.navigate(['/contractor/projects']);
+    expect(canNavigate).toBe(true);
+    expect(location.path()).toBe('/contractor/projects');
   });
 
   it('should navigate to "/auth" and load AuthShell', async () => {
