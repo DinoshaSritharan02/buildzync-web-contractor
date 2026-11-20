@@ -8,19 +8,35 @@ export interface ApiError {
   title: string;
   detail?: string;
   code?: string;
+  traceId?: string;
+  type?: string;
+  instance?: string;
   errors?: ValidationErrorDetail[];
   timestamp?: string;
 }
 
 export function parseHttpError(status: number, errorBody: unknown): ApiError {
+  if (status === 0) {
+    return {
+      status: 0,
+      title: 'Network Error',
+      detail: 'Unable to reach the server. Please check your network connection and try again.',
+      code: 'NETWORK_UNREACHABLE',
+      timestamp: new Date().toISOString(),
+    };
+  }
+
   if (typeof errorBody === 'object' && errorBody !== null) {
     const err = errorBody as Record<string, unknown>;
     return {
       status,
       title: (err['title'] as string) || getDefaultTitleForStatus(status),
       detail: (err['detail'] as string) || (err['message'] as string),
-      code: err['code'] as string,
-      errors: err['errors'] as ValidationErrorDetail[],
+      code: err['code'] as string | undefined,
+      traceId: (err['traceId'] as string | undefined) || (err['trace_id'] as string | undefined),
+      type: err['type'] as string | undefined,
+      instance: err['instance'] as string | undefined,
+      errors: err['errors'] as ValidationErrorDetail[] | undefined,
       timestamp: new Date().toISOString(),
     };
   }
@@ -28,13 +44,15 @@ export function parseHttpError(status: number, errorBody: unknown): ApiError {
   return {
     status,
     title: getDefaultTitleForStatus(status),
-    detail: typeof errorBody === 'string' ? errorBody : undefined,
+    detail: typeof errorBody === 'string' && errorBody.length > 0 ? errorBody : undefined,
     timestamp: new Date().toISOString(),
   };
 }
 
 function getDefaultTitleForStatus(status: number): string {
   switch (status) {
+    case 0:
+      return 'Network Error';
     case 400:
       return 'Bad Request';
     case 401:
@@ -43,10 +61,16 @@ function getDefaultTitleForStatus(status: number): string {
       return 'Forbidden';
     case 404:
       return 'Not Found';
+    case 408:
+      return 'Request Timeout';
     case 409:
       return 'Conflict';
+    case 412:
+      return 'Precondition Failed';
     case 422:
       return 'Validation Failed';
+    case 429:
+      return 'Too Many Requests';
     case 500:
       return 'Internal Server Error';
     default:

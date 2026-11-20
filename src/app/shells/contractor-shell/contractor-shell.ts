@@ -21,6 +21,36 @@ export interface AppShellNotification {
   route: string;
 }
 
+const DEV_MOCK_NOTIFICATIONS: AppShellNotification[] = [
+  {
+    id: 'n1',
+    title: 'Tender Addendum Scope Issued',
+    message: 'Addendum v2 published for Colombo Horizon Luxury Residence.',
+    time: '15 mins ago',
+    category: 'Tenders',
+    isRead: false,
+    route: '/contractor/tenders',
+  },
+  {
+    id: 'n2',
+    title: 'Milestone Claim Payment Ready',
+    message: 'Owner confirmed milestone claim payment of LKR 4,500,000.',
+    time: '2 hours ago',
+    category: 'Finance',
+    isRead: false,
+    route: '/contractor/projects',
+  },
+  {
+    id: 'n3',
+    title: 'Site Delivery Receipt (GRN)',
+    message: 'Site Supervisor logged GRN for 500 bags of Tokyo Super Cement.',
+    time: '1 day ago',
+    category: 'Site Operations',
+    isRead: true,
+    route: '/contractor/projects',
+  },
+];
+
 @Component({
   selector: 'app-contractor-shell',
   standalone: true,
@@ -39,51 +69,34 @@ export class ContractorShell {
   readonly notifOpen = signal(false);
   readonly profileMenuOpen = signal(false);
 
-  readonly notifications = signal<AppShellNotification[]>([
-    {
-      id: 'n1',
-      title: 'Tender Addendum Scope Issued',
-      message: 'Addendum v2 published for Colombo Horizon Luxury Residence.',
-      time: '15 mins ago',
-      category: 'Tenders',
-      isRead: false,
-      route: '/contractor/tenders',
-    },
-    {
-      id: 'n2',
-      title: 'Milestone Claim Payment Ready',
-      message: 'Owner confirmed milestone claim payment of LKR 4,500,000.',
-      time: '2 hours ago',
-      category: 'Finance',
-      isRead: false,
-      route: '/contractor/projects',
-    },
-    {
-      id: 'n3',
-      title: 'Site Delivery Receipt (GRN)',
-      message: 'Site Supervisor logged GRN for 500 bags of Tokyo Super Cement.',
-      time: '1 day ago',
-      category: 'Site Operations',
-      isRead: true,
-      route: '/contractor/projects',
-    },
-  ]);
+  readonly notifications = signal<AppShellNotification[]>(
+    this.authContext.isDevEnvironment() && this.authContext.isAuthenticated()
+      ? DEV_MOCK_NOTIFICATIONS
+      : [],
+  );
 
   readonly unreadNotificationsCount = computed(
     () => this.notifications().filter((n) => !n.isRead).length,
   );
 
+  readonly organisationDisplayName = computed(
+    () => this.authContext.currentUser()?.organisationName || 'BuildZync Workspace',
+  );
+
   readonly userInitials = computed(() => {
-    const raw = (this.authContext.currentUser()?.fullName || 'KP').replace(/^(Eng\.|S\.|Dr\.)\s+/i, '').trim();
+    const fullName = this.authContext.currentUser()?.fullName;
+    if (!fullName) return '--';
+    const raw = fullName.replace(/^(Eng\.|S\.|Dr\.)\s+/i, '').trim();
     const parts = raw.split(/\s+/).filter(Boolean);
     if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return raw.slice(0, 2).toUpperCase() || 'KP';
+    return raw.slice(0, 2).toUpperCase() || '--';
   });
 
   readonly roleBadgeLabel = computed(() => {
     const r = this.authContext.currentRole();
     if (r === UserRole.SiteSupervisor || r === UserRole.SiteEngineer) return 'Site Supervisor';
-    return 'Contractor PM';
+    if (r === UserRole.ContractorPM) return 'Contractor PM';
+    return 'Guest';
   });
 
   readonly portalTitle = computed(() => {
@@ -102,11 +115,25 @@ export class ContractorShell {
     return 'Sri Lankan LKR commercial tenders, project execution, staff management & claims';
   });
 
+  /**
+   * UX role-scoped navigation menu. Backend RBAC remains authoritative.
+   */
   readonly navItems = computed<NavLinkItem[]>(() => {
+    if (!this.authContext.isAuthenticated()) {
+      return [];
+    }
+
+    if (this.authContext.isSupervisor()) {
+      return [
+        { label: 'Assigned Projects', route: '/contractor/projects', icon: 'building' },
+      ];
+    }
+
+    const tenderBadge = this.authContext.isDevEnvironment() ? 1 : undefined;
     return [
       { label: 'Contractor Dashboard', route: '/contractor/dashboard', icon: 'dashboard' },
       { label: 'Projects Portfolio', route: '/contractor/projects', icon: 'building' },
-      { label: 'Tenders & Direct Req', route: '/contractor/tenders', icon: 'tender', badgeCount: 1 },
+      { label: 'Tenders & Direct Req', route: '/contractor/tenders', icon: 'tender', badgeCount: tenderBadge },
       { label: 'Company AI Vault', route: '/contractor/ai-vault', icon: 'spark' },
       { label: 'Staff Management', route: '/contractor/staff', icon: 'users' },
       { label: 'Clients', route: '/contractor/clients', icon: 'briefcase' },
@@ -133,6 +160,7 @@ export class ContractorShell {
 
   signOut(): void {
     this.profileMenuOpen.set(false);
+    this.notifications.set([]);
     this.authContext.clearSession();
     void this.router.navigateByUrl('/auth');
   }

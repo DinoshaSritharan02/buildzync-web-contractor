@@ -6,18 +6,24 @@
   <!-- Sidebar -->
   <aside class="bz-sidebar sidebar" [class.is-open]="mobileMenuOpen()">
     <div class="bz-sidebar-brand brand">
-      <a routerLink="/contractor" class="bz-brand-lockup" title="BuildZync Contractor Portal">
+      <a
+        [routerLink]="authContext.isSupervisor() ? '/contractor/projects' : '/contractor'"
+        class="bz-brand-lockup"
+        title="BuildZync Contractor Portal"
+      >
         <span class="bz-brand-mark">
           <img src="/assets/brand/buildzync_logo.png" alt="BuildZync Logo" class="brand-logo" />
         </span>
         <div style="min-width: 0;">
           <div class="brand-text">BuildZync</div>
-          <div class="bz-brand-firm">{{ authContext.currentUser()?.organisationName || 'PrimeBuild Construction Ltd' }}</div>
+          <div class="bz-brand-firm">{{ organisationDisplayName() }}</div>
         </div>
       </a>
     </div>
 
-    <div class="bz-nav-section-label">Workspace Navigation</div>
+    <div class="bz-nav-section-label">
+      {{ authContext.isSupervisor() ? 'Site Operations' : 'Workspace Navigation' }}
+    </div>
 
     <nav class="bz-nav" aria-label="Primary Workspace Navigation">
       @for (item of navItems(); track item.route) {
@@ -38,16 +44,18 @@
       }
     </nav>
 
-    <!-- Bottom User Badge (Retains unit-test selectors .user-badge, .user-name, .user-role) -->
-    <div class="bz-sidebar-footer user-badge">
-      <div class="flex-row" style="gap: 10px; align-items: center;">
-        <span class="bz-avatar-chip orange">{{ userInitials() }}</span>
-        <div style="min-width: 0; flex: 1;">
-          <div class="user-name bz-footer-user-name">{{ authContext.currentUser()?.fullName }}</div>
-          <div class="user-role bz-footer-user-role">{{ authContext.currentUser()?.role }}</div>
+    <!-- Bottom User Badge -->
+    @if (authContext.currentUser(); as user) {
+      <div class="bz-sidebar-footer user-badge">
+        <div class="flex-row" style="gap: 10px; align-items: center;">
+          <span class="bz-avatar-chip orange">{{ userInitials() }}</span>
+          <div style="min-width: 0; flex: 1;">
+            <div class="user-name bz-footer-user-name">{{ user.fullName }}</div>
+            <div class="user-role bz-footer-user-role">{{ user.role }}</div>
+          </div>
         </div>
       </div>
-    </div>
+    }
   </aside>
 
   <!-- Main Wrap -->
@@ -95,7 +103,7 @@
           title="Account Profile"
         >
           <span class="bz-avatar-chip orange" style="width: 32px; height: 32px; font-size: 11px;">{{ userInitials() }}</span>
-          <span class="bz-profile-name">{{ authContext.currentUser()?.fullName }}</span>
+          <span class="bz-profile-name">{{ authContext.currentUser()?.fullName || 'Sign In' }}</span>
         </button>
 
         <!-- Profile Dropdown Menu -->
@@ -105,15 +113,17 @@
               <span class="bz-avatar-chip orange">{{ userInitials() }}</span>
               <div style="min-width: 0;">
                 <div style="font-weight: 700; font-size: 13px; color: var(--bz-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                  {{ authContext.currentUser()?.fullName }}
+                  {{ authContext.currentUser()?.fullName || 'Guest' }}
                 </div>
                 <div class="text-xs text-muted">{{ roleBadgeLabel() }}</div>
               </div>
             </div>
             <div style="display: grid; gap: 4px; padding-top: 8px;">
-              <a routerLink="/contractor/profile" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
-                <app-bz-icon name="shield" [size]="15" /> Company Profile
-              </a>
+              @if (authContext.isPM()) {
+                <a routerLink="/contractor/profile" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
+                  <app-bz-icon name="shield" [size]="15" /> Company Profile
+                </a>
+              }
               <button type="button" class="bz-profile-item danger" (click)="signOut()">
                 <app-bz-icon name="logout" [size]="15" /> Sign Out
               </button>
@@ -139,22 +149,24 @@
           <app-bz-icon name="bell" [size]="18" />
           <strong>Notifications Inbox ({{ unreadNotificationsCount() }} unread)</strong>
         </div>
-        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: #fff;" (click)="notifOpen.set(false)">
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: #fff;" (click)="notifOpen.set(false)" aria-label="Close Notifications">
           <app-bz-icon name="x" [size]="18" />
         </button>
       </div>
       <div class="bz-drawer-body">
         <div class="flex-between mb-3" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <span class="text-xs text-muted">Role-filtered operational &amp; commercial updates</span>
-          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="markAllNotificationsRead()">
-            Mark All Read
-          </button>
+          <span class="text-xs text-muted">Role-filtered operational updates</span>
+          @if (notifications().length > 0) {
+            <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="markAllNotificationsRead()">
+              Mark All Read
+            </button>
+          }
         </div>
         @for (n of notifications(); track n.id) {
           <div
             class="bz-card-compact mb-2"
             [style.borderLeft]="n.isRead ? '1px solid var(--bz-border)' : '4px solid var(--bz-orange)'"
-            style="cursor: pointer; padding: 12px; margin-bottom: 8px; border-radius: 8px; background: #fff;"
+            style="cursor: pointer; padding: 12px; margin-bottom: 8px; border-radius: 8px; background: var(--bz-surface);"
             (click)="openNotification(n)"
           >
             <div class="flex-between" style="display: flex; justify-content: space-between; margin-bottom: 4px;">
@@ -166,6 +178,10 @@
             <div class="text-xs font-bold" style="color: var(--bz-orange-hover); text-align: right; margin-top: 6px;">
               Open Related Screen &rarr;
             </div>
+          </div>
+        } @empty {
+          <div class="text-xs text-muted" style="text-align: center; padding: 24px 12px;">
+            No notifications available.
           </div>
         }
       </div>

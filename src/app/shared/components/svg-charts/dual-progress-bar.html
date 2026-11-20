@@ -1,4 +1,5 @@
 <div
+  [class.is-dark]="dark()"
   [style.display]="sideBySide() ? 'grid' : 'flex'"
   [style.gridTemplateColumns]="sideBySide() ? 'repeat(auto-fit, minmax(230px, 1fr))' : null"
   [style.flexDirection]="sideBySide() ? null : 'column'"

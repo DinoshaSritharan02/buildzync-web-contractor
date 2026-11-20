@@ -2,39 +2,49 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
+import { AuthContextService } from '../auth/auth-context.service';
+import { API_CONFIG } from './api-config';
 import { errorInterceptor } from './error.interceptor';
 import { ApiError } from './api-error.model';
 
 describe('errorInterceptor', () => {
   let httpClient: HttpClient;
   let httpTestingController: HttpTestingController;
-  let router: Router;
+  let authContext: AuthContextService;
+  let mockRouter: { navigate: ReturnType<typeof vi.fn>; url: string };
 
   beforeEach(() => {
+    mockRouter = { navigate: vi.fn(), url: '/contractor/dashboard' };
+
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
+        AuthContextService,
+        {
+          provide: API_CONFIG,
+          useValue: { baseUrl: '/v1', timeoutMs: 30000 },
+        },
         {
           provide: Router,
-          useValue: { navigate: vi.fn() },
+          useValue: mockRouter,
         },
       ],
     });
 
     httpClient = TestBed.inject(HttpClient);
     httpTestingController = TestBed.inject(HttpTestingController);
-    router = TestBed.inject(Router);
+    authContext = TestBed.inject(AuthContextService);
   });
 
   afterEach(() => {
     httpTestingController.verify();
   });
 
-  it('should transform HTTP 422 error to structured ApiError', () => {
+  it('should transform HTTP 422 Problem Details error including traceId to structured ApiError', () => {
     let capturedError: ApiError | undefined;
 
-    httpClient.get('/api/v1/test').subscribe({
+    httpClient.get('/v1/test').subscribe({
       next: () => {
         throw new Error('should have failed');
       },
@@ -43,25 +53,31 @@ describe('errorInterceptor', () => {
       },
     });
 
-    const req = httpTestingController.expectOne('/api/v1/test');
+    const req = httpTestingController.expectOne('/v1/test');
     req.flush(
       {
         title: 'Validation Failed',
         detail: 'The submitted model is invalid.',
+        code: 'VALIDATION_ERROR',
+        traceId: 'trace-abc-123',
         errors: [{ field: 'brn', message: 'BRN is required' }],
       },
-      { status: 422, statusText: 'Unprocessable Entity' }
+      { status: 422, statusText: 'Unprocessable Entity' },
     );
 
     expect(capturedError).toBeDefined();
     expect(capturedError?.status).toBe(422);
     expect(capturedError?.title).toBe('Validation Failed');
+    expect(capturedError?.code).toBe('VALIDATION_ERROR');
+    expect(capturedError?.traceId).toBe('trace-abc-123');
     expect(capturedError?.errors?.length).toBe(1);
     expect(capturedError?.errors?.[0].field).toBe('brn');
   });
 
-  it('should redirect to /auth when receiving HTTP 401 on protected endpoint', () => {
-    httpClient.get('/api/v1/projects/protected').subscribe({
+  it('should clear session and redirect to /auth when receiving HTTP 401 on protected endpoint', () => {
+    expect(authContext.isAuthenticated()).toBe(true);
+
+    httpClient.get('/v1/projects/protected').subscribe({
       next: () => {
         throw new Error('should have failed');
       },
@@ -70,16 +86,17 @@ describe('errorInterceptor', () => {
       },
     });
 
-    const req = httpTestingController.expectOne('/api/v1/projects/protected');
+    const req = httpTestingController.expectOne('/v1/projects/protected');
     req.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
 
-    expect(router.navigate).toHaveBeenCalledWith(['/auth']);
+    expect(authContext.isAuthenticated()).toBe(false);
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/auth']);
   });
 
   it('should NOT redirect to /auth when receiving HTTP 401 on an auth endpoint (e.g. login)', () => {
     let capturedError: ApiError | undefined;
 
-    httpClient.post('/api/v1/auth/sign-in', {}).subscribe({
+    httpClient.post('/v1/auth/sign-in', {}).subscribe({
       next: () => {
         throw new Error('should have failed');
       },
@@ -88,20 +105,38 @@ describe('errorInterceptor', () => {
       },
     });
 
-    const req = httpTestingController.expectOne('/api/v1/auth/sign-in');
+    const req = httpTestingController.expectOne('/v1/auth/sign-in');
     req.flush(
       { title: 'Invalid Credentials', detail: 'Invalid email or password' },
-      { status: 401, statusText: 'Unauthorized' }
+      { status: 401, statusText: 'Unauthorized' },
     );
 
     expect(capturedError?.status).toBe(401);
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should NOT trigger redirect loop when already on /auth route and receiving 401', () => {
+    mockRouter.url = '/auth?mode=signin';
+
+    httpClient.get('/v1/me').subscribe({
+      next: () => {
+        throw new Error('should have failed');
+      },
+      error: (err: ApiError) => {
+        expect(err.status).toBe(401);
+      },
+    });
+
+    const req = httpTestingController.expectOne('/v1/me');
+    req.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
   });
 
   it('should transform HTTP 403 Forbidden to structured ApiError', () => {
     let capturedError: ApiError | undefined;
 
-    httpClient.get('/api/v1/projects/123/sensitive').subscribe({
+    httpClient.get('/v1/projects/123/sensitive').subscribe({
       next: () => {
         throw new Error('should have failed');
       },
@@ -110,18 +145,57 @@ describe('errorInterceptor', () => {
       },
     });
 
-    const req = httpTestingController.expectOne('/api/v1/projects/123/sensitive');
+    const req = httpTestingController.expectOne('/v1/projects/123/sensitive');
     req.flush('Forbidden access', { status: 403, statusText: 'Forbidden' });
 
     expect(capturedError?.status).toBe(403);
     expect(capturedError?.title).toBe('Forbidden');
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should transform HTTP 404 Not Found to structured ApiError', () => {
+    let capturedError: ApiError | undefined;
+
+    httpClient.get('/v1/projects/missing').subscribe({
+      next: () => {
+        throw new Error('should have failed');
+      },
+      error: (err: ApiError) => {
+        capturedError = err;
+      },
+    });
+
+    const req = httpTestingController.expectOne('/v1/projects/missing');
+    req.flush('Project not found', { status: 404, statusText: 'Not Found' });
+
+    expect(capturedError?.status).toBe(404);
+    expect(capturedError?.title).toBe('Not Found');
+  });
+
+  it('should transform network failure (status 0) to Network Error ApiError', () => {
+    let capturedError: ApiError | undefined;
+
+    httpClient.get('/v1/projects').subscribe({
+      next: () => {
+        throw new Error('should have failed');
+      },
+      error: (err: ApiError) => {
+        capturedError = err;
+      },
+    });
+
+    const req = httpTestingController.expectOne('/v1/projects');
+    req.error(new ProgressEvent('error'));
+
+    expect(capturedError?.status).toBe(0);
+    expect(capturedError?.title).toBe('Network Error');
+    expect(capturedError?.code).toBe('NETWORK_UNREACHABLE');
   });
 
   it('should transform HTTP 500 Server Error to structured ApiError', () => {
     let capturedError: ApiError | undefined;
 
-    httpClient.get('/api/v1/server-crash').subscribe({
+    httpClient.get('/v1/server-crash').subscribe({
       next: () => {
         throw new Error('should have failed');
       },
@@ -130,10 +204,21 @@ describe('errorInterceptor', () => {
       },
     });
 
-    const req = httpTestingController.expectOne('/api/v1/server-crash');
+    const req = httpTestingController.expectOne('/v1/server-crash');
     req.flush('Internal Crash', { status: 500, statusText: 'Internal Server Error' });
 
     expect(capturedError?.status).toBe(500);
     expect(capturedError?.title).toBe('Internal Server Error');
+  });
+
+  it('should prepend configured API baseUrl for relative endpoint paths', () => {
+    let responded = false;
+    httpClient.get('contractor/tenders').subscribe(() => {
+      responded = true;
+    });
+
+    const req = httpTestingController.expectOne('/v1/contractor/tenders');
+    req.flush([]);
+    expect(responded).toBe(true);
   });
 });
