@@ -1,0 +1,484 @@
+<div class="bz-page-head">
+  <div>
+    <h1 class="bz-page-title">Company Profile &amp; Business Verification</h1>
+    <p class="bz-page-sub">
+      Manage the public profile &amp; portfolio displayed to Project Owners in the BuildZync Mobile App, and submit verification evidence.
+    </p>
+  </div>
+  @if (org(); as o) {
+    <div class="flex-row" style="gap: 8px; align-items: center;">
+      <app-status-badge [status]="o.verificationState" />
+      <span class="bz-badge bz-badge--info">
+        <app-bz-icon name="lock" [size]="12" /> {{ o.cidaGrade }}
+      </span>
+    </div>
+  }
+</div>
+
+@if (feedbackMessage(); as fb) {
+  <div class="bz-banner mb-3" [class.bz-banner--success]="fb.type === 'success'" [class.bz-banner--warning]="fb.type === 'warning'" [class.bz-banner--danger]="fb.type === 'danger'">
+    <div style="flex: 1;">
+      <strong>{{ fb.title }}:</strong> {{ fb.text }}
+    </div>
+    <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="padding: 0 4px;" (click)="dismissFeedback()">
+      <app-bz-icon name="x" [size]="14" />
+    </button>
+  </div>
+}
+
+@if (org(); as o) {
+  <!-- Live Mobile App Public Profile Hero Preview -->
+  <div
+    class="bz-visual-hero mb-4"
+    [style.backgroundImage]="'url(' + (coverImageUrl || o.coverImageUrl || '/assets/images/phase1/contractor_cover.png') + ')'"
+  >
+    <div class="flex-between bz-hero-inner">
+      <div style="max-width: 620px;">
+        <div class="flex-row mb-2" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+          <span class="bz-badge bz-badge--orange">
+            <app-bz-icon name="shield" [size]="12" /> Owner Mobile App Profile
+          </span>
+          <span class="bz-badge bz-badge--neutral">
+            <app-bz-icon name="shield" [size]="12" /> {{ o.verificationState }}
+          </span>
+          <span class="bz-badge bz-badge--info">
+            <app-bz-icon name="award" [size]="12" /> {{ o.cidaGrade }}
+          </span>
+        </div>
+
+        <div class="bz-hero-title-lockup">
+          <div class="bz-hero-avatar">
+            {{ (tradingName || o.tradingName || 'AP').slice(0, 2).toUpperCase() }}
+          </div>
+          <div>
+            <h2 class="bz-hero-firm-title">{{ tradingName || o.tradingName }}</h2>
+            <div class="bz-hero-sub">
+              {{ o.legalName }} &middot; ROC Reg: <strong>{{ o.businessRegNo }}</strong> &middot; {{ headOfficeAddress || o.headOfficeAddress || locationSummary || o.locationSummary }}
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-row mt-3" style="gap: 10px; align-items: center;">
+          <input
+            #orgCoverInput
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            style="display: none;"
+            (change)="onOrgCoverUpload($event)"
+          />
+          <button
+            type="button"
+            class="bz-btn bz-btn-sm bz-cover-upload-btn"
+            (click)="orgCoverInput.click()"
+          >
+            <app-bz-icon name="upload" [size]="14" /> Update Cover Photo
+          </button>
+          <span class="bz-cover-hint">Max 5 MB (PNG, JPG, WEBP)</span>
+        </div>
+      </div>
+
+      <!-- Strictly Read-Only Platform Trust Metrics -->
+      <div class="bz-hero-stats">
+        <div class="bz-hero-stat">
+          <div class="bz-hero-stat-lbl"><app-bz-icon name="lock" [size]="10" /> Owner Rating</div>
+          <strong>&#9733; {{ o.ratingAvg.toFixed(1) }}</strong>
+          <span>{{ o.reviewCount }} verified reviews</span>
+        </div>
+        <div class="bz-hero-stat">
+          <div class="bz-hero-stat-lbl"><app-bz-icon name="lock" [size]="10" /> On-Time</div>
+          <strong>{{ o.onTimeRatePct }}%</strong>
+          <span>Milestone record</span>
+        </div>
+        <div class="bz-hero-stat">
+          <div class="bz-hero-stat-lbl"><app-bz-icon name="lock" [size]="10" /> Completed</div>
+          <strong>{{ o.portfolio.length + (o.completedBuildsCount ?? 8) }}</strong>
+          <span>Delivered builds</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bz-grid bz-grid-2-1 mb-4">
+    <!-- Left: Editable Public Profile + Locked Credentials -->
+    <div class="bz-card">
+      <div class="bz-card-header">
+        <div>
+          <h2 class="bz-card-title">Public Directory Profile (Synced to Mobile App)</h2>
+          <p class="bz-card-subtitle">Edit firm summary, service trades, and districts shown to Project Owners.</p>
+        </div>
+        <span class="bz-badge bz-badge--info">Live Sync</span>
+      </div>
+
+      <div class="bz-grid bz-grid-2">
+        <div class="bz-field">
+          <label class="bz-label">Trading Name <span class="req">*</span></label>
+          <input class="bz-input" [(ngModel)]="tradingName" placeholder="Apex Build Contractors" />
+        </div>
+        <div class="bz-field">
+          <label class="bz-label">Experience (Years)</label>
+          <input type="number" min="0" class="bz-input" [(ngModel)]="experienceYears" />
+        </div>
+      </div>
+
+      <div class="bz-field">
+        <label class="bz-label">Operating Regions Summary</label>
+        <input class="bz-input" [(ngModel)]="locationSummary" placeholder="e.g., Colombo, Kandy &amp; Western/Central Provinces" />
+      </div>
+
+      <div class="bz-field">
+        <label class="bz-label">Company Bio / Overview</label>
+        <textarea class="bz-textarea" [(ngModel)]="bio" rows="4" placeholder="Brief overview of your contracting firm and specialties..."></textarea>
+      </div>
+
+      <div class="bz-field">
+        <label class="bz-label">Service Categories (Shown on Owner Discovery)</label>
+        <div class="bz-cat-pills">
+          @for (cat of activeCategories(); track cat.id) {
+            <button
+              type="button"
+              class="bz-tab bz-cat-pill"
+              [class.is-active]="selectedCats().includes(cat.nameEn)"
+              (click)="toggleCategory(cat.nameEn)"
+            >
+              @if (selectedCats().includes(cat.nameEn)) {
+                <app-bz-icon name="check" [size]="12" />
+              }
+              <span>{{ cat.nameEn }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="bz-field">
+        <label class="bz-label">Construction Main Office Address <span class="req">*</span></label>
+        <input
+          class="bz-input"
+          [(ngModel)]="headOfficeAddress"
+          placeholder="e.g., No. 145 Nawala Road, Narahenpita, Colombo 05"
+        />
+      </div>
+
+      <button type="button" class="bz-btn bz-btn-primary" [disabled]="isSaving()" (click)="saveProfile()">
+        <app-bz-icon name="check" [size]="15" />
+        {{ isSaving() ? 'Saving Profile...' : 'Save Public Profile Changes' }}
+      </button>
+    </div>
+
+    <!-- Right: Verification Case & Evidence Submission -->
+    <div class="bz-card">
+      <div class="bz-card-header">
+        <div>
+          <h2 class="bz-card-title">Verification Case</h2>
+          <p class="bz-card-subtitle">{{ verCase()?.id || 'New Submission' }}</p>
+        </div>
+        <app-status-badge [status]="o.verificationState" />
+      </div>
+
+      <div class="bz-verif-scope-box mb-3">
+        <div class="flex-row text-xs font-bold" style="gap: 6px; color: var(--bz-navy, #0F172A); align-items: center;">
+          <app-bz-icon name="lock" [size]="13" /> Verified Scope Label (Admin Set)
+        </div>
+        <div class="bz-verif-scope-text mt-1">{{ o.verifiedScopeLabel }}</div>
+        @if (o.verificationExpiresAt) {
+          <div class="bz-verif-scope-exp mt-1">
+            <app-bz-icon name="clock" [size]="11" /> Compliance Valid Until: {{ formatDt(o.verificationExpiresAt) }}
+          </div>
+        }
+      </div>
+
+      <h4 class="bz-subhead mb-2">Upload Verification Documents</h4>
+      <div class="bz-field">
+        <label class="bz-label">Document Category</label>
+        <select class="bz-select" [(ngModel)]="uploadDocType">
+          <option value="CIDA Renewal Certificate">CIDA Renewal Certificate</option>
+          <option value="Company Registrar Form 1">Company Registrar Form 1 (BRN)</option>
+          <option value="Director ID & Authorization">Director ID &amp; Authorization</option>
+          <option value="Public Liability Insurance">Public Liability Insurance</option>
+        </select>
+      </div>
+
+      <div class="bz-field">
+        <div class="flex-between mb-1">
+          <label class="bz-label" style="margin-bottom: 0;">Add Documents <span class="req">*</span></label>
+          <span class="bz-counter-pill" [class.is-full]="stagedFiles().length >= 3">
+            {{ stagedFiles().length }}/3 Selected
+          </span>
+        </div>
+
+        <input
+          #evidenceFileInput
+          type="file"
+          multiple
+          accept=".pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/*"
+          style="display: none;"
+          (change)="onEvidenceFileChange($event)"
+        />
+        <div
+          class="bz-doc-drop"
+          [class.has-file]="stagedFiles().length > 0"
+          (click)="openEvidencePicker(evidenceFileInput)"
+          (dragover)="$event.preventDefault()"
+          (drop)="onEvidenceFileDrop($event)"
+        >
+          <span class="bz-doc-icon">
+            <app-bz-icon name="upload" [size]="18" />
+          </span>
+          <div style="flex: 1; min-width: 0;">
+            <div class="bz-doc-drop-title">
+              Click to browse or drop files here
+            </div>
+            <div class="bz-doc-drop-hint">
+              Attach up to 3 certificates (PDF, PNG, JPG max 10 MB per file)
+            </div>
+          </div>
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            [disabled]="stagedFiles().length >= 3"
+            (click)="$event.stopPropagation(); openEvidencePicker(evidenceFileInput)"
+          >
+            Add Files
+          </button>
+        </div>
+
+        @if (stagedFiles().length > 0) {
+          <div class="bz-history-list mt-2">
+            @for (sf of stagedFiles(); track $index) {
+              <div class="bz-sub-doc-row">
+                <div class="bz-doc-type-icon">
+                  <app-bz-icon name="file" [size]="16" />
+                </div>
+                <div style="min-width: 0; flex: 1;">
+                  <div class="bz-doc-name" [title]="sf.fileName">
+                    {{ sf.fileName }}
+                  </div>
+                  <div class="bz-doc-meta">{{ sf.docType }} &middot; {{ sf.sizeLabel }}</div>
+                </div>
+                <button
+                  type="button"
+                  class="bz-btn-icon-danger"
+                  title="Remove document"
+                  (click)="removeStagedFile($index)"
+                >
+                  <app-bz-icon name="x" [size]="14" />
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      @if (o.verificationState === 'Rejected' || o.verificationState === 'Revoked') {
+        <div class="bz-field bz-appeal-field">
+          <label class="bz-label">Appeal Explanation Statement <span class="req">*</span></label>
+          <textarea class="bz-textarea" [(ngModel)]="appealStatement" rows="3" placeholder="Explain corrective evidence for Admin appeal..."></textarea>
+        </div>
+      }
+
+      <button type="button" class="bz-btn bz-btn-navy w-full mb-3" [disabled]="isSaving()" (click)="submitEvidence()">
+        <app-bz-icon name="upload" [size]="16" />
+        {{ isSaving() ? 'Submitting to Admin...' : 'Submit Evidence v' + ((verCase()?.currentEvidenceVersion || 0) + 1) + (stagedFiles().length > 0 ? ' (' + stagedFiles().length + ' docs)' : '') + ' to Admin' }}
+      </button>
+
+      @if (submittedFiles().length > 0) {
+        <div class="bz-history-section pt-3">
+          <div class="flex-between mb-2">
+            <strong class="bz-history-title">
+              Submitted Documents ({{ submittedFiles().length }})
+            </strong>
+          </div>
+          <div class="bz-history-list">
+            @for (doc of submittedFiles(); track doc.version + '_' + doc.fileName) {
+              <div class="bz-sub-doc-row">
+                <div class="bz-doc-type-icon">
+                  <app-bz-icon name="file" [size]="15" />
+                </div>
+                <div style="min-width: 0; flex: 1;">
+                  <div class="bz-doc-name" [title]="doc.fileName">
+                    {{ doc.fileName }}
+                  </div>
+                  <div class="bz-doc-meta">
+                    {{ doc.docType }} &middot; {{ doc.sizeLabel }} &middot; <span class="bz-ver-badge">v{{ doc.version }}</span> ({{ formatDt(doc.uploadedAt) }})
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Bottom Showcase Matching Mobile App Tabs: Portfolio (Editable) | Verified Reviews (Read-Only) -->
+  <div class="bz-card">
+    <div class="bz-showcase-header mb-3">
+      <div class="bz-showcase-tabs">
+        <button
+          type="button"
+          class="bz-showcase-tab"
+          [class.is-active]="showcaseTab() === 'PORTFOLIO'"
+          (click)="showcaseTab.set('PORTFOLIO')"
+        >
+          <app-bz-icon name="layers" [size]="15" />
+          <span>Completed Projects Portfolio ({{ o.portfolio.length }})</span>
+        </button>
+        <button
+          type="button"
+          class="bz-showcase-tab"
+          [class.is-active]="showcaseTab() === 'REVIEWS'"
+          (click)="showcaseTab.set('REVIEWS')"
+        >
+          <app-bz-icon name="lock" [size]="13" />
+          <span>Verified Client Reviews ({{ (o.verifiedReviews ?? []).length }})</span>
+        </button>
+      </div>
+
+      @if (showcaseTab() === 'PORTFOLIO') {
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="showPortfolioForm.set(!showPortfolioForm())">
+          <app-bz-icon [name]="showPortfolioForm() ? 'x' : 'plus'" [size]="15" />
+          {{ showPortfolioForm() ? 'Cancel' : 'Add Completed Build' }}
+        </button>
+      } @else {
+        <span class="bz-badge bz-badge--neutral">
+          <app-bz-icon name="lock" [size]="12" /> Read-Only Owner Feedback
+        </span>
+      }
+    </div>
+
+    @if (showcaseTab() === 'PORTFOLIO') {
+      @if (showPortfolioForm()) {
+        <div class="bz-pf-form-card mb-4">
+          <div class="bz-pf-form-title mb-3">
+            <app-bz-icon name="plus" [size]="16" /> Add Project Showcase to Public Profile
+          </div>
+          <div class="bz-grid bz-grid-4 mb-2" style="gap: 12px;">
+            <div class="bz-field" style="margin-bottom: 0;">
+              <label class="bz-label">Project Title <span class="req">*</span></label>
+              <input class="bz-input" [(ngModel)]="pfTitle" placeholder="e.g. Mount Lavinia Luxury Residence" />
+            </div>
+            <div class="bz-field" style="margin-bottom: 0;">
+              <label class="bz-label">Category</label>
+              <select class="bz-select" [(ngModel)]="pfCategory">
+                @for (cat of activeCategories(); track cat.id) {
+                  <option [value]="cat.nameEn">{{ cat.nameEn }}</option>
+                }
+              </select>
+            </div>
+            <div class="bz-field" style="margin-bottom: 0;">
+              <label class="bz-label">Year</label>
+              <input class="bz-input" [(ngModel)]="pfYear" placeholder="e.g. 2026" />
+            </div>
+            <div class="bz-field" style="margin-bottom: 0;">
+              <label class="bz-label">Built Area</label>
+              <input class="bz-input" [(ngModel)]="pfSize" placeholder="e.g. 3,400 sq.ft" />
+            </div>
+          </div>
+          <div class="bz-field mb-3">
+            <label class="bz-label">Engineering Highlights</label>
+            <input class="bz-input" [(ngModel)]="pfDesc" placeholder="Key engineering highlights and structure specifications..." />
+          </div>
+          <div class="flex-between" style="flex-wrap: wrap; gap: 12px;">
+            <div class="flex-row" style="gap: 10px; align-items: center;">
+              <input
+                #pfFileInput
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                style="display: none;"
+                (change)="onPortfolioImageUpload($event)"
+              />
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="pfFileInput.click()">
+                <app-bz-icon name="upload" [size]="14" /> {{ pfImageName() || 'Upload Project Photo' }}
+              </button>
+              <span class="text-xs text-muted">Max 5 MB (PNG, JPG, WEBP)</span>
+            </div>
+            <div class="flex-row" style="gap: 8px;">
+              <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="showPortfolioForm.set(false)">
+                Cancel
+              </button>
+              <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" [disabled]="isSaving()" (click)="addPortfolio()">
+                {{ isSaving() ? 'Adding...' : 'Add Showcase' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="bz-grid bz-grid-3">
+        @for (item of o.portfolio; track item.id) {
+          <div class="bz-pf-card">
+            <div class="bz-pf-media">
+              <img [src]="item.imageUrl" [alt]="item.title" loading="lazy" />
+              <span class="bz-pf-tag">{{ item.year }} &middot; {{ item.category }}</span>
+            </div>
+            <div class="bz-pf-body">
+              <div>
+                <div class="flex-between mb-1" style="align-items: baseline;">
+                  <strong class="bz-pf-title">{{ item.title }}</strong>
+                  <span class="bz-pf-size">{{ item.size }}</span>
+                </div>
+                <p class="bz-pf-desc">{{ item.description }}</p>
+              </div>
+              <div class="bz-pf-footer">
+                <span class="bz-pf-sync-tag">
+                  <span class="bz-dot-indicator"></span> Visible on Mobile App
+                </span>
+                <button type="button" class="bz-btn-remove" (click)="removePortfolio(item.id)">
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <div class="bz-empty-card">
+            <app-bz-icon name="folder" [size]="32" />
+            <div class="font-bold text-sm mt-2">No completed portfolio builds added yet</div>
+            <div class="text-xs text-muted mt-1">Showcase your best delivered projects to attract clients on the Owner App.</div>
+          </div>
+        }
+      </div>
+    } @else {
+      <!-- Strictly Read-Only Verified Client Reviews -->
+      <div class="bz-review-summary mb-4">
+        <div class="flex-row" style="gap: 20px; align-items: center; flex-wrap: wrap;">
+          <div class="bz-rating-badge-block">
+            <div class="bz-rating-big">{{ o.ratingAvg.toFixed(1) }}</div>
+            <div class="bz-stars" aria-label="Average Star Rating">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          </div>
+          <div>
+            <div class="bz-rating-heading">
+              Client Satisfaction &middot; Verified Real Builds
+            </div>
+            <div class="text-xs text-muted mt-1">Based on <strong>{{ o.reviewCount }}</strong> verified client reviews &middot; <strong>{{ o.onTimeRatePct }}%</strong> On-Time Record</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bz-grid bz-grid-2">
+        @for (rev of o.verifiedReviews ?? []; track rev.id) {
+          <div class="bz-review-card">
+            <div class="flex-between mb-2">
+              <div class="flex-row" style="gap: 12px; align-items: center;">
+                <span class="bz-avatar-chip orange">{{ rev.author.slice(0, 1).toUpperCase() }}</span>
+                <div>
+                  <div class="bz-reviewer-name">{{ rev.author }}</div>
+                  <div class="bz-reviewer-project">{{ rev.project }} &middot; {{ rev.date }}</div>
+                </div>
+              </div>
+              <span class="bz-badge bz-badge--orange">&#9733; {{ rev.rating.toFixed(1) }}</span>
+            </div>
+            <p class="bz-review-comment">"{{ rev.comment }}"</p>
+            <div class="bz-review-verified-tag mt-2">
+              <app-bz-icon name="check" [size]="12" /> Verified BuildZync Project Owner
+            </div>
+          </div>
+        } @empty {
+          <div class="bz-empty-card">
+            <app-bz-icon name="star" [size]="32" />
+            <div class="font-bold text-sm mt-2">No verified owner reviews recorded yet</div>
+            <div class="text-xs text-muted mt-1">Completed milestone builds will automatically receive Owner ratings.</div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

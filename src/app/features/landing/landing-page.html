@@ -13,19 +13,19 @@
       <a href="#how-it-works" class="lp-link">Mobile App</a>
     </nav>
 
-    <div class="flex-row" style="gap: 10px;">
+    <div class="flex-row lp-nav-actions" style="gap: 12px; align-items: center;">
       @if (authContext.isAuthenticated()) {
-        <a [routerLink]="workspaceHome()" class="bz-btn bz-btn-navy bz-btn-sm">
+        <a [routerLink]="workspaceHome()" class="bz-btn bz-btn-navy">
           Open Dashboard
         </a>
-        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="signOut()">
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="signOut()">
           Sign Out
         </button>
       } @else {
-        <a routerLink="/auth" [queryParams]="{ mode: 'signin' }" class="bz-btn bz-btn-secondary bz-btn-sm">
+        <a routerLink="/auth" [queryParams]="{ mode: 'signin' }" class="bz-btn bz-btn-secondary">
           Sign In
         </a>
-        <a routerLink="/auth" [queryParams]="{ mode: 'register' }" class="bz-btn bz-btn-primary bz-btn-sm">
+        <a routerLink="/auth" [queryParams]="{ mode: 'register' }" class="bz-btn bz-btn-primary">
           Sign Up Free
         </a>
       }

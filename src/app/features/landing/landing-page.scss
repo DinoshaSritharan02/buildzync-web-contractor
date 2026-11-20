@@ -26,22 +26,45 @@
 }
 
 .lp-logo-pill {
-  padding: 4px 8px;
-  border-radius: 10px;
+  padding: 6px 14px;
+  border-radius: 12px;
   background: #0F172A;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    opacity: 0.95;
+    transform: translateY(-1px);
+  }
 }
 
 .lp-logo-img {
-  height: 26px;
+  height: 38px;
   width: auto;
+  display: block;
 }
 
 .lp-links {
   display: flex;
   align-items: center;
   gap: 24px;
+}
+
+.lp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .bz-btn {
+    padding: 9px 20px;
+    font-size: 13.5px;
+    font-weight: 700;
+    border-radius: 10px;
+    min-height: 40px;
+    line-height: 1.3;
+  }
 }
 
 .lp-link {
