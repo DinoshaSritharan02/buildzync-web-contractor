@@ -1,5 +1,10 @@
-import { Injectable, computed, isDevMode, signal } from '@angular/core';
-import { AuthUser, UserRole } from './auth.models';
+import { Injectable, InjectionToken, computed, inject, isDevMode, signal } from '@angular/core';
+import { AuthSession, AuthUser, UserRole } from './auth.models';
+
+export const IS_DEV_MODE = new InjectionToken<boolean>('IS_DEV_MODE', {
+  providedIn: 'root',
+  factory: () => isDevMode(),
+});
 
 export const MOCK_CONTRACTOR_PM_USER: AuthUser = {
   id: 'usr-pm-001',
@@ -25,15 +30,20 @@ export const MOCK_SUPERVISOR_USER: AuthUser = {
   providedIn: 'root',
 })
 export class AuthContextService {
+  private readonly devMode = inject(IS_DEV_MODE);
+
   /**
-   * In development/test mode, initialize with the mock PM user for fixture testing.
-   * In production mode, initialize as unauthenticated (null).
+   * In development/test mode, initialize with the mock PM user for local UI fixture work.
+   * In production mode (isDevMode() === false), initialize strictly as unauthenticated (null).
    */
   private readonly _currentUser = signal<AuthUser | null>(
-    isDevMode() ? MOCK_CONTRACTOR_PM_USER : null,
+    isDevMode() && this.devMode ? MOCK_CONTRACTOR_PM_USER : null,
   );
+  private readonly _accessToken = signal<string | null>(null);
 
   public readonly currentUser = this._currentUser.asReadonly();
+  public readonly accessToken = this._accessToken.asReadonly();
+  public readonly isDevEnvironment = computed(() => isDevMode() && this.devMode);
   public readonly isAuthenticated = computed(() => this._currentUser() !== null);
   public readonly currentRole = computed(() => this._currentUser()?.role ?? null);
   public readonly isPM = computed(() => this._currentUser()?.role === UserRole.ContractorPM);
@@ -43,12 +53,25 @@ export class AuthContextService {
       this._currentUser()?.role === UserRole.SiteEngineer,
   );
 
+  /**
+   * Future M1 real Google OIDC -> BuildZync session integration boundary.
+   * Accepts a verified backend session without inventing OIDC endpoints in M0.
+   */
+  public setSession(session: AuthSession | null): void {
+    this._accessToken.set(session?.accessToken ?? null);
+    this._currentUser.set(session?.user ?? null);
+  }
+
   public setUser(user: AuthUser | null): void {
     this._currentUser.set(user);
+    if (!user) {
+      this._accessToken.set(null);
+    }
   }
 
   public clearSession(): void {
     this._currentUser.set(null);
+    this._accessToken.set(null);
   }
 
   /**
@@ -57,7 +80,7 @@ export class AuthContextService {
    * It is strictly disabled in production builds.
    */
   public switchRole(role: UserRole): void {
-    if (!isDevMode()) {
+    if (!isDevMode() || !this.devMode) {
       return;
     }
     if (role === UserRole.ContractorPM) {
@@ -67,6 +90,9 @@ export class AuthContextService {
     }
   }
 
+  /**
+   * UX convenience check only; backend API remains authoritative for project access control.
+   */
   public hasProjectAccess(projectId: string): boolean {
     const user = this._currentUser();
     if (!user) return false;

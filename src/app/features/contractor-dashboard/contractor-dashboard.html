@@ -4,7 +4,11 @@
     <div class="bz-cmd-kicker">Operations Overview</div>
     <h1 class="bz-page-title">Contractor Command Dashboard</h1>
     <p class="bz-page-sub">
-      Welcome back, <strong>{{ auth.currentUser()?.fullName || 'Kamal Perera (PM)' }}</strong> &middot; Live execution, tenders &amp; milestone payments
+      @if (auth.currentUser(); as user) {
+        Welcome back, <strong>{{ user.fullName }}</strong> &middot; Live execution, tenders &amp; milestone payments
+      } @else {
+        Sign in to manage projects, tenders &amp; milestone payments
+      }
     </p>
   </div>
 </div>
@@ -16,9 +20,9 @@
       <span class="bz-kpi-label">Active Managed Projects</span>
       <span class="bz-kpi-icon navy"><app-bz-icon name="building" [size]="18" /></span>
     </div>
-    <div class="bz-kpi-val">{{ projects.length }}</div>
+    <div class="bz-kpi-val">{{ projects().length }}</div>
     <div class="bz-kpi-foot">
-      {{ ownerLinkedCount }} Owner-Linked &middot; {{ awaitingCount }} Awaiting App Link
+      {{ ownerLinkedCount() }} Owner-Linked &middot; {{ awaitingCount() }} Awaiting App Link
     </div>
   </div>
 
@@ -27,9 +31,9 @@
       <span class="bz-kpi-label">Open Tenders &amp; Requests</span>
       <span class="bz-kpi-icon orange"><app-bz-icon name="tender" [size]="18" /></span>
     </div>
-    <div class="bz-kpi-val" style="color: var(--bz-orange-hover, #E06900);">2</div>
+    <div class="bz-kpi-val" style="color: var(--bz-orange-hover);">{{ openTendersCount() }}</div>
     <div class="bz-kpi-foot">
-      1 Agreement(s) awaiting confirmation
+      {{ pendingAgreementsCount() }} Agreement(s) awaiting confirmation
     </div>
   </div>
 
@@ -39,10 +43,10 @@
       <span class="bz-kpi-icon emerald"><app-bz-icon name="users" [size]="18" /></span>
     </div>
     <div class="bz-kpi-val">
-      5 <span style="font-size: 13.5px; font-weight: 600; color: #64748B;">Staff</span>
+      {{ activeStaffCount() }} <span class="bz-kpi-unit">Staff</span>
     </div>
     <div class="bz-kpi-foot">
-      1 Open Issue &middot; 0 Receipt Alerts
+      {{ openIssuesCount() }} Open Issue &middot; 0 Receipt Alerts
     </div>
   </div>
 </div>
@@ -60,10 +64,10 @@
     </div>
 
     <div style="display: grid; gap: 14px;">
-      @for (p of projects; track p.id) {
+      @for (p of projects(); track p.id) {
         <div
           class="bz-project-tile"
-          [style.borderLeftColor]="p.originType === 'ContractorOriginated' ? '#00A8FF' : '#FF7A00'"
+          [style.borderLeftColor]="p.originType === 'ContractorOriginated' ? 'var(--bz-blue)' : 'var(--bz-orange)'"
         >
           <div class="bz-tile-thumb">
             <img [src]="p.coverImage" [alt]="p.title" />
@@ -81,7 +85,7 @@
                     <span class="text-xs text-muted">&middot;</span>
                     <span
                       class="text-xs font-bold"
-                      [style.color]="p.originType === 'ContractorOriginated' ? '#0284C7' : '#E06900'"
+                      [style.color]="p.originType === 'ContractorOriginated' ? 'var(--bz-blue-dark)' : 'var(--bz-orange-hover)'"
                     >
                       {{ p.originType === 'ContractorOriginated' ? 'Contractor Originated' : 'Owner Project' }}
                     </span>
@@ -96,16 +100,23 @@
               />
             </div>
 
-            <div class="flex-between mt-3 pt-2" style="border-top: 1px dashed #E2E8F0;">
+            <div class="flex-between mt-3 pt-2 bz-tile-footer">
               <span class="text-xs text-muted bz-money">
-                Contract: <strong style="color: #1F2937;">{{ p.contractAmount }}</strong> &middot; Target {{ p.targetDate }}
+                Contract: <strong class="bz-contract-amt">{{ p.contractAmount }}</strong> &middot; Target {{ p.targetDate }}
               </span>
-              <a routerLink="/contractor/projects" class="bz-btn bz-btn-navy bz-btn-sm">
+              <a [routerLink]="['/contractor/projects', p.id]" class="bz-btn bz-btn-navy bz-btn-sm">
                 Open Workspace &rarr;
               </a>
             </div>
           </div>
         </div>
+      } @empty {
+        <app-state-feedback
+          state="empty"
+          title="No active projects loaded"
+          message="Projects will appear here once backend API integration is active."
+          emptyIcon="building"
+        />
       }
     </div>
   </div>
@@ -115,41 +126,50 @@
     <div class="bz-card">
       <div class="bz-card-header">
         <h2 class="bz-card-title">Immediate Action Queue</h2>
-        <span class="bz-badge bz-badge--orange">3</span>
+        <span class="bz-badge bz-badge--orange">{{ actionQueueCount() }}</span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 10px;">
-        <div class="bz-action-item info">
-          <span class="bz-kpi-icon blue" style="width: 34px; height: 34px;">
-            <app-bz-icon name="clipboard" [size]="16" />
-          </span>
-          <div style="flex: 1;">
-            <div class="font-bold text-sm" style="color: #1F2937;">Agreement Pending: LKR 32,500,000</div>
-            <div class="text-xs text-muted">Owner confirmed. Confirm to activate project.</div>
-            <a routerLink="/contractor/agreements" class="text-xs font-bold" style="color: #FF7A00; text-decoration: none;">Review Agreement &rarr;</a>
+        @if (showDevFixtures()) {
+          <div class="bz-action-item info">
+            <span class="bz-kpi-icon blue" style="width: 34px; height: 34px;">
+              <app-bz-icon name="clipboard" [size]="16" />
+            </span>
+            <div style="flex: 1;">
+              <div class="font-bold text-sm bz-action-title">Agreement Pending: LKR 32,500,000</div>
+              <div class="text-xs text-muted">Owner confirmed. Confirm to activate project.</div>
+              <a routerLink="/contractor/tenders" class="text-xs font-bold bz-action-link">Review Agreement &rarr;</a>
+            </div>
           </div>
-        </div>
 
-        <div class="bz-action-item warning">
-          <span class="bz-kpi-icon orange" style="width: 34px; height: 34px;">
-            <app-bz-icon name="wallet" [size]="16" />
-          </span>
-          <div style="flex: 1;">
-            <div class="font-bold text-sm" style="color: #1F2937;">Payment Awaiting Confirmation</div>
-            <div class="text-xs text-muted bz-money">Owner sent LKR 4,500,000 (Ref #BZ-PAY-8821)</div>
-            <a routerLink="/contractor/projects" class="text-xs font-bold" style="color: #FF7A00; text-decoration: none;">Verify &amp; Acknowledge &rarr;</a>
+          <div class="bz-action-item warning">
+            <span class="bz-kpi-icon orange" style="width: 34px; height: 34px;">
+              <app-bz-icon name="wallet" [size]="16" />
+            </span>
+            <div style="flex: 1;">
+              <div class="font-bold text-sm bz-action-title">Payment Awaiting Confirmation</div>
+              <div class="text-xs text-muted bz-money">Owner sent LKR 4,500,000 (Ref #BZ-PAY-8821)</div>
+              <a routerLink="/contractor/projects" class="text-xs font-bold bz-action-link">Verify &amp; Acknowledge &rarr;</a>
+            </div>
           </div>
-        </div>
 
-        <div class="bz-action-item success">
-          <span class="bz-kpi-icon emerald" style="width: 34px; height: 34px;">
-            <app-bz-icon name="tender" [size]="16" />
-          </span>
-          <div style="flex: 1;">
-            <div class="font-bold text-sm" style="color: #1F2937;">Tender Invite: Colombo Horizon Residencies</div>
-            <div class="text-xs text-muted">Scope v2 &middot; Closes 30 Nov 2026</div>
-            <a routerLink="/contractor/tenders" class="text-xs font-bold" style="color: #FF7A00; text-decoration: none;">Respond Now &rarr;</a>
+          <div class="bz-action-item success">
+            <span class="bz-kpi-icon emerald" style="width: 34px; height: 34px;">
+              <app-bz-icon name="tender" [size]="16" />
+            </span>
+            <div style="flex: 1;">
+              <div class="font-bold text-sm bz-action-title">Tender Invite: Colombo Horizon Residencies</div>
+              <div class="text-xs text-muted">Scope v2 &middot; Closes 30 Nov 2026</div>
+              <a routerLink="/contractor/tenders" class="text-xs font-bold bz-action-link">Respond Now &rarr;</a>
+            </div>
           </div>
-        </div>
+        } @else {
+          <app-state-feedback
+            state="empty"
+            title="All caught up"
+            message="No pending commercial or payment actions."
+            emptyIcon="check"
+          />
+        }
       </div>
     </div>
   </div>

@@ -10,7 +10,7 @@
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  color: #1F2937;
+  color: var(--bz-navy);
 }
 
 .progress-dot {
@@ -20,40 +20,59 @@
   display: inline-block;
 
   &.reported-dot {
-    background: #FF7A00;
+    background: var(--bz-orange);
   }
 
   &.accepted-dot {
-    background: #10B981;
+    background: var(--bz-success);
   }
 }
 
 .reported-val {
-  color: #E06900;
+  color: var(--bz-orange-hover);
 }
 
 .accepted-val {
-  color: #059669;
+  color: var(--bz-success);
 }
 
 .progress-track {
   height: 8px;
-  border-radius: 99px;
+  border-radius: var(--bz-radius-full);
   overflow: hidden;
-  background: #EEF2F6;
-  border: 1px solid rgba(203, 213, 225, 0.55);
+  background: var(--bz-navy-soft);
+  border: 1px solid var(--bz-border);
 }
 
 .progress-fill {
   height: 100%;
-  border-radius: 99px;
+  border-radius: var(--bz-radius-full);
   transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 
   &.reported-fill {
-    background: linear-gradient(90deg, #FF7A00 0%, #FFA34D 100%);
+    background: linear-gradient(90deg, var(--bz-orange) 0%, #FFA34D 100%);
   }
 
   &.accepted-fill {
-    background: linear-gradient(90deg, #059669 0%, #34D399 100%);
+    background: linear-gradient(90deg, var(--bz-success) 0%, #34D399 100%);
+  }
+}
+
+.is-dark {
+  .progress-title {
+    color: var(--bz-navy-soft);
+  }
+
+  .reported-val {
+    color: #FB923C;
+  }
+
+  .accepted-val {
+    color: #34D399;
+  }
+
+  .progress-track {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.16);
   }
 }
