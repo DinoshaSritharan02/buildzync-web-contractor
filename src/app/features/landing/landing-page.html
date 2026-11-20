@@ -1,0 +1,454 @@
+<!-- Sticky Glass Navbar -->
+<header class="lp-nav bz-glass">
+  <div class="lp-container lp-nav-inner">
+    <a routerLink="/" class="lp-brand" title="BuildZync Home">
+      <span class="lp-logo-pill">
+        <img src="/assets/brand/buildzync_logo.png" alt="BuildZync Logo" class="lp-logo-img" />
+      </span>
+    </a>
+
+    <nav class="lp-links" aria-label="Landing Navigation">
+      <a href="#why-buildzync" class="lp-link">Why BuildZync</a>
+      <a href="#top-contractors" class="lp-link">Top Contractors</a>
+      <a href="#how-it-works" class="lp-link">Mobile App</a>
+    </nav>
+
+    <div class="flex-row" style="gap: 10px;">
+      @if (authContext.isAuthenticated()) {
+        <a [routerLink]="workspaceHome()" class="bz-btn bz-btn-navy bz-btn-sm">
+          Open Dashboard
+        </a>
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="signOut()">
+          Sign Out
+        </button>
+      } @else {
+        <a routerLink="/auth" [queryParams]="{ mode: 'signin' }" class="bz-btn bz-btn-secondary bz-btn-sm">
+          Sign In
+        </a>
+        <a routerLink="/auth" [queryParams]="{ mode: 'register' }" class="bz-btn bz-btn-primary bz-btn-sm">
+          Sign Up Free
+        </a>
+      }
+    </div>
+  </div>
+</header>
+
+<!-- Hero Section -->
+<section class="lp-hero">
+  <div class="lp-glow lp-glow--orange"></div>
+  <div class="lp-glow lp-glow--blue"></div>
+
+  <div class="lp-container lp-hero-grid">
+    <div class="lp-hero-copy">
+      <span class="lp-eyebrow">
+        <app-bz-icon name="shield" [size]="15" />
+        Sri Lanka's Trusted Construction Collaboration Platform
+      </span>
+      <h1 class="lp-h1">
+        Build With <span class="lp-accent">Total Clarity</span>. Connect Homeowners &amp; Verified Contractors.
+      </h1>
+      <p class="lp-lead">
+        Explore top Sri Lankan builders, compare itemized BOQs transparently, and follow real-time site photos,
+        variations, and milestone payments from foundation to handover.
+      </p>
+
+      <div class="flex-row lp-cta-group mb-4">
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-touch" (click)="openConnectModal(null)">
+          <app-bz-icon name="download" [size]="16" /> Download Our Mobile App
+        </button>
+        <a href="#top-contractors" class="bz-btn bz-btn-navy bz-btn-touch">
+          Explore Top Contractors
+        </a>
+        <a routerLink="/auth" [queryParams]="{ mode: 'register' }" class="bz-btn bz-btn-secondary bz-btn-touch">
+          Contractor Sign Up
+        </a>
+      </div>
+
+      <div class="lp-stats-row">
+        <div class="lp-stat">
+          <strong>4.8 &#9733;</strong>
+          <span>Top Contractor Rating</span>
+        </div>
+        <div class="lp-stat">
+          <strong>97%</strong>
+          <span>Avg On-Time Handover</span>
+        </div>
+        <div class="lp-stat">
+          <strong>Islandwide</strong>
+          <span>Multi-Province Network</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero Visual Collage with Floating Shine Cards -->
+    <div class="lp-hero-visual">
+      <div class="lp-hero-main-img">
+        <img src="/assets/images/phase1/hero_villa.png" alt="Sri Lankan Modern Architectural Villa" />
+      </div>
+      <div class="lp-hero-sub-img">
+        <img src="/assets/images/phase1/portfolio_1.png" alt="Luxury Interior Construction" />
+      </div>
+
+      <div class="lp-float-card lp-float-top bz-glass">
+        <div class="lp-float-icon lp-float-icon--success">
+          <app-bz-icon name="check" [size]="16" />
+        </div>
+        <div>
+          <div class="lp-float-title">CIDA CS-1 Verified</div>
+          <div class="text-xs text-muted">ROC &amp; CIDA Certificates Checked</div>
+        </div>
+      </div>
+
+      <div class="lp-float-card lp-float-bottom bz-glass">
+        <div class="lp-float-icon lp-float-icon--orange">
+          <app-bz-icon name="chart" [size]="16" />
+        </div>
+        <div>
+          <div class="lp-float-title">Live Milestone Sync</div>
+          <div class="text-xs text-muted">Site Photos &amp; Owner Sign-Off</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Why Choose BuildZync Section -->
+<section id="why-buildzync" class="lp-section lp-section--white">
+  <div class="lp-container">
+    <div class="lp-section-head">
+      <span class="bz-badge bz-badge--orange">Why Choose BuildZync</span>
+      <h2 class="lp-h2">Built for How Real Construction Sites Actually Operate</h2>
+      <p class="lp-sub">
+        Replace fragmented spreadsheets and buried chat threads with purpose-built tools designed for Sri Lankan building projects.
+      </p>
+    </div>
+
+    <div class="bz-grid bz-grid-3">
+      <div class="bz-card bz-hover-lift">
+        <div class="lp-feat-icon lp-feat-icon--orange">
+          <app-bz-icon name="shield" [size]="22" />
+        </div>
+        <h3 class="lp-h3">Verified CIDA &amp; Corporate Credentials</h3>
+        <p class="text-sm text-muted">
+          Contracting firms submit Business Registrar and CIDA grade documents for verification before listing on our directory.
+        </p>
+      </div>
+
+      <div class="bz-card bz-hover-lift">
+        <div class="lp-feat-icon lp-feat-icon--info">
+          <app-bz-icon name="tender" [size]="22" />
+        </div>
+        <h3 class="lp-h3">Fair Structured BOQ Quotes</h3>
+        <p class="text-sm text-muted">
+          Undetermined items stay clearly marked as Unpriced rather than hidden zeros, keeping bid comparisons honest and fair.
+        </p>
+      </div>
+
+      <div class="bz-card bz-hover-lift">
+        <div class="lp-feat-icon lp-feat-icon--success">
+          <app-bz-icon name="hardhat" [size]="22" />
+        </div>
+        <h3 class="lp-h3">Dedicated Project Execution Teams</h3>
+        <p class="text-sm text-muted">
+          Real-time site logs, engineering RFIs, quality inspections, and verified material deliveries stay synchronized in one place.
+        </p>
+      </div>
+
+      <div class="bz-card bz-hover-lift">
+        <div class="lp-feat-icon lp-feat-icon--warning">
+          <app-bz-icon name="wallet" [size]="22" />
+        </div>
+        <h3 class="lp-h3">3-Category Claim Breakdown</h3>
+        <p class="text-sm text-muted">
+          Separate Planned Contract Base, Approved Variation Extras, and Site Contingency with clear reasons and payment tracking.
+        </p>
+      </div>
+
+      <div class="bz-card bz-hover-lift">
+        <div class="lp-feat-icon lp-feat-icon--info">
+          <app-bz-icon name="alert" [size]="22" />
+        </div>
+        <h3 class="lp-h3">Accountable Issue Sign-Off</h3>
+        <p class="text-sm text-muted">
+          Site concerns include evidence photos and solution threads, closing only after mutual homeowner and builder confirmation.
+        </p>
+      </div>
+
+      <div class="bz-card bz-hover-lift">
+        <div class="lp-feat-icon lp-feat-icon--navy">
+          <app-bz-icon name="file" [size]="22" />
+        </div>
+        <h3 class="lp-h3">Digital As-Built Handover</h3>
+        <p class="text-sm text-muted">
+          Receive complete warranty manuals, structural as-built drawings, and defect closeout packs inside your permanent archive.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Top Rated & Verified Contractor Profiles Showcase -->
+<section id="top-contractors" class="lp-section">
+  <div class="lp-container">
+    <div class="mb-4">
+      <span class="bz-badge bz-badge--info mb-2">Featured Directory</span>
+      <h2 class="lp-h2" style="margin-bottom: 4px;">Top Rated &amp; Verified Sri Lankan Contractors</h2>
+      <p class="text-sm text-muted" style="margin: 0;">
+        Explore verified residential, eco-villa, commercial &amp; renovation specialists. Inspect their past builds and connect through our Mobile App.
+      </p>
+    </div>
+
+    <div class="bz-tabs" role="tablist" aria-label="Filter Contractors by Category">
+      @for (cat of categoryFilters; track cat) {
+        <button
+          type="button"
+          class="bz-tab"
+          [class.is-active]="selectedCat() === cat"
+          (click)="selectedCat.set(cat)"
+        >
+          {{ cat }}
+        </button>
+      }
+    </div>
+
+    <div class="bz-grid bz-grid-3">
+      @for (org of filteredContractors(); track org.id) {
+        <article class="bz-card lp-org-card bz-hover-lift">
+          <div class="lp-org-cover">
+            <img [src]="org.coverImageUrl" [alt]="org.legalName" />
+            <div class="lp-org-badge-wrap">
+              <app-status-badge [status]="org.verificationState" />
+            </div>
+          </div>
+
+          <div class="flex-between mb-2">
+            <span class="bz-badge bz-badge--neutral">{{ org.cidaGrade }}</span>
+            <span class="text-xs font-bold lp-rating-label">
+              &#9733; {{ org.ratingAvg.toFixed(1) }} ({{ org.reviewCount }} reviews)
+            </span>
+          </div>
+
+          <h3 class="lp-org-name">{{ org.legalName }}</h3>
+          <div class="text-xs text-muted mb-2">{{ org.locationSummary }}</div>
+          <p class="text-xs text-muted lp-org-bio">{{ org.bio }}</p>
+
+          <div class="lp-org-metrics">
+            <div>
+              <strong>{{ org.experienceYears }} Yrs</strong>
+              <span>Experience</span>
+            </div>
+            <div>
+              <strong>{{ org.onTimeRatePct }}%</strong>
+              <span>On-Time Rate</span>
+            </div>
+            <div>
+              <strong>{{ org.serviceDistricts.length }}</strong>
+              <span>Districts</span>
+            </div>
+          </div>
+
+          <div class="flex-row mt-3 mb-3 lp-cat-tags">
+            @for (sc of org.serviceCategories.slice(0, 3); track sc) {
+              <span class="bz-badge bz-badge--orange">{{ sc }}</span>
+            }
+          </div>
+
+          <div class="flex-between" style="margin-top: auto;">
+            <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="inspectOrg.set(org)">
+              Inspect Portfolio
+            </button>
+            <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="openConnectModal(org)">
+              Connect
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Owner Mobile App Promotion Banner -->
+<section id="how-it-works" class="lp-section lp-section--white">
+  <div class="lp-container">
+    <div class="lp-cta-banner">
+      <div>
+        <span class="bz-badge bz-badge--orange mb-2">BuildZync Mobile App for Project Owners</span>
+        <h2 class="lp-cta-heading">
+          Found a Contractor You Trust? Connect Instantly Inside Our Mobile App.
+        </h2>
+        <p class="lp-cta-desc">
+          Homeowners and developers use the BuildZync Mobile App to launch tenders, send direct contractor requests,
+          approve site milestones, and track every LKR claim from start to finish.
+        </p>
+      </div>
+      <div class="flex-row lp-cta-group">
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-touch" (click)="openConnectModal(null)">
+          <app-bz-icon name="download" [size]="16" /> Download Our Mobile App
+        </button>
+        <a routerLink="/auth" [queryParams]="{ mode: 'signin' }" class="bz-btn bz-btn-secondary bz-btn-touch">
+          Contractor Web Sign In
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Modern Footer -->
+<footer class="lp-footer">
+  <div class="lp-container lp-footer-grid">
+    <div>
+      <img src="/assets/brand/buildzync_logo.png" alt="BuildZync" class="lp-foot-logo" />
+      <p class="text-xs lp-foot-desc">
+        Sri Lanka's modern digital construction collaboration suite connecting Project Owners with verified contracting firms.
+      </p>
+    </div>
+
+    <div>
+      <h4 class="lp-foot-title">Explore &amp; Connect</h4>
+      <ul class="lp-foot-list">
+        <li><a href="#top-contractors">Browse Top Contractors</a></li>
+        <li><a href="#why-buildzync">Why Choose BuildZync</a></li>
+        <li>
+          <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm lp-foot-link-btn" (click)="openConnectModal(null)">
+            Download Our Mobile App
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div>
+      <h4 class="lp-foot-title">For Contractors</h4>
+      <ul class="lp-foot-list">
+        <li><a routerLink="/auth" [queryParams]="{ mode: 'signin' }">Contractor &amp; Site Team Sign In</a></li>
+        <li><a routerLink="/auth" [queryParams]="{ mode: 'register' }">Register Your Contracting Firm</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h4 class="lp-foot-title">Active Provinces</h4>
+      <ul class="lp-foot-list">
+        <li>Western (Colombo, Dehiwala, Gampaha)</li>
+        <li>Central (Kandy, Peradeniya)</li>
+        <li>North Western (Kurunegala)</li>
+        <li>Southern &amp; Northern (Galle, Jaffna)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="lp-container lp-foot-bottom">
+    <span>&copy; 2026 BuildZync Construction Platform. All rights reserved.</span>
+    <span>Built for Residential, Commercial &amp; Renovation Excellence</span>
+  </div>
+</footer>
+
+<!-- Contractor Portfolio Inspection Modal -->
+@if (inspectOrg(); as org) {
+  <div class="bz-overlay bz-overlay--center" role="dialog" aria-modal="true" (click)="inspectOrg.set(null)">
+    <div class="bz-modal bz-modal-lg" (click)="$event.stopPropagation()">
+      <div class="bz-modal-head">
+        <div class="flex-row" style="gap: 10px;">
+          <app-bz-icon name="building" [size]="18" />
+          <div>
+            <strong>{{ org.legalName }}</strong>
+            <div class="text-xs" style="opacity: 0.8;">{{ org.cidaGrade }} &middot; {{ org.locationSummary }}</div>
+          </div>
+        </div>
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: #fff;" (click)="inspectOrg.set(null)" aria-label="Close Modal">
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+      <div class="bz-modal-body">
+        <div class="flex-between mb-3">
+          <app-status-badge [status]="org.verificationState" />
+          <span class="text-xs font-bold">{{ org.verifiedScopeLabel }}</span>
+        </div>
+        <p class="text-sm mb-3">{{ org.bio }}</p>
+        <h4 style="margin: 0 0 10px; color: var(--bz-navy);">Showcase Portfolio Builds</h4>
+        <div class="bz-grid bz-grid-2">
+          @for (item of org.portfolio; track item.id) {
+            <div class="bz-card-compact">
+              <img [src]="item.imageUrl" [alt]="item.title" class="lp-modal-portfolio-img" />
+              <strong>{{ item.title }}</strong>
+              <div class="text-xs text-muted">{{ item.category }} &middot; {{ item.size }} &middot; {{ item.year }}</div>
+              <p class="text-xs mt-2">{{ item.description }}</p>
+            </div>
+          } @empty {
+            <div class="text-xs text-muted">Showcase portfolio photos being updated by contractor.</div>
+          }
+        </div>
+      </div>
+      <div class="bz-modal-foot">
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="inspectOrg.set(null)">Close</button>
+        <button type="button" class="bz-btn bz-btn-primary" (click)="switchToConnectModal(org)">
+          Connect via Mobile App
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Download Our Mobile App Modal -->
+@if (mobileModalOpen()) {
+  <div class="bz-overlay bz-overlay--center" role="dialog" aria-modal="true" (click)="closeConnectModal()">
+    <div class="bz-modal" (click)="$event.stopPropagation()">
+      <div class="bz-modal-head">
+        <div class="flex-row" style="gap: 8px;">
+          <app-bz-icon name="download" [size]="18" />
+          <strong>Download Our Mobile App</strong>
+        </div>
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: #fff;" (click)="closeConnectModal()" aria-label="Close Modal">
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+      <div class="bz-modal-body">
+        @if (selectedConnectOrg(); as target) {
+          <div class="bz-banner bz-banner--info mb-3">
+            <app-bz-icon name="building" [size]="18" />
+            <div class="text-sm">
+              Ready to connect with <strong>{{ target.legalName }}</strong>?
+              Download the <strong>BuildZync Owner Mobile App</strong> to send a direct project request or invite them to tender.
+            </div>
+          </div>
+        } @else {
+          <p class="text-sm mb-3">
+            Download the <strong>BuildZync Owner Mobile App</strong> to connect with verified Sri Lankan contractors,
+            compare itemized BOQ quotes, monitor milestone site photos, and approve variations from your phone.
+          </p>
+        }
+
+        <div class="bz-grid bz-grid-2 mb-3">
+          <div class="bz-card-compact lp-app-card">
+            <strong class="lp-app-title">Android Mobile App</strong>
+            <div class="text-xs text-muted mb-3">Android 9.0+ &middot; BuildZync Owner</div>
+            <button type="button" class="bz-btn bz-btn-primary w-full" (click)="triggerMobileDownload('Android APK')">
+              <app-bz-icon name="download" [size]="15" /> Download Android App
+            </button>
+          </div>
+          <div class="bz-card-compact lp-app-card">
+            <strong class="lp-app-title">iOS App Store</strong>
+            <div class="text-xs text-muted mb-3">iPhone &amp; iPad &middot; BuildZync Owner</div>
+            <button type="button" class="bz-btn bz-btn-navy w-full" (click)="triggerMobileDownload('iOS App Store')">
+              <app-bz-icon name="download" [size]="15" /> Get iOS App
+            </button>
+          </div>
+        </div>
+
+        @if (downloadFeedback(); as msg) {
+          <div class="bz-banner bz-banner--success mb-3">
+            <app-bz-icon name="check" [size]="16" />
+            <div class="text-xs font-bold">{{ msg }}</div>
+          </div>
+        }
+
+        <div class="bz-card-compact lp-direct-note">
+          <div class="text-xs">
+            <strong>Direct Connection Inside Mobile App</strong>
+            <div class="text-muted">Create your project once and invite contractors via Tender Comparison or Direct 1-on-1 Selection.</div>
+          </div>
+        </div>
+      </div>
+      <div class="bz-modal-foot">
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="closeConnectModal()">Close</button>
+      </div>
+    </div>
+  </div>
+}

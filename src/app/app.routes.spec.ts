@@ -21,9 +21,10 @@ describe('App Routing Smoke Tests', () => {
     router.initialNavigation();
   });
 
-  it('should redirect empty path "" to "/contractor"', async () => {
-    await router.navigate(['']);
-    expect(location.path()).toBe('/contractor');
+  it('should render LandingPage on empty path ""', async () => {
+    const canNavigate = await router.navigate(['']);
+    expect(canNavigate).toBe(true);
+    expect(location.path()).toBe('');
   });
 
   it('should navigate to "/contractor" for authenticated ContractorPM', async () => {
@@ -61,8 +62,8 @@ describe('App Routing Smoke Tests', () => {
     expect(location.path()).toBe('/auth');
   });
 
-  it('should redirect unknown routes to "/contractor"', async () => {
+  it('should redirect unknown routes to root "" (LandingPage)', async () => {
     await router.navigate(['/some/unknown/deep/route']);
-    expect(location.path()).toBe('/contractor');
+    expect(location.path()).toBe('');
   });
 });
