@@ -6,7 +6,8 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: 'contractor',
+    loadComponent: () =>
+      import('./features/landing/landing-page').then((m) => m.LandingPage),
   },
   {
     path: 'contractor',
@@ -109,6 +110,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'contractor',
+    redirectTo: '',
   },
 ];
