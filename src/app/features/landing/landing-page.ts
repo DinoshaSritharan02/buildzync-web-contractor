@@ -46,7 +46,7 @@ export class LandingPage {
   readonly workspaceHome = computed(() => {
     const role = this.authContext.currentRole();
     if (role === UserRole.SiteSupervisor || role === UserRole.SiteEngineer) {
-      return '/contractor/projects';
+      return '/supervisor/dashboard';
     }
     return '/contractor/dashboard';
   });

@@ -50,10 +50,12 @@ describe('ContractorShell', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const navLinks = compiled.querySelectorAll('.nav-item');
-    expect(navLinks.length).toBe(1);
+    expect(navLinks.length).toBe(3);
 
     const navText = compiled.querySelector('.bz-nav')?.textContent ?? '';
-    expect(navText).toContain('Assigned Projects');
+    expect(navText).toContain('Supervisor Dashboard');
+    expect(navText).toContain('Assigned Sites');
+    expect(navText).toContain('Field Tasks');
     expect(navText).not.toContain('Contractor Dashboard');
     expect(navText).not.toContain('Tenders & Direct Req');
     expect(navText).not.toContain('Company AI Vault');

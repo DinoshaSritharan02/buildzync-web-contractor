@@ -1,0 +1,533 @@
+<div class="bz-auth-shell">
+  <div class="lp-glow lp-glow--orange"></div>
+  <div class="lp-glow lp-glow--blue"></div>
+
+  <!-- Centered Body Brand Bar + Split Container (No Top Navbar) -->
+  <main class="lp-container" style="position: relative; z-index: 1;">
+    <div class="bz-auth-brandbar">
+      <a routerLink="/" class="lp-brand" title="BuildZync Home">
+        <span class="lp-logo-pill">
+          <img src="/assets/brand/buildzync_logo.png" alt="BuildZync Logo" class="lp-logo-img" />
+        </span>
+      </a>
+      <a routerLink="/" class="bz-back-pill">
+        <span>&larr;</span>
+        <span>Back to Home</span>
+      </a>
+    </div>
+
+    <div class="bz-auth-body">
+      <!-- Left Architectural Brand & Showcase Column -->
+      <div>
+        <span class="lp-eyebrow">
+          <app-bz-icon name="shield" [size]="14" />
+          Contractor &amp; Site Execution Portal
+        </span>
+
+        @if (inviteToken()) {
+          <h1 class="lp-h1">
+            Join Your Team on <span class="lp-accent">BuildZync</span>.
+          </h1>
+          <p class="lp-lead">
+            Activate your Site Supervisor workspace to access site attendance, daily logs, drawings, and gate delivery receipts.
+          </p>
+        } @else {
+          <h1 class="lp-h1">
+            Build With <span class="lp-accent">Confidence</span> Across Every Sri Lankan Site.
+          </h1>
+          <p class="lp-lead">
+            Sign in or create your firm account to manage tenders, collaborate with Site Teams, and track milestone claims.
+          </p>
+        }
+
+        <div class="bz-auth-visual">
+          <img src="/assets/images/phase1/hero_villa.png" alt="Sri Lankan Construction Project" />
+          <div class="bz-auth-visual-badge">
+            <div class="flex-row" style="gap: 8px;">
+              <span style="width: 24px; height: 24px; border-radius: 7px; background: rgba(16, 185, 129, 0.22); color: #34D399; display: inline-flex; align-items: center; justify-content: center;">
+                <app-bz-icon name="check" [size]="13" />
+              </span>
+              <div>
+                <div style="font-weight: 800; font-size: 12.5px; color: #fff;">Apex Build Contractors</div>
+                <div style="font-size: 11px; color: rgba(255, 255, 255, 0.78);">CIDA CS-1 Verified &middot; 97% On-Time</div>
+              </div>
+            </div>
+            <span class="bz-badge bz-badge--orange" style="font-size: 10.5px;">Live</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Shiny Elevated Auth Card -->
+      <div class="bz-auth-card">
+        @if (inviteToken()) {
+          <div class="flex-between mb-3">
+            <div>
+              <h2 style="margin: 0; font-size: 20px; color: var(--bz-navy);">Staff Invitation Onboarding</h2>
+              <p class="text-xs text-muted" style="margin: 4px 0 0;">Verify your invite details and create a workspace password.</p>
+            </div>
+            @if (loadedInvite()) {
+              <app-status-badge [status]="loadedInvite()!.status" />
+            }
+          </div>
+
+          @if (!loadedInvite()) {
+            <div class="bz-banner bz-banner--danger mb-3">
+              <app-bz-icon name="alert" [size]="18" />
+              <div>Invitation token <code>{{ inviteToken() }}</code> was not found or is invalid.</div>
+            </div>
+            <a routerLink="/auth" class="bz-btn bz-btn-secondary w-full">Return to Sign In</a>
+          } @else if (loadedInvite()!.status !== 'PendingInvite') {
+            <div class="bz-banner bz-banner--warning mb-3">
+              <app-bz-icon name="alert" [size]="18" />
+              <div>
+                This invitation for <strong>{{ loadedInvite()!.inviteeName }}</strong> is currently
+                <strong>{{ loadedInvite()!.status }}</strong> and cannot be activated again.
+              </div>
+            </div>
+            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">Go to Sign In</a>
+          } @else {
+            <div class="bz-banner bz-banner--info mb-3">
+              <app-bz-icon name="users" [size]="18" />
+              <div class="text-xs">
+                <strong>{{ loadedInvite()!.orgName }}</strong> invited you as
+                <strong>{{ loadedInvite()!.role === 'SiteEngineer' ? 'Site Engineer' : 'Site Supervisor' }}</strong>
+                across {{ loadedInvite()!.assignedProjectIds.length }} assigned project(s).
+              </div>
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label">Full Name <span class="req">*</span></label>
+              <input class="bz-input" [(ngModel)]="inviteFullName" name="inviteFullName" />
+            </div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Assigned Work Email</label>
+                <input class="bz-input" [value]="loadedInvite()!.inviteeEmail" disabled />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Mobile Number</label>
+                <input class="bz-input" [(ngModel)]="invitePhone" name="invitePhone" />
+              </div>
+            </div>
+            <div class="bz-field">
+              <label class="bz-label">Create Password <span class="req">*</span></label>
+              <div class="bz-pw-wrap">
+                <input [type]="showInvitePw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="invitePassword" name="invitePassword" placeholder="Minimum 6 characters" />
+                <button type="button" class="bz-pw-toggle" (click)="showInvitePw.set(!showInvitePw())">
+                  {{ showInvitePw() ? 'Hide' : 'Show' }}
+                </button>
+              </div>
+            </div>
+            @if (errorMsg()) {
+              <div class="bz-banner bz-banner--danger mb-3">{{ errorMsg() }}</div>
+            }
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-touch w-full"
+              [disabled]="isSubmitting()"
+              (click)="acceptInvite()"
+            >
+              {{ isSubmitting() ? 'Activating Account...' : 'Activate My Staff Account' }}
+            </button>
+          }
+        } @else {
+          @if (errorMsg()) {
+            <div class="bz-banner bz-banner--danger mb-3">
+              <app-bz-icon name="alert" [size]="18" />
+              <div>{{ errorMsg() }}</div>
+            </div>
+          }
+          @if (infoMsg()) {
+            <div class="bz-banner bz-banner--success mb-3">
+              <app-bz-icon name="check" [size]="18" />
+              <div>{{ infoMsg() }}</div>
+            </div>
+          }
+
+          <!-- SIGN IN VIEW (CON-SCR-002) -->
+          @if (mode() === 'signin') {
+            <div class="mb-4">
+              <h2 style="margin: 0 0 4px; font-size: 21px; color: var(--bz-navy);">Sign In to Your Workspace</h2>
+              <p class="text-xs text-muted" style="margin: 0;">Access your company tenders, active builds, and site reports.</p>
+            </div>
+
+            <form (ngSubmit)="submitSignIn()">
+              <div class="bz-field">
+                <label class="bz-label">Work Email <span class="req">*</span></label>
+                <input type="email" class="bz-input" [(ngModel)]="loginEmail" name="loginEmail" placeholder="name@company.lk" />
+              </div>
+              <div class="bz-field">
+                <div class="flex-between">
+                  <label class="bz-label">Password <span class="req">*</span></label>
+                  <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="padding: 0; min-height: auto; color: var(--bz-orange-hover);" (click)="goToReset()">
+                    Forgot Password?
+                  </button>
+                </div>
+                <div class="bz-pw-wrap">
+                  <input [type]="showLoginPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="loginPassword" name="loginPassword" placeholder="Enter your password" />
+                  <button type="button" class="bz-pw-toggle" (click)="showLoginPw.set(!showLoginPw())">
+                    {{ showLoginPw() ? 'Hide' : 'Show' }}
+                  </button>
+                </div>
+              </div>
+
+              <label class="flex-row text-xs mb-4" style="cursor: pointer; gap: 8px;">
+                <input type="checkbox" [(ngModel)]="rememberDevice" name="rememberDevice" />
+                <span>Keep me signed in on this browser</span>
+              </label>
+
+              <button type="submit" class="bz-btn bz-btn-primary bz-btn-touch w-full" [disabled]="isSubmitting()">
+                {{ isSubmitting() ? 'Signing in...' : 'Sign In to Workspace' }}
+              </button>
+            </form>
+
+            <div class="bz-divider">OR CONTINUE WITH</div>
+
+            <button type="button" class="bz-google-btn" (click)="openGooglePicker('signin')">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.5 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.05 21.19 7.21 24 12 24Z"/>
+                <path fill="#FBBC05" d="M5.03 14.04A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14Z"/>
+                <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.81 1.03 6.82l4 3.14C6.01 6.94 8.76 4.75 12 4.75Z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <div class="text-xs text-muted mt-4" style="text-align: center;">
+              New to BuildZync?
+              <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="padding: 0 4px; color: var(--bz-orange-hover);" (click)="switchMode('register')">
+                Create Contractor Account &rarr;
+              </button>
+            </div>
+          }
+
+          <!-- SIGN UP VIEW (CON-SCR-003) -->
+          @else if (mode() === 'register') {
+            <div class="mb-4">
+              <h2 style="margin: 0 0 4px; font-size: 21px; color: var(--bz-navy);">Register Your Contracting Firm</h2>
+              <p class="text-xs text-muted" style="margin: 0;">Set up your company account and verify via OTP in under a minute.</p>
+            </div>
+
+            <form (ngSubmit)="submitRegister()">
+              <div class="bz-grid bz-grid-2">
+                <div class="bz-field">
+                  <label class="bz-label">Full Name <span class="req">*</span></label>
+                  <input class="bz-input" [(ngModel)]="regName" name="regName" placeholder="Eng. Chamara Fernando" />
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label">Work Email <span class="req">*</span></label>
+                  <input type="email" class="bz-input" [(ngModel)]="regEmail" name="regEmail" placeholder="chamara@lankabuild.lk" />
+                </div>
+              </div>
+              <div class="bz-grid bz-grid-2">
+                <div class="bz-field">
+                  <label class="bz-label">Company / Firm Name <span class="req">*</span></label>
+                  <input class="bz-input" [(ngModel)]="regLegalName" name="regLegalName" placeholder="Lanka Precision Builders (Pvt) Ltd" />
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label">Mobile Phone</label>
+                  <input class="bz-input" [(ngModel)]="regPhone" name="regPhone" placeholder="+94 77 500 1000" />
+                </div>
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Primary District</label>
+                <select class="bz-select" [(ngModel)]="regDistrict" name="regDistrict">
+                  <option value="Colombo">Colombo</option>
+                  <option value="Kandy">Kandy</option>
+                  <option value="Kurunegala">Kurunegala</option>
+                  <option value="Galle">Galle</option>
+                  <option value="Gampaha">Gampaha</option>
+                  <option value="Jaffna">Jaffna</option>
+                </select>
+              </div>
+              <div class="bz-grid bz-grid-2">
+                <div class="bz-field">
+                  <label class="bz-label">Password <span class="req">*</span></label>
+                  <div class="bz-pw-wrap">
+                    <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="regPassword" name="regPassword" placeholder="Minimum 6 chars" />
+                    <button type="button" class="bz-pw-toggle" (click)="showRegPw.set(!showRegPw())">
+                      {{ showRegPw() ? 'Hide' : 'Show' }}
+                    </button>
+                  </div>
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label">Confirm Password <span class="req">*</span></label>
+                  <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="regConfirmPassword" name="regConfirmPassword" placeholder="Repeat password" />
+                </div>
+              </div>
+
+              <button type="submit" class="bz-btn bz-btn-primary bz-btn-touch w-full" [disabled]="isSubmitting()">
+                {{ isSubmitting() ? 'Submitting registration...' : 'Create Account & Send OTP Code' }}
+              </button>
+            </form>
+
+            <div class="bz-divider">OR CONTINUE WITH</div>
+
+            <button type="button" class="bz-google-btn" (click)="openGooglePicker('register')">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.5 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.05 21.19 7.21 24 12 24Z"/>
+                <path fill="#FBBC05" d="M5.03 14.04A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14Z"/>
+                <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.81 1.03 6.82l4 3.14C6.01 6.94 8.76 4.75 12 4.75Z"/>
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+
+            <div class="text-xs text-muted mt-4" style="text-align: center;">
+              Already registered?
+              <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="padding: 0 4px; color: var(--bz-navy);" (click)="switchMode('signin')">
+                Sign In Instead &rarr;
+              </button>
+            </div>
+          }
+
+          <!-- OTP VERIFICATION VIEW (CON-SCR-004) -->
+          @else if (mode() === 'otp') {
+            <div class="bz-otp-head">
+              <span class="bz-otp-shield">
+                <app-bz-icon name="shield" [size]="22" />
+              </span>
+              <h2 style="margin: 0 0 4px; font-size: 21px; color: var(--bz-navy);">Verify Your Email Address</h2>
+              <p class="text-xs text-muted" style="margin: 0;">
+                Enter the 6-digit security verification code sent to
+              </p>
+
+              <div class="bz-otp-email-pill">
+                <span>{{ otpEmail || 'nimal.perera@apexbuild.lk' }}</span>
+                <button type="button" class="bz-otp-change-btn" (click)="editingOtpEmail.set(!editingOtpEmail())">
+                  {{ editingOtpEmail() ? 'Done' : 'Change' }}
+                </button>
+              </div>
+            </div>
+
+            @if (editingOtpEmail()) {
+              <div class="bz-field">
+                <label class="bz-label">Verification Email Address</label>
+                <input type="email" class="bz-input" [(ngModel)]="otpEmail" placeholder="nimal.perera@apexbuild.lk" />
+              </div>
+            }
+
+            <div class="bz-field" (paste)="onOtpPaste($event)">
+              <div class="bz-otp-row">
+                @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+                  @if (i === 3) {
+                    <span class="bz-otp-sep" aria-hidden="true">&ndash;</span>
+                  }
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="1"
+                    class="bz-otp-box"
+                    [class.filled]="!!otpDigits[i]"
+                    [ngModel]="otpDigits[i]"
+                    (ngModelChange)="onOtpDigitInput(i, $event, otpInput)"
+                    (keydown)="onOtpKeyDown(i, $event)"
+                    #otpInput
+                    [attr.aria-label]="'OTP digit ' + (i + 1)"
+                  />
+                }
+              </div>
+
+              <div class="bz-otp-meta">
+                @if (otpCooldown() > 0) {
+                  <span class="text-xs text-muted">
+                    Resend code in <strong>0:{{ otpCooldown() < 10 ? '0' + otpCooldown() : otpCooldown() }}</strong>
+                  </span>
+                } @else {
+                  <button type="button" class="bz-otp-change-btn" (click)="resendOtp()">
+                    Resend Verification Code
+                  </button>
+                }
+
+                @if (authContext.isDevEnvironment()) {
+                  <button type="button" class="bz-otp-change-btn" style="color: var(--bz-navy);" (click)="fillDemoOtp()">
+                    Demo code: <code style="font-size: 11px;">123456</code> &middot; Auto-fill
+                  </button>
+                }
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-touch w-full mt-2 mb-2"
+              [disabled]="isSubmitting()"
+              (click)="submitOtp()"
+            >
+              {{ isSubmitting() ? 'Verifying...' : 'Verify & Activate Workspace' }}
+            </button>
+
+            <div style="text-align: center;">
+              <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: var(--bz-text-secondary);" (click)="switchMode('signin')">
+                &larr; Return to Sign In
+              </button>
+            </div>
+
+            <div class="bz-otp-trust">
+              <app-bz-icon name="lock" [size]="12" />
+              <span>Encrypted 6-digit verification &middot; Code valid for 10 minutes</span>
+            </div>
+          }
+
+          <!-- MANDATORY FIRST-LOGIN PASSWORD CHANGE VIEW (CON-SCR-006) -->
+          @else if (mode() === 'forcePasswordChange') {
+            <div class="bz-otp-head">
+              <span class="bz-otp-shield">
+                <app-bz-icon name="lock" [size]="22" />
+              </span>
+              <h2 style="margin: 0 0 4px; font-size: 20px; color: var(--bz-navy);">Activate Account &amp; Change Password</h2>
+              <p class="text-xs text-muted" style="margin: 0;">
+                First-time sign-in detected for <strong>{{ pendingForceChangeEmail() || loginEmail }}</strong>. Set a personal password to unlock your Site Supervisor workspace.
+              </p>
+            </div>
+
+            <div class="bz-field mt-3">
+              <label class="bz-label">New Personal Password <span class="req">*</span></label>
+              <div class="bz-pw-wrap">
+                <input
+                  [type]="showForcePw() ? 'text' : 'password'"
+                  class="bz-input"
+                  [(ngModel)]="forceNewPw"
+                  placeholder="Minimum 8 characters"
+                />
+                <button type="button" class="bz-pw-toggle" (click)="showForcePw.set(!showForcePw())">
+                  {{ showForcePw() ? 'Hide' : 'Show' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label">Confirm New Password <span class="req">*</span></label>
+              <input
+                [type]="showForcePw() ? 'text' : 'password'"
+                class="bz-input"
+                [(ngModel)]="forceConfirmPw"
+                placeholder="Re-enter your new password"
+              />
+            </div>
+
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2"
+              [disabled]="isSubmitting()"
+              (click)="submitForcePasswordChange()"
+            >
+              {{ isSubmitting() ? 'Updating...' : 'Update Password & Activate Account' }}
+            </button>
+
+            <button type="button" class="bz-btn bz-btn-secondary w-full" (click)="switchMode('signin')">
+              &larr; Return to Sign In
+            </button>
+          }
+
+          <!-- FORGOT PASSWORD RECOVERY VIEW (CON-SCR-005) -->
+          @else {
+            <div class="mb-3">
+              <h2 style="margin: 0 0 4px; font-size: 20px; color: var(--bz-navy);">Reset Your Password</h2>
+              <p class="text-xs text-muted" style="margin: 0;">Request a 6-digit recovery code and set a fresh workspace password.</p>
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label">Registered Work Email <span class="req">*</span></label>
+              <div class="flex-row" style="gap: 8px;">
+                <input class="bz-input" style="flex: 1;" [(ngModel)]="resetEmail" placeholder="nimal.perera@apexbuild.lk" />
+                <button type="button" class="bz-btn bz-btn-navy bz-btn-sm" [disabled]="isSubmitting()" (click)="sendResetCode()">
+                  {{ resetCodeSent() ? 'Resend Code' : 'Send Code' }}
+                </button>
+              </div>
+            </div>
+
+            @if (resetCodeSent()) {
+              <div class="bz-field">
+                <label class="bz-label">6-Digit Reset Code <span class="req">*</span></label>
+                <input class="bz-input" [(ngModel)]="resetOtp" maxlength="6" placeholder="123456" />
+                <span class="bz-help-text">Enter recovery code <code>123456</code></span>
+              </div>
+              <div class="bz-grid bz-grid-2">
+                <div class="bz-field">
+                  <label class="bz-label">New Password <span class="req">*</span></label>
+                  <input [type]="showResetPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="resetNewPw" placeholder="Min 6 characters" />
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label">Confirm Password <span class="req">*</span></label>
+                  <input [type]="showResetPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="resetConfirmPw" placeholder="Repeat password" />
+                </div>
+              </div>
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2"
+                [disabled]="isSubmitting()"
+                (click)="completeReset()"
+              >
+                {{ isSubmitting() ? 'Updating...' : 'Update Password & Sign In' }}
+              </button>
+            }
+
+            <button type="button" class="bz-btn bz-btn-secondary w-full mt-2" (click)="switchMode('signin')">
+              Back to Sign In
+            </button>
+          }
+        }
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Google OAuth Account Picker Modal -->
+@if (googlePickerMode(); as gMode) {
+  <div class="bz-overlay bz-overlay--center" role="dialog" aria-modal="true" (click)="googlePickerMode.set(null)">
+    <div class="bz-modal" style="width: min(460px, 100%);" (click)="$event.stopPropagation()">
+      <div class="bz-modal-head">
+        <div class="flex-row" style="gap: 8px;">
+          <app-bz-icon name="shield" [size]="16" />
+          <strong>Choose a Google Account</strong>
+        </div>
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: #fff;" (click)="googlePickerMode.set(null)">
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+      <div class="bz-modal-body">
+        <p class="text-xs text-muted mb-3">
+          to continue to <strong>BuildZync Contractor Suite</strong>
+        </p>
+
+        <div style="display: grid; gap: 8px;" class="mb-4">
+          <button type="button" class="bz-demo-pill" (click)="selectGoogleAccount('nimal.perera@apexbuild.lk', 'Eng. Nimal Perera')">
+            <div>
+              <div style="font-weight: 700; color: var(--bz-navy);">Eng. Nimal Perera</div>
+              <div class="text-xs text-muted">nimal.perera&#64;apexbuild.lk &middot; Contractor PM</div>
+            </div>
+            <span class="bz-badge bz-badge--orange">Verified PM</span>
+          </button>
+          <button type="button" class="bz-demo-pill" (click)="selectGoogleAccount('tharindu.silva@apexbuild.lk', 'S. Tharindu Silva')">
+            <div>
+              <div style="font-weight: 700; color: var(--bz-navy);">S. Tharindu Silva</div>
+              <div class="text-xs text-muted">tharindu.silva&#64;apexbuild.lk &middot; Site Supervisor</div>
+            </div>
+            <span class="bz-badge bz-badge--info">Site Staff</span>
+          </button>
+        </div>
+
+        <div class="bz-divider">OR USE ANOTHER GOOGLE WORKSPACE EMAIL</div>
+        <div class="bz-field">
+          <label class="bz-label text-xs">Google Email Address</label>
+          <input class="bz-input" [(ngModel)]="customGoogleEmail" placeholder="director@serendibbuilders.lk" />
+        </div>
+        @if (gMode === 'register') {
+          <div class="bz-field">
+            <label class="bz-label text-xs">Company Name (For New Firm Setup)</label>
+            <input class="bz-input" [(ngModel)]="customGoogleCompany" placeholder="Serendib Builders (Pvt) Ltd" />
+          </div>
+        }
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary w-full"
+          [disabled]="isSubmitting()"
+          (click)="selectGoogleAccount(customGoogleEmail, '', customGoogleCompany)"
+        >
+          {{ isSubmitting() ? 'Connecting...' : 'Continue with Selected Google Account' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

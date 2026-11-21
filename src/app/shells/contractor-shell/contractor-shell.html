@@ -7,7 +7,7 @@
   <aside class="bz-sidebar sidebar" [class.is-open]="mobileMenuOpen()">
     <div class="bz-sidebar-brand brand">
       <a
-        [routerLink]="authContext.isSupervisor() ? '/contractor/projects' : '/contractor'"
+        [routerLink]="authContext.isSupervisor() ? '/supervisor/dashboard' : '/contractor'"
         class="bz-brand-lockup"
         title="BuildZync Contractor Portal"
       >
@@ -78,6 +78,30 @@
       </div>
 
       <div class="flex-row" style="gap: 8px; position: relative; align-items: center;" (click)="$event.stopPropagation()">
+        @if (authContext.isDevEnvironment()) {
+          @if (authContext.isPM()) {
+            <button
+              type="button"
+              class="bz-btn bz-btn-secondary bz-btn-sm"
+              style="font-size: 11px; padding: 3px 8px; border-color: #93C5FD; color: #1D4ED8; background: #EFF6FF;"
+              title="Quick Switch to Site Supervisor"
+              (click)="switchToSupervisor()"
+            >
+              <app-bz-icon name="hardhat" [size]="12" /> Supervisor View
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="bz-btn bz-btn-secondary bz-btn-sm"
+              style="font-size: 11px; padding: 3px 8px; border-color: #FED7AA; color: #C2410C; background: #FFF7ED;"
+              title="Quick Switch to Contractor PM"
+              (click)="switchToPM()"
+            >
+              <app-bz-icon name="briefcase" [size]="12" /> PM View
+            </button>
+          }
+        }
+
         <!-- Notifications Bell -->
         <button
           type="button"
