@@ -1,0 +1,96 @@
+<div
+  class="bz-overlay"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="submit-modal-title"
+  (click)="onBackdropClick($event)"
+>
+  <div class="bz-modal-card">
+    <div class="bz-modal-header">
+      <div class="flex-row gap-2 align-center">
+        <app-bz-icon name="shield" [size]="20" class="text-orange" />
+        <h3 id="submit-modal-title" class="bz-modal-title">Confirm Quotation Submission</h3>
+      </div>
+      <button
+        type="button"
+        class="bz-modal-close"
+        aria-label="Close dialog"
+        (click)="cancel.emit()"
+      >
+        <app-bz-icon name="x" [size]="16" />
+      </button>
+    </div>
+
+    <div class="bz-modal-body">
+      <p class="text-sm text-secondary mb-3">
+        You are about to formally submit quotation <strong>v{{ version }}</strong> to the Project Owner for:
+      </p>
+
+      <div class="project-summary-box mb-3">
+        <div class="project-title">{{ projectTitle }}</div>
+        <div class="text-xs text-muted mt-1">Scope Version: v{{ scopeVersion }}</div>
+      </div>
+
+      <div class="bz-grid bz-grid-2 mb-3 stats-grid">
+        <div class="stat-cell">
+          <span class="stat-label">Total Quoted Amount</span>
+          <strong class="stat-value text-navy bz-money">{{ formatMoney(totalAmountLkr) }}</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">BOQ Line Items</span>
+          <strong class="stat-value">{{ lineItemsCount }} Items</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Proposed Duration</span>
+          <strong class="stat-value">{{ durationMonths }} Months</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Bid Validity Date</span>
+          <strong class="stat-value">{{ formatDt(validityDate) }}</strong>
+        </div>
+      </div>
+
+      @if (unpricedCount > 0) {
+        <div class="bz-banner bz-banner--warning mb-3">
+          <app-bz-icon name="alert" [size]="18" />
+          <div class="text-xs">
+            <strong>Unpriced Items Notice:</strong>
+            {{ unpricedCount }} trade line item(s) are marked as <strong>Unpriced (null)</strong>. The Owner will see an explicit Unpriced indicator rather than LKR 0.
+          </div>
+        </div>
+      }
+
+      <div class="immutability-warning-box mb-3">
+        <div class="flex-row gap-2 align-center">
+          <app-bz-icon name="lock" [size]="16" />
+          <strong class="text-xs">Immutable Revision Notice:</strong>
+        </div>
+        <p class="text-xs text-secondary mt-1 mb-0">
+          Once submitted, this revision is frozen and permanently audited. Any further rate or scope changes will require composing a new version (v{{ version + 1 }}).
+        </p>
+      </div>
+    </div>
+
+    <div class="bz-modal-footer">
+      <button
+        type="button"
+        class="bz-btn bz-btn-secondary bz-btn-sm"
+        (click)="cancel.emit()"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="bz-btn bz-btn-primary bz-btn-sm"
+        [disabled]="isSubmitting"
+        (click)="confirm.emit()"
+      >
+        @if (isSubmitting) {
+          Submitting...
+        } @else {
+          Confirm &amp; Submit v{{ version }}
+        }
+      </button>
+    </div>
+  </div>
+</div>
