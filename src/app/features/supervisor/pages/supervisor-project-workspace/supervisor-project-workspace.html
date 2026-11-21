@@ -310,95 +310,14 @@
     <!-- TAB 2: CREW & ATTENDANCE -->
     @if (activeTab() === 'attendance') {
       <section class="bz-tab-section" aria-labelledby="tab-attendance-heading">
-        <div class="bz-section-header">
-          <div>
-            <h2 id="tab-attendance-heading" class="bz-section-title">Site Crew & Attendance Roll Call</h2>
-            <p class="bz-section-sub">
-              Today's shift headcount by trade gang. Logged on-site for health, safety, and daily execution.
-            </p>
-          </div>
-          <span class="bz-commercial-disclaimer">
-            <app-bz-icon name="lock" [size]="14"></app-bz-icon>
-            <span>Commercial payroll & wage rates omitted</span>
-          </span>
-        </div>
-
-        <div class="bz-attendance-table-wrap">
-          <table class="bz-table">
-            <thead>
-              <tr>
-                <th>Trade Gang</th>
-                <th>Headcount</th>
-                <th>Assigned Shift</th>
-                <th>Supervisor In-Charge</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (rec of attendanceRecords(); track rec.id) {
-                <tr>
-                  <td class="bz-td-bold">{{ rec.trade }}</td>
-                  <td>
-                    <span class="bz-headcount-badge">{{ rec.headcount }} Workers</span>
-                  </td>
-                  <td>{{ rec.shift }}</td>
-                  <td>{{ rec.supervisorInCharge }}</td>
-                  <td>
-                    <span class="bz-status-pill bz-status-success">{{ rec.status }}</span>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <app-supervisor-attendance [lockedProjectId]="projectId()"></app-supervisor-attendance>
       </section>
     }
 
     <!-- TAB 3: DAILY SITE DIARY -->
     @if (activeTab() === 'reports') {
       <section class="bz-tab-section" aria-labelledby="tab-diary-heading">
-        <div class="bz-section-header">
-          <div>
-            <h2 id="tab-diary-heading" class="bz-section-title">Daily Site Diary & Execution Log</h2>
-            <p class="bz-section-sub">
-              Field observations, site weather, plant machinery status, and health & safety notes.
-            </p>
-          </div>
-        </div>
-
-        <div class="bz-diary-grid">
-          <div class="bz-diary-card">
-            <h3 class="bz-diary-card-title">Weather & Environmental Conditions</h3>
-            <div class="bz-condition-row">
-              <span class="bz-cond-label">Condition:</span>
-              <span class="bz-cond-value">Clear & Sunny, 31°C</span>
-            </div>
-            <div class="bz-condition-row">
-              <span class="bz-cond-label">Rain Interruption:</span>
-              <span class="bz-cond-value">Nil (0.0 mm recorded)</span>
-            </div>
-            <div class="bz-condition-row">
-              <span class="bz-cond-label">Ground Conditions:</span>
-              <span class="bz-cond-value">Dry / Stable for heavy plant access</span>
-            </div>
-          </div>
-
-          <div class="bz-diary-card">
-            <h3 class="bz-diary-card-title">Plant & Heavy Equipment on Site</h3>
-            <ul class="bz-plant-list">
-              <li>Tower Crane TC-01: Operational (Pre-shift checklist verified)</li>
-              <li>Ready-Mix Concrete Pump: Positioned at Gate 2</li>
-              <li>Bar Bending & Cutting Station: 2 units in active use</li>
-            </ul>
-          </div>
-
-          <div class="bz-diary-card bz-diary-card-wide">
-            <h3 class="bz-diary-card-title">Site Supervisor Field Observations</h3>
-            <p class="bz-diary-notes">
-              Morning toolbox talk conducted at 07:15 AM with all 18 workers present. Focus topic: working at heights & harness tie-off compliance for 1st-floor formwork staging. Ready-mix concrete pour scheduled for 14:00 today. Rebar inspection completed with consulting engineer representative.
-            </p>
-          </div>
-        </div>
+        <app-supervisor-daily-reports [lockedProjectId]="projectId()"></app-supervisor-daily-reports>
       </section>
     }
 

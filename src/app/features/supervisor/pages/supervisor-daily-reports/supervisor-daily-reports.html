@@ -1,0 +1,397 @@
+<div class="bz-daily-reports-page">
+  <!-- Page Header (Only when standalone) -->
+  @if (!lockedProjectId()) {
+    <header class="bz-page-header">
+      <div>
+        <div class="bz-breadcrumb">
+          <span>Supervisor</span>
+          <span class="separator">/</span>
+          <span class="active">Daily Site Reports</span>
+        </div>
+        <h1 class="bz-page-title">Daily Site Reports &amp; Field Diary</h1>
+        <p class="bz-page-subtitle">
+          Submit daily construction progress quantities, weather delays, safety notes, and progress photos to Contractor PM for review and publication.
+        </p>
+      </div>
+    </header>
+  }
+
+  <!-- Offline Warning Banner -->
+  @if (!isOnline()) {
+    <div class="bz-alert bz-alert-warning" role="status">
+      <app-bz-icon name="wifi-off" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <strong>Offline Mode Active:</strong>
+        <span> Daily log drafts and photos are safely stored locally. Submissions will transmit when connectivity is restored.</span>
+      </div>
+    </div>
+  }
+
+  <!-- Status / Error Messages -->
+  @if (errorMessage()) {
+    <div class="bz-alert bz-alert-danger" role="alert">
+      <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <strong>Validation Alert:</strong> <span>{{ errorMessage() }}</span>
+      </div>
+      <button type="button" class="bz-alert-close" (click)="errorMessage.set(null)" aria-label="Dismiss">
+        <app-bz-icon name="x" [size]="14"></app-bz-icon>
+      </button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="bz-alert bz-alert-success" role="status">
+      <app-bz-icon name="check-circle" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <span>{{ successMessage() }}</span>
+      </div>
+      <button type="button" class="bz-alert-close" (click)="successMessage.set(null)" aria-label="Dismiss">
+        <app-bz-icon name="x" [size]="14"></app-bz-icon>
+      </button>
+    </div>
+  }
+
+  @if (draftSavedMessage()) {
+    <div class="bz-alert bz-alert-info" role="status">
+      <app-bz-icon name="info" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <span>{{ draftSavedMessage() }}</span>
+      </div>
+    </div>
+  }
+
+  <!-- Main Grid Layout (CON-SCR-030) -->
+  <div class="bz-reports-grid">
+    <!-- LEFT COLUMN: Report Form -->
+    <div class="bz-card bz-form-card">
+      <div class="bz-card-header">
+        <div>
+          <span class="bz-badge bz-badge-primary">CON-SCR-030</span>
+          <h2 class="bz-card-title">Log Daily Field Report</h2>
+          <p class="bz-card-subtitle">Complete daily progress evidence for PM verification.</p>
+        </div>
+      </div>
+
+      <div class="bz-form-grid" [class.no-site-picker]="!!lockedProjectId()">
+        @if (!lockedProjectId()) {
+          <div class="bz-field">
+            <label class="bz-label" for="report-site">Assigned Site <span class="required">*</span></label>
+            <select
+              id="report-site"
+              class="bz-select"
+              [ngModel]="selectedProjId()"
+              (ngModelChange)="onProjectChange($event)"
+            >
+              @for (p of assignedProjects(); track p.id) {
+                <option [value]="p.id">{{ p.name }} ({{ p.district }})</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="bz-field">
+          <label class="bz-label" for="report-date">Report Date <span class="required">*</span></label>
+          <input
+            id="report-date"
+            type="date"
+            class="bz-input"
+            [ngModel]="reportDate()"
+            (ngModelChange)="onDateChange($event)"
+          />
+        </div>
+      </div>
+
+      <div class="bz-form-grid">
+        <div class="bz-field">
+          <label class="bz-label" for="report-task">Linked Work Task (Optional)</label>
+          <select
+            id="report-task"
+            class="bz-select"
+            [ngModel]="selectedTaskId()"
+            (ngModelChange)="selectedTaskId.set($event); saveDraft()"
+          >
+            <option value="">General Site Activities</option>
+            @for (t of projectTasks(); track t.id) {
+              <option [value]="t.id">{{ t.title }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label" for="report-stage">Construction Stage</label>
+          <select
+            id="report-stage"
+            class="bz-select"
+            [ngModel]="constructionStage()"
+            (ngModelChange)="constructionStage.set($event); saveDraft()"
+          >
+            <option value="Substructure & Foundations">Substructure &amp; Foundations</option>
+            <option value="Ground Floor Structure">Ground Floor Structure</option>
+            <option value="First Floor Slab & Columns">First Floor Slab &amp; Columns</option>
+            <option value="Finishes & MEP Rough-in">Finishes &amp; MEP Rough-in</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Trilingual Voice-to-Daily-Log Bridge -->
+      <div class="bz-voice-bridge-card">
+        <div class="bz-voice-bridge-header">
+          <div class="bz-voice-tag">
+            <app-bz-icon name="mic" [size]="12"></app-bz-icon>
+            <span>VOICE-TO-LOG BRIDGE</span>
+          </div>
+          <span class="bz-voice-sub">Speak in தமிழ் / සිංහල / EN</span>
+
+          <div class="bz-lang-buttons">
+            @for (lang of voiceLanguages; track lang) {
+              <button
+                type="button"
+                class="bz-lang-btn"
+                [class.is-active]="voiceLang() === lang"
+                (click)="voiceLang.set(lang)"
+              >
+                {{ lang }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <input
+          type="text"
+          class="bz-input bz-voice-input"
+          [placeholder]="voicePlaceholder()"
+          [ngModel]="voiceSpokenText()"
+          (ngModelChange)="voiceSpokenText.set($event)"
+          aria-label="Voice log spoken text"
+        />
+
+        <div class="bz-voice-actions">
+          <button
+            type="button"
+            class="bz-btn bz-btn-sm"
+            [class.bz-btn-danger]="isRecordingVoice()"
+            [class.bz-btn-outline]="!isRecordingVoice()"
+            (click)="toggleVoiceRecording()"
+          >
+            <app-bz-icon name="mic" [size]="14"></app-bz-icon>
+            <span>{{ isRecordingVoice() ? 'Stop & Capture Voice' : 'Record Voice Note' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="bz-btn bz-btn-sm bz-btn-indigo"
+            (click)="applyTrilingualVoiceLog()"
+          >
+            <app-bz-icon name="zap" [size]="14"></app-bz-icon>
+            <span>Convert to Structured Log</span>
+          </button>
+        </div>
+
+        @if (lastParsedVoice(); as pv) {
+          <div class="bz-voice-extracted">
+            <div class="extracted-header">
+              <strong>Auto-Extracted Crew &amp; Materials:</strong>
+              <span class="extracted-badge">Review &amp; Edit Below</span>
+            </div>
+            <div class="extracted-chips">
+              <span class="bz-chip">Crew: {{ pv.crewSummary }}</span>
+              <span class="bz-chip">Materials: {{ pv.materialsMentioned }}</span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Work Summary (Required) -->
+      <div class="bz-field">
+        <label class="bz-label" for="work-summary">Work Summary <span class="required">*</span></label>
+        <textarea
+          id="work-summary"
+          class="bz-textarea"
+          rows="3"
+          placeholder="Describe physical work executed on site today (trades active, locations, inspections)..."
+          [ngModel]="workSummary()"
+          (ngModelChange)="workSummary.set($event); saveDraft()"
+        ></textarea>
+      </div>
+
+      <!-- Quantities & Weather Grid -->
+      <div class="bz-grid-3-col">
+        <div class="bz-field">
+          <label class="bz-label" for="quantities">Quantities Completed</label>
+          <input
+            id="quantities"
+            type="text"
+            class="bz-input"
+            placeholder="e.g. 8 Columns C1-C8"
+            [ngModel]="quantitiesCompleted()"
+            (ngModelChange)="quantitiesCompleted.set($event); saveDraft()"
+          />
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label" for="weather-select">Weather Condition</label>
+          <select
+            id="weather-select"
+            class="bz-select"
+            [ngModel]="weather()"
+            (ngModelChange)="weather.set($event); saveDraft()"
+          >
+            <option value="Clear">Clear</option>
+            <option value="Cloudy">Cloudy</option>
+            <option value="Intermittent Rain">Intermittent Rain</option>
+            <option value="Heavy Rain">Heavy Rain</option>
+            <option value="Stormy">Stormy</option>
+          </select>
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label" for="delay-hours">Weather Delay (Hours)</label>
+          <input
+            id="delay-hours"
+            type="number"
+            min="0"
+            step="0.5"
+            class="bz-input"
+            [ngModel]="delayHours()"
+            (ngModelChange)="delayHours.set($event); saveDraft()"
+          />
+        </div>
+      </div>
+
+      <!-- Site Blocker & Safety Notes -->
+      <div class="bz-form-grid">
+        <div class="bz-field">
+          <label class="bz-label" for="blocker-notes">Site Blocker Notes (Optional)</label>
+          <input
+            id="blocker-notes"
+            type="text"
+            class="bz-input"
+            placeholder="Material shortage, power outage, access impediment..."
+            [ngModel]="blockerNotes()"
+            (ngModelChange)="blockerNotes.set($event); saveDraft()"
+          />
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label" for="safety-notes">Safety &amp; Toolbox Notes (Optional)</label>
+          <input
+            id="safety-notes"
+            type="text"
+            class="bz-input"
+            placeholder="Harness check, PPE briefing, zero accidents..."
+            [ngModel]="safetyNotes()"
+            (ngModelChange)="safetyNotes.set($event); saveDraft()"
+          />
+        </div>
+      </div>
+
+      <!-- Field Photos Dropzone (Max 4 photos, 5 MB) -->
+      <div class="bz-field">
+        <app-image-upload-dropzone
+          label="Field Progress Photos (Up to 4 images)"
+          [multiple]="true"
+          [maxPhotos]="4"
+          [photos]="photos()"
+          (photosChange)="onPhotosChange($event)"
+        ></app-image-upload-dropzone>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="bz-form-actions">
+        <button type="button" class="bz-btn bz-btn-outline" (click)="saveDraft()">
+          <app-bz-icon name="save" [size]="16"></app-bz-icon>
+          <span>Save Draft</span>
+        </button>
+
+        <button type="button" class="bz-btn bz-btn-primary" (click)="submitReport()">
+          <app-bz-icon name="upload" [size]="16"></app-bz-icon>
+          <span>Submit Daily Report to PM</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Submitted Site Logs Feed -->
+    <div class="bz-card bz-feed-card">
+      <div class="bz-card-header">
+        <div>
+          <h2 class="bz-card-title">Submitted Site Logs</h2>
+          <p class="bz-card-subtitle">Review history and PM feedback for this project.</p>
+        </div>
+        <span class="bz-badge bz-badge-neutral">{{ reports().length }} Logs</span>
+      </div>
+
+      @if (reports().length === 0) {
+        <app-state-feedback
+          state="empty"
+          emptyIcon="file-text"
+          title="No Daily Reports Yet"
+          message="Submit today's site work log using the form to notify your Contractor PM."
+        ></app-state-feedback>
+      } @else {
+        <div class="bz-reports-list">
+          @for (report of reports(); track report.id) {
+            <article class="bz-card-compact bz-report-item" [class.is-returned]="report.pmReviewStatus === 'Returned'">
+              <div class="bz-report-item-header">
+                <div class="bz-report-date-row">
+                  <app-bz-icon name="calendar" [size]="14"></app-bz-icon>
+                  <strong>{{ report.reportDate }}</strong>
+                  <span class="bz-stage-badge">{{ report.constructionStage || 'General Execution' }}</span>
+                </div>
+                <app-status-badge [status]="report.pmReviewStatus"></app-status-badge>
+              </div>
+
+              <div class="bz-report-meta-row">
+                <span>Weather: {{ report.weather }} ({{ report.delayHours }}h delay)</span>
+                <span>&middot;</span>
+                <span>By {{ report.submittedByName }}</span>
+              </div>
+
+              <p class="bz-report-summary">{{ report.workSummary }}</p>
+
+              @if (report.quantitiesCompleted) {
+                <div class="bz-report-qty">
+                  <strong>Qty:</strong> {{ report.quantitiesCompleted }}
+                </div>
+              }
+
+              @if (report.blockerNotes) {
+                <div class="bz-report-blocker">
+                  <app-bz-icon name="alert-circle" [size]="12"></app-bz-icon>
+                  <span>Blocker: {{ report.blockerNotes }}</span>
+                </div>
+              }
+
+              <!-- Field Photos Preview -->
+              @if (report.photos && report.photos.length > 0) {
+                <div class="bz-report-photos-strip">
+                  @for (photo of report.photos; track $index) {
+                    <img [src]="photo" alt="Report photo {{$index + 1}}" class="bz-thumb-img" />
+                  }
+                </div>
+              }
+
+              <!-- PM Return Comment & Rework Loop -->
+              @if (report.pmReviewStatus === 'Returned') {
+                <div class="bz-return-action-card">
+                  <div class="bz-return-text">
+                    <strong>PM Review Note:</strong>
+                    <span> {{ report.pmComment || 'Please correct quantities and upload additional photo evidence.' }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-sm bz-btn-warning"
+                    (click)="editReturnedReport(report)"
+                  >
+                    <app-bz-icon name="edit" [size]="13"></app-bz-icon>
+                    <span>Edit / Resubmit</span>
+                  </button>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

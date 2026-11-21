@@ -1,0 +1,413 @@
+<div class="bz-attendance-page">
+  <!-- Page Header (Only when standalone) -->
+  @if (!lockedProjectId()) {
+    <header class="bz-page-header">
+      <div>
+        <div class="bz-breadcrumb">
+          <span>Supervisor</span>
+          <span class="separator">/</span>
+          <span class="active">Workforce & Muster</span>
+        </div>
+        <h1 class="bz-page-title">Workforce Roll Call &amp; Morning Muster</h1>
+        <p class="bz-page-subtitle">
+          Record daily site attendance by trade crew and submit morning muster proof to Contractor PM.
+          Wage rates and commercial payroll remain strictly confidential to Contractor PM.
+        </p>
+      </div>
+      <div class="bz-header-actions">
+        <button type="button" class="bz-btn bz-btn-outline" (click)="openWorkerDrawer()">
+          <app-bz-icon name="plus" [size]="16"></app-bz-icon>
+          <span>Register Site Worker</span>
+        </button>
+      </div>
+    </header>
+  }
+
+  <!-- Offline Warning Banner -->
+  @if (!isOnline()) {
+    <div class="bz-alert bz-alert-warning" role="status">
+      <app-bz-icon name="wifi-off" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <strong>Offline Mode Active:</strong>
+        <span> Attendance and muster entries are cached in memory/local storage and will sync once site connectivity resumes.</span>
+      </div>
+    </div>
+  }
+
+  <!-- Action Alert Banners -->
+  @if (actionError()) {
+    <div class="bz-alert bz-alert-danger" role="alert">
+      <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <strong>Attention:</strong> <span>{{ actionError() }}</span>
+      </div>
+      <button type="button" class="bz-alert-close" (click)="actionError.set(null)" aria-label="Dismiss">
+        <app-bz-icon name="x" [size]="14"></app-bz-icon>
+      </button>
+    </div>
+  }
+
+  @if (actionMessage()) {
+    <div class="bz-alert bz-alert-success" role="status">
+      <app-bz-icon name="check-circle" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <span>{{ actionMessage() }}</span>
+      </div>
+      <button type="button" class="bz-alert-close" (click)="actionMessage.set(null)" aria-label="Dismiss">
+        <app-bz-icon name="x" [size]="14"></app-bz-icon>
+      </button>
+    </div>
+  }
+
+  <!-- Controls Card: Site, Date, Stage Filter -->
+  <div class="bz-card bz-controls-card">
+    <div class="bz-controls-grid" [class.no-site-picker]="!!lockedProjectId()">
+      @if (!lockedProjectId()) {
+        <div class="bz-field">
+          <label class="bz-label" for="site-picker">Assigned Project Site</label>
+          <select
+            id="site-picker"
+            class="bz-select"
+            [ngModel]="selectedProjId()"
+            (ngModelChange)="onProjectChange($event)"
+          >
+            @for (p of assignedProjects(); track p.id) {
+              <option [value]="p.id">{{ p.name }} ({{ p.district }})</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div class="bz-field">
+        <label class="bz-label" for="attendance-date">Attendance Date</label>
+        <input
+          id="attendance-date"
+          type="date"
+          class="bz-input"
+          [ngModel]="selectedDate()"
+          (ngModelChange)="onDateChange($event)"
+        />
+      </div>
+
+      <div class="bz-field">
+        <label class="bz-label" for="work-stage">Active Work Stage</label>
+        <select
+          id="work-stage"
+          class="bz-select"
+          [ngModel]="selectedStage()"
+          (ngModelChange)="selectedStage.set($event)"
+        >
+          <option value="Auto-detect Active Stage">Auto-detect Active Stage</option>
+          <option value="Substructure & Foundations">1. Substructure & Foundations</option>
+          <option value="Ground Floor Structure">2. Ground Floor Structure</option>
+          <option value="First Floor Slab & Columns">3. First Floor Slab & Columns</option>
+          <option value="Finishes & MEP Rough-in">4. Finishes & MEP Rough-in</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Stats Bar -->
+  <div class="bz-summary-bar">
+    <div class="bz-stat-group">
+      <div class="bz-stat-chip">
+        <span class="stat-label">Total Crew</span>
+        <span class="stat-value">{{ workers().length }}</span>
+      </div>
+      <div class="bz-stat-chip chip-present">
+        <span class="stat-label">Present (8h)</span>
+        <span class="stat-value">{{ totalPresentCount() }}</span>
+      </div>
+      <div class="bz-stat-chip chip-half">
+        <span class="stat-label">Half Day (4h)</span>
+        <span class="stat-value">{{ totalHalfDayCount() }}</span>
+      </div>
+      <div class="bz-stat-chip chip-absent">
+        <span class="stat-label">Absent</span>
+        <span class="stat-value">{{ totalAbsentCount() }}</span>
+      </div>
+    </div>
+
+    <div class="bz-summary-actions">
+      @if (lockedProjectId()) {
+        <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="openWorkerDrawer()">
+          <app-bz-icon name="plus" [size]="14"></app-bz-icon>
+          <span>Register Worker</span>
+        </button>
+      }
+      <button
+        type="button"
+        class="bz-btn bz-btn-secondary bz-btn-sm"
+        [disabled]="isDayLocked() || workers().length === 0"
+        (click)="markAllPresent()"
+      >
+        <app-bz-icon name="check" [size]="14"></app-bz-icon>
+        <span>Mark All Present</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- SECTION: Morning Crew Muster Proof -->
+  <section class="bz-card bz-muster-card" [class.is-locked]="isDayLocked()">
+    <div class="bz-muster-header">
+      <div>
+        <div class="bz-badge-row">
+          <span class="bz-muster-tag">CON-SCR-029</span>
+          <span class="bz-privacy-pill">24h Privacy Auto-Purge</span>
+        </div>
+        <h2 class="bz-card-title">Morning Crew Muster Proof ({{ selectedDate() }})</h2>
+        <p class="bz-card-subtitle">
+          Contractor PM verifies this site photo before approving roll call for payroll. Muster photo is auto-purged post-verification; zero photo exposure to Owner portal.
+        </p>
+      </div>
+
+      <div class="bz-muster-status-badge">
+        @if (dayMuster(); as dm) {
+          <app-status-badge [status]="dm.status"></app-status-badge>
+        } @else {
+          <span class="bz-badge bz-badge-neutral">Not Submitted Yet</span>
+        }
+      </div>
+    </div>
+
+    @if (isDayLocked()) {
+      <div class="bz-locked-banner">
+        <app-bz-icon name="lock" class="lock-icon"></app-bz-icon>
+        <div>
+          <strong>Verified and Locked by Contractor PM:</strong>
+          <span> {{ dayMuster()?.verifiedByPmName || 'Contractor PM' }} locked attendance on {{ dayMuster()?.verifiedAt || 'today' }}. Muster photo auto-purged; rows are read-only.</span>
+        </div>
+      </div>
+    } @else {
+      @if (dayMuster()?.status === 'FlaggedDiscrepancy') {
+        <div class="bz-discrepancy-banner">
+          <app-bz-icon name="alert-circle" class="discrepancy-icon"></app-bz-icon>
+          <div>
+            <strong>PM Discrepancy Flag:</strong>
+            <span> {{ dayMuster()?.notes || 'Please recount site workforce and re-upload a clear wide-angle muster photo.' }}</span>
+          </div>
+        </div>
+      }
+
+      <div class="bz-muster-upload-area">
+        <app-image-upload-dropzone
+          label="Morning Crew Muster Photo (Single Image)"
+          [required]="true"
+          [multiple]="false"
+          [maxPhotos]="1"
+          [photos]="musterPhotoUrl() ? [musterPhotoUrl()] : []"
+          (photosChange)="onMusterPhotoChange($event)"
+        ></app-image-upload-dropzone>
+
+        <div class="bz-muster-notes-row">
+          <input
+            type="text"
+            class="bz-input"
+            placeholder="Muster brief notes (e.g. 07:30 AM toolbox meeting completed, 14 workers present)..."
+            [ngModel]="musterNotes()"
+            (ngModelChange)="musterNotes.set($event)"
+          />
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary"
+            (click)="submitMuster()"
+            [disabled]="!musterPhotoUrl()"
+          >
+            <app-bz-icon name="camera" [size]="16"></app-bz-icon>
+            <span>Submit Crew Muster to PM</span>
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- SECTION: Crew Attendance Grid -->
+  <section class="bz-attendance-list-section">
+    <div class="bz-section-heading-row">
+      <h2 class="bz-section-heading">Active Site Workforce ({{ workers().length }} Workers)</h2>
+      <span class="bz-confidential-notice">
+        <app-bz-icon name="shield" [size]="13"></app-bz-icon>
+        <span>Wage rates strictly confidential</span>
+      </span>
+    </div>
+
+    @if (workers().length === 0) {
+      <app-state-feedback
+        state="empty"
+        emptyIcon="users"
+        title="No Site Crew Registered"
+        message="Register site workers using the button above to begin logging daily roll call."
+      ></app-state-feedback>
+    } @else {
+      <div class="bz-worker-grid">
+        @for (worker of workers(); track worker.id) {
+          <div class="bz-card bz-worker-card" [class.is-marked]="!!recordFor(worker.id)">
+            <div class="bz-worker-info">
+              <div class="bz-worker-avatar">
+                <span>{{ worker.fullName.charAt(0) }}</span>
+              </div>
+              <div class="bz-worker-details">
+                <span class="bz-worker-name">{{ worker.fullName }}</span>
+                <div class="bz-worker-meta">
+                  <span class="bz-trade-pill">{{ worker.trade }}</span>
+                  @if (worker.phone) {
+                    <span class="bz-phone-text">{{ worker.phone }}</span>
+                  }
+                </div>
+                <div class="bz-record-status-row">
+                  @if (recordFor(worker.id); as rec) {
+                    <span class="bz-status-indicator" [class]="'status-' + rec.status.toLowerCase()">
+                      <strong>{{ rec.status }}</strong> ({{ rec.hoursWorked }}h)
+                    </span>
+                    <span class="bz-logged-by">&middot; Logged by {{ rec.recordedByName }}</span>
+                    @if (rec.auditNote) {
+                      <span class="bz-audit-pill" [title]="rec.auditNote">
+                        <app-bz-icon name="info" [size]="11"></app-bz-icon> Note: {{ rec.auditNote }}
+                      </span>
+                    }
+                  } @else {
+                    <span class="bz-not-marked">Not marked yet for {{ selectedDate() }}</span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Attendance Actions & Correction Reason -->
+            <div class="bz-worker-actions">
+              @if (recordFor(worker.id); as rec) {
+                <div class="bz-correction-box">
+                  <input
+                    type="text"
+                    class="bz-input bz-input-sm"
+                    placeholder="Reason required if changing..."
+                    [value]="correctionReasons()[worker.id] || ''"
+                    (input)="setCorrectionReason(worker.id, $any($event.target).value)"
+                    [disabled]="isDayLocked()"
+                    aria-label="Correction audit note reason"
+                  />
+                </div>
+              }
+
+              <div class="bz-btn-group">
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-sm"
+                  [class.bz-btn-primary]="recordFor(worker.id)?.status === 'Present'"
+                  [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'Present'"
+                  [disabled]="isDayLocked()"
+                  (click)="mark(worker.id, 'Present')"
+                >
+                  Present (8h)
+                </button>
+
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-sm"
+                  [class.bz-btn-primary]="recordFor(worker.id)?.status === 'HalfDay'"
+                  [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'HalfDay'"
+                  [disabled]="isDayLocked()"
+                  (click)="mark(worker.id, 'HalfDay')"
+                >
+                  Half Day (4h)
+                </button>
+
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-sm"
+                  [class.bz-btn-danger]="recordFor(worker.id)?.status === 'Absent'"
+                  [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'Absent'"
+                  [disabled]="isDayLocked()"
+                  (click)="mark(worker.id, 'Absent')"
+                >
+                  Absent
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Worker Registration Drawer (Zero Login, Zero Wage) -->
+  @if (isDrawerOpen()) {
+    <div class="bz-drawer-overlay" (click)="closeWorkerDrawer()">
+      <div class="bz-drawer" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="drawer-title">
+        <div class="bz-drawer-header">
+          <h3 id="drawer-title" class="bz-drawer-title">Register Non-Login Site Worker</h3>
+          <button type="button" class="bz-drawer-close" (click)="closeWorkerDrawer()" aria-label="Close">
+            <app-bz-icon name="x" [size]="18"></app-bz-icon>
+          </button>
+        </div>
+
+        <div class="bz-drawer-body">
+          <div class="bz-drawer-notice">
+            <app-bz-icon name="info" [size]="15"></app-bz-icon>
+            <span>
+              Workers registered here are site roster entries for attendance tracking only. No login credentials or wage rates are stored.
+            </span>
+          </div>
+
+          @if (registrationError()) {
+            <div class="bz-alert bz-alert-danger" role="alert">
+              {{ registrationError() }}
+            </div>
+          }
+
+          @if (registrationSuccess()) {
+            <div class="bz-alert bz-alert-success" role="status">
+              {{ registrationSuccess() }}
+            </div>
+          }
+
+          <div class="bz-field">
+            <label class="bz-label" for="worker-name">Full Name <span class="required">*</span></label>
+            <input
+              id="worker-name"
+              type="text"
+              class="bz-input"
+              placeholder="e.g. S. M. Sunil Gunaratne"
+              [ngModel]="newWorkerName()"
+              (ngModelChange)="newWorkerName.set($event)"
+            />
+          </div>
+
+          <div class="bz-field">
+            <label class="bz-label" for="worker-trade">Trade / Skill Category <span class="required">*</span></label>
+            <select
+              id="worker-trade"
+              class="bz-select"
+              [ngModel]="newWorkerTrade()"
+              (ngModelChange)="newWorkerTrade.set($event)"
+            >
+              @for (trade of availableTrades; track trade) {
+                <option [value]="trade">{{ trade }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="bz-field">
+            <label class="bz-label" for="worker-phone">Contact Phone (Optional)</label>
+            <input
+              id="worker-phone"
+              type="tel"
+              class="bz-input"
+              placeholder="e.g. +94 77 123 4567"
+              [ngModel]="newWorkerPhone()"
+              (ngModelChange)="newWorkerPhone.set($event)"
+            />
+          </div>
+        </div>
+
+        <div class="bz-drawer-footer">
+          <button type="button" class="bz-btn bz-btn-outline" (click)="closeWorkerDrawer()">
+            Cancel
+          </button>
+          <button type="button" class="bz-btn bz-btn-primary" (click)="saveWorker()">
+            Save Worker
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

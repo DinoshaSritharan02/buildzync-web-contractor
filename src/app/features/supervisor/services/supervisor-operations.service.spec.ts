@@ -1,0 +1,250 @@
+import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { SupervisorOperationsService } from './supervisor-operations.service';
+
+describe('SupervisorOperationsService', () => {
+  let service: SupervisorOperationsService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [SupervisorOperationsService],
+    });
+    service = TestBed.inject(SupervisorOperationsService);
+  });
+
+  it('should be created and load initial mock data', () => {
+    expect(service).toBeTruthy();
+    expect(service.workers().length).toBeGreaterThan(0);
+    expect(service.attendance().length).toBeGreaterThan(0);
+    expect(service.musterRecords().length).toBeGreaterThan(0);
+    expect(service.dailyReports().length).toBeGreaterThan(0);
+  });
+
+  describe('Worker Directory', () => {
+    it('should filter workers by projectId', () => {
+      const workers = service.getWorkers('proj-active-001');
+      expect(workers.length).toBeGreaterThan(0);
+      expect(workers.every((w) => w.projectId === 'proj-active-001')).toBe(true);
+    });
+
+    it('should register a new non-login worker without wage exposure', () => {
+      const newWorker = service.registerWorker('proj-001', {
+        fullName: 'Nimal Perera',
+        trade: 'Mason',
+        phone: '0771234567',
+      });
+
+      expect(newWorker.id).toBeTruthy();
+      expect(newWorker.fullName).toBe('Nimal Perera');
+      expect(newWorker.trade).toBe('Mason');
+      expect(newWorker.projectId).toBe('proj-001');
+
+      // Verify absence of any wage or credential fields
+      expect((newWorker as any).wageRate).toBeUndefined();
+      expect((newWorker as any).hourlyRate).toBeUndefined();
+      expect((newWorker as any).password).toBeUndefined();
+
+      const list = service.getWorkers('proj-001');
+      expect(list.some((w) => w.id === newWorker.id)).toBe(true);
+    });
+
+    it('should throw error when registering worker with empty full name', () => {
+      expect(() => {
+        service.registerWorker('proj-001', { fullName: '   ', trade: 'Carpenter' });
+      }).toThrowError('Worker full name is required.');
+    });
+
+    it('should throw error when registering worker with empty trade', () => {
+      expect(() => {
+        service.registerWorker('proj-001', { fullName: 'Sunil Silva', trade: '' });
+      }).toThrowError('Worker trade/skill is required.');
+    });
+  });
+
+  describe('Attendance Management', () => {
+    it('should record new worker attendance with correct hours', () => {
+      const record = service.markAttendance(
+        'proj-test',
+        '2026-11-21',
+        'w-test-1',
+        'Kamal Gunaratne',
+        'Electrician',
+        'Present',
+        'Dev4 Supervisor',
+      );
+
+      expect(record.status).toBe('Present');
+      expect(record.hoursWorked).toBe(8);
+      expect(record.projectId).toBe('proj-test');
+      expect(record.recordedByName).toBe('Dev4 Supervisor');
+    });
+
+    it('should calculate 4 hours for HalfDay and 0 hours for Absent', () => {
+      const halfDay = service.markAttendance(
+        'proj-test',
+        '2026-11-21',
+        'w-test-2',
+        'Rohan Fernando',
+        'Plumber',
+        'HalfDay',
+        'Dev4 Supervisor',
+      );
+      expect(halfDay.hoursWorked).toBe(4);
+
+      const absent = service.markAttendance(
+        'proj-test',
+        '2026-11-21',
+        'w-test-3',
+        'Anura Kumara',
+        'Helper',
+        'Absent',
+        'Dev4 Supervisor',
+      );
+      expect(absent.hoursWorked).toBe(0);
+    });
+
+    it('should require audit note when modifying existing attendance status', () => {
+      // First record
+      service.markAttendance(
+        'proj-corr',
+        '2026-11-21',
+        'w-corr-1',
+        'Test Worker',
+        'Mason',
+        'Present',
+        'Supervisor A',
+      );
+
+      // Attempt status change without audit note
+      expect(() => {
+        service.markAttendance(
+          'proj-corr',
+          '2026-11-21',
+          'w-corr-1',
+          'Test Worker',
+          'Mason',
+          'HalfDay',
+          'Supervisor A',
+          '',
+        );
+      }).toThrowError('Audit note is required for attendance corrections.');
+
+      // Valid correction with audit note
+      const corrected = service.markAttendance(
+        'proj-corr',
+        '2026-11-21',
+        'w-corr-1',
+        'Test Worker',
+        'Mason',
+        'HalfDay',
+        'Supervisor A',
+        'Left site at 12:30 PM due to illness approved by Site Engineer',
+      );
+
+      expect(corrected.status).toBe('HalfDay');
+      expect(corrected.hoursWorked).toBe(4);
+      expect(corrected.auditNote).toContain('illness');
+    });
+
+    it('should mark all project workers as Present', () => {
+      service.markAllPresent('proj-active-001', '2026-11-22', 'Dev4 Supervisor');
+      const records = service.getAttendance('proj-active-001', '2026-11-22');
+      const workers = service.getWorkers('proj-active-001');
+
+      expect(records.length).toBe(workers.length);
+      expect(records.every((r) => r.status === 'Present' && r.hoursWorked === 8)).toBe(true);
+    });
+  });
+
+  describe('Morning Muster Workflow', () => {
+    it('should submit muster photo and set status to PendingVerification', () => {
+      const muster = service.submitMusterPhoto(
+        'proj-001',
+        '2026-11-23',
+        'data:image/jpeg;base64,musterphoto',
+        'muster_morning.jpg',
+        'Morning toolbox talk completed at 07:45 AM',
+      );
+
+      expect(muster.status).toBe('PendingVerification');
+      expect(muster.photoUrl).toBe('data:image/jpeg;base64,musterphoto');
+      expect(muster.photoFileName).toBe('muster_morning.jpg');
+    });
+
+    it('should reject muster submission if already VerifiedLocked by PM', () => {
+      // Find or create a VerifiedLocked record
+      const locked = service.musterRecords().find((m) => m.status === 'VerifiedLocked');
+      expect(locked).toBeDefined();
+
+      if (locked) {
+        expect(() => {
+          service.submitMusterPhoto(
+            locked.projectId,
+            locked.date,
+            'data:image/jpeg;base64,newphoto',
+          );
+        }).toThrowError('Morning muster is already verified and locked by Contractor PM.');
+      }
+    });
+  });
+
+  describe('Daily Site Reports', () => {
+    it('should return reports sorted by date descending', () => {
+      const reports = service.getDailyReports('proj-active-001');
+      expect(reports.length).toBeGreaterThan(0);
+      for (let i = 0; i < reports.length - 1; i++) {
+        expect(reports[i].reportDate >= reports[i + 1].reportDate).toBe(true);
+      }
+    });
+
+    it('should save and retrieve report drafts', () => {
+      service.saveReportDraft('proj-active-001', '2026-11-25', {
+        workSummary: 'In progress draft summary',
+        weather: 'Clear',
+      });
+
+      const draft = service.getReportDraft('proj-active-001', '2026-11-25');
+      expect(draft).toBeTruthy();
+      expect(draft?.workSummary).toBe('In progress draft summary');
+    });
+
+    it('should reject submission if workSummary is blank', () => {
+      expect(() => {
+        service.submitDailyReport('proj-active-001', {
+          projectId: 'proj-active-001',
+          reportDate: '2026-11-26',
+          weather: 'Clear',
+          delayHours: 0,
+          headcount: 5,
+          workSummary: '   ',
+          quantitiesCompleted: '',
+          photos: [],
+          submittedByName: 'Dev4',
+        });
+      }).toThrowError('Work summary is required before submitting daily report.');
+    });
+
+    it('should create new submitted report with version 1 and clear draft', () => {
+      service.saveReportDraft('proj-active-001', '2026-11-26', { workSummary: 'Draft' });
+
+      const report = service.submitDailyReport('proj-active-001', {
+        projectId: 'proj-active-001',
+        reportDate: '2026-11-26',
+        weather: 'Clear',
+        delayHours: 0,
+        headcount: 14,
+        workSummary: 'Completed formwork inspection and second floor rebar tie.',
+        quantitiesCompleted: 'Rebar tied: 2.4 tonnes; Formwork: 120 m2',
+        photos: ['data:image/jpeg;base64,photo1'],
+        submittedByName: 'Dev4 Supervisor',
+      });
+
+      expect(report.id).toBeTruthy();
+      expect(report.version).toBe(1);
+      expect(report.pmReviewStatus).toBe('Submitted');
+
+      // Check draft was cleared
+      expect(service.getReportDraft('proj-active-001', '2026-11-26')).toBeNull();
+    });
+  });
+});

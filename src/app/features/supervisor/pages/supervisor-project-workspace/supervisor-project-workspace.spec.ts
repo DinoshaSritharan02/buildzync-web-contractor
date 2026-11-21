@@ -103,6 +103,14 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       component.setTab('attendance');
       fixture.detectChanges();
       expect(component.activeTab()).toBe('attendance');
+      const attendanceEl = fixture.nativeElement.querySelector('app-supervisor-attendance');
+      expect(attendanceEl).toBeTruthy();
+
+      component.setTab('reports');
+      fixture.detectChanges();
+      expect(component.activeTab()).toBe('reports');
+      const reportsEl = fixture.nativeElement.querySelector('app-supervisor-daily-reports');
+      expect(reportsEl).toBeTruthy();
 
       component.setTab('receipts');
       fixture.detectChanges();
