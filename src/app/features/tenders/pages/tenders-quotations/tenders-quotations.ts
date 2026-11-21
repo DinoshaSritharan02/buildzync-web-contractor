@@ -1,19 +1,30 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TendersService } from '../../services/tenders.service';
+import { QuotationsService } from '../../services/quotations.service';
+import { CompanyAiService } from '../../services/company-ai.service';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import {
   BidEligibilityStatus,
   ContractorTenderPackage,
   TENDER_DECLINE_REASONS,
   TenderDeclineReasonCode,
-  TenderFilterMode,
 } from '../../models/tenders.model';
+import {
+  BidStrategyMode,
+  BoqLineItem,
+  GeneratedCompanyQuoteDraft,
+  QuotationDraft,
+  QuotationRevisionRecord,
+} from '../../models/quotations.model';
 import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/formatters';
+import { calculateQuoteTotal, countUnpricedLines } from '../../utils/pricing.utils';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
+import { QuotationSubmitModalComponent } from '../../components/quotation-submit-modal/quotation-submit-modal';
+import { QuotationRevisionHistoryComponent } from '../../components/quotation-revision-history/quotation-revision-history';
 
 @Component({
   selector: 'app-tenders-quotations',
@@ -24,12 +35,16 @@ import { DocumentPreviewModalComponent } from '../../../../shared/components/doc
     BzIconComponent,
     StatusBadgeComponent,
     DocumentPreviewModalComponent,
+    QuotationSubmitModalComponent,
+    QuotationRevisionHistoryComponent,
   ],
   templateUrl: './tenders-quotations.html',
   styleUrl: './tenders-quotations.scss',
 })
 export class TendersQuotationsComponent implements OnInit {
   readonly tendersService = inject(TendersService);
+  readonly quotationsService = inject(QuotationsService);
+  readonly companyAiService = inject(CompanyAiService);
   readonly authContext = inject(AuthContextService);
   private readonly route = inject(ActivatedRoute);
 
@@ -39,19 +54,54 @@ export class TendersQuotationsComponent implements OnInit {
 
   readonly declineOptions = TENDER_DECLINE_REASONS;
 
+  // UI state signals
   readonly previewDoc = signal<string>('');
   readonly decliningInv = signal<boolean>(false);
   readonly isAccepting = signal<boolean>(false);
   readonly isAcknowledging = signal<boolean>(false);
   readonly isSubmittingDecline = signal<boolean>(false);
+  readonly showSubmitModal = signal<boolean>(false);
+  readonly isGeneratingAi = signal<boolean>(false);
+  readonly lastAiDraft = signal<GeneratedCompanyQuoteDraft | null>(null);
 
+  // Form states
   declineReasonCode: TenderDeclineReasonCode = 'CAPACITY_CONSTRAINTS';
   declineExplanation = '';
+
+  aiBidStrategy: BidStrategyMode = 'StandardVault';
+  aiFlagUnpriced = true;
+
+  quoteDurationMonths = 8;
+  quoteStart = '2026-12-15';
+  quoteEndDate = '2027-08-15';
+  quoteValidity = '2026-12-30';
+  newInclusionText = '';
+  newExclusionText = '';
+  clarificationText = '';
+
+  readonly draftLines = signal<BoqLineItem[]>([]);
+  readonly inclusions = signal<string[]>([]);
+  readonly exclusions = signal<string[]>([]);
 
   readonly selectedTenderId = computed(() => this.tendersService.selectedTenderId());
   readonly selectedTender = computed<ContractorTenderPackage | null>(() =>
     this.tendersService.selectedTender(),
   );
+
+  readonly activeQuote = computed<QuotationDraft | null>(() =>
+    this.quotationsService.currentQuotation(),
+  );
+  readonly revisionHistory = computed<QuotationRevisionRecord[]>(() =>
+    this.quotationsService.revisionHistory(),
+  );
+  readonly inspectedRevision = computed<QuotationRevisionRecord | null>(() =>
+    this.quotationsService.inspectedRevision(),
+  );
+
+  readonly companyVault = computed(() => {
+    const orgId = this.authContext.currentUser()?.organisationId || 'org-cont-001';
+    return this.companyAiService.getProfileForOrg(orgId);
+  });
 
   readonly eligibility = computed<BidEligibilityStatus>(() => {
     const t = this.selectedTender();
@@ -69,28 +119,65 @@ export class TendersQuotationsComponent implements OnInit {
   readonly lifecycleStage = computed<number>(() => {
     const t = this.selectedTender();
     if (!t) return 1;
-    if (t.status === 'Accepted') return 2;
-    return 1;
+    const q = this.activeQuote();
+    if (q && q.status === 'Submitted') {
+      return 3; // Agreement & Dual Confirmation stage
+    }
+    if (t.status === 'Accepted' || (q && q.status === 'Draft')) {
+      return 2; // BOQ Quotation Stage
+    }
+    return 1; // Owner Brief Stage
   });
 
-  readonly isDeclineDisabled = computed<boolean>(
-    () => !this.declineReasonCode || this.declineExplanation.trim().length < 5,
-  );
+  isDeclineDisabled(): boolean {
+    return !this.declineReasonCode || this.declineExplanation.trim().length < 5;
+  }
+
+  readonly computedQuoteTotal = computed<number>(() => {
+    return calculateQuoteTotal(this.draftLines());
+  });
+
+  readonly unpricedCount = computed<number>(() => {
+    return countUnpricedLines(this.draftLines());
+  });
+
+  constructor() {
+    // Synchronize form fields whenever active quote changes
+    effect(() => {
+      const q = this.activeQuote();
+      if (q) {
+        this.quoteDurationMonths = q.durationMonths;
+        this.quoteStart = q.proposedStartDate;
+        this.quoteEndDate = q.proposedEndDate;
+        this.quoteValidity = q.validityDate;
+        this.draftLines.set(q.lineItems.map((li) => ({ ...li })));
+        this.inclusions.set([...q.inclusions]);
+        this.exclusions.set([...q.exclusions]);
+      }
+    });
+  }
 
   ngOnInit(): void {
-    // Check route param if tenderId was provided via deep-link
     const paramId = this.route.snapshot.paramMap.get('tenderId');
     if (paramId) {
       this.tendersService.selectTender(paramId);
+      this.quotationsService.setActiveTenderId(paramId);
+    } else {
+      const initialId = this.selectedTenderId();
+      if (initialId) {
+        this.quotationsService.setActiveTenderId(initialId);
+      }
     }
     this.tendersService.fetchTenders().subscribe();
   }
 
   selectInvitation(id: string): void {
     this.tendersService.selectTender(id);
+    this.quotationsService.setActiveTenderId(id);
     this.decliningInv.set(false);
     this.declineExplanation = '';
     this.declineReasonCode = 'CAPACITY_CONSTRAINTS';
+    this.lastAiDraft.set(null);
   }
 
   retryLoad(): void {
@@ -139,10 +226,183 @@ export class TendersQuotationsComponent implements OnInit {
     this.isAccepting.set(true);
     this.tendersService.acceptInvitation(tenderId).subscribe(() => {
       this.isAccepting.set(false);
+      this.quotationsService.setActiveTenderId(tenderId);
     });
   }
 
   openDocPreview(docName: string): void {
     this.previewDoc.set(docName);
+  }
+
+  // BOQ Line Item Operations
+  syncEndDateFromDuration(): void {
+    const start = new Date(this.quoteStart);
+    if (!Number.isNaN(start.getTime())) {
+      const d = new Date(start);
+      d.setMonth(d.getMonth() + Math.max(1, Number(this.quoteDurationMonths) || 6));
+      this.quoteEndDate = d.toISOString().slice(0, 10);
+    }
+  }
+
+  toggleUnpriced(line: BoqLineItem): void {
+    line.amountLkr = line.amountLkr === null ? 500000 : null;
+    this.draftLines.set([...this.draftLines()]);
+  }
+
+  addLine(): void {
+    this.draftLines.update((list) => [
+      ...list,
+      {
+        id: `li_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        title: 'New BOQ Trade Line Item',
+        description: 'Specify material grade, execution scope, and standards.',
+        amountLkr: 350000,
+      },
+    ]);
+  }
+
+  removeLine(index: number): void {
+    this.draftLines.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  addInclusion(): void {
+    if (!this.newInclusionText.trim()) return;
+    this.inclusions.update((list) => [...list, this.newInclusionText.trim()]);
+    this.newInclusionText = '';
+  }
+
+  removeInclusion(index: number): void {
+    this.inclusions.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  addExclusion(): void {
+    if (!this.newExclusionText.trim()) return;
+    this.exclusions.update((list) => [...list, this.newExclusionText.trim()]);
+    this.newExclusionText = '';
+  }
+
+  removeExclusion(index: number): void {
+    this.exclusions.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  // Draft Save
+  saveDraft(): void {
+    const tender = this.selectedTender();
+    if (!tender) return;
+
+    this.quotationsService.saveDraft(tender.id, {
+      durationMonths: Number(this.quoteDurationMonths) || 6,
+      proposedStartDate: this.quoteStart,
+      proposedEndDate: this.quoteEndDate,
+      validityDate: this.quoteValidity,
+      lineItems: this.draftLines(),
+      inclusions: this.inclusions(),
+      exclusions: this.exclusions(),
+    });
+  }
+
+  // Submission Workflow
+  openSubmitModal(): void {
+    this.showSubmitModal.set(true);
+  }
+
+  closeSubmitModal(): void {
+    this.showSubmitModal.set(false);
+  }
+
+  confirmSubmitQuotation(): void {
+    const tender = this.selectedTender();
+    const current = this.activeQuote();
+    if (!tender || !current) return;
+
+    // First save latest form state into the draft
+    this.quotationsService.saveDraft(tender.id, {
+      durationMonths: Number(this.quoteDurationMonths) || 6,
+      proposedStartDate: this.quoteStart,
+      proposedEndDate: this.quoteEndDate,
+      validityDate: this.quoteValidity,
+      lineItems: this.draftLines(),
+      inclusions: this.inclusions(),
+      exclusions: this.exclusions(),
+    });
+
+    const res = this.quotationsService.submitQuotation(
+      tender.id,
+      current.version,
+      tender.acknowledgedScopeVersion,
+    );
+
+    if (res.ok) {
+      this.closeSubmitModal();
+    }
+  }
+
+  // Revisions Workflow
+  handleSelectRevision(rev: QuotationRevisionRecord | null): void {
+    this.quotationsService.inspectRevision(rev);
+  }
+
+  handleCreateRevision(basedOnVersion: number): void {
+    const tender = this.selectedTender();
+    if (!tender) return;
+
+    this.quotationsService.createRevision(tender.id, `Created Revision based on v${basedOnVersion}`);
+  }
+
+  // AI BOQ Drafter
+  generateAiDraft(): void {
+    const tender = this.selectedTender();
+    const org = this.authContext.currentUser();
+    if (!tender || !org) return;
+
+    this.isGeneratingAi.set(true);
+
+    try {
+      const draft = this.companyAiService.generatePersonalizedBoqDraft({
+        orgId: org.organisationId || 'org-cont-001',
+        companyName: org.organisationName || 'PrimeBuild Construction Ltd',
+        tender,
+        bidStrategy: this.aiBidStrategy,
+        flagAmbiguousAsUnpriced: this.aiFlagUnpriced,
+      });
+
+      this.lastAiDraft.set(draft);
+      this.isGeneratingAi.set(false);
+    } catch (e: any) {
+      this.isGeneratingAi.set(false);
+    }
+  }
+
+  applyAiDraftToEditor(): void {
+    const draft = this.lastAiDraft();
+    if (!draft) return;
+
+    this.draftLines.set(draft.lineItems.map((li) => ({ ...li })));
+    this.quoteDurationMonths = draft.recommendedMonths;
+    this.syncEndDateFromDuration();
+    this.inclusions.set([...draft.inclusions]);
+    this.exclusions.set([...draft.exclusions]);
+    this.clarificationText = draft.suggestedClarificationQuestion;
+  }
+
+  // Clarifications
+  draftClarificationFromVault(): void {
+    const draft = this.lastAiDraft();
+    if (draft) {
+      this.clarificationText = draft.suggestedClarificationQuestion;
+    } else {
+      this.clarificationText =
+        'Please clarify whether sanitary fittings & light fixtures are owner-supplied or contractor-procured under provisional sums.';
+    }
+  }
+
+  sendClarification(): void {
+    const tender = this.selectedTender();
+    if (!tender || !this.clarificationText.trim()) return;
+
+    const res = this.quotationsService.sendClarification(tender.id, this.clarificationText);
+    if (res.ok) {
+      this.clarificationText = '';
+    }
   }
 }

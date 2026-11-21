@@ -352,42 +352,343 @@
           </div>
         }
 
-        <!-- Handoff to M2-10: BOQ Quotation Stage (When Accepted) -->
+        <!-- STRUCTURED BOQ QUOTATION COMPOSER (M2-10 WORKSPACE) -->
         @if (inv.status === 'Accepted') {
-          <div class="bz-card-compact accepted-handoff-card mb-4">
-            <div class="flex-between mb-2">
-              <div>
-                <span class="bz-badge bz-badge--success">Invitation Accepted &middot; Scope v{{ inv.scopeVersion }} Locked</span>
-                <h3 class="handoff-title mt-1 mb-0">Ready for Itemized BOQ Composition (M2-10)</h3>
-              </div>
-              <app-bz-icon name="check" [size]="20" class="text-success" />
-            </div>
-            <p class="text-sm text-muted mb-3">
-              Your firm has formally accepted this tender invitation. Proceed to compose structured BOQ trade line items, specify durations, and submit versioned quotations under M2-10.
-            </p>
+          <div class="boq-workspace-container mb-4">
+            <!-- Revision History Component -->
+            @if (revisionHistory().length > 0) {
+              <app-quotation-revision-history
+                [revisions]="revisionHistory()"
+                [selectedRevision]="inspectedRevision()"
+                [currentQuote]="activeQuote()"
+                (selectRevision)="handleSelectRevision($event)"
+                (createRevision)="handleCreateRevision($event)"
+              />
+            }
 
-            @if (inv.quotationDraftPreview; as q) {
-              <div class="quote-preview-summary mb-3">
-                <div class="flex-between mb-2">
-                  <strong class="text-xs text-navy">Draft Quotation Preview ({{ q.lineItems.length }} Line Items)</strong>
-                  <span class="text-xs font-bold bz-money">{{ formatMoney(q.totalAmountLkr) }}</span>
+            <!-- Feedback Banners -->
+            @if (quotationsService.errorMsg(); as err) {
+              <div class="bz-banner bz-banner--danger mb-3">{{ err }}</div>
+            }
+            @if (quotationsService.successMsg(); as msg) {
+              <div class="bz-banner bz-banner--success mb-3">{{ msg }}</div>
+            }
+
+            <!-- If NOT inspecting historical revision, show active editable composer -->
+            @if (inspectedRevision() === null) {
+              <!-- BOQ Header with Live Priced Total Pill -->
+              <div class="bz-boq-head mb-3">
+                <div>
+                  <div class="bz-panel-kicker">
+                    Itemized BOQ Quotation {{ activeQuote() ? '(v' + activeQuote()!.version + ' · ' + activeQuote()!.status + ')' : '' }}
+                  </div>
+                  <div class="text-xs text-muted mt-1">
+                    Items without confirmed pricing should be marked <strong>Unpriced</strong> so owners see an explicit unpriced flag instead of LKR 0.
+                  </div>
                 </div>
-                <div class="flex-col gap-1">
-                  @for (li of q.lineItems; track li.id) {
-                    <div class="bz-chip-row">
-                      <span>{{ li.title }} &mdash; <span class="text-muted">{{ li.description }}</span></span>
-                      <strong>{{ li.amountLkr ? formatCompact(li.amountLkr) : 'Unpriced' }}</strong>
+                <div class="bz-total-pill bz-money">
+                  <span>Priced Total</span>
+                  <strong>{{ formatMoney(computedQuoteTotal()) }}</strong>
+                </div>
+              </div>
+
+              <!-- Per-Company Private AI Quote Generator Card -->
+              <div class="bz-ai-panel mb-3">
+                <div class="flex-between mb-2 flex-wrap gap-2">
+                  <div class="flex-row gap-2 align-center">
+                    <span class="bz-badge ai-badge">
+                      <app-bz-icon name="spark" [size]="12" /> COMPANY AI BOQ DRAFTER
+                    </span>
+                    <span class="text-xs font-bold text-navy">
+                      {{ companyVault().documents.length }} Private Docs &middot; {{ formatMoney(companyVault().baseRatePerSqFtLkr) }}/sq.ft &middot; {{ companyVault().targetProfitMarginPct }}% Margin
+                    </span>
+                  </div>
+                  <a routerLink="/contractor/ai-vault" class="text-xs font-bold ai-link">
+                    Configure Company AI Vault &rarr;
+                  </a>
+                </div>
+
+                <div class="text-xs mb-3 text-secondary" style="line-height: 1.45;">
+                  Generates a bespoke BOQ strictly from <strong>{{ authContext.currentUser()?.organisationName || 'your firm' }}</strong>&rsquo;s rate card &amp; indexed past projects &mdash; never shared with competing bidders. Review and adjust figures before saving or submitting.
+                </div>
+
+                <div class="flex-between flex-wrap gap-2">
+                  <div class="flex-row flex-wrap gap-2 align-center">
+                    <select class="bz-select ai-strategy-select" [(ngModel)]="aiBidStrategy">
+                      <option value="CompetitiveWin">Competitive Win (-3% Margin)</option>
+                      <option value="StandardVault">Standard Company Vault Rate</option>
+                      <option value="Conservative">Conservative Buffer (+3% Margin)</option>
+                    </select>
+                    <label class="flex-row gap-1 text-xs cursor-pointer text-navy font-bold align-center">
+                      <input type="checkbox" [(ngModel)]="aiFlagUnpriced" />
+                      Mark unclear fixtures as Unpriced
+                    </label>
+                  </div>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-sm ai-btn"
+                    [disabled]="isGeneratingAi()"
+                    (click)="generateAiDraft()"
+                  >
+                    <app-bz-icon name="spark" [size]="14" />
+                    {{ isGeneratingAi() ? 'Analyzing Vault...' : 'Generate Personalized BOQ Draft' }}
+                  </button>
+                </div>
+
+                @if (lastAiDraft(); as draft) {
+                  <div class="bz-ai-breakdown mt-3">
+                    <div class="flex-between mb-2 flex-wrap gap-2">
+                      <strong class="text-xs text-navy">{{ draft.companyDnaSummary }}</strong>
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-primary bz-btn-sm"
+                        (click)="applyAiDraftToEditor()"
+                      >
+                        Apply AI Draft to Editor &rarr;
+                      </button>
                     </div>
+                    <div class="bz-grid bz-grid-4 gap-2">
+                      <div class="bz-ai-stat">
+                        <div class="bz-micro-lbl">Est. Direct Cost</div>
+                        <strong class="text-xs bz-money">{{ formatCompact(draft.directCostLkr) }}</strong>
+                      </div>
+                      <div class="bz-ai-stat">
+                        <div class="bz-micro-lbl">Firm Overhead</div>
+                        <strong class="text-xs bz-money">{{ formatCompact(draft.overheadAmountLkr) }}</strong>
+                      </div>
+                      <div class="bz-ai-stat">
+                        <div class="bz-micro-lbl">Projected Margin ({{ draft.effectiveMarginPct }}%)</div>
+                        <strong class="text-xs bz-money text-success">{{ formatCompact(draft.profitMarginAmountLkr) }}</strong>
+                      </div>
+                      <div class="bz-ai-stat">
+                        <div class="bz-micro-lbl">Recommended Timeline</div>
+                        <strong class="text-xs">{{ draft.recommendedMonths }} Months</strong>
+                      </div>
+                    </div>
+                    @if (draft.budgetComparisonNote) {
+                      <div class="text-xs mt-2 text-navy font-bold">
+                        Target Benchmark: {{ draft.budgetComparisonNote }}
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- Schedule & Validity Bar -->
+              <div class="bz-schedule-bar bz-grid bz-grid-4 mb-3">
+                <div class="bz-field" style="margin-bottom: 0;">
+                  <label class="bz-label text-xs">Duration (Months)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    class="bz-input"
+                    [(ngModel)]="quoteDurationMonths"
+                    (ngModelChange)="syncEndDateFromDuration()"
+                  />
+                </div>
+                <div class="bz-field" style="margin-bottom: 0;">
+                  <label class="bz-label text-xs">Proposed Start Date</label>
+                  <input
+                    type="date"
+                    class="bz-input"
+                    [(ngModel)]="quoteStart"
+                    (ngModelChange)="syncEndDateFromDuration()"
+                  />
+                </div>
+                <div class="bz-field" style="margin-bottom: 0;">
+                  <label class="bz-label text-xs">Estimated Handover</label>
+                  <input type="date" class="bz-input" [(ngModel)]="quoteEndDate" />
+                </div>
+                <div class="bz-field" style="margin-bottom: 0;">
+                  <label class="bz-label text-xs">Bid Valid Until</label>
+                  <input type="date" class="bz-input" [(ngModel)]="quoteValidity" />
+                </div>
+              </div>
+
+              <!-- Itemized BOQ Line Items Table -->
+              <div class="boq-lines-container mb-3">
+                @for (li of draftLines(); track li.id; let idx = $index) {
+                  <div class="bz-boq-row" [class.is-unpriced]="li.amountLkr === null">
+                    <div class="flex-between mb-2">
+                      <span class="bz-line-num">BOQ Item #{{ idx + 1 }}</span>
+                      <span class="bz-badge" [class]="li.amountLkr === null ? 'bz-badge--danger' : 'bz-badge--neutral'">
+                        {{ li.amountLkr === null ? 'Unpriced (null)' : 'Priced Line' }}
+                      </span>
+                    </div>
+                    <div class="bz-grid bz-grid-2 mb-2 gap-2">
+                      <div>
+                        <label class="bz-label text-xs">Trade / Package Title</label>
+                        <input class="bz-input" [(ngModel)]="li.title" placeholder="e.g., Substructure & Foundation" />
+                      </div>
+                      <div>
+                        <label class="bz-label text-xs">LKR Quoted Amount</label>
+                        <div class="flex-row gap-2">
+                          @if (li.amountLkr === null) {
+                            <div class="bz-input unpriced-field">
+                              Unpriced (null)
+                            </div>
+                          } @else {
+                            <input type="number" class="bz-input flex-1" [(ngModel)]="li.amountLkr" />
+                          }
+                          <button
+                            type="button"
+                            class="bz-btn bz-btn-secondary bz-btn-sm"
+                            (click)="toggleUnpriced(li)"
+                          >
+                            {{ li.amountLkr === null ? 'Set Price' : 'Unpriced' }}
+                          </button>
+                          <button
+                            type="button"
+                            class="bz-btn bz-btn-ghost bz-btn-sm"
+                            title="Remove Line"
+                            (click)="removeLine(idx)"
+                          >
+                            <app-bz-icon name="x" [size]="15" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <label class="bz-label text-xs">Work Description &amp; Specification</label>
+                      <input class="bz-input" [(ngModel)]="li.description" placeholder="Specify materials, concrete grade, standards, or fixture spec..." />
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm mb-4" (click)="addLine()">
+                <app-bz-icon name="plus" [size]="14" /> Add BOQ Trade Line
+              </button>
+
+              <!-- Inclusions & Exclusions Specification -->
+              <div class="bz-grid bz-grid-2 mb-4">
+                <div class="bz-card-compact inclusions-card">
+                  <div class="text-xs font-bold mb-2 text-success">INCLUDED IN THIS BID</div>
+                  <div class="chip-list mb-2">
+                    @for (inc of inclusions(); track $index) {
+                      <div class="bz-chip-row">
+                        <span>&bull; {{ inc }}</span>
+                        <button type="button" class="chip-remove-btn" (click)="removeInclusion($index)">
+                          <app-bz-icon name="x" [size]="13" />
+                        </button>
+                      </div>
+                    }
+                  </div>
+                  <div class="flex-row gap-2">
+                    <input class="bz-input flex-1 compact-input" [(ngModel)]="newInclusionText" placeholder="Add inclusion (e.g. Cube testing)" />
+                    <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="addInclusion()">Add</button>
+                  </div>
+                </div>
+
+                <div class="bz-card-compact exclusions-card">
+                  <div class="text-xs font-bold mb-2 text-danger">EXPLICIT EXCLUSIONS &amp; GAPS</div>
+                  <div class="chip-list mb-2">
+                    @for (exc of exclusions(); track $index) {
+                      <div class="bz-chip-row">
+                        <span>&bull; {{ exc }}</span>
+                        <button type="button" class="chip-remove-btn" (click)="removeExclusion($index)">
+                          <app-bz-icon name="x" [size]="13" />
+                        </button>
+                      </div>
+                    }
+                  </div>
+                  <div class="flex-row gap-2">
+                    <input class="bz-input flex-1 compact-input" [(ngModel)]="newExclusionText" placeholder="Add exclusion (e.g. Solar PV)" />
+                    <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="addExclusion()">Add</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quote Submission Actions -->
+              <div class="bz-boq-actions mb-4">
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-secondary"
+                  [disabled]="activeQuote()?.status === 'Submitted' || quotationsService.isSavingDraft()"
+                  (click)="saveDraft()"
+                >
+                  {{ quotationsService.isSavingDraft() ? 'Saving...' : 'Save Draft' }}
+                </button>
+                <div class="flex-row gap-2">
+                  @if (activeQuote()?.status === 'Submitted') {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-primary"
+                      (click)="handleCreateRevision(activeQuote()!.version)"
+                    >
+                      Submit Revision v{{ (activeQuote()?.version || 1) + 1 }}
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-primary"
+                      (click)="openSubmitModal()"
+                    >
+                      Submit Quotation to Owner
+                    </button>
                   }
                 </div>
               </div>
-            }
 
-            <div class="flex-row gap-2">
-              <a [routerLink]="['/contractor/quotations']" class="bz-btn bz-btn-primary bz-btn-sm">
-                Open BOQ Quotation Builder &rarr;
-              </a>
-            </div>
+              <!-- Version-Bound Clarifications Thread -->
+              @if (activeQuote(); as q) {
+                <div class="bz-thread-card mb-4">
+                  <div class="bz-thread-head">
+                    <div class="flex-row gap-2 align-center">
+                      <app-bz-icon name="chat" [size]="16" />
+                      <strong class="text-xs text-navy font-bold">Version-Bound Clarifications Thread</strong>
+                    </div>
+                    <div class="flex-row gap-2">
+                      <span class="bz-badge bz-badge--info">Scope v{{ q.scopeVersion }}</span>
+                      <span class="bz-badge bz-badge--neutral">{{ q.clarifications.length }} msgs</span>
+                    </div>
+                  </div>
+
+                  <div class="bz-thread-feed">
+                    @for (c of q.clarifications; track c.id) {
+                      <div class="bz-msg" [class.is-contractor]="c.senderRole !== 'Owner'">
+                        <div class="flex-between mb-1 gap-2">
+                          <div class="flex-row gap-1 align-center">
+                            <strong class="text-xs text-navy">{{ c.senderName }}</strong>
+                            <span class="text-xs text-muted">({{ c.senderRole }})</span>
+                          </div>
+                          <span class="text-xs text-muted">v{{ c.scopeVersion }} &middot; {{ formatDt(c.timestamp) }}</span>
+                        </div>
+                        <div class="text-xs text-secondary" style="line-height: 1.5;">{{ c.message }}</div>
+                      </div>
+                    } @empty {
+                      <div class="text-xs text-muted text-center py-3">
+                        No scope clarifications yet for Scope v{{ q.scopeVersion }}. Use the composer below to message the Project Owner.
+                      </div>
+                    }
+                  </div>
+
+                  <div class="bz-thread-compose">
+                    <input
+                      class="bz-input compose-input"
+                      [(ngModel)]="clarificationText"
+                      (keydown.enter)="sendClarification()"
+                      placeholder="Send formal clarification response to Owner..."
+                    />
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-secondary bz-btn-sm ai-query-btn"
+                      (click)="draftClarificationFromVault()"
+                    >
+                      <app-bz-icon name="spark" [size]="13" /> AI Draft Query
+                    </button>
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-navy bz-btn-sm"
+                      [disabled]="!clarificationText.trim()"
+                      (click)="sendClarification()"
+                    >
+                      Send Reply
+                    </button>
+                  </div>
+                </div>
+              }
+            }
           </div>
         }
 
@@ -424,6 +725,23 @@
     }
   </div>
 </div>
+
+<!-- Reusable Submit Modal -->
+@if (showSubmitModal() && selectedTender(); as currentTender) {
+  <app-quotation-submit-modal
+    [projectTitle]="currentTender.projectTitle"
+    [version]="activeQuote()?.version || 1"
+    [scopeVersion]="currentTender.scopeVersion"
+    [totalAmountLkr]="computedQuoteTotal()"
+    [lineItemsCount]="draftLines().length"
+    [unpricedCount]="unpricedCount()"
+    [durationMonths]="quoteDurationMonths"
+    [validityDate]="quoteValidity"
+    [isSubmitting]="quotationsService.isSubmitting()"
+    (confirm)="confirmSubmitQuotation()"
+    (cancel)="closeSubmitModal()"
+  />
+}
 
 <!-- Reusable Document Preview Modal -->
 @if (previewDoc()) {

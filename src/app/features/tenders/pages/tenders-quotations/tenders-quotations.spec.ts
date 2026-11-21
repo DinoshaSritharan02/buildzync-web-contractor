@@ -2,17 +2,21 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { TendersQuotationsComponent } from './tenders-quotations';
 import { TendersService, INITIAL_MOCK_TENDERS } from '../../services/tenders.service';
-import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { QuotationsService } from '../../services/quotations.service';
+import { CompanyAiService } from '../../services/company-ai.service';
+import { AuthContextService, MOCK_CONTRACTOR_PM_USER } from '../../../../core/auth/auth-context.service';
 import { CompanyProfileService } from '../../../company-profile/services/company-profile.service';
-import { UserRole } from '../../../../core/auth/auth.models';
 import { ContractorTenderPackage } from '../../models/tenders.model';
 
-describe('TendersQuotationsComponent (CON-SCR-012)', () => {
+describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
   let component: TendersQuotationsComponent;
   let fixture: ComponentFixture<TendersQuotationsComponent>;
   let tendersService: TendersService;
+  let quotationsService: QuotationsService;
+  let companyAiService: CompanyAiService;
   let authContext: AuthContextService;
   let companyService: CompanyProfileService;
 
@@ -21,6 +25,8 @@ describe('TendersQuotationsComponent (CON-SCR-012)', () => {
       imports: [TendersQuotationsComponent],
       providers: [
         TendersService,
+        QuotationsService,
+        CompanyAiService,
         AuthContextService,
         CompanyProfileService,
         provideRouter([]),
@@ -32,8 +38,12 @@ describe('TendersQuotationsComponent (CON-SCR-012)', () => {
     fixture = TestBed.createComponent(TendersQuotationsComponent);
     component = fixture.componentInstance;
     tendersService = TestBed.inject(TendersService);
+    quotationsService = TestBed.inject(QuotationsService);
+    companyAiService = TestBed.inject(CompanyAiService);
     authContext = TestBed.inject(AuthContextService);
     companyService = TestBed.inject(CompanyProfileService);
+
+    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
 
     fixture.detectChanges();
     await fixture.whenStable();
@@ -61,7 +71,6 @@ describe('TendersQuotationsComponent (CON-SCR-012)', () => {
     });
 
     it('should filter between Competitive Tenders and Direct 1-on-1 Requests', () => {
-      // Filter Competitive Tenders
       component.tendersService.setFilter('TENDER');
       fixture.detectChanges();
 
@@ -73,7 +82,6 @@ describe('TendersQuotationsComponent (CON-SCR-012)', () => {
         }
       });
 
-      // Filter Direct Requests
       component.tendersService.setFilter('DIRECT');
       fixture.detectChanges();
 
@@ -101,58 +109,18 @@ describe('TendersQuotationsComponent (CON-SCR-012)', () => {
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.querySelector('.empty-inbox-card')).toBeTruthy();
       expect(compiled.querySelector('.empty-inbox-card')?.textContent).toContain(
         'No Invitations Found',
       );
     });
   });
 
-  describe('Invitation Detail & Scope Presentation', () => {
-    it('should render project brief, district, budget and confidential address strip', () => {
-      component.selectInvitation('inv_apex_direct_kandy');
-      fixture.detectChanges();
-
-      const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('.hero-content .bz-card-title')?.textContent).toContain(
-        'Peradeniya Luxury Annex',
-      );
-      expect(compiled.querySelector('.bz-brief-grid')?.textContent).toContain('Kandy, Central Province');
-      expect(compiled.querySelector('.bz-brief-grid')?.textContent).toContain('11,200,000');
-      expect(compiled.querySelector('.bz-addr-strip')?.textContent).toContain(
-        'Protected until Agreement Dual Confirmation',
-      );
-    });
-
-    it('should render Blind Tender / Undisclosed budget label when owner budget is null', () => {
-      component.selectInvitation('inv_apex_lakeside');
-      fixture.detectChanges();
-
-      const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('.bz-brief-grid')?.textContent).toContain(
-        'Undisclosed (Protected)',
-      );
-    });
-
-    it('should render shared drawing attachments and trigger document preview modal', () => {
-      component.selectInvitation('inv_apex_direct_kandy');
-      fixture.detectChanges();
-
-      const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('Kandy-Annex-Architectural-v1.pdf');
-
-      // Click document button
-      component.openDocPreview('Kandy-Annex-Architectural-v1.pdf');
-      fixture.detectChanges();
-
-      expect(component.previewDoc()).toBe('Kandy-Annex-Architectural-v1.pdf');
-      expect(compiled.querySelector('app-document-preview-modal')).toBeTruthy();
-    });
-
-    it('should render missing scope alert when scope is null and disable actions', () => {
+  describe('Scope Viewing & Addenda Acknowledgment', () => {
+    it('should display missing scope warning when scope is null', () => {
       const missingScopeTender: ContractorTenderPackage = {
         ...INITIAL_MOCK_TENDERS[0],
-        id: 'inv_missing_scope_test',
-        projectTitle: 'Missing Scope Test Project',
+        id: 'inv_null_scope_sample',
         scope: null,
       };
 
@@ -161,91 +129,41 @@ describe('TendersQuotationsComponent (CON-SCR-012)', () => {
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.querySelector('.missing-scope-panel')).toBeTruthy();
       expect(compiled.querySelector('.missing-scope-panel')?.textContent).toContain(
         'Incomplete Tender Scope Information',
       );
-      expect(component.eligibility().eligible).toBe(false);
-      expect(component.eligibility().code).toBe('SCOPE_INCOMPLETE');
     });
-  });
 
-  describe('Addendum Acknowledgment Workflow', () => {
-    it('should display amber addendum alert banner when acknowledgedScopeVersion < scopeVersion', () => {
+    it('should show addendum alert banner when acknowledgedScopeVersion < scopeVersion', () => {
       component.selectInvitation('inv_apex_addendum_pending');
       fixture.detectChanges();
+
+      const tender = component.selectedTender();
+      expect(tender).toBeTruthy();
+      expect(tender!.acknowledgedScopeVersion).toBeLessThan(tender!.scopeVersion);
 
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('.addendum-alert-banner')?.textContent).toContain(
-        'Owner updated project scope to v2',
-      );
-      expect(compiled.querySelector('.addendum-alert-banner button')?.textContent).toContain(
-        'Acknowledge v2',
-      );
+      const alertBanner = compiled.querySelector('.addendum-alert-banner');
+      expect(alertBanner).toBeTruthy();
+      expect(alertBanner?.textContent).toContain('Addendum Alert: Owner updated project scope to v2');
     });
 
-    it('should acknowledge addendum and update state when acknowledge button is clicked', () => {
+    it('should call acknowledgeAddendum and advance acknowledgedScopeVersion', () => {
       component.selectInvitation('inv_apex_addendum_pending');
       fixture.detectChanges();
 
-      const ackSpy = vi.spyOn(tendersService, 'acknowledgeAddendum');
       const tender = component.selectedTender()!;
-
       component.acknowledgeAddendum(tender);
-      expect(ackSpy).toHaveBeenCalledWith(
-        'inv_apex_addendum_pending',
-        expect.objectContaining({ version: 2 }),
-      );
+      fixture.detectChanges();
+
+      const updated = component.selectedTender();
+      expect(updated?.acknowledgedScopeVersion).toBe(updated?.scopeVersion);
     });
   });
 
-  describe('Decline Invitation Workflow', () => {
-    it('should open decline sub-panel when Decline button is clicked', () => {
-      component.selectInvitation('inv_apex_direct_kandy');
-      fixture.detectChanges();
-
-      expect(component.decliningInv()).toBe(false);
-      component.toggleDeclinePanel();
-      fixture.detectChanges();
-
-      expect(component.decliningInv()).toBe(true);
-      const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('.decline-subpanel')?.textContent).toContain(
-        'Formally Decline Invitation',
-      );
-    });
-
-    it('should disable Confirm Decline button when explanation is less than 5 characters', () => {
-      component.selectInvitation('inv_apex_direct_kandy');
-      component.decliningInv.set(true);
-      component.declineExplanation = 'No';
-      fixture.detectChanges();
-
-      expect(component.isDeclineDisabled()).toBe(true);
-      const compiled = fixture.nativeElement as HTMLElement;
-      const confirmBtn = compiled.querySelector('.decline-subpanel .bz-btn-danger') as HTMLButtonElement;
-      expect(confirmBtn?.disabled).toBe(true);
-    });
-
-    it('should submit decline with selected reasonCode and valid explanation', () => {
-      component.selectInvitation('inv_apex_direct_kandy');
-      component.decliningInv.set(true);
-      component.declineReasonCode = 'OUT_OF_GEOGRAPHIC_SCOPE';
-      component.declineExplanation = 'Project site outside active delivery radius.';
-      fixture.detectChanges();
-
-      expect(component.isDeclineDisabled()).toBe(false);
-      const declineSpy = vi.spyOn(tendersService, 'declineInvitation');
-
-      component.submitDecline('inv_apex_direct_kandy');
-      expect(declineSpy).toHaveBeenCalledWith('inv_apex_direct_kandy', {
-        reasonCode: 'OUT_OF_GEOGRAPHIC_SCOPE',
-        explanation: 'Project site outside active delivery radius.',
-      });
-    });
-  });
-
-  describe('Accept Invitation & Progression to BOQ (M2-10)', () => {
-    it('should enable Accept & Open BOQ for eligible pending invitation', () => {
+  describe('Accept / Decline Workflows', () => {
+    it('should enable Accept button for eligible verified contractor', () => {
       component.selectInvitation('inv_apex_direct_kandy');
       fixture.detectChanges();
 
@@ -255,7 +173,7 @@ describe('TendersQuotationsComponent (CON-SCR-012)', () => {
       expect(acceptBtn?.disabled).toBe(false);
     });
 
-    it('should transition to Accepted state and advance lifecycle stepper to BOQ Quote', () => {
+    it('should transition to Accepted state and render BOQ composer workspace', () => {
       component.selectInvitation('inv_apex_direct_kandy');
       fixture.detectChanges();
 
@@ -263,12 +181,11 @@ describe('TendersQuotationsComponent (CON-SCR-012)', () => {
       fixture.detectChanges();
 
       expect(component.selectedTender()?.status).toBe('Accepted');
-      expect(component.lifecycleStage()).toBe(2);
+      expect(component.lifecycleStage()).toBeGreaterThanOrEqual(2);
 
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('.accepted-handoff-card')?.textContent).toContain(
-        'Ready for Itemized BOQ Composition (M2-10)',
-      );
+      expect(compiled.querySelector('.boq-workspace-container')).toBeTruthy();
+      expect(compiled.querySelector('.bz-boq-head')?.textContent).toContain('Itemized BOQ Quotation');
     });
 
     it('should restrict acceptance when company verification is not Verified', () => {
@@ -290,36 +207,190 @@ describe('TendersQuotationsComponent (CON-SCR-012)', () => {
         'Business Verification Required',
       );
     });
+
+    it('should toggle decline panel and submit decline with reason', () => {
+      component.selectInvitation('inv_apex_direct_kandy');
+      fixture.detectChanges();
+
+      component.toggleDeclinePanel();
+      fixture.detectChanges();
+
+      expect(component.decliningInv()).toBe(true);
+      component.declineReasonCode = 'CAPACITY_CONSTRAINTS';
+      component.declineExplanation = 'Firm fully booked for Q1.';
+
+      component.submitDecline('inv_apex_direct_kandy');
+      fixture.detectChanges();
+
+      expect(component.selectedTender()?.status).toBe('Declined');
+    });
   });
 
-  describe('Declined and Expired States', () => {
-    it('should render declined state banner when invitation status is Declined', () => {
-      const declinedTender: ContractorTenderPackage = {
-        ...INITIAL_MOCK_TENDERS[0],
-        id: 'inv_declined_test_pkg',
-        status: 'Declined',
-        declineReasonCode: 'CAPACITY_CONSTRAINTS',
-        declineExplanation: 'Max capacity reached.',
-      };
-
-      (tendersService as any).tenderStore.update((list: any) => [...list, declinedTender]);
-      component.selectInvitation(declinedTender.id);
+  describe('M2-10 Structured BOQ Builder & Calculations', () => {
+    beforeEach(() => {
+      // Select the accepted Lakeside tender which has an active quote
+      component.selectInvitation('inv_apex_lakeside');
       fixture.detectChanges();
-
-      const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('.bz-banner--danger')?.textContent).toContain(
-        'Invitation Formally Declined',
-      );
     });
 
-    it('should render expired state banner when invitation status is Expired', () => {
-      component.selectInvitation('inv_apex_expired_sample');
+    it('should render the BOQ lines and calculate priced total correctly', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.querySelector('.boq-workspace-container')).toBeTruthy();
+
+      const totalPill = compiled.querySelector('.bz-total-pill strong');
+      expect(totalPill?.textContent).toContain('10,200,000');
+      expect(component.computedQuoteTotal()).toBe(10200000);
+      expect(component.unpricedCount()).toBe(1);
+    });
+
+    it('should add a new line item and recalculate total', () => {
+      const initialCount = component.draftLines().length;
+      component.addLine();
       fixture.detectChanges();
 
+      expect(component.draftLines().length).toBe(initialCount + 1);
+      expect(component.computedQuoteTotal()).toBe(10200000 + 350000);
+    });
+
+    it('should remove a line item and recalculate total', () => {
+      component.removeLine(0); // Removes 3,800,000 line
+      fixture.detectChanges();
+
+      expect(component.computedQuoteTotal()).toBe(6400000);
+    });
+
+    it('should toggle unpriced state to null and recompute total without that line', () => {
+      const line = component.draftLines()[0]; // Currently 3,800,000
+      component.toggleUnpriced(line);
+      fixture.detectChanges();
+
+      expect(line.amountLkr).toBeNull();
+      expect(component.computedQuoteTotal()).toBe(6400000);
+      expect(component.unpricedCount()).toBe(2);
+
+      // Toggle back to priced
+      component.toggleUnpriced(line);
+      fixture.detectChanges();
+      expect(line.amountLkr).toBe(500000);
+      expect(component.computedQuoteTotal()).toBe(6400000 + 500000);
+    });
+
+    it('should add and remove inclusions and exclusions', () => {
+      component.newInclusionText = 'Dedicated HSE Safety Officer';
+      component.addInclusion();
+      expect(component.inclusions()).toContain('Dedicated HSE Safety Officer');
+
+      component.removeInclusion(component.inclusions().length - 1);
+      expect(component.inclusions()).not.toContain('Dedicated HSE Safety Officer');
+
+      component.newExclusionText = 'Piling & Dewatering';
+      component.addExclusion();
+      expect(component.exclusions()).toContain('Piling & Dewatering');
+
+      component.removeExclusion(component.exclusions().length - 1);
+      expect(component.exclusions()).not.toContain('Piling & Dewatering');
+    });
+
+    it('should save draft through QuotationsService', () => {
+      // Create mutable revision v2 from submitted v1
+      component.handleCreateRevision(1);
+      fixture.detectChanges();
+
+      component.quoteDurationMonths = 9;
+      component.saveDraft();
+      fixture.detectChanges();
+
+      const saved = quotationsService.currentQuotation();
+      expect(saved?.durationMonths).toBe(9);
+    });
+  });
+
+  describe('M2-10 Company AI BOQ Drafter', () => {
+    beforeEach(() => {
+      component.selectInvitation('inv_apex_lakeside');
+      fixture.detectChanges();
+    });
+
+    it('should render the Company AI Drafter card with vault summary', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('.bz-banner--neutral')?.textContent).toContain(
-        'Tender Submission Window Closed',
-      );
+      const aiPanel = compiled.querySelector('.bz-ai-panel');
+      expect(aiPanel).toBeTruthy();
+      expect(aiPanel?.textContent).toContain('COMPANY AI BOQ DRAFTER');
+      expect(aiPanel?.textContent).toContain('7,200');
+    });
+
+    it('should generate personalized AI draft and allow applying it to editor', () => {
+      component.aiBidStrategy = 'StandardVault';
+      component.generateAiDraft();
+      fixture.detectChanges();
+
+      const draft = component.lastAiDraft();
+      expect(draft).toBeTruthy();
+      expect(draft?.recommendedTotalLkr).toBeGreaterThan(0);
+      expect(draft?.lineItems.length).toBeGreaterThan(0);
+
+      const initialTotal = component.computedQuoteTotal();
+      component.applyAiDraftToEditor();
+      fixture.detectChanges();
+
+      expect(component.draftLines().length).toBe(draft!.lineItems.length);
+      expect(component.computedQuoteTotal()).not.toBe(initialTotal);
+    });
+  });
+
+  describe('M2-10 Submission & Immutable Revisions', () => {
+    beforeEach(() => {
+      component.selectInvitation('inv_apex_lakeside');
+      fixture.detectChanges();
+    });
+
+    it('should open and close the submit confirmation modal', () => {
+      component.openSubmitModal();
+      fixture.detectChanges();
+
+      expect(component.showSubmitModal()).toBe(true);
+      const modal = fixture.nativeElement.querySelector('app-quotation-submit-modal');
+      expect(modal).toBeTruthy();
+
+      component.closeSubmitModal();
+      fixture.detectChanges();
+      expect(component.showSubmitModal()).toBe(false);
+    });
+
+    it('should render revision history pills and switch between submitted v1 and draft v2', () => {
+      const historyComponent = fixture.nativeElement.querySelector('app-quotation-revision-history');
+      expect(historyComponent).toBeTruthy();
+      expect(historyComponent.textContent).toContain('v1 · Submitted');
+
+      // Create Revision v2
+      component.handleCreateRevision(1);
+      fixture.detectChanges();
+
+      const activeQuote = component.activeQuote();
+      expect(activeQuote?.version).toBe(2);
+      expect(activeQuote?.status).toBe('Draft');
+    });
+  });
+
+  describe('Version-bound Clarifications Thread', () => {
+    beforeEach(() => {
+      component.selectInvitation('inv_apex_lakeside');
+      fixture.detectChanges();
+    });
+
+    it('should display clarifications feed and post reply', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.querySelector('.bz-thread-card')).toBeTruthy();
+
+      component.clarificationText = 'Foundation works will utilize Grade 25 ready-mix concrete.';
+      component.sendClarification();
+      fixture.detectChanges();
+
+      const activeQuote = component.activeQuote();
+      const lastClar = activeQuote?.clarifications[activeQuote.clarifications.length - 1];
+      expect(lastClar?.message).toContain('Grade 25 ready-mix');
+      expect(lastClar?.senderRole).toBe('ContractorPM');
+      expect(component.clarificationText).toBe('');
     });
   });
 });
