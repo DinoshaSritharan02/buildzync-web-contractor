@@ -176,59 +176,9 @@
       <app-site-ops-workforce-tab [projectId]="projectId()" />
     </section>
 
-    <!-- Tab 3: Materials & Physical GRN (CON-SCR-020) -->
+    <!-- Tab 3: Materials & Physical GRN (CON-SCR-020 / M6-03) -->
     <section class="tab-pane" *ngIf="activeTab() === 'materials'">
-      <div class="pane-header flex-between mb-3">
-        <div>
-          <h2 class="pane-title">Materials Pipeline & Physical Gate Receipts (GRN)</h2>
-          <p class="pane-sub text-sm text-muted">
-            Field requisitions, finish option curation, purchase orders, and physical site delivery goods receipts.
-          </p>
-        </div>
-        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" *ngIf="isSupervisor()">
-          <app-bz-icon name="plus" [size]="14" />
-          Record Physical Delivery (GRN)
-        </button>
-      </div>
-
-      <div class="pipeline-grid bz-grid bz-grid-2-1">
-        <!-- Requisitions & POs -->
-        <div class="pipeline-card">
-          <h3 class="pipeline-title">Active Site Material Requisitions</h3>
-          <ul class="pipeline-list">
-            <li class="pipeline-item flex-between">
-              <div>
-                <strong>Portland Pozzolana Cement (50kg bags)</strong>
-                <span class="d-block text-xs text-muted">Req #REQ-104 · Qty: 200 Bags</span>
-              </div>
-              <app-status-badge status="Approved" />
-            </li>
-            <li class="pipeline-item flex-between">
-              <div>
-                <strong>Tor Steel Rebar (12mm & 16mm)</strong>
-                <span class="d-block text-xs text-muted">Req #REQ-105 · Qty: 3.5 Metric Tons</span>
-              </div>
-              <app-status-badge status="PO Issued" />
-            </li>
-          </ul>
-        </div>
-
-        <!-- GRN Attestation Box -->
-        <div class="grn-box">
-          <div class="grn-header flex-row mb-2">
-            <app-bz-icon name="check-circle" [size]="20" />
-            <h3 class="grn-title">Physical GRN Gate Attestation</h3>
-          </div>
-          <p class="grn-desc text-xs text-muted mb-3">
-            Mandatory invariant: Only the assigned Site Supervisor physically inspects arriving materials and signs off the Delivery Note with photo proof. PM purchasing authority cannot forge this attestation.
-          </p>
-          <div class="recent-grn-receipt">
-            <span class="text-xs text-muted">Latest Gate Receipt:</span>
-            <strong class="d-block text-sm">GRN-2026-042 · Ready-Mix Concrete Grade 30</strong>
-            <span class="text-xs text-success">Attested by Sunil Silva (Site Supervisor)</span>
-          </div>
-        </div>
-      </div>
+      <app-materials-purchasing-tab [projectId]="projectId()" />
     </section>
 
     <!-- Tab 4: Finance & Claims (CON-SCR-021) - PM Only -->

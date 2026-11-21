@@ -60,7 +60,7 @@
     </div>
 
     <!-- KPI 4: Gate Deliveries -->
-    <div class="bz-kpi-card">
+    <a routerLink="/supervisor/receipts" class="bz-kpi-card text-decoration-none">
       <div class="flex-between">
         <span class="bz-kpi-label">Gate Receipts</span>
         <span class="bz-kpi-icon blue">
@@ -68,8 +68,11 @@
         </span>
       </div>
       <div class="bz-kpi-val tabular-nums">{{ summary().gateDeliveriesPending }}</div>
-      <div class="bz-kpi-foot text-muted">Pending physical attestation</div>
-    </div>
+      <div class="bz-kpi-foot text-muted flex-between">
+        <span>Pending physical attestation</span>
+        <span class="text-xs text-sky-600 font-semibold">Verify POs &rarr;</span>
+      </div>
+    </a>
   </section>
 
   <!-- Quick Field Navigation Strip -->
@@ -89,6 +92,10 @@
     <a routerLink="/supervisor/reports" class="quick-nav-pill flex-row gap-2">
       <app-bz-icon name="document" [size]="15" />
       <span>Daily Site Diary</span>
+    </a>
+    <a routerLink="/supervisor/receipts" class="quick-nav-pill flex-row gap-2">
+      <app-bz-icon name="truck" [size]="15" />
+      <span>Gate Receipts (GRN)</span>
     </a>
   </section>
 

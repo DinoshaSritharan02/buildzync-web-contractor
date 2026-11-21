@@ -1,0 +1,323 @@
+<div class="supervisor-receipts-container">
+  @if (!lockedProjectId()) {
+    <header class="bz-page-head flex-between mb-4">
+      <div>
+        <h1 class="bz-page-title">Site Gate Material Receipts (GRN)</h1>
+        <p class="bz-page-sub text-xs text-muted">
+          Verify physical deliveries against expected Purchase Order quantities with photo proof, and raise material requisitions to your Contractor PM.
+        </p>
+      </div>
+
+      <div class="site-selector-wrap">
+        <select
+          class="bz-select"
+          [ngModel]="siteFilter()"
+          (ngModelChange)="siteFilter.set($event)"
+        >
+          <option value="ALL">All Assigned Sites</option>
+          @for (p of assignedProjects(); track p.id) {
+            <option [value]="p.id">{{ p.name }}</option>
+          }
+        </select>
+      </div>
+    </header>
+  }
+
+  <!-- Confidentiality Banner (Zero Commercial Data Invariant) -->
+  <div class="confidentiality-shield mb-3 flex-row gap-2 items-center">
+    <app-bz-icon name="shield" [size]="16" class="text-sky-700" />
+    <span class="text-xs">
+      <strong>Commercial Redaction Enforced:</strong> Supplier pricing, unit rates, and PO commercial amounts are confidential to Contractor PM &amp; Finance. Verify physical quantities, delivery dockets, and damaged stock only.
+    </span>
+  </div>
+
+  <!-- 2-Tab Navigation Bar -->
+  <nav class="subtab-nav flex-row gap-2 mb-3">
+    <button
+      type="button"
+      class="bz-btn bz-btn-sm"
+      [class.bz-btn-primary]="activeSubTab() === 'deliveries'"
+      [class.bz-btn-secondary]="activeSubTab() !== 'deliveries'"
+      (click)="activeSubTab.set('deliveries')"
+    >
+      <app-bz-icon name="truck" [size]="14" />
+      <span>Gate Deliveries ({{ expectedPos().length }})</span>
+    </button>
+    <button
+      type="button"
+      class="bz-btn bz-btn-sm"
+      [class.bz-btn-primary]="activeSubTab() === 'requests'"
+      [class.bz-btn-secondary]="activeSubTab() !== 'requests'"
+      (click)="activeSubTab.set('requests')"
+    >
+      <app-bz-icon name="plus" [size]="14" />
+      <span>Material Requisitions ({{ matReqs().length }})</span>
+    </button>
+  </nav>
+
+  <!-- Alerts -->
+  @if (errorMsg()) {
+    <div class="bz-alert bz-alert--danger mb-3 flex-between">
+      <div class="flex-row gap-2 items-center">
+        <app-bz-icon name="alert" [size]="16" />
+        <span>{{ errorMsg() }}</span>
+      </div>
+      <button type="button" class="bz-btn-icon" (click)="errorMsg.set(null)">✕</button>
+    </div>
+  }
+
+  @if (successMsg()) {
+    <div class="bz-alert bz-alert--success mb-3 flex-between">
+      <div class="flex-row gap-2 items-center">
+        <app-bz-icon name="check-circle" [size]="16" />
+        <span>{{ successMsg() }}</span>
+      </div>
+      <button type="button" class="bz-btn-icon" (click)="successMsg.set(null)">✕</button>
+    </div>
+  }
+
+  <!-- TAB 1: GATE DELIVERIES -->
+  @if (activeSubTab() === 'deliveries') {
+    <section class="deliveries-section">
+      <div class="section-title-wrap mb-3">
+        <h3 class="section-heading text-sm font-bold text-navy">Expected Purchase Orders &amp; Gate Attestation</h3>
+        <p class="text-xs text-muted">Inspect arriving material against issued order numbers and record accepted quantities.</p>
+      </div>
+
+      <div class="pos-list flex-col gap-3 mb-4">
+        @for (po of expectedPos(); track po.id) {
+          <div class="po-gate-card">
+            <div class="flex-between items-start mb-2">
+              <div>
+                <strong class="item-title">{{ po.poNumber }} &middot; {{ po.materialName }}</strong>
+                <div class="text-xs text-muted mt-1">
+                  Site: <strong>{{ projectTitle(po.projectId) }}</strong> &middot;
+                  Vendor: <strong>{{ po.vendorName }}</strong> &middot;
+                  Ordered: <strong>{{ po.orderedQty }} {{ po.unit }}</strong> &middot;
+                  Received: <strong class="text-emerald-700">{{ receivedForPo(po.id) }} {{ po.unit }}</strong> &middot;
+                  Remaining: <strong class="text-amber-700">{{ remainingForPo(po.id, po.orderedQty) }} {{ po.unit }}</strong> &middot;
+                  ETA: <strong>{{ formatDate(po.expectedDeliveryDate) }}</strong>
+                </div>
+                @if (po.selectedSpecification) {
+                  <div class="spec-text text-xs text-sky-800 mt-1">
+                    Spec to Verify: <em>{{ po.selectedSpecification }}</em>
+                  </div>
+                }
+              </div>
+              <app-status-badge [status]="po.status" />
+            </div>
+
+            <!-- Inward GRN Attestation Form -->
+            <div class="grn-form-wrap pt-3 mt-2 border-top">
+              <div class="bz-grid bz-grid-4 mb-3">
+                <div class="bz-field">
+                  <label class="bz-label">Delivery Note / Docket # <span class="req">*</span></label>
+                  <input
+                    class="bz-input"
+                    [ngModel]="formFor(po.id, po.orderedQty).deliveryNoteNo"
+                    (ngModelChange)="updateForm(po.id, po.orderedQty, { deliveryNoteNo: $event })"
+                    placeholder="e.g. DN-9042"
+                  />
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label">Accepted Qty ({{ po.unit }}) <span class="req">*</span></label>
+                  <input
+                    type="number"
+                    min="0"
+                    class="bz-input"
+                    [ngModel]="formFor(po.id, po.orderedQty).acceptedQty"
+                    (ngModelChange)="updateForm(po.id, po.orderedQty, { acceptedQty: +$event })"
+                  />
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label">Damaged / Short Qty</label>
+                  <input
+                    type="number"
+                    min="0"
+                    class="bz-input"
+                    [ngModel]="formFor(po.id, po.orderedQty).damagedQty"
+                    (ngModelChange)="updateForm(po.id, po.orderedQty, { damagedQty: +$event })"
+                  />
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label">Gate Inspection Notes</label>
+                  <input
+                    class="bz-input"
+                    [ngModel]="formFor(po.id, po.orderedQty).notes"
+                    (ngModelChange)="updateForm(po.id, po.orderedQty, { notes: $event })"
+                    placeholder="Condition / shortage notes..."
+                  />
+                </div>
+              </div>
+
+              <!-- Mandatory Gate Delivery Photo Upload -->
+              <div class="mb-3">
+                <app-image-upload-dropzone
+                  label="Gate Delivery Note or Material Photograph"
+                  [required]="true"
+                  [multiple]="false"
+                  [photos]="formFor(po.id, po.orderedQty).photoUrls"
+                  (photosChange)="updateForm(po.id, po.orderedQty, { photoUrls: $event })"
+                />
+              </div>
+
+              <div class="flex-between items-center">
+                <span class="text-xs text-muted">
+                  Physical attestation will update received quantities and notify Contractor PM.
+                </span>
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-primary bz-btn-sm"
+                  (click)="attest(po.id, po.orderedQty)"
+                >
+                  <app-bz-icon name="check-circle" [size]="14" />
+                  Confirm Gate Delivery Receipt
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+        @if (expectedPos().length === 0) {
+          <div class="empty-state text-center p-4">
+            <app-bz-icon name="truck" [size]="32" />
+            <h4 class="text-sm font-bold text-navy mt-2">No Pending Gate Deliveries</h4>
+            <p class="text-xs text-muted">All active Purchase Orders for your site have been delivered or are awaiting PM issuance.</p>
+          </div>
+        }
+      </div>
+
+      <!-- Verified Physical Gate Receipts Audit Ledger -->
+      <div class="receipts-ledger-card">
+        <h4 class="ledger-title text-sm font-bold text-navy mb-3">Verified Physical Gate Receipts</h4>
+        @if (receipts().length === 0) {
+          <p class="text-xs text-muted">No physical receipts verified yet.</p>
+        } @else {
+          <div class="receipts-list flex-col gap-2">
+            @for (r of receipts(); track r.id) {
+              <div class="receipt-item flex-between p-2 border rounded">
+                <div class="flex-row gap-3 items-center">
+                  @if (r.photoUrl) {
+                    <img [src]="r.photoUrl" alt="Delivery Docket" class="receipt-thumbnail" />
+                  }
+                  <div>
+                    <strong class="text-xs">{{ r.poNumber }} &middot; Docket: {{ r.deliveryNoteNo }}</strong>
+                    <span class="text-xs text-muted"> ({{ r.materialName }})</span>
+                    <div class="text-xs text-muted mt-1">
+                      Accepted: <strong class="text-emerald-700">{{ r.acceptedQty }}</strong> &middot;
+                      @if (r.damagedQty > 0) {
+                        Damaged: <strong class="text-danger">{{ r.damagedQty }}</strong> &middot;
+                      }
+                      Received: {{ formatDate(r.receivedDate) }} &middot; By {{ r.attestedByName }}
+                    </div>
+                  </div>
+                </div>
+                <app-status-badge [status]="r.pmDisputed ? 'Disputed' : 'Accepted'" />
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- TAB 2: MATERIAL REQUISITIONS -->
+  @if (activeSubTab() === 'requests') {
+    <section class="requests-grid bz-grid bz-grid-2">
+      <!-- Raise Requisition Form -->
+      <div class="req-form-card p-3 border rounded bg-white">
+        <h4 class="text-sm font-bold text-navy mb-2">Request Site Materials from PM</h4>
+        <p class="text-xs text-muted mb-3">
+          PM reviews site requisitions, selects suppliers, procures owner finishes, and issues the Purchase Order.
+        </p>
+
+        @if (!lockedProjectId()) {
+          <div class="bz-field mb-2">
+            <label class="bz-label">Assigned Construction Site <span class="req">*</span></label>
+            <select class="bz-select" [(ngModel)]="reqProjId">
+              @for (p of assignedProjects(); track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="bz-field mb-2">
+          <label class="bz-label">Linked Work Task</label>
+          <select class="bz-select" [(ngModel)]="reqTaskId">
+            <option value="">General Site Requirement</option>
+            @for (t of tasksForReqProj(); track t.id) {
+              <option [value]="t.id">{{ t.title }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="bz-field mb-2">
+          <label class="bz-label">Material Description <span class="req">*</span></label>
+          <input class="bz-input" [(ngModel)]="reqMatName" placeholder="e.g. Portland Pozzolana Cement (50kg Bags)" />
+        </div>
+
+        <div class="bz-grid bz-grid-3 mb-2">
+          <div class="bz-field">
+            <label class="bz-label">Quantity <span class="req">*</span></label>
+            <input type="number" min="1" class="bz-input" [(ngModel)]="reqQty" />
+          </div>
+          <div class="bz-field">
+            <label class="bz-label">Unit</label>
+            <input class="bz-input" [(ngModel)]="reqUnit" placeholder="Bags / Tons / Cubes" />
+          </div>
+          <div class="bz-field">
+            <label class="bz-label">Need By Date</label>
+            <input type="date" class="bz-input" [(ngModel)]="reqNeedByDate" />
+          </div>
+        </div>
+
+        <div class="bz-field mb-3">
+          <label class="bz-label">Technical Specification / Storage Notes</label>
+          <input class="bz-input" [(ngModel)]="reqNotes" placeholder="Grade, brand requirement, or delivery location notes..." />
+        </div>
+
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary w-full"
+          [disabled]="!reqMatName().trim() || reqQty() <= 0"
+          (click)="submitMatReq()"
+        >
+          <app-bz-icon name="plus" [size]="14" />
+          Send Requisition to Contractor PM
+        </button>
+      </div>
+
+      <!-- Requisition Tracker -->
+      <div class="req-tracker-card p-3 border rounded bg-white">
+        <h4 class="text-sm font-bold text-navy mb-2">Site Material Requisition Tracker</h4>
+        @if (matReqs().length === 0) {
+          <div class="empty-state text-center p-4">
+            <app-bz-icon name="clipboard" [size]="28" />
+            <p class="text-xs text-muted mt-2">No material requisitions logged yet.</p>
+          </div>
+        } @else {
+          <div class="req-list flex-col gap-2">
+            @for (mr of matReqs(); track mr.id) {
+              <div class="req-item p-2 border rounded">
+                <div class="flex-between mb-1">
+                  <strong class="text-xs">{{ mr.materialName }} ({{ mr.requestedQty }} {{ mr.unit }})</strong>
+                  <app-status-badge [status]="mr.status" />
+                </div>
+                <div class="text-xs text-muted">
+                  {{ projectTitle(mr.projectId) }} &middot;
+                  Task: <strong>{{ mr.taskTitle || 'Site Directive' }}</strong> &middot;
+                  Need by: <strong>{{ formatDate(mr.needByDate) }}</strong>
+                </div>
+                @if (mr.pmDecisionNotes) {
+                  <div class="pm-note text-xs text-sky-800 bg-sky-50 p-1 mt-1 rounded">
+                    PM Note: {{ mr.pmDecisionNotes }}
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>
