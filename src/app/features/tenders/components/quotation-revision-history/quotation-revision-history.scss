@@ -1,0 +1,130 @@
+.bz-revision-hub {
+  padding: 14px 16px;
+  background: #F8FAFC;
+  border-radius: 12px;
+  border: 1px solid var(--bz-border, #E2E8F0);
+  margin-bottom: 18px;
+}
+
+.version-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.version-pill {
+  padding: 5px 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--bz-border, #CBD5E1);
+  background: #FFFFFF;
+  color: var(--bz-text-muted, #64748B);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    border-color: var(--bz-navy, #0F172A);
+    color: var(--bz-navy, #0F172A);
+  }
+
+  &.is-active {
+    background: var(--bz-navy, #0F172A);
+    color: #FFFFFF;
+    border-color: var(--bz-navy, #0F172A);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+  }
+
+  &.is-draft {
+    border-style: dashed;
+    border-color: var(--bz-orange, #FF7A00);
+    color: var(--bz-orange, #FF7A00);
+
+    &.is-active {
+      background: var(--bz-orange, #FF7A00);
+      color: #FFFFFF;
+      border-style: solid;
+    }
+  }
+}
+
+.immutable-view-panel {
+  padding: 14px;
+  background: #FFFFFF;
+  border-radius: 10px;
+  border: 1px solid var(--bz-border, #E2E8F0);
+  margin-top: 10px;
+}
+
+.owner-feedback-callout {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+}
+
+.hist-metrics {
+  gap: 8px;
+}
+
+.hist-metric-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #F8FAFC;
+  border: 1px solid var(--bz-border, #E2E8F0);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hist-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--bz-text-muted, #64748B);
+}
+
+.hist-value {
+  font-size: 13px;
+  color: var(--bz-navy, #0F172A);
+}
+
+.hist-lines-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hist-line-row {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #F8FAFC;
+  border: 1px solid var(--bz-border, #E2E8F0);
+}
+
+.border-top-dashed {
+  border-top: 1px dashed var(--bz-border, #E2E8F0);
+}
+
+.text-orange {
+  color: var(--bz-orange, #FF7A00);
+}
+
+.text-navy {
+  color: var(--bz-navy, #0F172A);
+}
+
+.text-danger {
+  color: var(--bz-danger, #DC2626);
+}
+
+.letter-spacing {
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 780px) {
+  .hist-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+}

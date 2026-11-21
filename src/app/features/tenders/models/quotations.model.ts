@@ -1,0 +1,180 @@
+import { TenderAttachment } from './tenders.model';
+
+export type QuotationStatus =
+  | 'Draft'
+  | 'Submitted'
+  | 'UnderReview'
+  | 'RevisionRequested'
+  | 'Selected'
+  | 'Superseded'
+  | 'Withdrawn'
+  | 'Declined';
+
+export interface BoqLineItem {
+  id: string;
+  title: string;
+  description: string;
+  quantity?: number;
+  unit?: string;
+  unitRate?: number;
+  amountLkr: number | null;
+}
+
+export interface QuotationClarification {
+  id: string;
+  quotationId: string;
+  scopeVersion: number;
+  senderRole: 'ContractorPM' | 'Owner' | 'Admin';
+  senderName: string;
+  message: string;
+  timestamp: string;
+}
+
+export interface QuotationDraft {
+  id: string;
+  tenderId: string;
+  projectId: string;
+  contractorOrgId: string;
+  version: number;
+  status: QuotationStatus;
+  scopeVersion: number;
+  durationMonths: number;
+  proposedStartDate: string;
+  proposedEndDate: string;
+  validityDate: string;
+  lineItems: BoqLineItem[];
+  inclusions: string[];
+  exclusions: string[];
+  totalAmountLkr: number;
+  unpricedLinesCount: number;
+  submittedAt?: string;
+  submittedBy?: string;
+  ownerFeedback?: string;
+  rejectionReason?: string;
+  basedOnVersionId?: string;
+  clarifications: QuotationClarification[];
+}
+
+export interface QuotationRevisionRecord {
+  version: number;
+  quotationId: string;
+  submittedAt: string;
+  submittedBy: string;
+  totalAmountLkr: number;
+  lineItemsCount: number;
+  unpricedLinesCount: number;
+  durationMonths: number;
+  proposedStartDate: string;
+  proposedEndDate: string;
+  validityDate: string;
+  status: QuotationStatus;
+  scopeVersion: number;
+  ownerFeedback?: string;
+  snapshot: QuotationDraft;
+}
+
+export interface QuotationCreateRequest {
+  tenderId: string;
+  projectId: string;
+  boqLines: {
+    title: string;
+    description: string;
+    quantity?: number;
+    unit?: string;
+    unitRate?: number;
+    amountLkr: number | null;
+  }[];
+  durationMonths: number;
+  proposedStartDate: string;
+  proposedEndDate: string;
+  validityDate: string;
+  inclusions: string[];
+  exclusions: string[];
+}
+
+export interface QuotationDraftUpdate {
+  boqLines?: BoqLineItem[];
+  durationMonths?: number;
+  proposedStartDate?: string;
+  proposedEndDate?: string;
+  validityDate?: string;
+  inclusions?: string[];
+  exclusions?: string[];
+}
+
+export interface QuotationSubmitConfirmation {
+  expectedVersion: number;
+}
+
+export interface QuotationReceipt {
+  quotationId: string;
+  version: number;
+  status: 'Submitted';
+  submittedAt: string;
+  totalAmountLkr: number;
+  unpricedCount: number;
+}
+
+export interface QuotationRevisionRequest {
+  basedOnVersionId: string;
+  reason?: string;
+}
+
+export type BidStrategyMode = 'Conservative' | 'StandardVault' | 'CompetitiveWin';
+
+export interface CompanyAiDocument {
+  id: string;
+  orgId: string;
+  title: string;
+  docType: 'PastBOQ' | 'SupplierRateCard' | 'LabourCostSheet' | 'StandardTerms';
+  fileName: string;
+  sizeLabel: string;
+  uploadedAt: string;
+  parsedSummary: string;
+  isIndexed: boolean;
+}
+
+export interface CompanyAiProfile {
+  orgId: string;
+  isConfigured: boolean;
+  pricingStyle: 'Balanced' | 'Aggressive' | 'QualityLeader';
+  baseRatePerSqFtLkr: number;
+  targetProfitMarginPct: number;
+  overheadPct: number;
+  masonDailyRateLkr: number;
+  helperDailyRateLkr: number;
+  preferredFinishBrands: string;
+  warrantyMonths: number;
+  standardInclusions: string[];
+  standardExclusions: string[];
+  costNotes: string;
+  documents: CompanyAiDocument[];
+  lastTrainedAt: string;
+}
+
+export interface GeneratedCompanyQuoteDraft {
+  orgId: string;
+  companyName: string;
+  bidStrategy: BidStrategyMode;
+  estimatedSqFt: number;
+  directCostLkr: number;
+  overheadAmountLkr: number;
+  profitMarginAmountLkr: number;
+  recommendedTotalLkr: number;
+  effectiveMarginPct: number;
+  recommendedMonths: number;
+  lineItems: BoqLineItem[];
+  inclusions: string[];
+  exclusions: string[];
+  companyDnaSummary: string;
+  budgetComparisonNote: string | null;
+  suggestedClarificationQuestion: string;
+}
+
+export interface QuotationValidationResult {
+  valid: boolean;
+  errors: string[];
+  unpricedCount: number;
+  pricedCount: number;
+  totalLkr: number;
+}
