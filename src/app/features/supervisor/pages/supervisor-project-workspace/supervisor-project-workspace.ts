@@ -10,11 +10,12 @@ import { DualProgressBarComponent } from '../../../../shared/components/svg-char
 import {
   MOCK_ACTIVE_PROJECT,
   MOCK_PROJECTS_LIST,
-  MOCK_TASKS,
 } from '../../../../shared/fixtures/active-project.fixture';
 import { Project, ProjectTask } from '../../../../shared/models/project.model';
+import { TaskEvidenceModalComponent } from '../../components/task-evidence-modal/task-evidence-modal';
 import { SupervisorAttendanceComponent } from '../supervisor-attendance/supervisor-attendance';
 import { SupervisorDailyReportsComponent } from '../supervisor-daily-reports/supervisor-daily-reports';
+import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
 
 export type SupervisorWorkspaceTab =
   | 'tasks'
@@ -74,19 +75,21 @@ export interface SiteDirectiveMessage {
     DualProgressBarComponent,
     SupervisorAttendanceComponent,
     SupervisorDailyReportsComponent,
+    TaskEvidenceModalComponent,
   ],
   templateUrl: './supervisor-project-workspace.html',
   styleUrls: ['./supervisor-project-workspace.scss'],
 })
 export class SupervisorProjectWorkspaceComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
+  public readonly opsService = inject(SupervisorOperationsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   public readonly projectId = signal<string>('proj-active-001');
   public readonly activeTab = signal<SupervisorWorkspaceTab>('tasks');
   public readonly project = signal<Project | null>(MOCK_ACTIVE_PROJECT);
-  public readonly tasks = signal<ProjectTask[]>(MOCK_TASKS);
+  public readonly tasks = computed(() => this.opsService.tasks());
 
   // Field Blocker Dialog State
   public readonly blockerModalOpen = signal<boolean>(false);
@@ -95,6 +98,15 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
     'Material Delay' | 'Weather Interruption' | 'Drawing Clarification' | 'Labour Shortage' | 'Safety Concern'
   >('Material Delay');
   public readonly blockerReasonText = signal<string>('');
+
+  // Evidence & Completion Modal State (M5-08)
+  public readonly evidenceModalOpen = signal<boolean>(false);
+  public readonly activeEvidenceTask = signal<ProjectTask | null>(null);
+  public readonly feedbackMessage = signal<string | null>(null);
+
+  // Photo Lightbox State
+  public readonly lightboxUrl = signal<string | null>(null);
+  public readonly lightboxCaption = signal<string>('');
 
   // Daily Site Mock Records (Zero Commercial Exposure)
   public readonly attendanceRecords = signal<SiteAttendanceRecord[]>([
@@ -258,18 +270,8 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
   }
 
   public acknowledgeTask(taskId: string): void {
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            status: 'InProgress' as const,
-            acknowledgedAt: new Date().toISOString(),
-          };
-        }
-        return t;
-      }),
-    );
+    const user = this.auth.currentUser();
+    this.opsService.acknowledgeTask(taskId, user?.fullName || 'Site Supervisor');
   }
 
   public openBlockerModal(taskId: string): void {
@@ -291,51 +293,45 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
       return;
     }
 
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            status: 'Blocked' as const,
-            blockerCategory: this.selectedBlockerCategory(),
-            blockerReason: reason,
-          };
-        }
-        return t;
-      }),
-    );
-
+    this.opsService.flagBlocker(taskId, this.selectedBlockerCategory(), reason);
     this.closeBlockerModal();
   }
 
   public resolveBlocker(taskId: string): void {
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            status: 'InProgress' as const,
-            blockerReason: undefined,
-            blockerCategory: undefined,
-          };
-        }
-        return t;
-      }),
-    );
+    this.opsService.resolveBlocker(taskId);
   }
 
   public completeTask(taskId: string): void {
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            status: 'Completed' as const,
-          };
-        }
-        return t;
-      }),
-    );
+    const t = this.projectTasks().find((item) => item.id === taskId);
+    if (t) {
+      this.openEvidenceModal(t);
+    }
+  }
+
+  public openEvidenceModal(task: ProjectTask): void {
+    this.activeEvidenceTask.set(task);
+    this.evidenceModalOpen.set(true);
+  }
+
+  public closeEvidenceModal(): void {
+    this.evidenceModalOpen.set(false);
+    this.activeEvidenceTask.set(null);
+  }
+
+  public onEvidenceSubmitted(updatedTask: ProjectTask): void {
+    this.closeEvidenceModal();
+    this.feedbackMessage.set(`Task "${updatedTask.title}" evidence submitted. Awaiting PM verification.`);
+    setTimeout(() => this.feedbackMessage.set(null), 5000);
+  }
+
+  public openLightbox(url: string, caption?: string): void {
+    this.lightboxUrl.set(url);
+    this.lightboxCaption.set(caption || 'Task Evidence Photo');
+  }
+
+  public closeLightbox(): void {
+    this.lightboxUrl.set(null);
+    this.lightboxCaption.set('');
   }
 
   public postDirectiveMessage(): void {

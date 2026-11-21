@@ -3,15 +3,15 @@
   <header class="bz-page-header">
     <div class="bz-header-content">
       <div class="bz-title-group">
-        <h1 class="bz-page-title">Field Work Tasks & Directives</h1>
+        <h1 class="bz-page-title">Field Work Tasks &amp; Directives</h1>
         <p class="bz-page-sub">
-          Daily instructions, trade execution & immediate site blocker escalation.
+          Daily instructions, trade execution, photo evidence completion &amp; site blocker escalation.
         </p>
       </div>
       <div class="bz-header-badges">
         <span class="bz-field-badge">
           <app-bz-icon name="shield" [size]="14"></app-bz-icon>
-          <span>ZERO COMMERCIAL DATA · STRICT FIELD ACCESS</span>
+          <span>ZERO COMMERCIAL DATA &middot; STRICT FIELD ACCESS</span>
         </span>
       </div>
     </div>
@@ -26,16 +26,35 @@
         <span class="bz-metric-label">In Progress</span>
         <span class="bz-metric-val">{{ inProgressCount() }}</span>
       </div>
-      <div class="bz-metric-card bz-card-rose" (click)="setStatusFilter('BLOCKED')">
-        <span class="bz-metric-label">Blocked / Impediments</span>
-        <span class="bz-metric-val">{{ blockedCount() }}</span>
+      <div class="bz-metric-card bz-card-amber" (click)="setStatusFilter('AWAITING_REVIEW')">
+        <span class="bz-metric-label">Awaiting PM Review</span>
+        <span class="bz-metric-val">{{ awaitingReviewCount() }}</span>
       </div>
-      <div class="bz-metric-card bz-card-blue" (click)="setStatusFilter('COMPLETED')">
-        <span class="bz-metric-label">Completed</span>
-        <span class="bz-metric-val">{{ completedCount() }}</span>
+      <div class="bz-metric-card bz-card-rose" (click)="setStatusFilter('RETURNED')">
+        <span class="bz-metric-label">Returned for Rework</span>
+        <span class="bz-metric-val">{{ returnedCount() }}</span>
+      </div>
+      <div class="bz-metric-card bz-card-blue" (click)="setStatusFilter('PUBLISHED')">
+        <span class="bz-metric-label">Published to Owner</span>
+        <span class="bz-metric-val">{{ publishedCount() }}</span>
+      </div>
+      <div class="bz-metric-card bz-card-slate" (click)="setStatusFilter('BLOCKED')">
+        <span class="bz-metric-label">Blocked Impediments</span>
+        <span class="bz-metric-val">{{ blockedCount() }}</span>
       </div>
     </div>
   </header>
+
+  <!-- FEEDBACK TOAST / BANNER -->
+  @if (feedbackMessage()) {
+    <div class="bz-feedback-banner flex-between items-center mb-3">
+      <div class="flex-row items-center gap-2">
+        <app-bz-icon name="check-circle" class="text-emerald-700" [size]="16"></app-bz-icon>
+        <span class="text-sm font-semibold text-emerald-900">{{ feedbackMessage() }}</span>
+      </div>
+      <button type="button" class="bz-btn-ghost text-xs" (click)="feedbackMessage.set(null)">✕</button>
+    </div>
+  }
 
   <!-- CONTROLS: SITE SELECTOR, SEARCH & STATUS PILLS -->
   <section class="bz-filter-bar">
@@ -88,7 +107,7 @@
           [class.active]="selectedStatusFilter() === 'NOT_STARTED'"
           (click)="setStatusFilter('NOT_STARTED')"
         >
-          Pending / Not Started
+          Pending
         </button>
         <button
           type="button"
@@ -100,19 +119,35 @@
         </button>
         <button
           type="button"
+          class="bz-pill-btn bz-pill-amber"
+          [class.active]="selectedStatusFilter() === 'AWAITING_REVIEW'"
+          (click)="setStatusFilter('AWAITING_REVIEW')"
+        >
+          Awaiting PM Review ({{ awaitingReviewCount() }})
+        </button>
+        <button
+          type="button"
+          class="bz-pill-btn bz-pill-rose"
+          [class.active]="selectedStatusFilter() === 'RETURNED'"
+          (click)="setStatusFilter('RETURNED')"
+        >
+          Returned for Rework ({{ returnedCount() }})
+        </button>
+        <button
+          type="button"
+          class="bz-pill-btn bz-pill-blue"
+          [class.active]="selectedStatusFilter() === 'PUBLISHED'"
+          (click)="setStatusFilter('PUBLISHED')"
+        >
+          Published to Owner ({{ publishedCount() }})
+        </button>
+        <button
+          type="button"
           class="bz-pill-btn bz-pill-blocked"
           [class.active]="selectedStatusFilter() === 'BLOCKED'"
           (click)="setStatusFilter('BLOCKED')"
         >
           Blocked ({{ blockedCount() }})
-        </button>
-        <button
-          type="button"
-          class="bz-pill-btn"
-          [class.active]="selectedStatusFilter() === 'COMPLETED'"
-          (click)="setStatusFilter('COMPLETED')"
-        >
-          Completed ({{ completedCount() }})
         </button>
       </div>
     </div>
@@ -136,7 +171,14 @@
     } @else {
       <div class="bz-tasks-grid">
         @for (task of filteredTasks(); track task.id) {
-          <div class="bz-task-item" [class.bz-task-blocked]="task.status === 'Blocked'">
+          <div
+            class="bz-task-item"
+            [class.bz-task-blocked]="task.status === 'Blocked'"
+            [class.bz-task-returned]="task.pmReviewStatus === 'Returned'"
+            [class.bz-task-awaiting]="task.pmReviewStatus === 'AwaitingReview' || task.status === 'ReportedComplete'"
+            [class.bz-task-published]="task.publishedToOwner || task.status === 'Published'"
+          >
+            <!-- TOP BAR -->
             <div class="bz-task-item-top">
               <div class="bz-site-badge-group">
                 <span class="bz-site-name-badge">
@@ -144,16 +186,41 @@
                   <span>{{ getSiteName(task.projectId) }}</span>
                 </span>
                 <span class="bz-task-code">{{ task.id }}</span>
+                @if (task.version && task.version > 1) {
+                  <span class="bz-version-pill">v{{ task.version }}</span>
+                }
               </div>
-              <app-status-badge [status]="task.status"></app-status-badge>
+
+              <!-- AUTHORITATIVE STATUS DISPLAY -->
+              <div class="bz-status-display">
+                @if (task.pmReviewStatus === 'Returned') {
+                  <span class="bz-tag bz-tag-returned">
+                    <app-bz-icon name="undo" [size]="12"></app-bz-icon>
+                    Returned for Rework
+                  </span>
+                } @else if (task.pmReviewStatus === 'AwaitingReview' || task.status === 'ReportedComplete') {
+                  <span class="bz-tag bz-tag-awaiting">
+                    <app-bz-icon name="clock" [size]="12"></app-bz-icon>
+                    Awaiting PM Review
+                  </span>
+                } @else if (task.publishedToOwner || task.status === 'Published') {
+                  <span class="bz-tag bz-tag-published">
+                    <app-bz-icon name="shield" [size]="12"></app-bz-icon>
+                    Published to Owner
+                  </span>
+                } @else {
+                  <app-status-badge [status]="task.status"></app-status-badge>
+                }
+              </div>
             </div>
 
             <h3 class="bz-task-title">{{ task.title }}</h3>
+            <p class="bz-task-desc">{{ task.description }}</p>
 
             <div class="bz-task-meta-row">
               <span class="bz-meta-pill">
                 <app-bz-icon name="calendar" [size]="13"></app-bz-icon>
-                <span>Target Completion: {{ formatDate(task.dueDate) }}</span>
+                <span>Target: {{ formatDate(task.dueDate) }}</span>
               </span>
 
               @if (task.acknowledgedAt) {
@@ -162,7 +229,58 @@
                   <span>Instruction Acknowledged</span>
                 </span>
               }
+
+              @if (task.evidencePhotos && task.evidencePhotos.length > 0) {
+                <span class="bz-meta-pill bz-photos-pill">
+                  <app-bz-icon name="camera" [size]="13"></app-bz-icon>
+                  <span>{{ task.evidencePhotos.length }} Photo(s) Attached</span>
+                </span>
+              }
             </div>
+
+            <!-- PM INSTRUCTION DIRECTIVE -->
+            @if (task.instructionText) {
+              <div class="bz-directive-line">
+                <strong class="directive-lbl">PM Directive:</strong>
+                <span>{{ task.instructionText }}</span>
+              </div>
+            }
+
+            <!-- PM RETURNED FOR CORRECTION BANNER -->
+            @if (task.pmReviewStatus === 'Returned' && task.pmReturnReason) {
+              <div class="bz-rework-banner">
+                <div class="bz-rework-head">
+                  <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+                  <strong>CORRECTION REQUIRED BY PM:</strong>
+                </div>
+                <p class="bz-rework-msg">"{{ task.pmReturnReason }}"</p>
+                <div class="bz-rework-foot text-xs text-rose-800">
+                  Resubmit with requested photographic evidence or corrected quantities to resume PM review.
+                </div>
+              </div>
+            }
+
+            <!-- AWAITING PM REVIEW INDICATION -->
+            @if (task.pmReviewStatus === 'AwaitingReview' || task.status === 'ReportedComplete') {
+              <div class="bz-awaiting-banner">
+                <app-bz-icon name="clock" [size]="14" class="text-amber-600"></app-bz-icon>
+                <div class="text-xs text-amber-900">
+                  <strong>Completed &amp; Awaiting PM Verification:</strong>
+                  <span> Field completion evidence submitted{{ task.completedAt ? ' on ' + formatDate(task.completedAt) : '' }}. Under internal PM inspection before publication to client owner.</span>
+                </div>
+              </div>
+            }
+
+            <!-- PUBLISHED TO OWNER INDICATION -->
+            @if (task.publishedToOwner || task.status === 'Published') {
+              <div class="bz-published-banner">
+                <app-bz-icon name="shield" [size]="14" class="text-emerald-600"></app-bz-icon>
+                <div class="text-xs text-emerald-900">
+                  <strong>Visible to Client Owner:</strong>
+                  <span> Verified by Contractor PM and published to Project Owner Mobile Application.</span>
+                </div>
+              </div>
+            }
 
             <!-- BLOCKER BANNER -->
             @if (task.blockerReason) {
@@ -175,6 +293,27 @@
               </div>
             }
 
+            <!-- EVIDENCE PHOTO THUMBNAILS GALLERY -->
+            @if (task.evidencePhotos && task.evidencePhotos.length > 0) {
+              <div class="bz-task-photos-gallery">
+                <span class="gallery-lbl">Verification Evidence:</span>
+                <div class="gallery-thumbs-row">
+                  @for (photo of task.evidencePhotos; track photo) {
+                    <div
+                      class="task-thumb-item"
+                      (click)="openLightbox(photo, task.title + ' Evidence')"
+                      role="button"
+                      tabindex="0"
+                    >
+                      <img [src]="photo" alt="Task evidence photo" />
+                      <span class="zoom-pill">Zoom</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- ACTIONS (SUPERVISOR PERMITTED ONLY - NO PM CONTROLS) -->
             <div class="bz-task-item-actions">
               @if (task.status === 'NotStarted') {
                 <button
@@ -187,14 +326,33 @@
                 </button>
               }
 
-              @if (task.status === 'InProgress') {
+              @if (task.status === 'InProgress' && task.pmReviewStatus !== 'Returned') {
                 <button
                   type="button"
                   class="bz-btn-action bz-btn-complete"
-                  (click)="completeTask(task.id)"
+                  (click)="openEvidenceModal(task)"
                 >
-                  <app-bz-icon name="check" [size]="14"></app-bz-icon>
-                  <span>Mark Work Complete</span>
+                  <app-bz-icon name="camera" [size]="14"></app-bz-icon>
+                  <span>Complete &amp; Attach Photos</span>
+                </button>
+                <button
+                  type="button"
+                  class="bz-btn-action bz-btn-blocker"
+                  (click)="openBlockerModal(task.id)"
+                >
+                  <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+                  <span>Flag Field Blocker</span>
+                </button>
+              }
+
+              @if (task.pmReviewStatus === 'Returned') {
+                <button
+                  type="button"
+                  class="bz-btn-action bz-btn-resubmit"
+                  (click)="openEvidenceModal(task)"
+                >
+                  <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
+                  <span>Resubmit Corrected Evidence</span>
                 </button>
                 <button
                   type="button"
@@ -213,7 +371,18 @@
                   (click)="resolveBlocker(task.id)"
                 >
                   <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
-                  <span>Resolve & Resume</span>
+                  <span>Resolve &amp; Resume</span>
+                </button>
+              }
+
+              @if (task.pmReviewStatus === 'AwaitingReview' || task.status === 'ReportedComplete') {
+                <button
+                  type="button"
+                  class="bz-btn-action bz-btn-view-evidence"
+                  (click)="openEvidenceModal(task)"
+                >
+                  <app-bz-icon name="eye" [size]="14"></app-bz-icon>
+                  <span>View Submitted Evidence</span>
                 </button>
               }
 
@@ -231,6 +400,15 @@
       </div>
     }
   </main>
+
+  <!-- TASK EVIDENCE & COMPLETION MODAL (M5-08) -->
+  <app-task-evidence-modal
+    [isOpen]="evidenceModalOpen()"
+    [task]="activeEvidenceTask()"
+    [siteName]="activeEvidenceTask() ? getSiteName(activeEvidenceTask()!.projectId) : ''"
+    (close)="closeEvidenceModal()"
+    (submitted)="onEvidenceSubmitted($event)"
+  ></app-task-evidence-modal>
 
   <!-- INLINE BLOCKER MODAL -->
   @if (blockerModalOpen()) {
@@ -268,7 +446,7 @@
           </div>
 
           <div class="bz-form-group">
-            <label class="bz-form-label" for="taskBlockerReason">Blocker Description / Impediment</label>
+            <label class="bz-form-label" for="taskBlockerReason">Blocker Description / Impediment *</label>
             <textarea
               id="taskBlockerReason"
               class="bz-form-textarea"
@@ -291,8 +469,28 @@
             (click)="submitBlocker()"
           >
             <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
-            <span>Confirm & Escalate Blocker</span>
+            <span>Confirm &amp; Escalate Blocker</span>
           </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- PHOTO LIGHTBOX DIALOG -->
+  @if (lightboxUrl()) {
+    <div class="bz-lightbox-backdrop" (click)="closeLightbox()">
+      <div class="bz-lightbox-dialog" (click)="$event.stopPropagation()">
+        <div class="bz-lightbox-header">
+          <div class="flex-row items-center gap-2 text-white">
+            <app-bz-icon name="camera" [size]="16"></app-bz-icon>
+            <span class="font-semibold text-xs">{{ lightboxCaption() }}</span>
+          </div>
+          <button type="button" class="bz-lightbox-close" (click)="closeLightbox()" aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <div class="bz-lightbox-body">
+          <img [src]="lightboxUrl()" alt="Enlarged verification photo" />
         </div>
       </div>
     </div>
