@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { UserRole } from '../../../core/auth/auth.models';
 import { SupervisorOperationsService } from './supervisor-operations.service';
 
 describe('SupervisorOperationsService', () => {
@@ -331,6 +332,153 @@ describe('SupervisorOperationsService', () => {
       expect(verified.status).toBe('VerifiedLocked');
       expect(verified.isPurged).toBe(true);
       expect(verified.verifiedByPmName).toBe('Ruwan Jayasinghe (PM)');
+    });
+  });
+
+  describe('Task Operations & Evidence Lifecycle (M5-08)', () => {
+    it('should acknowledge task instruction and transition to InProgress', () => {
+      const targetTask = service.tasks().find((t) => t.status === 'NotStarted') || service.tasks()[0];
+      const updated = service.acknowledgeTask(targetTask.id, 'Sunil Silva (Site Supervisor)');
+
+      expect(updated.status).toBe('InProgress');
+      expect(updated.acknowledgedAt).toBeTruthy();
+    });
+
+    it('should flag and resolve task blockers', () => {
+      const task = service.tasks().find((t) => t.status === 'InProgress')!;
+      expect(() => {
+        service.flagBlocker(task.id, 'Material Delay', '   ');
+      }).toThrowError('Blocker description / impediment reason is mandatory.');
+
+      const blocked = service.flagBlocker(task.id, 'Material Delay', 'Cement delivery delayed by 4 hours.');
+      expect(blocked.status).toBe('Blocked');
+      expect(blocked.blockerCategory).toBe('Material Delay');
+      expect(blocked.blockerReason).toBe('Cement delivery delayed by 4 hours.');
+
+      const resolved = service.resolveBlocker(task.id);
+      expect(resolved.status).toBe('InProgress');
+      expect(resolved.blockerCategory).toBeUndefined();
+      expect(resolved.blockerReason).toBeUndefined();
+    });
+
+    it('should reject task completion when 0 photos are provided', () => {
+      const task = service.tasks().find((t) => t.status === 'InProgress')!;
+      expect(() => {
+        service.submitTaskCompletion(task.id, {
+          photos: [],
+          notes: 'Finished rebar tying',
+          supervisorName: 'Sunil Silva',
+        });
+      }).toThrowError('At least 1 verification photo is required to complete task.');
+    });
+
+    it('should reject task completion when more than 4 photos are provided', () => {
+      const task = service.tasks().find((t) => t.status === 'InProgress')!;
+      expect(() => {
+        service.submitTaskCompletion(task.id, {
+          photos: ['p1.jpg', 'p2.jpg', 'p3.jpg', 'p4.jpg', 'p5.jpg'],
+          notes: 'Too many photos',
+          supervisorName: 'Sunil Silva',
+        });
+      }).toThrowError('Cannot upload more than 4 verification photos.');
+    });
+
+    it('should reject task completion when user is SiteEngineer (feature-gated)', () => {
+      const task = service.tasks().find((t) => t.status === 'InProgress')!;
+      expect(() => {
+        service.submitTaskCompletion(task.id, {
+          photos: ['valid_photo.jpg'],
+          notes: 'Attempting completion as Site Engineer',
+          supervisorName: 'Dinesh Bandara',
+          userRole: UserRole.SiteEngineer,
+        });
+      }).toThrowError('Task evidence submission is restricted to Site Supervisors. Site Engineer write access is feature-gated.');
+    });
+
+    it('should successfully submit task completion with photos and set Awaiting PM Review', () => {
+      const task = service.tasks().find((t) => t.status === 'InProgress')!;
+      const completed = service.submitTaskCompletion(task.id, {
+        photos: ['photo1.webp', 'photo2.webp'],
+        notes: 'Rebar placement inspected and verified according to structural drawing STR-02.',
+        supervisorName: 'Sunil Silva (Site Supervisor)',
+        userRole: UserRole.SiteSupervisor,
+      });
+
+      expect(completed.status).toBe('ReportedComplete');
+      expect(completed.reportedPercentage).toBe(100);
+      expect(completed.publishedToOwner).toBe(false); // PM published != Reported Complete
+      expect(completed.pmReviewStatus).toBe('AwaitingReview');
+      expect(completed.evidencePhotos?.length).toBe(2);
+      expect(completed.completedByName).toBe('Sunil Silva (Site Supervisor)');
+      expect(completed.completedAt).toBeTruthy();
+
+      const latestHistory = completed.evidenceHistory?.[completed.evidenceHistory.length - 1];
+      expect(latestHistory?.action).toBe('Submitted');
+      expect(latestHistory?.photoUrls.length).toBe(2);
+    });
+
+    it('should handle returned task and record resubmission revision', () => {
+      const task = service.tasks().find((t) => t.id === 'task-005')!;
+      expect(task.pmReviewStatus).toBe('Returned');
+      expect(task.pmReturnReason).toBeTruthy();
+
+      // Supervisor resubmits corrected evidence
+      const resubmitted = service.submitTaskCompletion(task.id, {
+        photos: ['photo_corner_closeup.webp', 'photo_overlap_150mm.webp'],
+        notes: 'Attached 150mm overlap close-up photo as requested by PM.',
+        supervisorName: 'Sunil Silva (Site Supervisor)',
+        userRole: UserRole.SiteSupervisor,
+      });
+
+      expect(resubmitted.status).toBe('ReportedComplete');
+      expect(resubmitted.pmReviewStatus).toBe('AwaitingReview');
+      expect(resubmitted.pmReturnReason).toBeUndefined(); // Cleared on resubmit
+      expect(resubmitted.version).toBe(2);
+
+      const latestHistory = resubmitted.evidenceHistory?.[resubmitted.evidenceHistory.length - 1];
+      expect(latestHistory?.action).toBe('Resubmitted');
+      expect(latestHistory?.version).toBe(2);
+    });
+
+    it('should allow PM to return task for correction with mandatory reason', () => {
+      const task = service.tasks().find((t) => t.status === 'ReportedComplete')!;
+      expect(() => {
+        service.returnTaskForCorrection(task.id, 'PM Reviewer', '   ');
+      }).toThrowError('Return for correction reason is mandatory.');
+
+      const returned = service.returnTaskForCorrection(
+        task.id,
+        'Eng. Dilshan Wijesinghe (PM)',
+        'Shuttering joint needs extra bracing before pouring.',
+      );
+
+      expect(returned.status).toBe('InProgress');
+      expect(returned.pmReviewStatus).toBe('Returned');
+      expect(returned.pmReturnReason).toBe('Shuttering joint needs extra bracing before pouring.');
+      expect(returned.pmReturnedAt).toBeTruthy();
+
+      const latestHistory = returned.evidenceHistory?.[returned.evidenceHistory.length - 1];
+      expect(latestHistory?.action).toBe('Returned');
+      expect(latestHistory?.notes).toContain('Shuttering joint');
+    });
+
+    it('should allow PM to publish task to Owner and enforce publication invariants', () => {
+      const task = service.tasks().find((t) => t.status === 'ReportedComplete')!;
+      const published = service.publishTaskToOwner(task.id, 'Eng. Dilshan Wijesinghe (PM)');
+
+      expect(published.status).toBe('Published');
+      expect(published.publishedToOwner).toBe(true);
+      expect(published.publishedPercentage).toBe(100);
+      expect(published.pmReviewStatus).toBe('Published');
+      expect(published.pmPublishedAt).toBeTruthy();
+
+      // Cannot submit completion on already published task
+      expect(() => {
+        service.submitTaskCompletion(published.id, {
+          photos: ['photo.jpg'],
+          supervisorName: 'Sunil Silva',
+        });
+      }).toThrowError('Cannot submit evidence for a task that has already been published or accepted.');
     });
   });
 });

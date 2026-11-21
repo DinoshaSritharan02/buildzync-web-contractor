@@ -33,6 +33,25 @@ export type TaskStatus =
   | 'Accepted'
   | 'Flagged';
 
+export interface TaskEvidenceHistoryEvent {
+  id: string;
+  taskId: string;
+  version: number;
+  action: 'Submitted' | 'Returned' | 'Resubmitted' | 'Published';
+  actorName: string;
+  actorRole: string;
+  timestamp: string;
+  notes?: string;
+  photoUrls: string[];
+}
+
+export type TaskPmReviewStatus =
+  | 'NotSubmitted'
+  | 'AwaitingReview'
+  | 'InReview'
+  | 'Returned'
+  | 'Published';
+
 export interface ProjectTask {
   id: string;
   projectId: string;
@@ -47,6 +66,7 @@ export interface ProjectTask {
   assigneeName?: string;
   dueDate: string;
   evidencePhotos?: string[];
+  photoUrls?: string[];
   instructionText?: string;
   supervisorCompletionNotes?: string;
   ownerIssueNote?: string;
@@ -56,6 +76,16 @@ export interface ProjectTask {
   blockerCategory?: 'Material Delay' | 'Weather Interruption' | 'Drawing Clarification' | 'Labour Shortage' | 'Safety Concern';
   blockerReason?: string;
   acknowledgedAt?: string;
+
+  // M5-08 Supervisor Task Evidence & PM Review Lifecycle
+  completedAt?: string;
+  completedByName?: string;
+  pmReviewStatus?: TaskPmReviewStatus;
+  pmReturnReason?: string;
+  pmReturnedAt?: string;
+  pmPublishedAt?: string;
+  version?: number;
+  evidenceHistory?: TaskEvidenceHistoryEvent[];
 }
 
 export interface Milestone {

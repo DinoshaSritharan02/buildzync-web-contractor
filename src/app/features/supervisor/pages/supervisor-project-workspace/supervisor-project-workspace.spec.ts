@@ -161,7 +161,7 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
 
     it('should resolve a blocker and transition task back to InProgress', () => {
       const task = component.projectTasks()[0];
-      component.tasks.update((list) =>
+      component.opsService.tasks.update((list) =>
         list.map((t) =>
           t.id === task.id
             ? { ...t, status: 'Blocked' as const, blockerReason: 'Access road flooded' }
@@ -175,6 +175,40 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       const updated = component.tasks().find((t) => t.id === task.id);
       expect(updated?.status).toBe('InProgress');
       expect(updated?.blockerReason).toBeUndefined();
+    });
+
+    it('should open task evidence modal when completeTask is triggered', () => {
+      const task = component.projectTasks()[0];
+      component.completeTask(task.id);
+      expect(component.evidenceModalOpen()).toBe(true);
+      expect(component.activeEvidenceTask()?.id).toBe(task.id);
+
+      component.closeEvidenceModal();
+      expect(component.evidenceModalOpen()).toBe(false);
+      expect(component.activeEvidenceTask()).toBeNull();
+    });
+
+    it('should handle evidence submission and display feedback banner', () => {
+      const task = component.projectTasks()[0];
+      component.onEvidenceSubmitted({ ...task, status: 'ReportedComplete' });
+      expect(component.evidenceModalOpen()).toBe(false);
+      expect(component.feedbackMessage()).toContain('evidence submitted');
+    });
+
+    it('should open and close the photo enlargement lightbox', () => {
+      component.openLightbox('https://images.unsplash.com/test.jpg', 'Rebar inspection');
+      expect(component.lightboxUrl()).toBe('https://images.unsplash.com/test.jpg');
+      expect(component.lightboxCaption()).toBe('Rebar inspection');
+
+      component.closeLightbox();
+      expect(component.lightboxUrl()).toBeNull();
+    });
+
+    it('INVARIANT: should never render PM publication controls to supervisor', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.textContent).not.toContain('Publish to Owner');
+      expect(compiled.textContent).not.toContain('Approve & Make Visible to Owner');
+      expect(compiled.textContent).not.toContain('Rectify & Resubmit');
     });
   });
 });

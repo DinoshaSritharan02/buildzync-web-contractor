@@ -23,6 +23,14 @@
       </div>
     </div>
   } @else {
+    <!-- FEEDBACK ALERT BANNER -->
+    @if (feedbackMessage()) {
+      <div class="bz-feedback-banner mb-3" role="status">
+        <app-bz-icon name="check" [size]="16" color="var(--bz-success)"></app-bz-icon>
+        <span>{{ feedbackMessage() }}</span>
+      </div>
+    }
+
     <!-- PERMITTED SUPERVISOR EXECUTION WORKSPACE -->
     <header class="bz-workspace-hero">
       <div class="bz-hero-top">
@@ -228,13 +236,41 @@
         } @else {
           <div class="bz-tasks-list">
             @for (task of projectTasks(); track task.id) {
-              <div class="bz-task-card" [class.bz-task-blocked]="task.status === 'Blocked'">
+              <div
+                class="bz-task-card"
+                [class.bz-task-blocked]="task.status === 'Blocked'"
+                [class.bz-task-rework]="task.pmReviewStatus === 'Returned'"
+                [class.bz-task-awaiting]="task.pmReviewStatus === 'AwaitingReview'"
+                [class.bz-task-published]="task.pmReviewStatus === 'Published'"
+              >
                 <div class="bz-task-card-header">
                   <div class="bz-task-title-group">
                     <span class="bz-task-id">{{ task.id }}</span>
+                    @if (task.version && task.version > 1) {
+                      <span class="bz-version-pill">v{{ task.version }}</span>
+                    }
                     <h3 class="bz-task-name">{{ task.title }}</h3>
                   </div>
-                  <app-status-badge [status]="task.status"></app-status-badge>
+
+                  <!-- STATUS BADGES: PM Status takes priority for field clarity -->
+                  @if (task.pmReviewStatus === 'Returned') {
+                    <span class="bz-tag bz-tag-returned">
+                      <app-bz-icon name="alert-triangle" [size]="12"></app-bz-icon>
+                      <span>Returned for Rework</span>
+                    </span>
+                  } @else if (task.pmReviewStatus === 'AwaitingReview') {
+                    <span class="bz-tag bz-tag-awaiting">
+                      <app-bz-icon name="clock" [size]="12"></app-bz-icon>
+                      <span>Awaiting PM Review</span>
+                    </span>
+                  } @else if (task.pmReviewStatus === 'Published') {
+                    <span class="bz-tag bz-tag-published">
+                      <app-bz-icon name="check" [size]="12"></app-bz-icon>
+                      <span>Published to Owner</span>
+                    </span>
+                  } @else {
+                    <app-status-badge [status]="task.status"></app-status-badge>
+                  }
                 </div>
 
                 <div class="bz-task-details">
@@ -248,8 +284,55 @@
                       <span>Acknowledged by Supervisor</span>
                     </span>
                   }
+                  @if (task.photoUrls && task.photoUrls.length > 0) {
+                    <span class="bz-detail-pill bz-photos-pill">
+                      <app-bz-icon name="camera" [size]="13"></app-bz-icon>
+                      <span>{{ task.photoUrls.length }} Verification Photo(s) Attached</span>
+                    </span>
+                  }
                 </div>
 
+                <!-- PM RETURNED FOR CORRECTION BANNER -->
+                @if (task.pmReviewStatus === 'Returned' && task.pmReturnReason) {
+                  <div class="bz-rework-banner">
+                    <div class="bz-rework-head">
+                      <app-bz-icon name="alert-triangle" [size]="14" color="var(--bz-danger)"></app-bz-icon>
+                      <strong>PM RETURN DIRECTIVE / CORRECTION REQUIRED</strong>
+                    </div>
+                    <p class="bz-rework-msg">{{ task.pmReturnReason }}</p>
+                    <span class="text-xs text-muted">
+                      Please rectify work on-site, capture updated photo evidence, and resubmit for PM approval.
+                    </span>
+                  </div>
+                }
+
+                <!-- AWAITING PM REVIEW BANNER -->
+                @if (task.pmReviewStatus === 'AwaitingReview') {
+                  <div class="bz-awaiting-banner">
+                    <app-bz-icon name="clock" [size]="14" color="var(--bz-warning)"></app-bz-icon>
+                    <div>
+                      <strong>Evidence Submitted & Awaiting PM Review</strong>
+                      <p class="text-xs text-muted m-0">
+                        Work marked complete by {{ task.completedByName || 'Supervisor' }}. Awaiting Project Manager quality check before publication to client.
+                      </p>
+                    </div>
+                  </div>
+                }
+
+                <!-- PUBLISHED TO OWNER BANNER -->
+                @if (task.pmReviewStatus === 'Published') {
+                  <div class="bz-published-banner">
+                    <app-bz-icon name="check" [size]="14" color="var(--bz-success)"></app-bz-icon>
+                    <div>
+                      <strong>Published & Visible to Project Owner</strong>
+                      <p class="text-xs text-muted m-0">
+                        Verified by Contractor PM. Progress and site evidence are now active on the Owner Portal.
+                      </p>
+                    </div>
+                  </div>
+                }
+
+                <!-- FIELD BLOCKER BANNER -->
                 @if (task.blockerReason) {
                   <div class="bz-task-blocker-banner">
                     <div class="bz-blocker-tag">
@@ -260,25 +343,46 @@
                   </div>
                 }
 
+                <!-- VERIFICATION PHOTO THUMBNAILS GALLERY -->
+                @if (task.photoUrls && task.photoUrls.length > 0) {
+                  <div class="bz-task-photos-gallery">
+                    <span class="gallery-lbl">Submitted Evidence Photos:</span>
+                    <div class="gallery-thumbs-row">
+                      @for (url of task.photoUrls; track url) {
+                        <div
+                          class="task-thumb-item"
+                          (click)="openLightbox(url, task.title)"
+                          role="button"
+                          tabindex="0"
+                          [attr.aria-label]="'Enlarge evidence photo for ' + task.title"
+                        >
+                          <img [src]="url" [alt]="task.title" />
+                          <span class="zoom-pill">Zoom</span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <!-- ACTIONS (Supervisor allowed: Acknowledge, Flag Blocker, Complete/Attach Photos, Resubmit Rework. PM publication buttons strictly omitted!) -->
                 <div class="bz-task-card-actions">
-                  @if (task.status === 'NotStarted') {
+                  @if (task.pmReviewStatus === 'Returned') {
                     <button
                       type="button"
-                      class="bz-action-btn bz-btn-ack"
-                      (click)="acknowledgeTask(task.id)"
+                      class="bz-action-btn bz-btn-resubmit"
+                      (click)="openEvidenceModal(task)"
                     >
-                      <app-bz-icon name="check" [size]="14"></app-bz-icon>
-                      <span>Acknowledge Instruction</span>
+                      <app-bz-icon name="camera" [size]="14"></app-bz-icon>
+                      <span>Resubmit Corrected Evidence</span>
                     </button>
-                  }
-                  @if (task.status === 'InProgress') {
+                  } @else if (task.status === 'InProgress') {
                     <button
                       type="button"
                       class="bz-action-btn bz-btn-complete"
-                      (click)="completeTask(task.id)"
+                      (click)="openEvidenceModal(task)"
                     >
-                      <app-bz-icon name="check" [size]="14"></app-bz-icon>
-                      <span>Mark Work Complete</span>
+                      <app-bz-icon name="camera" [size]="14"></app-bz-icon>
+                      <span>Complete & Attach Photos</span>
                     </button>
                     <button
                       type="button"
@@ -288,8 +392,16 @@
                       <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
                       <span>Flag Field Blocker</span>
                     </button>
-                  }
-                  @if (task.status === 'Blocked') {
+                  } @else if (task.status === 'NotStarted') {
+                    <button
+                      type="button"
+                      class="bz-action-btn bz-btn-ack"
+                      (click)="acknowledgeTask(task.id)"
+                    >
+                      <app-bz-icon name="check" [size]="14"></app-bz-icon>
+                      <span>Acknowledge Instruction</span>
+                    </button>
+                  } @else if (task.status === 'Blocked') {
                     <button
                       type="button"
                       class="bz-action-btn bz-btn-resolve"
@@ -297,6 +409,17 @@
                     >
                       <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
                       <span>Resolve & Resume Work</span>
+                    </button>
+                  }
+
+                  @if (task.pmReviewStatus === 'AwaitingReview' || task.pmReviewStatus === 'Published' || task.status === 'Completed' || task.status === 'ReportedComplete') {
+                    <button
+                      type="button"
+                      class="bz-action-btn bz-btn-view-evidence"
+                      (click)="openEvidenceModal(task)"
+                    >
+                      <app-bz-icon name="document" [size]="14"></app-bz-icon>
+                      <span>View Submitted Evidence</span>
                     </button>
                   }
                 </div>
@@ -510,6 +633,31 @@
             <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
             <span>Confirm & Escalate Blocker</span>
           </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- TASK EVIDENCE & COMPLETION MODAL (M5-08) -->
+  <app-task-evidence-modal
+    [isOpen]="evidenceModalOpen()"
+    [task]="activeEvidenceTask()"
+    (closed)="closeEvidenceModal()"
+    (submitted)="onEvidenceSubmitted($event)"
+  ></app-task-evidence-modal>
+
+  <!-- PHOTO ENLARGEMENT LIGHTBOX MODAL -->
+  @if (lightboxUrl()) {
+    <div class="bz-modal-backdrop" (click)="closeLightbox()">
+      <div class="bz-lightbox-card" (click)="$event.stopPropagation()">
+        <div class="bz-lightbox-head">
+          <span class="bz-lightbox-caption">{{ lightboxCaption() }}</span>
+          <button type="button" class="bz-close-btn" (click)="closeLightbox()" aria-label="Close Lightbox">
+            ✕
+          </button>
+        </div>
+        <div class="bz-lightbox-body">
+          <img [src]="lightboxUrl()!" [alt]="lightboxCaption()" class="bz-lightbox-img" />
         </div>
       </div>
     </div>
