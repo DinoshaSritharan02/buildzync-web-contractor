@@ -13,6 +13,8 @@ import {
   MOCK_TASKS,
 } from '../../../../shared/fixtures/active-project.fixture';
 import { Project, ProjectTask } from '../../../../shared/models/project.model';
+import { SupervisorAttendanceComponent } from '../supervisor-attendance/supervisor-attendance';
+import { SupervisorDailyReportsComponent } from '../supervisor-daily-reports/supervisor-daily-reports';
 
 export type SupervisorWorkspaceTab =
   | 'tasks'
@@ -70,6 +72,8 @@ export interface SiteDirectiveMessage {
     BzIconComponent,
     StatusBadgeComponent,
     DualProgressBarComponent,
+    SupervisorAttendanceComponent,
+    SupervisorDailyReportsComponent,
   ],
   templateUrl: './supervisor-project-workspace.html',
   styleUrls: ['./supervisor-project-workspace.scss'],

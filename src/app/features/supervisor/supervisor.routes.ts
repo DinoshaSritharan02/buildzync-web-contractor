@@ -9,6 +9,8 @@ import { Routes } from '@angular/router';
  * - CON-SCR-026: Assigned Sites / Project Selector (/supervisor/sites)
  * - CON-SCR-027: Scoped Project Execution Workspace (/supervisor/sites/:projectId)
  * - CON-SCR-028: Field Work Tasks & Directives (/supervisor/tasks)
+ * - CON-SCR-029: Workforce Roll Call & Morning Muster (/supervisor/attendance)
+ * - CON-SCR-030: Supervisor Daily Site Reports & Diary (/supervisor/reports)
  */
 export const SUPERVISOR_ROUTES: Routes = [
   {
@@ -42,6 +44,20 @@ export const SUPERVISOR_ROUTES: Routes = [
     loadComponent: () =>
       import('./pages/supervisor-tasks/supervisor-tasks').then(
         (m) => m.SupervisorTasksComponent,
+      ),
+  },
+  {
+    path: 'attendance',
+    loadComponent: () =>
+      import('./pages/supervisor-attendance/supervisor-attendance').then(
+        (m) => m.SupervisorAttendanceComponent,
+      ),
+  },
+  {
+    path: 'reports',
+    loadComponent: () =>
+      import('./pages/supervisor-daily-reports/supervisor-daily-reports').then(
+        (m) => m.SupervisorDailyReportsComponent,
       ),
   },
 ];

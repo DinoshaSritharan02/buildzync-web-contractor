@@ -1,0 +1,77 @@
+<div class="bz-image-dropzone-container" [class.is-disabled]="disabled()">
+  @if (label()) {
+    <label class="bz-dropzone-label">
+      {{ label() }}
+      @if (required()) {
+        <span class="required-indicator">*</span>
+      }
+    </label>
+  }
+
+  <!-- Dropzone Target -->
+  @if (!disabled() && (!photos().length || multiple())) {
+    @if (!multiple() || photos().length < maxPhotos()) {
+      <div
+        class="bz-dropzone-box"
+        [class.is-dragging]="dragging()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave()"
+        (drop)="onDrop($event)"
+        (click)="fileInput.click()"
+        tabindex="0"
+        role="button"
+        (keydown.enter)="fileInput.click()"
+        (keydown.space)="fileInput.click()"
+        aria-label="Upload photo"
+      >
+        <input
+          #fileInput
+          type="file"
+          class="bz-visually-hidden"
+          [accept]="'image/jpeg,image/png,image/webp'"
+          [multiple]="multiple()"
+          (change)="onFilesSelected($event)"
+          tabindex="-1"
+        />
+        <div class="bz-dropzone-content">
+          <app-bz-icon name="camera" class="dropzone-icon"></app-bz-icon>
+          <div class="dropzone-text">
+            <span class="primary-text">Click or drag photo here</span>
+            <span class="secondary-text">JPEG, PNG, WEBP (Max {{ maxSizeMb() }} MB{{ multiple() ? ', up to ' + maxPhotos() + ' photos' : '' }})</span>
+          </div>
+        </div>
+      </div>
+    }
+  }
+
+  <!-- Error Alert -->
+  @if (errorMessage()) {
+    <div class="bz-dropzone-error" role="alert">
+      <app-bz-icon name="alert-triangle" class="error-icon"></app-bz-icon>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Previews Grid -->
+  @if (photos().length > 0) {
+    <div class="bz-photo-preview-grid">
+      @for (photo of photos(); track $index) {
+        <div class="bz-photo-card">
+          <img [src]="photo" alt="Photo preview {{$index + 1}}" class="bz-photo-img" />
+          @if (!disabled()) {
+            <button
+              type="button"
+              class="bz-photo-remove-btn"
+              (click)="removePhoto($index); $event.stopPropagation()"
+              title="Remove photo"
+              aria-label="Remove photo"
+            >
+              <app-bz-icon name="x"></app-bz-icon>
+            </button>
+          }
+          <div class="bz-photo-badge">Photo {{$index + 1}}</div>
+        </div>
+      }
+    </div>
+  }
+</div>
