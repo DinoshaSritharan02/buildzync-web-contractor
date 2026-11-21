@@ -6,6 +6,7 @@ export interface SiteWorker {
   fullName: string;
   trade: string;
   phone?: string;
+  dailyRateLkr?: number;
   createdAt?: string;
 }
 
