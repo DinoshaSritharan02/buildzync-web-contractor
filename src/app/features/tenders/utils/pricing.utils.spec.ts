@@ -3,8 +3,10 @@ import {
   calculateLineTotal,
   calculateQuoteTotal,
   countUnpricedLines,
+  daysToEstimatedMonths,
   formatLkrExact,
   formatLkrStandard,
+  monthsToEstimatedDays,
   parseLkr,
   validateBoqLine,
   validateQuotationForSubmission,
@@ -181,6 +183,20 @@ describe('Pricing & BOQ Utilities (pricing.utils)', () => {
         amountLkr: -500,
       };
       expect(validateBoqLine(negative).valid).toBe(false);
+    });
+  });
+
+  describe('Duration Months to Estimated Days Conversion (v2.4 alignment)', () => {
+    it('should convert months to average calendar days accurately', () => {
+      expect(monthsToEstimatedDays(1)).toBe(30);
+      expect(monthsToEstimatedDays(6)).toBe(183);
+      expect(monthsToEstimatedDays(12)).toBe(365);
+    });
+
+    it('should convert days back to integer months', () => {
+      expect(daysToEstimatedMonths(30)).toBe(1);
+      expect(daysToEstimatedMonths(183)).toBe(6);
+      expect(daysToEstimatedMonths(365)).toBe(12);
     });
   });
 

@@ -1,15 +1,28 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Observable, catchError, map, of, tap } from 'rxjs';
 import { AuthContextService } from '../../../core/auth/auth-context.service';
 import {
   BoqLineItem,
+  ClarificationMessageItem,
+  ClarificationMessageReceipt,
+  ClarificationMessageRequest,
   QuotationClarification,
+  QuotationCreateRequest,
   QuotationDraft,
+  QuotationDraftUpdate,
   QuotationReceipt,
   QuotationRevisionRecord,
+  QuotationRevisionRequest,
   QuotationStatus,
+  QuotationSubmitConfirmation,
 } from '../models/quotations.model';
-import { calculateQuoteTotal, countUnpricedLines, validateQuotationForSubmission } from '../utils/pricing.utils';
+import {
+  calculateQuoteTotal,
+  countUnpricedLines,
+  monthsToEstimatedDays,
+  validateQuotationForSubmission,
+} from '../utils/pricing.utils';
 
 @Injectable({ providedIn: 'root' })
 export class QuotationsService {
@@ -347,10 +360,14 @@ export class QuotationsService {
     const updatedLines = update.lineItems ?? current.lineItems;
     const totalAmountLkr = calculateQuoteTotal(updatedLines);
     const unpricedLinesCount = countUnpricedLines(updatedLines);
+    const durationMonths = update.durationMonths ?? current.durationMonths;
+    const estimatedDurationDays = monthsToEstimatedDays(durationMonths);
 
     const updatedDraft: QuotationDraft = {
       ...current,
       ...update,
+      durationMonths,
+      estimatedDurationDays,
       totalAmountLkr,
       unpricedLinesCount,
     };
@@ -543,5 +560,112 @@ export class QuotationsService {
 
     this.quotationsStore.update((map) => ({ ...map, [tenderId]: updated }));
     return { ok: true, clarification: newClarification };
+  }
+
+  // =========================================================================
+  // APPROVED V2.4 API CONTRACT OPERATIONS (BuildZync API v2.4 Register)
+  // =========================================================================
+
+  /**
+   * POST /v1/contractor/tenders/{tenderId}/quotes
+   * Create mutable draft quotation for accepted tender.
+   */
+  createQuotationDraftApi(
+    tenderId: string,
+    req: QuotationCreateRequest,
+  ): Observable<QuotationDraft> {
+    return this.http
+      .post<QuotationDraft>(`/v1/contractor/tenders/${tenderId}/quotes`, req)
+      .pipe(
+        tap((draft) => {
+          this.quotationsStore.update((map) => ({ ...map, [tenderId]: draft }));
+        }),
+        catchError(() => {
+          const local = this.loadQuotationForTender(tenderId);
+          return of(local);
+        }),
+      );
+  }
+
+  /**
+   * PATCH /v1/contractor/quotations/{quotationId}
+   * Modify unlocked quotation draft; completed revisions are immutable.
+   */
+  patchQuotationDraftApi(
+    quotationId: string,
+    update: QuotationDraftUpdate,
+  ): Observable<QuotationDraft> {
+    return this.http
+      .patch<QuotationDraft>(`/v1/contractor/quotations/${quotationId}`, update)
+      .pipe(
+        tap((draft) => {
+          const tid = this.activeTenderIdSignal();
+          if (tid) {
+            this.quotationsStore.update((map) => ({ ...map, [tid]: draft }));
+          }
+        }),
+      );
+  }
+
+  /**
+   * POST /v1/contractor/quotations/{quotationId}/submit
+   * Submit immutable quotation revision; validate no unacknowledged addenda and unpriced BOQ lines remain null.
+   */
+  submitQuotationApi(
+    quotationId: string,
+    confirmation: QuotationSubmitConfirmation,
+  ): Observable<QuotationReceipt> {
+    return this.http
+      .post<QuotationReceipt>(`/v1/contractor/quotations/${quotationId}/submit`, confirmation);
+  }
+
+  /**
+   * POST /v1/contractor/quotations/{quotationId}/revisions
+   * Create new version after clarification/addendum; previous submitted version remains immutable.
+   */
+  createRevisionApi(
+    quotationId: string,
+    req: QuotationRevisionRequest,
+  ): Observable<QuotationDraft> {
+    return this.http
+      .post<QuotationDraft>(`/v1/contractor/quotations/${quotationId}/revisions`, req);
+  }
+
+  /**
+   * POST /v1/tender-clarifications
+   * Post pre-award technical query or response between Owner and bidder.
+   */
+  postClarificationApi(
+    req: ClarificationMessageRequest,
+  ): Observable<ClarificationMessageReceipt> {
+    return this.http
+      .post<ClarificationMessageReceipt>('/v1/tender-clarifications', req);
+  }
+
+  /**
+   * GET /v1/tender-clarifications/{quotationId}
+   * Fetch clarification conversation history for a specific quotation.
+   */
+  getClarificationsApi(
+    quotationId: string,
+  ): Observable<ClarificationMessageItem[]> {
+    return this.http
+      .get<ClarificationMessageItem[]>(`/v1/tender-clarifications/${quotationId}`)
+      .pipe(
+        catchError(() => {
+          const tid = this.activeTenderIdSignal();
+          const q = tid ? this.quotationsStore()[tid] : null;
+          const items: ClarificationMessageItem[] = (q?.clarifications || []).map((c) => ({
+            id: c.id,
+            quotationId: c.quotationId,
+            messageText: c.message,
+            senderRole: c.senderRole,
+            senderName: c.senderName,
+            timestamp: c.timestamp,
+            scopeVersion: c.scopeVersion,
+          }));
+          return of(items);
+        }),
+      );
   }
 }

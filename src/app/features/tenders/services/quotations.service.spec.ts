@@ -1,20 +1,32 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { QuotationsService } from './quotations.service';
 import { AuthContextService, MOCK_CONTRACTOR_PM_USER } from '../../../core/auth/auth-context.service';
 
 describe('QuotationsService (M2-10 BOQ & Quotations Engine)', () => {
   let service: QuotationsService;
   let authContext: AuthContextService;
+  let httpMock: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [QuotationsService, AuthContextService, provideHttpClient()],
+      providers: [
+        QuotationsService,
+        AuthContextService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     service = TestBed.inject(QuotationsService);
     authContext = TestBed.inject(AuthContextService);
+    httpMock = TestBed.inject(HttpTestingController);
     authContext.setUser(MOCK_CONTRACTOR_PM_USER);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
   });
 
   it('should be created and have active tender set by default', () => {
@@ -164,6 +176,74 @@ describe('QuotationsService (M2-10 BOQ & Quotations Engine)', () => {
 
       service.inspectRevision(null);
       expect(service.inspectedRevision()).toBeNull();
+    });
+  });
+
+  describe('Approved v2.4 API Contract Operations', () => {
+    it('should invoke POST /v1/contractor/tenders/{tenderId}/quotes', () => {
+      service.createQuotationDraftApi('inv_test_01', {
+        boqLines: [{ title: 'Earthwork', description: 'Excavation', amountLkr: 500000, id: '1' }],
+        proposedStartDate: '2027-01-01',
+        exclusions: [],
+      }).subscribe();
+
+      const req = httpMock.expectOne('/v1/contractor/tenders/inv_test_01/quotes');
+      expect(req.request.method).toBe('POST');
+      req.flush({ id: 'q_test_1', tenderId: 'inv_test_01', version: 1, status: 'Draft' });
+    });
+
+    it('should invoke PATCH /v1/contractor/quotations/{quotationId}', () => {
+      service.patchQuotationDraftApi('q_test_1', {
+        durationMonths: 8,
+      }).subscribe();
+
+      const req = httpMock.expectOne('/v1/contractor/quotations/q_test_1');
+      expect(req.request.method).toBe('PATCH');
+      req.flush({ id: 'q_test_1', version: 1, status: 'Draft', durationMonths: 8 });
+    });
+
+    it('should invoke POST /v1/contractor/quotations/{quotationId}/submit with QuotationSubmitConfirmation', () => {
+      service.submitQuotationApi('q_test_1', { expectedVersion: 1 }).subscribe((res) => {
+        expect(res.status).toBe('Submitted');
+      });
+
+      const req = httpMock.expectOne('/v1/contractor/quotations/q_test_1/submit');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ expectedVersion: 1 });
+      req.flush({ quotationId: 'q_test_1', version: 1, status: 'Submitted', totalAmountLkr: 1000000, unpricedCount: 0 });
+    });
+
+    it('should invoke POST /v1/contractor/quotations/{quotationId}/revisions with QuotationRevisionRequest', () => {
+      service.createRevisionApi('q_test_1', {
+        basedOnVersionId: 'q_test_1',
+        reason: 'Scope addendum v2 adjustment',
+      }).subscribe((res) => {
+        expect(res.version).toBe(2);
+      });
+
+      const req = httpMock.expectOne('/v1/contractor/quotations/q_test_1/revisions');
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body.basedOnVersionId).toBe('q_test_1');
+      req.flush({ id: 'q_test_2', version: 2, status: 'Draft', basedOnVersionId: 'q_test_1' });
+    });
+
+    it('should invoke POST /v1/tender-clarifications and GET /v1/tender-clarifications/{quotationId}', () => {
+      service.postClarificationApi({
+        quotationId: 'q_test_1',
+        messageText: 'Delivery to Central Province confirmed.',
+      }).subscribe();
+
+      const postReq = httpMock.expectOne('/v1/tender-clarifications');
+      expect(postReq.request.method).toBe('POST');
+      postReq.flush({ clarificationId: 'c1', quotationId: 'q_test_1', timestamp: new Date().toISOString() });
+
+      service.getClarificationsApi('q_test_1').subscribe((items) => {
+        expect(items.length).toBe(1);
+      });
+
+      const getReq = httpMock.expectOne('/v1/tender-clarifications/q_test_1');
+      expect(getReq.request.method).toBe('GET');
+      getReq.flush([{ id: 'c1', quotationId: 'q_test_1', messageText: 'Delivery confirmed' }]);
     });
   });
 });
