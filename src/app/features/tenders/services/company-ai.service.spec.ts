@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CompanyAiService } from './company-ai.service';
 import { AuthContextService, MOCK_CONTRACTOR_PM_USER, MOCK_SUPERVISOR_USER } from '../../../core/auth/auth-context.service';
 import { ContractorTenderPackage } from '../models/tenders.model';
@@ -7,6 +9,7 @@ import { ContractorTenderPackage } from '../models/tenders.model';
 describe('CompanyAiService (M2-10 AI BOQ Drafter)', () => {
   let service: CompanyAiService;
   let authContext: AuthContextService;
+  let httpMock: HttpTestingController;
 
   const mockTender: ContractorTenderPackage = {
     id: 'tender-101',
@@ -44,11 +47,21 @@ describe('CompanyAiService (M2-10 AI BOQ Drafter)', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [CompanyAiService, AuthContextService],
+      providers: [
+        CompanyAiService,
+        AuthContextService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     service = TestBed.inject(CompanyAiService);
     authContext = TestBed.inject(AuthContextService);
+    httpMock = TestBed.inject(HttpTestingController);
     authContext.setUser(MOCK_CONTRACTOR_PM_USER);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
   });
 
   it('should be created and return default vault profile for org-cont-001', () => {
@@ -131,5 +144,19 @@ describe('CompanyAiService (M2-10 AI BOQ Drafter)', () => {
         flagAmbiguousAsUnpriced: false,
       }),
     ).toThrowError(/Unauthorized/);
+  });
+
+  it('should invoke approved v2.4 POST /v1/contractor/projects/{projectId}/ai-estimator/generate-boq', () => {
+    service.generateBoqFromDrawings('proj-101', {
+      buildingType: 'Residential',
+      areaSqFt: 2800,
+    }).subscribe((res) => {
+      expect(res.items.length).toBe(1);
+    });
+
+    const req = httpMock.expectOne('/v1/contractor/projects/proj-101/ai-estimator/generate-boq');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ buildingType: 'Residential', areaSqFt: 2800 });
+    req.flush({ items: [{ id: '1', title: 'Frame', description: 'RCC', amountLkr: 5000000 }] });
   });
 });

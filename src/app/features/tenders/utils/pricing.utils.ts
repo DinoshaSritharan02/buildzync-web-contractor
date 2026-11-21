@@ -124,6 +124,23 @@ export function countUnpricedLines(lines: { amountLkr: number | null }[]): numbe
   return lines.filter((l) => l.amountLkr === null || l.amountLkr === undefined).length;
 }
 
+/**
+ * Converts months to average estimated days (30.4375 days per month)
+ * for v2.4 contract DTO alignment (`estimatedDurationDays`).
+ */
+export function monthsToEstimatedDays(months: number): number {
+  if (!months || !Number.isFinite(months) || months <= 0) return 30;
+  return Math.round(months * 30.4375);
+}
+
+/**
+ * Converts estimated duration days to integer months.
+ */
+export function daysToEstimatedMonths(days: number): number {
+  if (!days || !Number.isFinite(days) || days <= 0) return 1;
+  return Math.max(1, Math.round(days / 30.4375));
+}
+
 export function validateBoqLine(line: BoqLineItem): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
 

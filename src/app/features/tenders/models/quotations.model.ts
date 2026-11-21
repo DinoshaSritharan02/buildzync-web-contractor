@@ -39,6 +39,7 @@ export interface QuotationDraft {
   status: QuotationStatus;
   scopeVersion: number;
   durationMonths: number;
+  estimatedDurationDays?: number;
   proposedStartDate: string;
   proposedEndDate: string;
   validityDate: string;
@@ -64,6 +65,7 @@ export interface QuotationRevisionRecord {
   lineItemsCount: number;
   unpricedLinesCount: number;
   durationMonths: number;
+  estimatedDurationDays?: number;
   proposedStartDate: string;
   proposedEndDate: string;
   validityDate: string;
@@ -74,6 +76,10 @@ export interface QuotationRevisionRecord {
 }
 
 export interface QuotationCreateRequest {
+  tenderId?: string;
+  projectId?: string;
+  boqLines: {
+    id?: string;
   tenderId: string;
   projectId: string;
   boqLines: {
@@ -84,6 +90,12 @@ export interface QuotationCreateRequest {
     unitRate?: number;
     amountLkr: number | null;
   }[];
+  estimatedDurationDays?: number;
+  durationMonths?: number;
+  proposedStartDate: string;
+  proposedEndDate?: string;
+  validityDate?: string;
+  inclusions?: string[];
   durationMonths: number;
   proposedStartDate: string;
   proposedEndDate: string;
@@ -94,6 +106,7 @@ export interface QuotationCreateRequest {
 
 export interface QuotationDraftUpdate {
   boqLines?: BoqLineItem[];
+  estimatedDurationDays?: number;
   durationMonths?: number;
   proposedStartDate?: string;
   proposedEndDate?: string;
@@ -118,6 +131,41 @@ export interface QuotationReceipt {
 export interface QuotationRevisionRequest {
   basedOnVersionId: string;
   reason?: string;
+}
+
+export interface ClarificationMessageRequest {
+  quotationId: string;
+  messageText: string;
+}
+
+export interface ClarificationMessageReceipt {
+  clarificationId: string;
+  quotationId: string;
+  timestamp: string;
+  senderRole: string;
+  senderName: string;
+}
+
+export interface ClarificationMessageItem {
+  id: string;
+  quotationId: string;
+  messageText: string;
+  senderRole: string;
+  senderName: string;
+  timestamp: string;
+  scopeVersion?: number;
+}
+
+export interface AiBoqEstimateRequest {
+  drawingUrl?: string;
+  buildingType: string;
+  areaSqFt: number;
+}
+
+export interface AiBoqEstimateResponse {
+  items: BoqLineItem[];
+  estimatedDurationDays?: number;
+  summary?: string;
 }
 
 export type BidStrategyMode = 'Conservative' | 'StandardVault' | 'CompetitiveWin';

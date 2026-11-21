@@ -1,4 +1,10 @@
 import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { AuthContextService } from '../../../core/auth/auth-context.service';
+import {
+  AiBoqEstimateRequest,
+  AiBoqEstimateResponse,
 import { AuthContextService } from '../../../core/auth/auth-context.service';
 import {
   BidStrategyMode,
@@ -8,6 +14,24 @@ import {
 } from '../models/quotations.model';
 import { ContractorTenderPackage } from '../models/tenders.model';
 
+export interface ICompanyAiEstimatorPort {
+  generateBoqFromDrawings(
+    projectId: string,
+    req: AiBoqEstimateRequest,
+  ): Observable<AiBoqEstimateResponse>;
+
+  generatePersonalizedBoqDraft(input: {
+    orgId: string;
+    companyName: string;
+    tender: ContractorTenderPackage;
+    bidStrategy: BidStrategyMode;
+    flagAmbiguousAsUnpriced: boolean;
+  }): GeneratedCompanyQuoteDraft;
+}
+
+@Injectable({ providedIn: 'root' })
+export class CompanyAiService implements ICompanyAiEstimatorPort {
+  private readonly http = inject(HttpClient);
 @Injectable({ providedIn: 'root' })
 export class CompanyAiService {
   private readonly authContext = inject(AuthContextService);
@@ -87,6 +111,21 @@ export class CompanyAiService {
       documents: [],
       lastTrainedAt: new Date().toISOString(),
     };
+  }
+
+  /**
+   * POST /v1/contractor/projects/{projectId}/ai-estimator/generate-boq
+   * Approved v2.4 Operation (Row 250 in API Register).
+   * Pre-Award AI Estimator: Synthesize architectural drawings to produce initial itemized BOQ.
+   */
+  generateBoqFromDrawings(
+    projectId: string,
+    req: AiBoqEstimateRequest,
+  ): Observable<AiBoqEstimateResponse> {
+    return this.http.post<AiBoqEstimateResponse>(
+      `/v1/contractor/projects/${projectId}/ai-estimator/generate-boq`,
+      req,
+    );
   }
 
   generatePersonalizedBoqDraft(input: {
