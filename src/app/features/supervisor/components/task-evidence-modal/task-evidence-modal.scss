@@ -1,0 +1,133 @@
+.bz-task-summary-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.bz-directive-box {
+  background: #eff6ff;
+  border-left: 3px solid #3b82f6;
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  .directive-label { color: #1e40af; margin-right: 4px; }
+  .directive-text { color: #1e3a8a; }
+}
+
+.bz-history-section {
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.bz-history-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  &:hover { background: #f1f5f9; }
+}
+
+.bz-history-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #fff;
+}
+
+.bz-history-item {
+  display: flex;
+  gap: 8px;
+}
+
+.bz-history-marker {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 4px;
+  flex-shrink: 0;
+  &.action-submitted { background: #3b82f6; }
+  &.action-returned { background: #ef4444; }
+  &.action-resubmitted { background: #8b5cf6; }
+  &.action-published { background: #10b981; }
+}
+
+.bz-history-content {
+  flex: 1;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+
+.history-thumb-img {
+  width: 44px;
+  height: 32px;
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  cursor: pointer;
+  flex-shrink: 0;
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.bz-governance-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.bz-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.bz-lightbox-dialog {
+  background: #0f172a;
+  border-radius: 8px;
+  max-width: 680px;
+  width: 100%;
+  overflow: hidden;
+  img {
+    width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+    display: block;
+  }
+}
+
+.bz-lightbox-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  color: #fff;
+  font-size: 0.8125rem;
+}
+
+.bz-lightbox-close {
+  background: none;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+}

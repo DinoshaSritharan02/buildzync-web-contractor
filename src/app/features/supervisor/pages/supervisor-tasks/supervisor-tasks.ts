@@ -3,16 +3,24 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { UserRole } from '../../../../core/auth/auth.models';
 import { formatDateShort } from '../../../../core/formatters';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
-import {
-  MOCK_PROJECTS_LIST,
-  MOCK_TASKS,
-} from '../../../../shared/fixtures/active-project.fixture';
-import { Project, ProjectTask, TaskStatus } from '../../../../shared/models/project.model';
+import { MOCK_PROJECTS_LIST } from '../../../../shared/fixtures/active-project.fixture';
+import { Project, ProjectTask } from '../../../../shared/models/project.model';
+import { TaskEvidenceModalComponent } from '../../components/task-evidence-modal/task-evidence-modal';
+import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
 
-export type TaskFilterStatus = 'ALL' | 'NOT_STARTED' | 'IN_PROGRESS' | 'BLOCKED' | 'COMPLETED';
+export type TaskFilterStatus =
+  | 'ALL'
+  | 'NOT_STARTED'
+  | 'IN_PROGRESS'
+  | 'AWAITING_REVIEW'
+  | 'RETURNED'
+  | 'PUBLISHED'
+  | 'BLOCKED'
+  | 'COMPLETED';
 
 @Component({
   selector: 'app-supervisor-tasks',
@@ -23,15 +31,17 @@ export type TaskFilterStatus = 'ALL' | 'NOT_STARTED' | 'IN_PROGRESS' | 'BLOCKED'
     RouterLink,
     BzIconComponent,
     StatusBadgeComponent,
+    TaskEvidenceModalComponent,
   ],
   templateUrl: './supervisor-tasks.html',
   styleUrls: ['./supervisor-tasks.scss'],
 })
 export class SupervisorTasksComponent {
   public readonly auth = inject(AuthContextService);
+  public readonly opsService = inject(SupervisorOperationsService);
   private readonly router = inject(Router);
 
-  public readonly tasks = signal<ProjectTask[]>(MOCK_TASKS);
+  public readonly tasks = computed(() => this.opsService.tasks());
   public readonly selectedSiteId = signal<string>('ALL');
   public readonly selectedStatusFilter = signal<TaskFilterStatus>('ALL');
   public readonly searchQuery = signal<string>('');
@@ -44,7 +54,24 @@ export class SupervisorTasksComponent {
   >('Material Delay');
   public readonly blockerReasonText = signal<string>('');
 
+  // Evidence & Completion Modal State (M5-08)
+  public readonly evidenceModalOpen = signal<boolean>(false);
+  public readonly activeEvidenceTask = signal<ProjectTask | null>(null);
+  public readonly feedbackMessage = signal<string | null>(null);
+
+  // Photo Lightbox State
+  public readonly lightboxUrl = signal<string | null>(null);
+  public readonly lightboxCaption = signal<string>('');
+
+  // Role and Authorization Computeds
   public readonly isSupervisor = computed(() => this.auth.isSupervisor());
+  public readonly currentUser = computed(() => this.auth.currentUser());
+  public readonly isSiteEngineer = computed(
+    () => this.auth.currentUser()?.role === UserRole.SiteEngineer,
+  );
+  public readonly canSubmitEvidence = computed(
+    () => this.auth.currentUser()?.role === UserRole.SiteSupervisor,
+  );
 
   public readonly assignedSites = computed<Project[]>(() => {
     return MOCK_PROJECTS_LIST.filter((p) => this.auth.hasProjectAccess(p.id));
@@ -71,18 +98,33 @@ export class SupervisorTasksComponent {
       if (statusFilter === 'NOT_STARTED') {
         matchesStatus = task.status === 'NotStarted';
       } else if (statusFilter === 'IN_PROGRESS') {
-        matchesStatus = task.status === 'InProgress';
+        matchesStatus = task.status === 'InProgress' && task.pmReviewStatus !== 'Returned';
+      } else if (statusFilter === 'AWAITING_REVIEW') {
+        matchesStatus =
+          task.pmReviewStatus === 'AwaitingReview' || task.status === 'ReportedComplete';
+      } else if (statusFilter === 'RETURNED') {
+        matchesStatus = task.pmReviewStatus === 'Returned';
+      } else if (statusFilter === 'PUBLISHED') {
+        matchesStatus =
+          task.publishedToOwner === true ||
+          task.status === 'Published' ||
+          task.pmReviewStatus === 'Published';
       } else if (statusFilter === 'BLOCKED') {
         matchesStatus = task.status === 'Blocked';
       } else if (statusFilter === 'COMPLETED') {
-        matchesStatus = task.status === 'Completed';
+        matchesStatus =
+          task.status === 'Completed' ||
+          task.status === 'ReportedComplete' ||
+          task.status === 'Published' ||
+          task.status === 'Accepted';
       }
 
       const matchesSearch =
         !query ||
         task.title.toLowerCase().includes(query) ||
         task.id.toLowerCase().includes(query) ||
-        (task.blockerReason && task.blockerReason.toLowerCase().includes(query));
+        (task.blockerReason && task.blockerReason.toLowerCase().includes(query)) ||
+        (task.instructionText && task.instructionText.toLowerCase().includes(query));
 
       return matchesSite && matchesStatus && matchesSearch;
     });
@@ -92,7 +134,28 @@ export class SupervisorTasksComponent {
   public readonly totalTasksCount = computed(() => this.siteScopedTasks().length);
 
   public readonly inProgressCount = computed(
-    () => this.siteScopedTasks().filter((t) => t.status === 'InProgress').length,
+    () =>
+      this.siteScopedTasks().filter(
+        (t) => t.status === 'InProgress' && t.pmReviewStatus !== 'Returned',
+      ).length,
+  );
+
+  public readonly awaitingReviewCount = computed(
+    () =>
+      this.siteScopedTasks().filter(
+        (t) => t.pmReviewStatus === 'AwaitingReview' || t.status === 'ReportedComplete',
+      ).length,
+  );
+
+  public readonly returnedCount = computed(
+    () => this.siteScopedTasks().filter((t) => t.pmReviewStatus === 'Returned').length,
+  );
+
+  public readonly publishedCount = computed(
+    () =>
+      this.siteScopedTasks().filter(
+        (t) => t.publishedToOwner || t.status === 'Published' || t.status === 'Accepted',
+      ).length,
   );
 
   public readonly blockedCount = computed(
@@ -100,7 +163,14 @@ export class SupervisorTasksComponent {
   );
 
   public readonly completedCount = computed(
-    () => this.siteScopedTasks().filter((t) => t.status === 'Completed').length,
+    () =>
+      this.siteScopedTasks().filter(
+        (t) =>
+          t.status === 'Completed' ||
+          t.status === 'ReportedComplete' ||
+          t.status === 'Published' ||
+          t.status === 'Accepted',
+      ).length,
   );
 
   public getSiteName(projectId: string): string {
@@ -113,18 +183,37 @@ export class SupervisorTasksComponent {
   }
 
   public acknowledgeTask(taskId: string): void {
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            status: 'InProgress' as const,
-            acknowledgedAt: new Date().toISOString(),
-          };
-        }
-        return t;
-      }),
+    const supervisorName = this.auth.currentUser()?.fullName || 'Sunil Silva (Site Supervisor)';
+    try {
+      this.opsService.acknowledgeTask(taskId, supervisorName);
+      this.feedbackMessage.set(`Task "${taskId}" acknowledged and in progress.`);
+    } catch (err: any) {
+      this.feedbackMessage.set(err.message || 'Failed to acknowledge task.');
+    }
+  }
+
+  public openEvidenceModal(task: ProjectTask): void {
+    this.activeEvidenceTask.set(task);
+    this.evidenceModalOpen.set(true);
+  }
+
+  public closeEvidenceModal(): void {
+    this.evidenceModalOpen.set(false);
+    this.activeEvidenceTask.set(null);
+  }
+
+  public onEvidenceSubmitted(updatedTask: ProjectTask): void {
+    this.closeEvidenceModal();
+    this.feedbackMessage.set(
+      `Task "${updatedTask.id}" completion evidence submitted. Status: Awaiting PM Review.`,
     );
+  }
+
+  public completeTask(taskId: string): void {
+    const task = this.opsService.getTask(taskId);
+    if (task) {
+      this.openEvidenceModal(task);
+    }
   }
 
   public openBlockerModal(taskId: string): void {
@@ -144,51 +233,33 @@ export class SupervisorTasksComponent {
     const reason = this.blockerReasonText().trim();
     if (!taskId || !reason) return;
 
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            status: 'Blocked' as const,
-            blockerCategory: this.selectedBlockerCategory(),
-            blockerReason: reason,
-          };
-        }
-        return t;
-      }),
-    );
+    try {
+      this.opsService.flagBlocker(taskId, this.selectedBlockerCategory(), reason);
+      this.feedbackMessage.set(`Blocker escalated for task "${taskId}".`);
+    } catch (err: any) {
+      this.feedbackMessage.set(err.message || 'Failed to flag blocker.');
+    }
 
     this.closeBlockerModal();
   }
 
   public resolveBlocker(taskId: string): void {
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            status: 'InProgress' as const,
-            blockerReason: undefined,
-            blockerCategory: undefined,
-          };
-        }
-        return t;
-      }),
-    );
+    try {
+      this.opsService.resolveBlocker(taskId);
+      this.feedbackMessage.set(`Blocker resolved. Task "${taskId}" resumed in progress.`);
+    } catch (err: any) {
+      this.feedbackMessage.set(err.message || 'Failed to resolve blocker.');
+    }
   }
 
-  public completeTask(taskId: string): void {
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            status: 'Completed' as const,
-          };
-        }
-        return t;
-      }),
-    );
+  public openLightbox(url: string, caption?: string): void {
+    this.lightboxUrl.set(url);
+    this.lightboxCaption.set(caption || 'Field Verification Photo');
+  }
+
+  public closeLightbox(): void {
+    this.lightboxUrl.set(null);
+    this.lightboxCaption.set('');
   }
 
   public clearFilters(): void {

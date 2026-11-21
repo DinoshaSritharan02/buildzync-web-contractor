@@ -1,4 +1,12 @@
 import { Injectable, signal } from '@angular/core';
+import { UserRole } from '../../../core/auth/auth.models';
+import { MOCK_TASKS } from '../../../shared/fixtures/active-project.fixture';
+import {
+  ProjectTask,
+  TaskEvidenceHistoryEvent,
+  TaskPmReviewStatus,
+  TaskStatus,
+} from '../../../shared/models/project.model';
 import {
   MOCK_ATTENDANCE_RECORDS,
   MOCK_DAILY_REPORTS,
@@ -19,6 +27,13 @@ export interface RegisterWorkerInput {
   phone?: string;
 }
 
+export interface TaskCompletionInput {
+  photos: string[];
+  notes?: string;
+  supervisorName: string;
+  userRole?: UserRole;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -27,6 +42,7 @@ export class SupervisorOperationsService {
   readonly attendance = signal<WorkerAttendanceRecord[]>([...MOCK_ATTENDANCE_RECORDS]);
   readonly musterRecords = signal<MorningMusterRecord[]>([...MOCK_MUSTER_RECORDS]);
   readonly dailyReports = signal<DailySiteReportRecord[]>([...MOCK_DAILY_REPORTS]);
+  readonly tasks = signal<ProjectTask[]>([...MOCK_TASKS]);
 
   readonly isOnline = signal<boolean>(
     typeof window !== 'undefined' && typeof window.navigator !== 'undefined'
@@ -533,5 +549,230 @@ export class SupervisorOperationsService {
     } catch {
       // Ignore storage quota or access issues
     }
+  }
+
+  // --- Task Management & Evidence Lifecycle (M5-08) ---
+
+  getTasks(projectId?: string): ProjectTask[] {
+    if (!projectId || projectId === 'ALL') {
+      return this.tasks();
+    }
+    return this.tasks().filter((t) => t.projectId === projectId);
+  }
+
+  getTask(taskId: string): ProjectTask | undefined {
+    return this.tasks().find((t) => t.id === taskId);
+  }
+
+  acknowledgeTask(taskId: string, supervisorName: string): ProjectTask {
+    const task = this.getTask(taskId);
+    if (!task) {
+      throw new Error(`Task with ID "${taskId}" not found.`);
+    }
+
+    const updated: ProjectTask = {
+      ...task,
+      status: 'InProgress',
+      acknowledgedAt: new Date().toISOString(),
+      assigneeName: supervisorName || task.assigneeName,
+    };
+
+    this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    return updated;
+  }
+
+  flagBlocker(
+    taskId: string,
+    category: 'Material Delay' | 'Weather Interruption' | 'Drawing Clarification' | 'Labour Shortage' | 'Safety Concern',
+    reason: string,
+  ): ProjectTask {
+    if (!reason || !reason.trim()) {
+      throw new Error('Blocker description / impediment reason is mandatory.');
+    }
+
+    const task = this.getTask(taskId);
+    if (!task) {
+      throw new Error(`Task with ID "${taskId}" not found.`);
+    }
+
+    const updated: ProjectTask = {
+      ...task,
+      status: 'Blocked',
+      blockerCategory: category,
+      blockerReason: reason.trim(),
+    };
+
+    this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    return updated;
+  }
+
+  resolveBlocker(taskId: string): ProjectTask {
+    const task = this.getTask(taskId);
+    if (!task) {
+      throw new Error(`Task with ID "${taskId}" not found.`);
+    }
+
+    const updated: ProjectTask = {
+      ...task,
+      status: 'InProgress',
+      blockerCategory: undefined,
+      blockerReason: undefined,
+    };
+
+    this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    return updated;
+  }
+
+  submitTaskCompletion(taskId: string, input: TaskCompletionInput): ProjectTask {
+    // 1. Role Authorization Check: Site Engineer write access is feature-gated
+    if (input.userRole === UserRole.SiteEngineer) {
+      throw new Error(
+        'Task evidence submission is restricted to Site Supervisors. Site Engineer write access is feature-gated.',
+      );
+    }
+
+    // 2. Validate task existence
+    const task = this.getTask(taskId);
+    if (!task) {
+      throw new Error(`Task with ID "${taskId}" not found.`);
+    }
+
+    // 3. Validate task state (cannot complete already published or accepted tasks)
+    if (
+      task.status === 'Published' ||
+      task.status === 'Accepted' ||
+      task.pmReviewStatus === 'Published'
+    ) {
+      throw new Error('Cannot submit evidence for a task that has already been published or accepted.');
+    }
+
+    // 4. Validate evidence photos (1 to 4 photos required)
+    if (!input.photos || input.photos.length === 0) {
+      throw new Error('At least 1 verification photo is required to complete task.');
+    }
+    if (input.photos.length > 4) {
+      throw new Error('Cannot upload more than 4 verification photos.');
+    }
+
+    const now = new Date().toISOString();
+    const isReworkResubmission = task.pmReviewStatus === 'Returned';
+    const nextVersion = (task.version || 0) + 1;
+    const action = isReworkResubmission ? 'Resubmitted' : 'Submitted';
+
+    const historyEvent: TaskEvidenceHistoryEvent = {
+      id: `ev-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      taskId,
+      version: nextVersion,
+      action,
+      actorName: input.supervisorName,
+      actorRole: 'Site Supervisor',
+      timestamp: now,
+      notes: input.notes?.trim() || undefined,
+      photoUrls: [...input.photos],
+    };
+
+    const updated: ProjectTask = {
+      ...task,
+      status: 'ReportedComplete',
+      reportedPercentage: 100,
+      publishedToOwner: false, // PM PUBLISHED != REPORTED COMPLETE
+      evidencePhotos: [...input.photos],
+      photoUrls: [...input.photos],
+      supervisorCompletionNotes: input.notes?.trim() || task.supervisorCompletionNotes,
+      completedAt: now,
+      completedByName: input.supervisorName,
+      pmReviewStatus: 'AwaitingReview',
+      pmReturnReason: undefined,
+      version: nextVersion,
+      evidenceHistory: [...(task.evidenceHistory || []), historyEvent],
+    };
+
+    this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    return updated;
+  }
+
+  returnTaskForCorrection(taskId: string, pmName: string, reason: string): ProjectTask {
+    if (!reason || !reason.trim()) {
+      throw new Error('Return for correction reason is mandatory.');
+    }
+
+    const task = this.getTask(taskId);
+    if (!task) {
+      throw new Error(`Task with ID "${taskId}" not found.`);
+    }
+
+    if (task.status === 'Published' || task.status === 'Accepted') {
+      throw new Error('Cannot return a task that has already been published or accepted.');
+    }
+
+    const now = new Date().toISOString();
+    const currentVersion = task.version || 1;
+
+    const returnEvent: TaskEvidenceHistoryEvent = {
+      id: `ev-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      taskId,
+      version: currentVersion,
+      action: 'Returned',
+      actorName: pmName,
+      actorRole: 'Contractor PM',
+      timestamp: now,
+      notes: reason.trim(),
+      photoUrls: task.evidencePhotos || [],
+    };
+
+    const updated: ProjectTask = {
+      ...task,
+      status: 'InProgress',
+      pmReviewStatus: 'Returned',
+      pmReturnReason: reason.trim(),
+      pmReturnedAt: now,
+      evidenceHistory: [...(task.evidenceHistory || []), returnEvent],
+    };
+
+    this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    return updated;
+  }
+
+  publishTaskToOwner(taskId: string, pmName: string): ProjectTask {
+    const task = this.getTask(taskId);
+    if (!task) {
+      throw new Error(`Task with ID "${taskId}" not found.`);
+    }
+
+    if (task.pmReviewStatus === 'Returned') {
+      throw new Error('Cannot publish a task returned for correction until revised evidence is submitted.');
+    }
+
+    if (task.status === 'Blocked') {
+      throw new Error('Cannot publish a blocked task.');
+    }
+
+    const now = new Date().toISOString();
+    const currentVersion = task.version || 1;
+
+    const publishEvent: TaskEvidenceHistoryEvent = {
+      id: `ev-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      taskId,
+      version: currentVersion,
+      action: 'Published',
+      actorName: pmName,
+      actorRole: 'Contractor PM',
+      timestamp: now,
+      notes: 'Approved and published to Client Owner mobile application.',
+      photoUrls: task.evidencePhotos || [],
+    };
+
+    const updated: ProjectTask = {
+      ...task,
+      status: 'Published',
+      publishedPercentage: task.reportedPercentage || 100,
+      publishedToOwner: true,
+      pmReviewStatus: 'Published',
+      pmPublishedAt: now,
+      evidenceHistory: [...(task.evidenceHistory || []), publishEvent],
+    };
+
+    this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    return updated;
   }
 }

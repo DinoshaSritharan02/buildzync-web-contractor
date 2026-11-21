@@ -1,0 +1,247 @@
+@if (isOpen() && task()) {
+  <div class="bz-overlay bz-overlay--center" (click)="handleClose()">
+    <div
+      class="bz-modal bz-modal-lg"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-labelledby="evidence-modal-title"
+    >
+      <!-- MODAL HEADER -->
+      <div class="bz-modal-head">
+        <div class="flex-row items-center gap-2">
+          <app-bz-icon [name]="isRework() ? 'undo' : 'camera'" [size]="18" class="text-white"></app-bz-icon>
+          <div>
+            <h3 id="evidence-modal-title" class="font-bold text-base m-0 text-white">
+              @if (isRework()) {
+                Resubmit Corrected Task Evidence (Revision v{{ nextVersion() }})
+              } @else {
+                Submit Field Task Evidence &amp; Completion (v{{ nextVersion() }})
+              }
+            </h3>
+            <span class="text-xs text-slate-300">
+              Task {{ task()?.id }} &middot; {{ siteName() || task()?.projectId }}
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="bz-btn-ghost text-white"
+          (click)="handleClose()"
+          aria-label="Close dialog"
+        >
+          <app-bz-icon name="x" [size]="18"></app-bz-icon>
+        </button>
+      </div>
+
+      <!-- MODAL BODY -->
+      <div class="bz-modal-body">
+        <!-- TASK CONTEXT BANNER -->
+        <div class="bz-task-summary-card mb-3">
+          <div class="flex-between items-center mb-1">
+            <h4 class="font-bold text-sm text-slate-800 m-0">{{ task()?.title }}</h4>
+            <app-status-badge [status]="task()?.status || 'InProgress'"></app-status-badge>
+          </div>
+          <p class="text-xs text-muted m-0 mb-2">{{ task()?.description }}</p>
+
+          <div class="flex-row gap-3 text-xs text-slate-600 mb-2">
+            <span><strong>Target Due Date:</strong> {{ formatDate(task()?.dueDate) }}</span>
+            @if (task()?.assigneeName) {
+              <span><strong>Assignee:</strong> {{ task()?.assigneeName }}</span>
+            }
+          </div>
+
+          @if (task()?.instructionText) {
+            <div class="bz-directive-box">
+              <strong class="directive-label">PM Directive:</strong>
+              <span class="directive-text">{{ task()?.instructionText }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- REWORK / CORRECTION BANNER (WHEN RETURNED BY PM) -->
+        @if (isRework() && task()?.pmReturnReason) {
+          <div class="bz-alert bz-alert-danger mb-3" role="alert">
+            <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
+            <div class="alert-content">
+              <strong>PM Rework Required (Returned for Correction):</strong>
+              <p class="m-0 mt-1 font-semibold text-rose-900">
+                "{{ task()?.pmReturnReason }}"
+              </p>
+              @if (task()?.pmReturnedAt) {
+                <span class="text-xs text-rose-700 block mt-1">
+                  Returned on {{ formatDate(task()?.pmReturnedAt) }}
+                </span>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- SITE ENGINEER FEATURE-GATED WARNING -->
+        @if (isSiteEngineer()) {
+          <div class="bz-alert bz-alert-warning mb-3">
+            <app-bz-icon name="shield" class="alert-icon"></app-bz-icon>
+            <div class="alert-content">
+              <strong>Site Engineer Read-Only Mode:</strong>
+              <span> Task evidence submission is feature-gated to Site Supervisors. Write actions are disabled for your role.</span>
+            </div>
+          </div>
+        }
+
+        <!-- ERROR MESSAGE -->
+        @if (errorMessage()) {
+          <div class="bz-alert bz-alert-danger mb-3" role="alert">
+            <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
+            <div class="alert-content">{{ errorMessage() }}</div>
+          </div>
+        }
+
+        <!-- VERIFICATION PHOTO DROPZONE -->
+        <div class="mb-3">
+          <app-image-upload-dropzone
+            [label]="'Field Verification Photos * (1 to 4 photos, max 5 MB each)'"
+            [required]="true"
+            [multiple]="true"
+            [maxPhotos]="4"
+            [maxSizeMb]="5"
+            [photos]="stagedPhotos()"
+            [disabled]="isSubmitting() || isSiteEngineer()"
+            (photosChange)="onPhotosChanged($event)"
+            (uploadError)="onUploadError($event)"
+          ></app-image-upload-dropzone>
+          <div class="flex-between text-xs text-muted mt-1">
+            <span>Supported: JPEG, PNG, WEBP</span>
+            <span>Attached: {{ stagedPhotos().length }} / 4</span>
+          </div>
+        </div>
+
+        <!-- COMPLETION NOTES -->
+        <div class="bz-field mb-3">
+          <label class="bz-label" for="task-completion-notes">
+            Supervisor Completion Notes (Optional)
+          </label>
+          <textarea
+            id="task-completion-notes"
+            class="bz-textarea"
+            rows="3"
+            placeholder="Detail physical works completed, quality observations, slump/cube test numbers, or subcontractor sign-offs..."
+            [ngModel]="completionNotes()"
+            (ngModelChange)="completionNotes.set($event)"
+            [disabled]="isSubmitting() || isSiteEngineer()"
+          ></textarea>
+        </div>
+
+        <!-- REVISION / EVIDENCE HISTORY ACCORDION -->
+        @if (task()?.evidenceHistory && task()!.evidenceHistory!.length > 0) {
+          <div class="bz-history-section mb-3">
+            <button
+              type="button"
+              class="bz-history-toggle"
+              (click)="toggleHistory()"
+              aria-expanded="showHistoryAccordion()"
+            >
+              <div class="flex-row items-center gap-2">
+                <app-bz-icon name="clock" [size]="14"></app-bz-icon>
+                <span>Task Evidence History ({{ task()?.evidenceHistory?.length }} events)</span>
+              </div>
+              <app-bz-icon [name]="showHistoryAccordion() ? 'chevron-up' : 'chevron-down'" [size]="14"></app-bz-icon>
+            </button>
+
+            @if (showHistoryAccordion()) {
+              <div class="bz-history-timeline mt-2">
+                @for (ev of task()?.evidenceHistory; track ev.id) {
+                  <div class="bz-history-item">
+                    <div
+                      class="bz-history-marker"
+                      [class.action-submitted]="ev.action === 'Submitted'"
+                      [class.action-returned]="ev.action === 'Returned'"
+                      [class.action-resubmitted]="ev.action === 'Resubmitted'"
+                      [class.action-published]="ev.action === 'Published'"
+                    ></div>
+                    <div class="bz-history-content">
+                      <div class="flex-between text-xs mb-1">
+                        <strong class="action-tag">{{ ev.action }} (v{{ ev.version }})</strong>
+                        <span class="text-muted">{{ formatDate(ev.timestamp) }}</span>
+                      </div>
+                      <span class="text-xs text-slate-700 block mb-1">
+                        By {{ ev.actorName }} ({{ ev.actorRole }})
+                      </span>
+                      @if (ev.notes) {
+                        <p class="text-xs text-slate-600 fst-italic m-0 mb-1">"{{ ev.notes }}"</p>
+                      }
+                      @if (ev.photoUrls && ev.photoUrls.length > 0) {
+                        <div class="bz-history-thumbs flex-row gap-1">
+                          @for (p of ev.photoUrls; track p) {
+                            <div class="history-thumb-img" (click)="openLightbox(p, ev.notes)">
+                              <img [src]="p" alt="Evidence thumbnail" />
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- GOVERNANCE & PRIVACY INVARIANT NOTICE -->
+        <div class="bz-governance-notice">
+          <app-bz-icon name="info" [size]="16" class="text-blue-600"></app-bz-icon>
+          <div class="text-xs text-slate-600">
+            <strong>Internal Verification Gate:</strong>
+            <span> Submitting completion evidence reports 100% field progress internally and places the task into <em>Awaiting PM Review</em>. Evidence becomes visible to the Client Owner mobile application only after explicit Contractor PM verification and publication.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL FOOTER -->
+      <div class="bz-modal-foot">
+        <button
+          type="button"
+          class="bz-btn bz-btn-ghost"
+          (click)="handleClose()"
+          [disabled]="isSubmitting()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary"
+          (click)="submitCompletion()"
+          [disabled]="isSubmitting() || stagedPhotos().length === 0 || isSiteEngineer()"
+        >
+          @if (isSubmitting()) {
+            <span>Submitting Evidence...</span>
+          } @else if (isRework()) {
+            <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
+            <span>Resubmit Corrected Evidence (v{{ nextVersion() }})</span>
+          } @else {
+            <app-bz-icon name="check" [size]="14"></app-bz-icon>
+            <span>Complete &amp; Attach Photos</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- PHOTO LIGHTBOX DIALOG -->
+@if (lightboxPhotoUrl()) {
+  <div class="bz-lightbox-backdrop" (click)="closeLightbox()">
+    <div class="bz-lightbox-dialog" (click)="$event.stopPropagation()">
+      <div class="bz-lightbox-header">
+        <div class="flex-row items-center gap-2 text-white">
+          <app-bz-icon name="camera" [size]="16"></app-bz-icon>
+          <span class="font-semibold text-xs">{{ lightboxCaption() }}</span>
+        </div>
+        <button type="button" class="bz-lightbox-close" (click)="closeLightbox()" aria-label="Close">
+          <app-bz-icon name="x" [size]="18"></app-bz-icon>
+        </button>
+      </div>
+      <div class="bz-lightbox-body">
+        <img [src]="lightboxPhotoUrl()" alt="Enlarged verification evidence photo" />
+      </div>
+    </div>
+  </div>
+}

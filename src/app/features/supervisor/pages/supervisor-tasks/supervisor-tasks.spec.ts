@@ -3,11 +3,14 @@ import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
+import { ProjectTask } from '../../../../shared/models/project.model';
+import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
 import { SupervisorTasksComponent } from './supervisor-tasks';
 
 describe('SupervisorTasksComponent (CON-SCR-028)', () => {
   let component: SupervisorTasksComponent;
   let fixture: ComponentFixture<SupervisorTasksComponent>;
+  let opsService: SupervisorOperationsService;
   let mockAuthService: {
     isSupervisor: ReturnType<typeof vi.fn>;
     hasProjectAccess: ReturnType<typeof vi.fn>;
@@ -31,6 +34,7 @@ describe('SupervisorTasksComponent (CON-SCR-028)', () => {
     await TestBed.configureTestingModule({
       imports: [SupervisorTasksComponent],
       providers: [
+        SupervisorOperationsService,
         { provide: AuthContextService, useValue: mockAuthService },
         {
           provide: ActivatedRoute,
@@ -42,6 +46,7 @@ describe('SupervisorTasksComponent (CON-SCR-028)', () => {
       ],
     }).compileComponents();
 
+    opsService = TestBed.inject(SupervisorOperationsService);
     fixture = TestBed.createComponent(SupervisorTasksComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -132,13 +137,8 @@ describe('SupervisorTasksComponent (CON-SCR-028)', () => {
 
     it('should resolve a blocker and transition back to InProgress', () => {
       const task = component.siteScopedTasks()[0];
-      component.tasks.update((list) =>
-        list.map((t) =>
-          t.id === task.id
-            ? { ...t, status: 'Blocked' as const, blockerReason: 'Shortage of tie wire' }
-            : t,
-        ),
-      );
+      opsService.flagBlocker(task.id, 'Material Delay', 'Shortage of tie wire');
+      fixture.detectChanges();
 
       component.resolveBlocker(task.id);
       fixture.detectChanges();
@@ -148,13 +148,58 @@ describe('SupervisorTasksComponent (CON-SCR-028)', () => {
       expect(updated?.blockerReason).toBeUndefined();
     });
 
-    it('should mark an in-progress task as completed', () => {
-      const task = component.siteScopedTasks()[0];
+    it('should open task evidence modal when completeTask is called', () => {
+      const task = component.siteScopedTasks().find((t) => t.status === 'InProgress') || component.siteScopedTasks()[0];
       component.completeTask(task.id);
       fixture.detectChanges();
 
-      const updated = component.tasks().find((t) => t.id === task.id);
-      expect(updated?.status).toBe('Completed');
+      expect(component.evidenceModalOpen()).toBe(true);
+      expect(component.activeEvidenceTask()?.id).toBe(task.id);
+
+      component.closeEvidenceModal();
+      expect(component.evidenceModalOpen()).toBe(false);
+      expect(component.activeEvidenceTask()).toBeNull();
+    });
+
+    it('should handle onEvidenceSubmitted and display feedback confirmation banner', () => {
+      const task = component.siteScopedTasks().find((t) => t.status === 'InProgress') || component.siteScopedTasks()[0];
+      component.openEvidenceModal(task);
+
+      const updatedTask: ProjectTask = {
+        ...task,
+        status: 'ReportedComplete',
+        pmReviewStatus: 'AwaitingReview',
+        evidencePhotos: ['evidence1.webp'],
+      };
+
+      component.onEvidenceSubmitted(updatedTask);
+      fixture.detectChanges();
+
+      expect(component.evidenceModalOpen()).toBe(false);
+      expect(component.feedbackMessage()).toContain('completion evidence submitted');
+    });
+
+    it('should render Awaiting PM Review and Published to Owner indications correctly', () => {
+      const awaitingTask = component.siteScopedTasks().find((t) => t.pmReviewStatus === 'AwaitingReview');
+      expect(awaitingTask).toBeDefined();
+
+      const publishedTask = component.siteScopedTasks().find((t) => t.pmReviewStatus === 'Published');
+      expect(publishedTask).toBeDefined();
+
+      // Ensure no PM-only controls ("Approve & Make Visible to Owner" or "Publish to Owner") are present
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.textContent).not.toContain('Approve & Make Visible to Owner');
+      expect(compiled.textContent).not.toContain('Publish to Owner');
+    });
+
+    it('should open and close the photo lightbox modal', () => {
+      const testUrl = '/assets/images/sample.webp';
+      component.openLightbox(testUrl, 'Column casting evidence');
+      expect(component.lightboxUrl()).toBe(testUrl);
+      expect(component.lightboxCaption()).toBe('Column casting evidence');
+
+      component.closeLightbox();
+      expect(component.lightboxUrl()).toBeNull();
     });
   });
 });
