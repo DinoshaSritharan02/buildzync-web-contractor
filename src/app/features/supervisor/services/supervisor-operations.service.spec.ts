@@ -246,5 +246,91 @@ describe('SupervisorOperationsService', () => {
       // Check draft was cleared
       expect(service.getReportDraft('proj-active-001', '2026-11-26')).toBeNull();
     });
+
+    it('should allow PM to move a submitted report to InReview and record history', () => {
+      const report = service.dailyReports().find((r) => r.pmReviewStatus === 'Submitted');
+      expect(report).toBeDefined();
+
+      if (report) {
+        const reviewed = service.reviewDailyReport(
+          report.projectId,
+          report.id,
+          'Ruwan Jayasinghe (PM)',
+          'Reviewing site progress against delivery tickets',
+        );
+
+        expect(reviewed.pmReviewStatus).toBe('InReview');
+        expect(reviewed.reviewedByName).toBe('Ruwan Jayasinghe (PM)');
+        expect(reviewed.history?.some((h) => h.action === 'InReview')).toBe(true);
+      }
+    });
+
+    it('should allow PM to return a report with mandatory correction reason', () => {
+      const report = service.dailyReports().find((r) => r.pmReviewStatus === 'Submitted');
+      expect(report).toBeDefined();
+
+      if (report) {
+        expect(() => {
+          service.returnDailyReport(report.projectId, report.id, 'PM Reviewer', '   ');
+        }).toThrowError('Return reason is mandatory when returning report for correction.');
+
+        const returned = service.returnDailyReport(
+          report.projectId,
+          report.id,
+          'Ruwan Jayasinghe (PM)',
+          'Photo quality blurry, please re-take beam junction photo.',
+        );
+
+        expect(returned.pmReviewStatus).toBe('Returned');
+        expect(returned.pmComment).toContain('Photo quality blurry');
+        expect(returned.history?.some((h) => h.action === 'Returned')).toBe(true);
+      }
+    });
+
+    it('should allow PM to publish an eligible report and reject publishing returned reports', () => {
+      // Find or create an InReview report
+      const inReview = service.dailyReports().find((r) => r.pmReviewStatus === 'InReview');
+      expect(inReview).toBeDefined();
+
+      if (inReview) {
+        const published = service.publishDailyReport(
+          inReview.projectId,
+          inReview.id,
+          'Ruwan Jayasinghe (PM)',
+        );
+
+        expect(published.pmReviewStatus).toBe('Published');
+        expect(published.publishedByName).toBe('Ruwan Jayasinghe (PM)');
+        expect(published.publishedAt).toBeTruthy();
+        expect(published.history?.some((h) => h.action === 'Published')).toBe(true);
+
+        // Cannot publish already published report
+        expect(() => {
+          service.publishDailyReport(published.projectId, published.id, 'Ruwan Jayasinghe (PM)');
+        }).toThrowError('Report has already been published to the Project Owner.');
+      }
+
+      // Cannot publish a returned report
+      const returned = service.dailyReports().find((r) => r.pmReviewStatus === 'Returned');
+      if (returned) {
+        expect(() => {
+          service.publishDailyReport(returned.projectId, returned.id, 'PM Reviewer');
+        }).toThrowError('Cannot publish a returned report.');
+      }
+    });
+
+    it('should verify muster roll and set photo purged or flag discrepancy', () => {
+      const today = new Date().toISOString().split('T')[0];
+      const verified = service.verifyOrFlagMuster(
+        'proj-active-001',
+        today,
+        true,
+        'Ruwan Jayasinghe (PM)',
+      );
+
+      expect(verified.status).toBe('VerifiedLocked');
+      expect(verified.isPurged).toBe(true);
+      expect(verified.verifiedByPmName).toBe('Ruwan Jayasinghe (PM)');
+    });
   });
 });

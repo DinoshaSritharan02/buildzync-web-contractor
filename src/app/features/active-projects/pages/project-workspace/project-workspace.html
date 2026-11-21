@@ -171,47 +171,9 @@
       <app-wbs-planning-tab [projectId]="projectId()" />
     </section>
 
-    <!-- Tab 2: Workforce & Muster Roll (CON-SCR-019) -->
+    <!-- Tab 2: Workforce & Muster Roll (CON-SCR-019 / M5-07) -->
     <section class="tab-pane" *ngIf="activeTab() === 'siteops'">
-      <div class="pane-header flex-between mb-3">
-        <div>
-          <h2 class="pane-title">Daily Workforce & Morning Muster Roll</h2>
-          <p class="pane-sub text-sm text-muted">
-            Daily site labor attendance, morning verification photo with privacy auto-purge, and daily site diaries.
-          </p>
-        </div>
-        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm">
-          <app-bz-icon name="plus" [size]="14" />
-          Add Labourer
-        </button>
-      </div>
-
-      <div class="bz-grid bz-grid-3 mb-4">
-        <div class="bz-kpi-card">
-          <span class="bz-kpi-label">Today's On-Site Attendance</span>
-          <div class="bz-kpi-val">18 / 20</div>
-          <div class="bz-kpi-foot">90% muster turnout</div>
-        </div>
-
-        <div class="bz-kpi-card">
-          <span class="bz-kpi-label">Morning Muster Photo</span>
-          <div class="bz-kpi-val text-success">Verified</div>
-          <div class="bz-kpi-foot">Auto-purge scheduled after 24h</div>
-        </div>
-
-        <div class="bz-kpi-card">
-          <span class="bz-kpi-label">Daily Weather & Site Log</span>
-          <div class="bz-kpi-val text-info">Submitted</div>
-          <div class="bz-kpi-foot">Clear skies · 8h full shift</div>
-        </div>
-      </div>
-
-      <div class="muster-notice-card flex-row">
-        <app-bz-icon name="info" [size]="18" />
-        <span class="text-sm">
-          <strong>Privacy Compliance Rule:</strong> Morning muster roll worker photos are strictly for PM attendance verification and are automatically purged from private storage after 24 hours. Wage rates are hidden from site supervisor views.
-        </span>
-      </div>
+      <app-site-ops-workforce-tab [projectId]="projectId()" />
     </section>
 
     <!-- Tab 3: Materials & Physical GRN (CON-SCR-020) -->
