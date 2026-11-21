@@ -23,16 +23,6 @@ import {
   monthsToEstimatedDays,
   validateQuotationForSubmission,
 } from '../utils/pricing.utils';
-import { AuthContextService } from '../../../core/auth/auth-context.service';
-import {
-  BoqLineItem,
-  QuotationClarification,
-  QuotationDraft,
-  QuotationReceipt,
-  QuotationRevisionRecord,
-  QuotationStatus,
-} from '../models/quotations.model';
-import { calculateQuoteTotal, countUnpricedLines, validateQuotationForSubmission } from '../utils/pricing.utils';
 
 @Injectable({ providedIn: 'root' })
 export class QuotationsService {

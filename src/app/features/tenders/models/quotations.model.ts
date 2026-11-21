@@ -80,10 +80,7 @@ export interface QuotationCreateRequest {
   projectId?: string;
   boqLines: {
     id?: string;
-  tenderId: string;
-  projectId: string;
-  boqLines: {
-    title: string;
+    title?: string;
     description: string;
     quantity?: number;
     unit?: string;
@@ -96,12 +93,7 @@ export interface QuotationCreateRequest {
   proposedEndDate?: string;
   validityDate?: string;
   inclusions?: string[];
-  durationMonths: number;
-  proposedStartDate: string;
-  proposedEndDate: string;
-  validityDate: string;
-  inclusions: string[];
-  exclusions: string[];
+  exclusions?: string[];
 }
 
 export interface QuotationDraftUpdate {

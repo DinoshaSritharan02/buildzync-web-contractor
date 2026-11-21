@@ -5,8 +5,6 @@ import { AuthContextService } from '../../../core/auth/auth-context.service';
 import {
   AiBoqEstimateRequest,
   AiBoqEstimateResponse,
-import { AuthContextService } from '../../../core/auth/auth-context.service';
-import {
   BidStrategyMode,
   BoqLineItem,
   CompanyAiProfile,
@@ -32,8 +30,6 @@ export interface ICompanyAiEstimatorPort {
 @Injectable({ providedIn: 'root' })
 export class CompanyAiService implements ICompanyAiEstimatorPort {
   private readonly http = inject(HttpClient);
-@Injectable({ providedIn: 'root' })
-export class CompanyAiService {
   private readonly authContext = inject(AuthContextService);
 
   private readonly profilesByOrg = new Map<string, CompanyAiProfile>([
