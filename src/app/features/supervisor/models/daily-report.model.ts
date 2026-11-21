@@ -21,6 +21,18 @@ export interface DailyReportPhoto {
   sizeBytes: number;
 }
 
+export interface DailyReportHistoryEvent {
+  id: string;
+  reportId: string;
+  version: number;
+  action: 'Submitted' | 'InReview' | 'Returned' | 'Resubmitted' | 'Published';
+  actorName: string;
+  actorRole: string;
+  timestamp: string;
+  notes?: string;
+  photoCount?: number;
+}
+
 export interface DailySiteReportRecord {
   id: string;
   projectId: string;
@@ -42,5 +54,10 @@ export interface DailySiteReportRecord {
   pmComment?: string;
   submittedByName: string;
   submittedAt?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  publishedByName?: string;
+  publishedAt?: string;
   version: number;
+  history?: DailyReportHistoryEvent[];
 }

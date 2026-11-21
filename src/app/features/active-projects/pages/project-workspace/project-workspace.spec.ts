@@ -70,6 +70,15 @@ describe('ProjectWorkspaceComponent', () => {
     expect(component.activeTab()).toBe('siteops');
   });
 
+  it('should switch to siteops tab and render app-site-ops-workforce-tab', () => {
+    component.setTab('siteops');
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('siteops');
+
+    const siteOpsEl = fixture.nativeElement.querySelector('app-site-ops-workforce-tab');
+    expect(siteOpsEl).toBeTruthy();
+  });
+
   it('should detect when user has no access to an unassigned project', () => {
     authService.setUser(MOCK_SUPERVISOR_USER);
     component.projectId.set('proj-unassigned-999');

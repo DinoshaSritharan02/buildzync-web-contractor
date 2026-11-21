@@ -13,6 +13,7 @@ import {
   MOCK_TASKS,
 } from '../../../../shared/fixtures/active-project.fixture';
 import { Milestone, Project, ProjectTask } from '../../../../shared/models/project.model';
+import { SiteOpsWorkforceTabComponent } from '../../components/site-ops-workforce-tab/site-ops-workforce-tab';
 import { WbsPlanningTabComponent } from '../../components/wbs-planning-tab/wbs-planning-tab';
 
 export type WorkspaceTab =
@@ -34,6 +35,7 @@ export type WorkspaceTab =
     StatusBadgeComponent,
     DualProgressBarComponent,
     WbsPlanningTabComponent,
+    SiteOpsWorkforceTabComponent,
   ],
   templateUrl: './project-workspace.html',
   styleUrls: ['./project-workspace.scss'],

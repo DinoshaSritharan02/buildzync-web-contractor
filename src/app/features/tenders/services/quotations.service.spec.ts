@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { QuotationsService } from './quotations.service';
 import { AuthContextService, MOCK_CONTRACTOR_PM_USER } from '../../../core/auth/auth-context.service';
 
@@ -27,6 +28,16 @@ describe('QuotationsService (M2-10 BOQ & Quotations Engine)', () => {
 
   afterEach(() => {
     httpMock.verify();
+  });
+
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [QuotationsService, AuthContextService, provideHttpClient()],
+    });
+    service = TestBed.inject(QuotationsService);
+    authContext = TestBed.inject(AuthContextService);
+    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
   });
 
   it('should be created and have active tender set by default', () => {
