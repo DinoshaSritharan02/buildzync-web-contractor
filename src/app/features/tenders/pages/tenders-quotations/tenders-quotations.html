@@ -1,0 +1,435 @@
+<div class="bz-page-head">
+  <div>
+    <h1 class="bz-page-title">Tenders, Direct Requests &amp; Agreements</h1>
+    <p class="bz-page-sub">
+      Inspect project briefs, acknowledge scope addenda, compose itemized BOQ quotes, and confirm binding agreements.
+    </p>
+  </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="bz-tabs">
+  <button
+    type="button"
+    class="bz-tab"
+    [class.is-active]="tendersService.filter() === 'ALL'"
+    (click)="tendersService.setFilter('ALL')"
+  >
+    All Invitations <span class="bz-tab-count">{{ tendersService.allInvitations().length }}</span>
+  </button>
+  <button
+    type="button"
+    class="bz-tab"
+    [class.is-active]="tendersService.filter() === 'TENDER'"
+    (click)="tendersService.setFilter('TENDER')"
+  >
+    Competitive Tenders
+  </button>
+  <button
+    type="button"
+    class="bz-tab"
+    [class.is-active]="tendersService.filter() === 'DIRECT'"
+    (click)="tendersService.setFilter('DIRECT')"
+  >
+    Direct 1-on-1 Requests
+  </button>
+</div>
+
+<!-- Main 2-Column Grid -->
+<div class="bz-grid bz-grid-1-2 tenders-workspace">
+  <!-- Left Column: Invitations Inbox -->
+  <div class="inbox-column">
+    @if (tendersService.isLoading()) {
+      <div class="loading-box">
+        <app-bz-icon name="clock" [size]="24" />
+        <span class="text-sm text-muted">Loading tender invitations...</span>
+      </div>
+    } @else if (tendersService.errorMsg(); as err) {
+      <div class="bz-banner bz-banner--danger mb-3">
+        <div>{{ err }}</div>
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm mt-2" (click)="retryLoad()">
+          Retry
+        </button>
+      </div>
+    } @else {
+      @for (inv of tendersService.filteredInvitations(); track inv.id) {
+        <div
+          class="bz-list-card bz-inv-card"
+          [class.is-selected]="selectedTenderId() === inv.id"
+          (click)="selectInvitation(inv.id)"
+        >
+          <div class="flex-between mb-2">
+            <span class="bz-badge" [class]="inv.isDirectRequest ? 'bz-badge--info' : 'bz-badge--orange'">
+              {{ inv.isDirectRequest ? 'Direct Request' : 'Competitive Tender' }}
+            </span>
+            <app-status-badge [status]="inv.status" />
+          </div>
+
+          <div class="bz-inv-head">
+            <img
+              [src]="inv.coverImageUrl || 'assets/images/phase1/contractor_cover.png'"
+              [alt]="inv.projectTitle"
+              class="bz-inv-thumb"
+            />
+            <div class="inv-title-box">
+              <div class="inv-title">{{ inv.projectTitle }}</div>
+              <div class="text-xs text-muted mt-1">{{ inv.projectCategory }} &middot; {{ inv.projectDistrict }}</div>
+            </div>
+          </div>
+
+          <div class="bz-inv-foot">
+            <span class="text-xs text-muted">Scope v{{ inv.scopeVersion }} &middot; Due {{ formatDt(inv.expiresAt) }}</span>
+            <strong class="text-xs bz-money text-navy">
+              {{ inv.ownerBudgetDisclosedLkr ? formatCompact(inv.ownerBudgetDisclosedLkr) : 'Budget Protected' }}
+            </strong>
+          </div>
+
+          @if (inv.acknowledgedScopeVersion < inv.scopeVersion) {
+            <div class="addendum-pending-tag text-xs mt-2">
+              Addendum Pending Acknowledgement (v{{ inv.scopeVersion }})
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="empty-inbox-card">
+          <app-bz-icon name="tender" [size]="32" />
+          <h4 class="mt-2 mb-1">No Invitations Found</h4>
+          <p class="text-xs text-muted mb-0">
+            @if (tendersService.filter() === 'ALL') {
+              Your firm has not received any private tender or direct quote invitations yet.
+            } @else if (tendersService.filter() === 'TENDER') {
+              No competitive tender invitations in this inbox.
+            } @else {
+              No direct 1-on-1 client quote requests in this inbox.
+            }
+          </p>
+        </div>
+      }
+    }
+  </div>
+
+  <!-- Right Column: Selected Invitation Detail & Flow -->
+  <div class="detail-column">
+    @if (selectedTender(); as inv) {
+      <div class="bz-card">
+        <!-- Visual Hero Header -->
+        <div
+          class="bz-visual-hero flex-between mb-4"
+          [style.backgroundImage]="'url(' + (inv.coverImageUrl || 'assets/images/phase1/contractor_cover.png') + ')'"
+        >
+          <div class="hero-content">
+            <div class="flex-row mb-2 gap-2">
+              <span class="bz-badge" [class]="inv.isDirectRequest ? 'bz-badge--info' : 'bz-badge--orange'">
+                {{ inv.isDirectRequest ? 'Direct 1-on-1 Request' : 'Competitive Tender' }}
+              </span>
+              <span class="bz-badge bz-badge--neutral">Scope v{{ inv.scopeVersion }}</span>
+            </div>
+            <h2 class="bz-card-title text-xl">{{ inv.projectTitle }}</h2>
+            <p class="bz-card-subtitle mt-1">
+              Window: {{ inv.submissionWindowDays }}d &middot; Quote Validity: {{ inv.acceptanceValidityDays }}d &middot; Closes {{ formatDt(inv.expiresAt) }}
+            </p>
+          </div>
+          <app-status-badge [status]="inv.status" />
+        </div>
+
+        <!-- 4-Stage Lifecycle Stepper -->
+        <div class="bz-stepper mb-4">
+          <div class="bz-step" [class.is-done]="lifecycleStage() > 1" [class.is-current]="lifecycleStage() === 1">
+            <span class="bz-step-num">1</span>
+            <span>Owner Brief</span>
+          </div>
+          <div class="bz-step" [class.is-done]="lifecycleStage() > 2" [class.is-current]="lifecycleStage() === 2">
+            <span class="bz-step-num">2</span>
+            <span>BOQ Quote</span>
+          </div>
+          <div class="bz-step" [class.is-done]="lifecycleStage() > 3" [class.is-current]="lifecycleStage() === 3">
+            <span class="bz-step-num">3</span>
+            <span>Agreement</span>
+          </div>
+          <div class="bz-step" [class.is-done]="lifecycleStage() >= 4" [class.is-current]="lifecycleStage() === 4">
+            <span class="bz-step-num">4</span>
+            <span>Active Site</span>
+          </div>
+        </div>
+
+        <!-- Bid Eligibility Status Banner -->
+        @if (eligibility(); as elig) {
+          @if (!elig.eligible) {
+            <div class="bz-banner bz-banner--warning mb-3">
+              <app-bz-icon name="shield" [size]="18" />
+              <div class="flex-between w-full">
+                <div>
+                  <strong>{{ elig.title }}:</strong> {{ elig.reason }}
+                </div>
+                @if (elig.actionRoute) {
+                  <a [routerLink]="elig.actionRoute" class="bz-btn bz-btn-secondary bz-btn-sm">
+                    {{ elig.actionLabel }} &rarr;
+                  </a>
+                }
+              </div>
+            </div>
+          }
+        }
+
+        <!-- Missing Scope Warning State -->
+        @if (inv.scope === null) {
+          <div class="bz-section-panel missing-scope-panel mb-4">
+            <div class="flex-row gap-2 mb-2 text-danger">
+              <app-bz-icon name="alert" [size]="20" />
+              <strong class="text-sm">Incomplete Tender Scope Information</strong>
+            </div>
+            <p class="text-sm text-muted mb-3">
+              The Project Owner has created this tender invitation without attaching trade specifications or architectural drawings. Formal quotation composition and acceptance are restricted until complete scope details are published.
+            </p>
+            <div class="flex-row gap-2">
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="retryLoad()">
+                <app-bz-icon name="clock" [size]="14" /> Refresh Scope Details
+              </button>
+            </div>
+          </div>
+        } @else {
+          <!-- Project Brief & Scope Details Panel -->
+          <div class="bz-section-panel mb-4">
+            <div class="flex-between mb-2">
+              <div class="bz-panel-kicker">Project Brief &amp; Scope Details</div>
+              <span class="bz-badge bz-badge--neutral">Owner: {{ inv.ownerName || 'Project Owner' }}</span>
+            </div>
+
+            <p class="text-sm mb-3 scope-summary-text">{{ inv.scope.scopeSummary }}</p>
+
+            <div class="bz-brief-grid mb-3">
+              <div>
+                <div class="bz-micro-lbl">Category</div>
+                <div class="text-xs font-bold">{{ inv.scope.category }}</div>
+              </div>
+              <div>
+                <div class="bz-micro-lbl">District / Region</div>
+                <div class="text-xs font-bold">{{ inv.scope.district }}</div>
+              </div>
+              <div>
+                <div class="bz-micro-lbl">Structure Size</div>
+                <div class="text-xs font-bold">{{ inv.scope.sizeDescription }}</div>
+              </div>
+              <div>
+                <div class="bz-micro-lbl">Requested Start</div>
+                <div class="text-xs font-bold">{{ formatDt(inv.scope.requestedStartDate) }}</div>
+              </div>
+              <div>
+                <div class="bz-micro-lbl">Target Handover</div>
+                <div class="text-xs font-bold">{{ formatDt(inv.scope.targetCompletionDate) }}</div>
+              </div>
+              <div>
+                <div class="bz-micro-lbl">Owner Budget</div>
+                <div class="text-xs font-bold bz-money">
+                  {{ inv.scope.isBudgetDisclosed && inv.scope.ownerBudgetLkr ? formatMoney(inv.scope.ownerBudgetLkr) : 'Undisclosed (Protected)' }}
+                </div>
+              </div>
+            </div>
+
+            <div class="bz-addr-strip">
+              <app-bz-icon name="lock" [size]="14" />
+              <span>Site Street Address:</span>
+              <strong>{{ inv.status === 'Accepted' && inv.scope.unlockedSiteAddress ? inv.scope.unlockedSiteAddress : 'Protected until Agreement Dual Confirmation' }}</strong>
+            </div>
+
+            <!-- Shared Tender Drawings & Documents -->
+            @if (inv.scope.attachments.length > 0) {
+              <div class="mt-3">
+                <div class="bz-micro-lbl mb-2">Shared Tender Drawings &amp; Documents</div>
+                <div class="flex-row flex-wrap gap-2">
+                  @for (att of inv.scope.attachments; track att.id) {
+                    <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="openDocPreview(att.name)">
+                      <app-bz-icon name="eye" [size]="14" /> {{ att.name }} ({{ att.sizeLabel }})
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Scope Addenda History -->
+            @if (inv.addendumNotes.length > 0) {
+              <div class="mt-3 pt-2 addenda-history-box">
+                <div class="text-xs font-bold text-navy">Scope Addenda History:</div>
+                @for (ad of inv.addendumNotes; track ad.version) {
+                  <div class="text-xs text-muted mt-1">
+                    <strong>v{{ ad.version }}</strong> ({{ formatDt(ad.issuedAt) }}): {{ ad.note }}
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Addendum Pending Acknowledgment Alert Banner -->
+        @if (inv.acknowledgedScopeVersion < inv.scopeVersion) {
+          <div class="bz-banner bz-banner--warning addendum-alert-banner mb-3">
+            <app-bz-icon name="alert" [size]="18" />
+            <div class="flex-between w-full">
+              <span>
+                <strong>Addendum Alert:</strong> Owner updated project scope to v{{ inv.scopeVersion }}.
+                Acknowledge addendum before submitting/revising quote.
+              </span>
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+                [disabled]="isAcknowledging()"
+                (click)="acknowledgeAddendum(inv)"
+              >
+                Acknowledge v{{ inv.scopeVersion }}
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Invitation Response Controls (PendingResponse) -->
+        @if (inv.status === 'PendingResponse') {
+          <div class="bz-banner bz-banner--info mb-4">
+            <div class="w-full">
+              <div class="flex-between flex-wrap gap-2">
+                <span>Accept this invitation to lock scope v{{ inv.scopeVersion }} and prepare your itemized BOQ quotation.</span>
+                <div class="flex-row gap-2">
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-primary bz-btn-sm"
+                    [disabled]="!eligibility().eligible || isAccepting()"
+                    [title]="!eligibility().eligible ? eligibility().reason : 'Accept and advance to BOQ quote stage'"
+                    (click)="acceptInvitation(inv.id)"
+                  >
+                    Accept &amp; Open BOQ
+                  </button>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-danger-outline bz-btn-sm"
+                    (click)="toggleDeclinePanel()"
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+
+              <!-- Inline Decline Panel -->
+              @if (decliningInv()) {
+                <div class="decline-subpanel mt-3">
+                  <div class="text-xs font-bold text-navy mb-2">Formally Decline Invitation</div>
+                  <div class="flex-col gap-2">
+                    <div>
+                      <label class="bz-label text-xs">Reason Code (Mandatory)</label>
+                      <select class="bz-select" [(ngModel)]="declineReasonCode">
+                        @for (opt of declineOptions; track opt.code) {
+                          <option [value]="opt.code">{{ opt.label }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div>
+                      <label class="bz-label text-xs">Detailed Explanation (Min. 5 characters)</label>
+                      <input
+                        class="bz-input"
+                        [(ngModel)]="declineExplanation"
+                        placeholder="Enter mandatory explanation for declining..."
+                      />
+                    </div>
+                    <div class="flex-row gap-2 mt-1">
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-danger bz-btn-sm"
+                        [disabled]="isDeclineDisabled() || isSubmittingDecline()"
+                        (click)="submitDecline(inv.id)"
+                      >
+                        Confirm Decline
+                      </button>
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-secondary bz-btn-sm"
+                        (click)="toggleDeclinePanel()"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Handoff to M2-10: BOQ Quotation Stage (When Accepted) -->
+        @if (inv.status === 'Accepted') {
+          <div class="bz-card-compact accepted-handoff-card mb-4">
+            <div class="flex-between mb-2">
+              <div>
+                <span class="bz-badge bz-badge--success">Invitation Accepted &middot; Scope v{{ inv.scopeVersion }} Locked</span>
+                <h3 class="handoff-title mt-1 mb-0">Ready for Itemized BOQ Composition (M2-10)</h3>
+              </div>
+              <app-bz-icon name="check" [size]="20" class="text-success" />
+            </div>
+            <p class="text-sm text-muted mb-3">
+              Your firm has formally accepted this tender invitation. Proceed to compose structured BOQ trade line items, specify durations, and submit versioned quotations under M2-10.
+            </p>
+
+            @if (inv.quotationDraftPreview; as q) {
+              <div class="quote-preview-summary mb-3">
+                <div class="flex-between mb-2">
+                  <strong class="text-xs text-navy">Draft Quotation Preview ({{ q.lineItems.length }} Line Items)</strong>
+                  <span class="text-xs font-bold bz-money">{{ formatMoney(q.totalAmountLkr) }}</span>
+                </div>
+                <div class="flex-col gap-1">
+                  @for (li of q.lineItems; track li.id) {
+                    <div class="bz-chip-row">
+                      <span>{{ li.title }} &mdash; <span class="text-muted">{{ li.description }}</span></span>
+                      <strong>{{ li.amountLkr ? formatCompact(li.amountLkr) : 'Unpriced' }}</strong>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <div class="flex-row gap-2">
+              <a [routerLink]="['/contractor/quotations']" class="bz-btn bz-btn-primary bz-btn-sm">
+                Open BOQ Quotation Builder &rarr;
+              </a>
+            </div>
+          </div>
+        }
+
+        <!-- Declined State Banner -->
+        @if (inv.status === 'Declined') {
+          <div class="bz-banner bz-banner--danger mb-4">
+            <app-bz-icon name="x" [size]="18" />
+            <div>
+              <strong>Invitation Formally Declined:</strong>
+              Reason: {{ inv.declineReasonCode || 'Declined by Contractor' }}
+              @if (inv.declineExplanation) {
+                &mdash; {{ inv.declineExplanation }}
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Expired State Banner -->
+        @if (inv.status === 'Expired') {
+          <div class="bz-banner bz-banner--neutral mb-4">
+            <app-bz-icon name="clock" [size]="18" />
+            <div>
+              <strong>Tender Submission Window Closed:</strong> This invitation expired on {{ formatDt(inv.expiresAt) }}. No further quotation submissions or actions are permitted.
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="bz-card no-selection-card">
+        <app-bz-icon name="tender" [size]="36" />
+        <h3 class="mt-2 mb-1">Select an Invitation</h3>
+        <p class="text-sm text-muted mb-0">Choose an incoming tender invitation from the inbox on the left to inspect scope, drawings, and respond.</p>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Reusable Document Preview Modal -->
+@if (previewDoc()) {
+  <app-document-preview-modal
+    [title]="previewDoc()"
+    [fileName]="previewDoc()"
+    (close)="previewDoc.set('')"
+  />
+}
