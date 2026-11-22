@@ -72,6 +72,20 @@ describe('App Routing Smoke Tests', () => {
     expect(canNavProfile).toBe(true);
     expect(location.path()).toBe('/contractor/profile');
   });
+
+  it('should navigate to "/contractor/notifications" for both ContractorPM and SiteSupervisor', async () => {
+    authContext.switchRole(UserRole.ContractorPM);
+    const canNavPm = await router.navigate(['/contractor/notifications']);
+    expect(canNavPm).toBe(true);
+    expect(location.path()).toBe('/contractor/notifications');
+
+    await router.navigate(['']);
+    authContext.switchRole(UserRole.SiteSupervisor);
+    const canNavSup = await router.navigate(['/contractor/notifications']);
+    expect(canNavSup).toBe(true);
+    expect(location.path()).toBe('/contractor/notifications');
+  });
+
   it('should redirect unknown routes to root "" (LandingPage)', async () => {
     await router.navigate(['/some/unknown/deep/route']);
     expect(location.path()).toBe('');

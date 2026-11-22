@@ -93,4 +93,22 @@ describe('ProjectWorkspaceComponent', () => {
     component.projectId.set('proj-unassigned-999');
     expect(component.hasAccess()).toBe(false);
   });
+
+  it('should open and close project chat drawer', () => {
+    expect(component.showChatDrawer()).toBe(false);
+
+    const chatBtn = fixture.nativeElement.querySelector('.project-chat-btn') as HTMLButtonElement;
+    expect(chatBtn).toBeTruthy();
+    chatBtn.click();
+    fixture.detectChanges();
+
+    expect(component.showChatDrawer()).toBe(true);
+
+    const drawer = fixture.nativeElement.querySelector('app-project-chat-drawer');
+    expect(drawer).toBeTruthy();
+
+    component.showChatDrawer.set(false);
+    fixture.detectChanges();
+    expect(component.showChatDrawer()).toBe(false);
+  });
 });
