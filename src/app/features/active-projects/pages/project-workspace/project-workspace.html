@@ -183,46 +183,7 @@
 
     <!-- Tab 4: Finance & Claims (CON-SCR-021) - PM Only -->
     <section class="tab-pane" *ngIf="activeTab() === 'finance' && !isSupervisor()">
-      <div class="pane-header flex-between mb-3">
-        <div>
-          <h2 class="pane-title">Project Commercials, Claims & Bank Receipts</h2>
-          <p class="pane-sub text-sm text-muted">
-            Three-component milestone progress claims, external remittance verification, and contract adjustment ledger.
-          </p>
-        </div>
-        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm">
-          <app-bz-icon name="plus" [size]="14" />
-          Issue Progress Claim
-        </button>
-      </div>
-
-      <!-- Financial KPIs -->
-      <div class="bz-grid bz-grid-3 mb-4">
-        <div class="bz-kpi-card">
-          <span class="bz-kpi-label">Contract Value</span>
-          <div class="bz-kpi-val bz-money">{{ formatProjectValue(project().contractValueMinorUnits) }}</div>
-          <div class="bz-kpi-foot">Baseline agreed sum</div>
-        </div>
-
-        <div class="bz-kpi-card">
-          <span class="bz-kpi-label">Verified Cash Inflow</span>
-          <div class="bz-kpi-val bz-money">LKR 15,750,000</div>
-          <div class="bz-kpi-foot">Reconciled bank transfers</div>
-        </div>
-
-        <div class="bz-kpi-card">
-          <span class="bz-kpi-label">Pending Claim #03</span>
-          <div class="bz-kpi-val bz-money">LKR 6,200,000</div>
-          <div class="bz-kpi-foot">Owner review in mobile app</div>
-        </div>
-      </div>
-
-      <div class="finance-safeguard-banner mb-3 flex-row">
-        <app-bz-icon name="info" [size]="18" />
-        <span class="text-sm">
-          <strong>Payment Invariant:</strong> BuildZync records external bank transfer verification only. No wallet or automated payment gateway is executed inside the application.
-        </span>
-      </div>
+      <app-finance-claims-tab [projectId]="projectId()" />
     </section>
 
     <!-- Tab 5: Drawings & Documents (CON-SCR-022) -->
