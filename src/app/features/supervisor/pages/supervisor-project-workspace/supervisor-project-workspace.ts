@@ -18,6 +18,7 @@ import { SupervisorDailyReportsComponent } from '../supervisor-daily-reports/sup
 import { SupervisorGateReceiptsComponent } from '../supervisor-gate-receipts/supervisor-gate-receipts';
 import { SupervisorDrawingsComponent } from '../supervisor-drawings/supervisor-drawings';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
+import { CommunicationService } from '../../../../shared/services/communication.service';
 
 export type SupervisorWorkspaceTab =
   | 'tasks'
@@ -87,6 +88,7 @@ export interface SiteDirectiveMessage {
 export class SupervisorProjectWorkspaceComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
+  public readonly commsService = inject(CommunicationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -352,6 +354,11 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
     };
 
     this.directives.update((list) => [...list, newMsg]);
+    this.commsService.sendMessage({
+      projectId: this.projectId(),
+      channel: 'InternalTeam',
+      text: msg,
+    });
     this.newDirectiveText.set('');
   }
 

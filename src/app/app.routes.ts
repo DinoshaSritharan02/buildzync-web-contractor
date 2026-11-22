@@ -44,6 +44,17 @@ export const routes: Routes = [
             (m) => m.ACTIVE_PROJECTS_ROUTES,
           ),
       },
+      // Dev4: M6-17 Notifications Center (CON-SCR-015)
+      {
+        path: 'notifications',
+        canActivate: [
+          roleGuard([UserRole.ContractorPM, UserRole.SiteSupervisor, UserRole.SiteEngineer]),
+        ],
+        loadComponent: () =>
+          import(
+            './features/notifications/pages/contractor-notifications/contractor-notifications'
+          ).then((m) => m.ContractorNotificationsComponent),
+      },
       // Dev4: Restricted Supervisor routes (CON-SCR-025 to CON-SCR-028)
       {
         path: 'supervisor',

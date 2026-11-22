@@ -208,6 +208,17 @@
             No notifications available.
           </div>
         }
+
+        <div style="border-top: 1px solid var(--bz-border); padding-top: 10px; margin-top: 12px; text-align: center;">
+          <a
+            routerLink="/contractor/notifications"
+            class="bz-btn bz-btn-ghost bz-btn-sm"
+            (click)="notifOpen.set(false)"
+            style="font-size: 12px; color: var(--bz-orange); text-decoration: none;"
+          >
+            Open Full Notifications Center &rarr;
+          </a>
+        </div>
       </div>
     </div>
   </div>

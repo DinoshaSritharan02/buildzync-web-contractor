@@ -3,6 +3,8 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { UserRole } from '../../core/auth/auth.models';
 import { BzIconComponent } from '../../shared/components/bz-icon/bz-icon';
+import { AppNotification } from '../../shared/models/communication.model';
+import { CommunicationService } from '../../shared/services/communication.service';
 
 export interface NavLinkItem {
   label: string;
@@ -11,45 +13,7 @@ export interface NavLinkItem {
   badgeCount?: number;
 }
 
-export interface AppShellNotification {
-  id: string;
-  title: string;
-  message: string;
-  time: string;
-  category: string;
-  isRead: boolean;
-  route: string;
-}
-
-const DEV_MOCK_NOTIFICATIONS: AppShellNotification[] = [
-  {
-    id: 'n1',
-    title: 'Tender Addendum Scope Issued',
-    message: 'Addendum v2 published for Colombo Horizon Luxury Residence.',
-    time: '15 mins ago',
-    category: 'Tenders',
-    isRead: false,
-    route: '/contractor/tenders',
-  },
-  {
-    id: 'n2',
-    title: 'Milestone Claim Payment Ready',
-    message: 'Owner confirmed milestone claim payment of LKR 4,500,000.',
-    time: '2 hours ago',
-    category: 'Finance',
-    isRead: false,
-    route: '/contractor/projects',
-  },
-  {
-    id: 'n3',
-    title: 'Site Delivery Receipt (GRN)',
-    message: 'Site Supervisor logged GRN for 500 bags of Tokyo Super Cement.',
-    time: '1 day ago',
-    category: 'Site Operations',
-    isRead: true,
-    route: '/contractor/projects',
-  },
-];
+export type AppShellNotification = AppNotification;
 
 @Component({
   selector: 'app-contractor-shell',
@@ -63,20 +27,24 @@ const DEV_MOCK_NOTIFICATIONS: AppShellNotification[] = [
 })
 export class ContractorShell {
   readonly authContext = inject(AuthContextService);
+  readonly comms = inject(CommunicationService);
   private readonly router = inject(Router);
 
   readonly mobileMenuOpen = signal(false);
   readonly notifOpen = signal(false);
   readonly profileMenuOpen = signal(false);
 
-  readonly notifications = signal<AppShellNotification[]>(
-    this.authContext.isDevEnvironment() && this.authContext.isAuthenticated()
-      ? DEV_MOCK_NOTIFICATIONS
-      : [],
-  );
+  readonly notifications = computed<AppShellNotification[]>(() => {
+    if (!this.authContext.isAuthenticated() || !this.authContext.isDevEnvironment()) {
+      return [];
+    }
+    return this.comms.roleScopedNotifications();
+  });
 
   readonly unreadNotificationsCount = computed(
-    () => this.notifications().filter((n) => !n.isRead).length,
+    () => (this.authContext.isAuthenticated() && this.authContext.isDevEnvironment()
+      ? this.comms.unreadCount()
+      : 0),
   );
 
   readonly organisationDisplayName = computed(
@@ -143,15 +111,14 @@ export class ContractorShell {
   });
 
   markAllNotificationsRead(): void {
-    this.notifications.update((list) => list.map((n) => ({ ...n, isRead: true })));
+    this.comms.markAllNotificationsRead();
   }
 
   openNotification(n: AppShellNotification): void {
-    this.notifications.update((list) =>
-      list.map((item) => (item.id === n.id ? { ...item, isRead: true } : item)),
-    );
+    this.comms.markNotificationRead(n.id);
     this.notifOpen.set(false);
-    void this.router.navigateByUrl(n.route);
+    const dest = this.comms.resolveNotificationRoute(n);
+    void this.router.navigateByUrl(dest);
   }
 
   closeMenus(): void {
@@ -162,7 +129,7 @@ export class ContractorShell {
 
   signOut(): void {
     this.profileMenuOpen.set(false);
-    this.notifications.set([]);
+    this.notifOpen.set(false);
     this.authContext.clearSession();
     void this.router.navigateByUrl('/auth');
   }

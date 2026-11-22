@@ -36,15 +36,28 @@
           </span>
         </div>
 
-        <div class="hero-role-indicator">
-          <span class="supervisor-mode-pill" *ngIf="isSupervisor()">
-            <app-bz-icon name="user" [size]="14" />
-            Site Supervisor Hub · Zero Commercial Data
-          </span>
-          <span class="pm-mode-pill" *ngIf="!isSupervisor()">
-            <app-bz-icon name="briefcase" [size]="14" />
-            Project Manager Command
-          </span>
+        <div class="hero-actions flex-row" style="gap: 10px; align-items: center;">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm project-chat-btn flex-row"
+            (click)="showChatDrawer.set(true)"
+            title="Open Project Chat Drawer"
+          >
+            <app-bz-icon name="chat" [size]="14" />
+            <span>Project Chat</span>
+            <span class="chat-count-pill" *ngIf="projectMessagesCount() > 0">{{ projectMessagesCount() }}</span>
+          </button>
+
+          <div class="hero-role-indicator">
+            <span class="supervisor-mode-pill" *ngIf="isSupervisor()">
+              <app-bz-icon name="user" [size]="14" />
+              Site Supervisor Hub · Zero Commercial Data
+            </span>
+            <span class="pm-mode-pill" *ngIf="!isSupervisor()">
+              <app-bz-icon name="briefcase" [size]="14" />
+              Project Manager Command
+            </span>
+          </div>
         </div>
       </div>
 
@@ -241,5 +254,14 @@
         </ul>
       </div>
     </section>
+
+    <!-- Project Chat Slide-over Drawer (CON-SCR-017) -->
+    <app-project-chat-drawer
+      [projectId]="projectId()"
+      [isOpen]="showChatDrawer()"
+      [projectTitle]="project().name"
+      [ownerName]="project().clientName"
+      (closeDrawer)="showChatDrawer.set(false)"
+    />
   </ng-container>
 </div>
