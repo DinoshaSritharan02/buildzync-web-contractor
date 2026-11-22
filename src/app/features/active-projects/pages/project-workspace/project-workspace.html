@@ -209,50 +209,9 @@
       <app-variations-decisions-tab [projectId]="projectId()" />
     </section>
 
-    <!-- Tab 7: Digital Handover (CON-SCR-024) -->
+    <!-- Tab 7: Digital Handover (CON-SCR-024 / M8-02) -->
     <section class="tab-pane" *ngIf="activeTab() === 'quality'">
-      <div class="pane-header flex-between mb-3">
-        <div>
-          <h2 class="pane-title">Digital Handover Package & Closeout Sign-off</h2>
-          <p class="pane-sub text-sm text-muted">
-            Assemble warranty certificates, as-built drawing archives, and publish the formal closeout package to the Owner mobile app.
-          </p>
-        </div>
-        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" *ngIf="!isSupervisor()">
-          Publish Handover to Owner
-        </button>
-      </div>
-
-      <div class="handover-package-card">
-        <div class="handover-checklist-header mb-3">
-          <h3 class="checklist-title">Handover Readiness Checklist</h3>
-          <span class="text-sm text-muted">2 of 3 categories ready</span>
-        </div>
-
-        <ul class="checklist-items">
-          <li class="check-item flex-between">
-            <span class="flex-row">
-              <app-bz-icon name="check-circle" [size]="16" class="text-success" />
-              As-Built Drawing Sets (Architectural, Structural, MEP)
-            </span>
-            <span class="badge-ready">Ready (3 Files)</span>
-          </li>
-          <li class="check-item flex-between">
-            <span class="flex-row">
-              <app-bz-icon name="check-circle" [size]="16" class="text-success" />
-              Manufacturer Equipment Warranty Certificates
-            </span>
-            <span class="badge-ready">Ready (8 Certificates)</span>
-          </li>
-          <li class="check-item flex-between">
-            <span class="flex-row">
-              <app-bz-icon name="calendar" [size]="16" class="text-warning" />
-              Final Defect Rectification Verification Sign-off
-            </span>
-            <span class="badge-pending">Pending Final Inspection</span>
-          </li>
-        </ul>
-      </div>
+      <app-digital-handover-tab [projectId]="projectId()" />
     </section>
 
     <!-- Project Chat Slide-over Drawer (CON-SCR-017) -->

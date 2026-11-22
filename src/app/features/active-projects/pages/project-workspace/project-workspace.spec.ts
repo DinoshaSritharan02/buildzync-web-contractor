@@ -111,4 +111,13 @@ describe('ProjectWorkspaceComponent', () => {
     fixture.detectChanges();
     expect(component.showChatDrawer()).toBe(false);
   });
+
+  it('should switch to quality tab and render app-digital-handover-tab', () => {
+    component.setTab('quality');
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('quality');
+
+    const handoverEl = fixture.nativeElement.querySelector('app-digital-handover-tab');
+    expect(handoverEl).toBeTruthy();
+  });
 });

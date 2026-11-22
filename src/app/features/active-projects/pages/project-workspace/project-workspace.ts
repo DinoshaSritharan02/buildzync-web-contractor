@@ -19,6 +19,7 @@ import { WbsPlanningTabComponent } from '../../components/wbs-planning-tab/wbs-p
 import { DocumentsDrawingsTabComponent } from '../../components/documents-drawings-tab/documents-drawings-tab';
 import { FinanceClaimsTabComponent } from '../../components/finance-claims-tab/finance-claims-tab';
 import { VariationsDecisionsTabComponent } from '../../components/variations-decisions-tab/variations-decisions-tab';
+import { DigitalHandoverTabComponent } from '../../components/digital-handover-tab/digital-handover-tab';
 import { ProjectChatDrawerComponent } from '../../components/project-chat-drawer/project-chat-drawer';
 import { CommunicationService } from '../../../../shared/services/communication.service';
 
@@ -46,6 +47,7 @@ export type WorkspaceTab =
     FinanceClaimsTabComponent,
     DocumentsDrawingsTabComponent,
     VariationsDecisionsTabComponent,
+    DigitalHandoverTabComponent,
     ProjectChatDrawerComponent,
   ],
   templateUrl: './project-workspace.html',
