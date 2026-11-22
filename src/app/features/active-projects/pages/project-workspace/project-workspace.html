@@ -176,59 +176,9 @@
       <app-site-ops-workforce-tab [projectId]="projectId()" />
     </section>
 
-    <!-- Tab 3: Materials & Physical GRN (CON-SCR-020) -->
+    <!-- Tab 3: Materials & Physical GRN (CON-SCR-020 / M6-03) -->
     <section class="tab-pane" *ngIf="activeTab() === 'materials'">
-      <div class="pane-header flex-between mb-3">
-        <div>
-          <h2 class="pane-title">Materials Pipeline & Physical Gate Receipts (GRN)</h2>
-          <p class="pane-sub text-sm text-muted">
-            Field requisitions, finish option curation, purchase orders, and physical site delivery goods receipts.
-          </p>
-        </div>
-        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" *ngIf="isSupervisor()">
-          <app-bz-icon name="plus" [size]="14" />
-          Record Physical Delivery (GRN)
-        </button>
-      </div>
-
-      <div class="pipeline-grid bz-grid bz-grid-2-1">
-        <!-- Requisitions & POs -->
-        <div class="pipeline-card">
-          <h3 class="pipeline-title">Active Site Material Requisitions</h3>
-          <ul class="pipeline-list">
-            <li class="pipeline-item flex-between">
-              <div>
-                <strong>Portland Pozzolana Cement (50kg bags)</strong>
-                <span class="d-block text-xs text-muted">Req #REQ-104 · Qty: 200 Bags</span>
-              </div>
-              <app-status-badge status="Approved" />
-            </li>
-            <li class="pipeline-item flex-between">
-              <div>
-                <strong>Tor Steel Rebar (12mm & 16mm)</strong>
-                <span class="d-block text-xs text-muted">Req #REQ-105 · Qty: 3.5 Metric Tons</span>
-              </div>
-              <app-status-badge status="PO Issued" />
-            </li>
-          </ul>
-        </div>
-
-        <!-- GRN Attestation Box -->
-        <div class="grn-box">
-          <div class="grn-header flex-row mb-2">
-            <app-bz-icon name="check-circle" [size]="20" />
-            <h3 class="grn-title">Physical GRN Gate Attestation</h3>
-          </div>
-          <p class="grn-desc text-xs text-muted mb-3">
-            Mandatory invariant: Only the assigned Site Supervisor physically inspects arriving materials and signs off the Delivery Note with photo proof. PM purchasing authority cannot forge this attestation.
-          </p>
-          <div class="recent-grn-receipt">
-            <span class="text-xs text-muted">Latest Gate Receipt:</span>
-            <strong class="d-block text-sm">GRN-2026-042 · Ready-Mix Concrete Grade 30</strong>
-            <span class="text-xs text-success">Attested by Sunil Silva (Site Supervisor)</span>
-          </div>
-        </div>
-      </div>
+      <app-materials-purchasing-tab [projectId]="projectId()" />
     </section>
 
     <!-- Tab 4: Finance & Claims (CON-SCR-021) - PM Only -->
@@ -277,52 +227,7 @@
 
     <!-- Tab 5: Drawings & Documents (CON-SCR-022) -->
     <section class="tab-pane" *ngIf="activeTab() === 'documents'">
-      <div class="pane-header flex-between mb-3">
-        <div>
-          <h2 class="pane-title">Controlled Construction Drawings & Revisions</h2>
-          <p class="pane-sub text-sm text-muted">
-            Official Architectural, Structural, and MEP drawings with publication gates to Owner mobile app.
-          </p>
-        </div>
-        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" *ngIf="!isSupervisor()">
-          <app-bz-icon name="plus" [size]="14" />
-          Upload Drawing Revision
-        </button>
-      </div>
-
-      <div class="documents-list">
-        <div class="doc-item flex-between">
-          <div class="flex-row">
-            <div class="doc-icon">
-              <app-bz-icon name="file-text" [size]="20" />
-            </div>
-            <div>
-              <strong>AR-01 · Ground Floor Architectural Layout Plan</strong>
-              <span class="d-block text-xs text-muted">Revision 3.1 · Architectural · PDF (14.2 MB)</span>
-            </div>
-          </div>
-          <div class="flex-row">
-            <span class="pub-badge text-success">Published to Owner</span>
-            <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm">View Sheet</button>
-          </div>
-        </div>
-
-        <div class="doc-item flex-between">
-          <div class="flex-row">
-            <div class="doc-icon">
-              <app-bz-icon name="file-text" [size]="20" />
-            </div>
-            <div>
-              <strong>ST-04 · Foundation Footing & Tie-Beam Reinforcement Details</strong>
-              <span class="d-block text-xs text-muted">Revision 2.0 · Structural Engineering · PDF (8.7 MB)</span>
-            </div>
-          </div>
-          <div class="flex-row">
-            <span class="pub-badge text-success">Published to Owner</span>
-            <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm">View Sheet</button>
-          </div>
-        </div>
-      </div>
+      <app-documents-drawings-tab [projectId]="projectId()" />
     </section>
 
     <!-- Tab 6: Scope Variations (CON-SCR-023) - PM Only -->

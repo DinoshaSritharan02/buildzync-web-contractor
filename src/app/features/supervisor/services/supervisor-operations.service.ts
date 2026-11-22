@@ -153,6 +153,7 @@ export class SupervisorOperationsService {
 
   markAllPresent(projectId: string, date: string, recordedByName: string, auditNote?: string): void {
     const projectWorkers = this.getWorkers(projectId);
+    const note = auditNote?.trim() || 'Mark all present by supervisor';
     for (const worker of projectWorkers) {
       this.markAttendance(
         projectId,
@@ -162,7 +163,7 @@ export class SupervisorOperationsService {
         worker.trade,
         'Present',
         recordedByName,
-        auditNote,
+        note,
       );
     }
   }

@@ -1,0 +1,252 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { ImageUploadDropzoneComponent } from '../../../../shared/components/image-upload-dropzone/image-upload-dropzone';
+import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
+import { MOCK_PROJECTS_LIST, MOCK_TASKS } from '../../../../shared/fixtures/active-project.fixture';
+import {
+  ExternalPurchaseOrder,
+  MaterialReceipt,
+  MaterialRequest,
+} from '../../../../shared/models/procurement.model';
+import { Project, ProjectTask } from '../../../../shared/models/project.model';
+import { ProcurementService } from '../../../../shared/services/procurement.service';
+
+export interface GateDeliveryFormState {
+  deliveryNoteNo: string;
+  acceptedQty: number;
+  damagedQty: number;
+  photoUrls: string[];
+  notes: string;
+}
+
+@Component({
+  selector: 'app-supervisor-gate-receipts',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    BzIconComponent,
+    StatusBadgeComponent,
+    ImageUploadDropzoneComponent,
+  ],
+  templateUrl: './supervisor-gate-receipts.html',
+  styleUrls: ['./supervisor-gate-receipts.scss'],
+})
+export class SupervisorGateReceiptsComponent implements OnInit {
+  readonly lockedProjectId = input<string | null>(null);
+
+  private readonly procurementService = inject(ProcurementService);
+  private readonly auth = inject(AuthContextService);
+  private readonly route = inject(ActivatedRoute);
+
+  readonly activeSubTab = signal<'deliveries' | 'requests'>('deliveries');
+  readonly siteFilter = signal<string>('ALL');
+  readonly errorMsg = signal<string | null>(null);
+  readonly successMsg = signal<string | null>(null);
+
+  // Forms per PO id
+  private readonly forms: Record<string, GateDeliveryFormState> = {};
+
+  // Field Requisition Form State
+  reqProjId = signal<string>('proj-active-001');
+  reqTaskId = signal<string>('');
+  reqMatName = signal<string>('');
+  reqQty = signal<number>(20);
+  reqUnit = signal<string>('Bags');
+  reqNeedByDate = signal<string>(new Date().toISOString().slice(0, 10));
+  reqNotes = signal<string>('');
+
+  readonly currentUser = computed(() => this.auth.currentUser());
+
+  readonly assignedProjects = computed<Project[]>(() => {
+    const user = this.currentUser();
+    if (!user) return [];
+    const assignedIds = new Set(user.assignedProjectIds);
+    return MOCK_PROJECTS_LIST.filter((p) => assignedIds.has(p.id));
+  });
+
+  readonly effectiveSiteFilter = computed<string>(() => {
+    return this.lockedProjectId() || this.siteFilter();
+  });
+
+  readonly expectedPos = computed<ExternalPurchaseOrder[]>(() => {
+    const sf = this.effectiveSiteFilter();
+    const user = this.currentUser();
+    const assignedIds = new Set(user?.assignedProjectIds || []);
+
+    return this.procurementService
+      .purchaseOrders()
+      .filter((po) => assignedIds.has(po.projectId) && po.status !== 'Delivered' && po.status !== 'Closed')
+      .filter((po) => sf === 'ALL' || po.projectId === sf);
+  });
+
+  readonly receipts = computed<MaterialReceipt[]>(() => {
+    const sf = this.effectiveSiteFilter();
+    const user = this.currentUser();
+    const assignedIds = new Set(user?.assignedProjectIds || []);
+
+    return this.procurementService
+      .materialReceipts()
+      .filter((r) => assignedIds.has(r.projectId))
+      .filter((r) => sf === 'ALL' || r.projectId === sf);
+  });
+
+  readonly matReqs = computed<MaterialRequest[]>(() => {
+    const sf = this.effectiveSiteFilter();
+    const user = this.currentUser();
+    const assignedIds = new Set(user?.assignedProjectIds || []);
+
+    return this.procurementService
+      .materialRequests()
+      .filter((m) => assignedIds.has(m.projectId))
+      .filter((m) => sf === 'ALL' || m.projectId === sf);
+  });
+
+  readonly tasksForReqProj = computed<ProjectTask[]>(() => {
+    const pid = this.lockedProjectId() || this.reqProjId() || this.assignedProjects()[0]?.id || '';
+    return MOCK_TASKS.filter((t) => t.projectId === pid);
+  });
+
+  ngOnInit(): void {
+    const siteQuery = this.route.snapshot.queryParamMap.get('site');
+    if (siteQuery) {
+      this.siteFilter.set(siteQuery);
+      this.reqProjId.set(siteQuery);
+    } else if (this.lockedProjectId()) {
+      this.reqProjId.set(this.lockedProjectId()!);
+    } else if (this.assignedProjects().length > 0) {
+      this.reqProjId.set(this.assignedProjects()[0].id);
+    }
+  }
+
+  projectTitle(projectId: string): string {
+    const p = MOCK_PROJECTS_LIST.find((proj) => proj.id === projectId);
+    return p ? p.name : 'Assigned Construction Site';
+  }
+
+  receivedForPo(poId: string): number {
+    return this.procurementService.getReceivedQtyForPo(poId);
+  }
+
+  remainingForPo(poId: string, orderedQty: number): number {
+    return this.procurementService.getRemainingQtyForPo(poId, orderedQty);
+  }
+
+  formFor(poId: string, orderedQty: number): GateDeliveryFormState {
+    if (!this.forms[poId]) {
+      this.forms[poId] = {
+        deliveryNoteNo: '',
+        acceptedQty: this.remainingForPo(poId, orderedQty) || orderedQty,
+        damagedQty: 0,
+        photoUrls: [],
+        notes: '',
+      };
+    }
+    return this.forms[poId];
+  }
+
+  updateForm(poId: string, orderedQty: number, patch: Partial<GateDeliveryFormState>): void {
+    const current = this.formFor(poId, orderedQty);
+    this.forms[poId] = { ...current, ...patch };
+  }
+
+  attest(poId: string, orderedQty: number): void {
+    this.errorMsg.set(null);
+    this.successMsg.set(null);
+
+    const f = this.formFor(poId, orderedQty);
+
+    if (!f.deliveryNoteNo || !f.deliveryNoteNo.trim()) {
+      this.errorMsg.set('Physical delivery note number (docket) is mandatory.');
+      return;
+    }
+
+    if ((Number(f.acceptedQty) || 0) + (Number(f.damagedQty) || 0) <= 0) {
+      this.errorMsg.set('Enter positive accepted or damaged quantities.');
+      return;
+    }
+
+    if (!f.photoUrls || f.photoUrls.length === 0) {
+      this.errorMsg.set('Delivery note or weighbridge photo proof is mandatory.');
+      return;
+    }
+
+    const res = this.procurementService.attestGateReceipt({
+      poId,
+      deliveryNoteNo: f.deliveryNoteNo.trim(),
+      acceptedQty: Number(f.acceptedQty) || 0,
+      damagedQty: Number(f.damagedQty) || 0,
+      rejectedQty: 0,
+      photoUrls: f.photoUrls,
+      notes: f.notes.trim() || undefined,
+    });
+
+    if (res.ok && res.data) {
+      this.successMsg.set(
+        `Gate receipt for ${res.data.poNumber} (${res.data.deliveryNoteNo}) recorded successfully.`,
+      );
+      delete this.forms[poId];
+    } else {
+      this.errorMsg.set(res.error || 'Failed to confirm gate receipt.');
+    }
+  }
+
+  submitMatReq(): void {
+    this.errorMsg.set(null);
+    this.successMsg.set(null);
+
+    const projId = this.lockedProjectId() || this.reqProjId() || this.assignedProjects()[0]?.id;
+    if (!projId) {
+      this.errorMsg.set('Please select an assigned construction site.');
+      return;
+    }
+
+    if (!this.reqMatName().trim()) {
+      this.errorMsg.set('Material description is required.');
+      return;
+    }
+
+    if (this.reqQty() <= 0) {
+      this.errorMsg.set('Requisition quantity must be greater than zero.');
+      return;
+    }
+
+    const res = this.procurementService.createMaterialRequest({
+      projectId: projId,
+      taskId: this.reqTaskId() || undefined,
+      materialName: this.reqMatName().trim(),
+      specification: this.reqNotes().trim() || 'SLS Standard Construction Grade',
+      unit: this.reqUnit().trim() || 'Units',
+      requestedQty: Number(this.reqQty()),
+      needByDate: this.reqNeedByDate(),
+    });
+
+    if (res.ok && res.data) {
+      this.successMsg.set(
+        `Requisition for ${res.data.materialName} (${res.data.requestedQty} ${res.data.unit}) sent to Contractor PM.`,
+      );
+      this.reqMatName.set('');
+      this.reqNotes.set('');
+    } else {
+      this.errorMsg.set(res.error || 'Failed to submit material requisition.');
+    }
+  }
+
+  formatDate(dateStr: string): string {
+    if (!dateStr) return '—';
+    try {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    } catch {
+      return dateStr;
+    }
+  }
+}

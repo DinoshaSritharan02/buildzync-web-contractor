@@ -444,82 +444,17 @@
       </section>
     }
 
-    <!-- TAB 4: MATERIAL GATE RECEIPTS (GRN) -->
+    <!-- TAB 4: MATERIAL GATE RECEIPTS (GRN / M6-03) -->
     @if (activeTab() === 'receipts') {
       <section class="bz-tab-section" aria-labelledby="tab-receipts-heading">
-        <div class="bz-section-header">
-          <div>
-            <h2 id="tab-receipts-heading" class="bz-section-title">Material Gate Inward Receipts (GRN)</h2>
-            <p class="bz-section-sub">
-              Physical material dockets received at site gate. Verify quantities and physical delivery condition.
-            </p>
-          </div>
-          <span class="bz-commercial-disclaimer">
-            <app-bz-icon name="lock" [size]="14"></app-bz-icon>
-            <span>Unit rates and commercial supplier invoice amounts omitted</span>
-          </span>
-        </div>
-
-        <div class="bz-receipts-grid">
-          @for (item of materialReceipts(); track item.id) {
-            <div class="bz-receipt-card">
-              <div class="bz-receipt-header">
-                <span class="bz-receipt-docket">{{ item.docketNumber }}</span>
-                <span class="bz-receipt-time">{{ item.timeReceived }}</span>
-              </div>
-              <h3 class="bz-receipt-mat">{{ item.material }}</h3>
-              <div class="bz-receipt-meta">
-                <div class="bz-receipt-item">
-                  <span class="bz-meta-lbl">Inward Quantity:</span>
-                  <span class="bz-meta-val bz-text-emerald">{{ item.quantity }}</span>
-                </div>
-                <div class="bz-receipt-item">
-                  <span class="bz-meta-lbl">Supplier:</span>
-                  <span class="bz-meta-val">{{ item.supplier }}</span>
-                </div>
-                <div class="bz-receipt-item">
-                  <span class="bz-meta-lbl">Vehicle Reg:</span>
-                  <span class="bz-meta-val">{{ item.vehicleNumber }}</span>
-                </div>
-                <div class="bz-receipt-item">
-                  <span class="bz-meta-lbl">Inspected By:</span>
-                  <span class="bz-meta-val">{{ item.inspectedBy }}</span>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
+        <app-supervisor-gate-receipts [lockedProjectId]="projectId()" />
       </section>
     }
 
-    <!-- TAB 5: APPROVED DRAWINGS -->
+    <!-- TAB 5: APPROVED SITE DRAWINGS (CON-SCR-030 / CON-SCR-027) -->
     @if (activeTab() === 'drawings') {
       <section class="bz-tab-section" aria-labelledby="tab-drawings-heading">
-        <div class="bz-section-header">
-          <div>
-            <h2 id="tab-drawings-heading" class="bz-section-title">Approved Construction Drawings</h2>
-            <p class="bz-section-sub">
-              Latest "APPROVED FOR CONSTRUCTION" drawings issued by Project Manager & Engineering team.
-            </p>
-          </div>
-        </div>
-
-        <div class="bz-drawings-grid">
-          @for (dwg of approvedDrawings(); track dwg.id) {
-            <div class="bz-drawing-card">
-              <div class="bz-drawing-header">
-                <span class="bz-dwg-badge">{{ dwg.discipline }}</span>
-                <span class="bz-dwg-rev">{{ dwg.revision }}</span>
-              </div>
-              <h3 class="bz-dwg-number">{{ dwg.drawingNumber }}</h3>
-              <p class="bz-dwg-title">{{ dwg.title }}</p>
-              <div class="bz-dwg-footer">
-                <span class="bz-dwg-status">{{ dwg.status }}</span>
-                <span class="bz-dwg-date">Issued: {{ dwg.dateIssued }}</span>
-              </div>
-            </div>
-          }
-        </div>
+        <app-supervisor-drawings [lockedProjectId]="projectId()" />
       </section>
     }
 
