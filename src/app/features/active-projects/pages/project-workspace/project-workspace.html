@@ -193,34 +193,7 @@
 
     <!-- Tab 6: Scope Variations (CON-SCR-023) - PM Only -->
     <section class="tab-pane" *ngIf="activeTab() === 'variations' && !isSupervisor()">
-      <div class="pane-header flex-between mb-3">
-        <div>
-          <h2 class="pane-title">Scope Variations & Owner Change Authorizations</h2>
-          <p class="pane-sub text-sm text-muted">
-            Proposed design changes, assessed cost and schedule impacts, and immutable Owner mobile authorizations.
-          </p>
-        </div>
-        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm">
-          <app-bz-icon name="plus" [size]="14" />
-          Propose Variation
-        </button>
-      </div>
-
-      <div class="variation-item flex-between">
-        <div>
-          <div class="flex-row mb-1">
-            <strong>VAR-001 · Living Room Imported Teak Flooring Upgrade</strong>
-            <span class="variation-delta text-success font-bold bz-money">+ LKR 850,000 · +7 Days</span>
-          </div>
-          <p class="text-xs text-muted m-0">
-            Client requested upgrade from local porcelain tiles to solid Burma Teak parquet flooring.
-          </p>
-        </div>
-        <div class="flex-row">
-          <span class="status-pill-success">Owner Approved</span>
-          <span class="baseline-pill">Baseline Applied Once</span>
-        </div>
-      </div>
+      <app-variations-decisions-tab [projectId]="projectId()" />
     </section>
 
     <!-- Tab 7: Digital Handover (CON-SCR-024) -->

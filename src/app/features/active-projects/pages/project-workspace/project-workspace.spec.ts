@@ -52,6 +52,15 @@ describe('ProjectWorkspaceComponent', () => {
     expect(component.activeTab()).toBe('finance');
   });
 
+  it('should allow PM to switch to variations tab and render app-variations-decisions-tab', () => {
+    component.setTab('variations');
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('variations');
+
+    const varEl = fixture.nativeElement.querySelector('app-variations-decisions-tab');
+    expect(varEl).toBeTruthy();
+  });
+
   it('should prevent Site Supervisor from switching to finance or variations tab', () => {
     authService.setUser(MOCK_SUPERVISOR_USER);
     expect(component.isSupervisor()).toBe(true);
