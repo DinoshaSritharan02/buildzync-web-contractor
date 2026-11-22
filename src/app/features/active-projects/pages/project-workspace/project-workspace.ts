@@ -16,6 +16,7 @@ import { Milestone, Project, ProjectTask } from '../../../../shared/models/proje
 import { SiteOpsWorkforceTabComponent } from '../../components/site-ops-workforce-tab/site-ops-workforce-tab';
 import { MaterialsPurchasingTabComponent } from '../../components/materials-purchasing-tab/materials-purchasing-tab';
 import { WbsPlanningTabComponent } from '../../components/wbs-planning-tab/wbs-planning-tab';
+import { DocumentsDrawingsTabComponent } from '../../components/documents-drawings-tab/documents-drawings-tab';
 
 export type WorkspaceTab =
   | 'planning'
@@ -38,6 +39,7 @@ export type WorkspaceTab =
     WbsPlanningTabComponent,
     SiteOpsWorkforceTabComponent,
     MaterialsPurchasingTabComponent,
+    DocumentsDrawingsTabComponent,
   ],
   templateUrl: './project-workspace.html',
   styleUrls: ['./project-workspace.scss'],

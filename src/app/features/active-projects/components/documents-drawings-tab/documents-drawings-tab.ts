@@ -1,0 +1,406 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { UserRole } from '../../../../core/auth/auth.models';
+import { formatDateShort, formatDateTime } from '../../../../core/formatters';
+import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
+import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
+import {
+  ALLOWED_DOCUMENT_EXTENSIONS,
+  DocumentCategory,
+  DocumentRevision,
+  MAX_DOCUMENT_SIZE_BYTES,
+  ProjectDocument,
+} from '../../../../shared/models/document.model';
+import { DocumentService } from '../../../../shared/services/document.service';
+
+@Component({
+  selector: 'app-documents-drawings-tab',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    BzIconComponent,
+    StatusBadgeComponent,
+    DocumentPreviewModalComponent,
+  ],
+  templateUrl: './documents-drawings-tab.html',
+  styleUrls: ['./documents-drawings-tab.scss'],
+})
+export class DocumentsDrawingsTabComponent {
+  readonly projectId = input.required<string>();
+
+  private readonly docService = inject(DocumentService);
+  private readonly auth = inject(AuthContextService);
+
+  readonly formatDt = formatDateShort;
+  readonly formatDtTime = formatDateTime;
+
+  // Selection & Filters
+  readonly selectedDocId = signal<string | null>(null);
+  readonly filterCategory = signal<string>('ALL');
+  readonly searchTerm = signal<string>('');
+
+  // Upload Panel State
+  readonly showUploadPanel = signal<boolean>(false);
+  readonly uploadTargetDocId = signal<string | null>(null);
+  readonly uploadError = signal<string | null>(null);
+  readonly actionSuccess = signal<string | null>(null);
+  readonly actionError = signal<string | null>(null);
+
+  // Upload Form Inputs
+  readonly formTitle = signal<string>('');
+  readonly formCategory = signal<DocumentCategory>('Architectural');
+  readonly formRevision = signal<string>('');
+  readonly formFileName = signal<string>('');
+  readonly formFileSizeBytes = signal<number>(2048000);
+  readonly formFileMimeType = signal<string>('application/pdf');
+  readonly formRequiresAck = signal<boolean>(false);
+  readonly formPublishNow = signal<boolean>(false);
+
+  // Modals State
+  readonly previewItem = signal<{ title: string; file: string; url?: string } | null>(null);
+  readonly showPublishModal = signal<boolean>(false);
+  readonly targetPublish = signal<{ doc: ProjectDocument; rev: DocumentRevision } | null>(null);
+  readonly showWithdrawModal = signal<boolean>(false);
+  readonly targetWithdraw = signal<{ doc: ProjectDocument; rev: DocumentRevision } | null>(null);
+  readonly withdrawReason = signal<string>('');
+
+  // Clarification Comments State
+  readonly commentRevision = signal<string>('');
+  readonly commentText = signal<string>('');
+
+  // Permissions
+  readonly isPm = computed(() => this.auth.isPM());
+  readonly isSupervisor = computed(() => this.auth.isSupervisor());
+  readonly isSiteEngineer = computed(
+    () => this.auth.currentUser()?.role === UserRole.SiteEngineer,
+  );
+
+  // Project documents query
+  readonly projectDocs = computed(() =>
+    this.docService.getDocumentsByProject(this.projectId()),
+  );
+
+  // Filtered documents
+  readonly filteredDocs = computed(() => {
+    const cat = this.filterCategory();
+    const query = this.searchTerm().trim().toLowerCase();
+
+    return this.projectDocs().filter((doc) => {
+      const matchesCat = cat === 'ALL' || doc.category === cat;
+      const matchesQuery =
+        !query ||
+        doc.title.toLowerCase().includes(query) ||
+        doc.category.toLowerCase().includes(query) ||
+        doc.revisions.some((r) => r.fileName.toLowerCase().includes(query) || r.revision.toLowerCase().includes(query));
+
+      return matchesCat && matchesQuery;
+    });
+  });
+
+  // Currently selected document (master-detail)
+  readonly selectedDoc = computed<ProjectDocument | null>(() => {
+    const list = this.filteredDocs();
+    const targetId = this.selectedDocId();
+    if (!list.length) return null;
+
+    if (targetId) {
+      const match = list.find((d) => d.id === targetId);
+      if (match) return match;
+    }
+    return list[0];
+  });
+
+  // KPI Metrics for the Project
+  readonly totalDocSets = computed(() => this.projectDocs().length);
+
+  readonly totalRevisions = computed(() =>
+    this.projectDocs().reduce((sum, d) => sum + d.revisions.length, 0),
+  );
+
+  readonly publishedCount = computed(
+    () =>
+      this.projectDocs().filter((d) =>
+        d.revisions.some((r) => r.isPublishedToOwner && !r.isWithdrawn),
+      ).length,
+  );
+
+  readonly internalReviewCount = computed(
+    () =>
+      this.projectDocs().filter(
+        (d) => !d.revisions.some((r) => r.isPublishedToOwner && !r.isWithdrawn),
+      ).length,
+  );
+
+  readonly ownerAckCount = computed(
+    () =>
+      this.projectDocs().filter((d) =>
+        d.revisions.some((r) => r.isAcknowledgedByOwner && !r.isWithdrawn),
+      ).length,
+  );
+
+  selectDoc(docId: string): void {
+    this.selectedDocId.set(docId);
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+
+    const doc = this.projectDocs().find((d) => d.id === docId);
+    if (doc && doc.revisions.length) {
+      this.commentRevision.set(doc.revisions[0].revision);
+    }
+  }
+
+  openNewDocumentForm(): void {
+    if (this.showUploadPanel() && !this.uploadTargetDocId()) {
+      this.closeUploadPanel();
+      return;
+    }
+    this.uploadTargetDocId.set(null);
+    this.formTitle.set('');
+    this.formCategory.set('Architectural');
+    this.formRevision.set('v1.0');
+    this.formFileName.set('');
+    this.formRequiresAck.set(false);
+    this.formPublishNow.set(false);
+    this.uploadError.set(null);
+    this.showUploadPanel.set(true);
+  }
+
+  openNewRevisionForDoc(doc: ProjectDocument): void {
+    this.uploadTargetDocId.set(doc.id);
+    this.formTitle.set(doc.title);
+    this.formCategory.set(doc.category);
+    // suggest next revision tag
+    const nextTag = `v${doc.revisions.length + 1}.0`;
+    this.formRevision.set(nextTag);
+    this.formFileName.set('');
+    this.formRequiresAck.set(true);
+    this.formPublishNow.set(false);
+    this.uploadError.set(null);
+    this.showUploadPanel.set(true);
+  }
+
+  closeUploadPanel(): void {
+    this.showUploadPanel.set(false);
+    this.uploadTargetDocId.set(null);
+    this.uploadError.set(null);
+  }
+
+  onFileSelected(event: Event): void {
+    const inputEl = event.target as HTMLInputElement;
+    if (!inputEl.files || inputEl.files.length === 0) return;
+
+    const file = inputEl.files[0];
+    const fileName = file.name;
+    const dotIndex = fileName.lastIndexOf('.');
+    const ext = dotIndex !== -1 ? fileName.substring(dotIndex).toLowerCase() : '';
+
+    if (!ALLOWED_DOCUMENT_EXTENSIONS.includes(ext)) {
+      this.uploadError.set(
+        `Unsupported file type '${ext || 'unknown'}'. Please upload a PDF, CAD drawing (.dwg, .dxf) or blueprint image.`,
+      );
+      this.formFileName.set('');
+      return;
+    }
+
+    if (file.size > MAX_DOCUMENT_SIZE_BYTES) {
+      this.uploadError.set('Attachment exceeds the 25 MB limit. Please optimize the file before uploading.');
+      this.formFileName.set('');
+      return;
+    }
+
+    this.uploadError.set(null);
+    this.formFileName.set(fileName);
+    this.formFileSizeBytes.set(file.size);
+    this.formFileMimeType.set(file.type || 'application/pdf');
+  }
+
+  submitUpload(): void {
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+
+    const title = this.formTitle().trim();
+    const revision = this.formRevision().trim();
+    const fileName = this.formFileName().trim();
+    const targetDocId = this.uploadTargetDocId();
+
+    if (!targetDocId && !title) {
+      this.uploadError.set('Document / Drawing Title is required.');
+      return;
+    }
+
+    if (!revision) {
+      this.uploadError.set('Revision Tag is required (e.g., v1.0, Rev-A).');
+      return;
+    }
+
+    if (!fileName) {
+      this.uploadError.set('Please select a valid document or drawing file to upload.');
+      return;
+    }
+
+    const res = this.docService.uploadDocumentRevision({
+      projectId: this.projectId(),
+      docId: targetDocId || undefined,
+      title,
+      category: this.formCategory(),
+      revision,
+      fileName,
+      fileSizeBytes: this.formFileSizeBytes(),
+      fileMimeType: this.formFileMimeType(),
+      requiresAcknowledgement: this.formRequiresAck(),
+      publishImmediately: this.formPublishNow(),
+    });
+
+    if (!res.ok) {
+      this.uploadError.set(res.error || 'Failed to upload document revision.');
+      return;
+    }
+
+    this.actionSuccess.set(
+      targetDocId
+        ? `Revision ${revision} uploaded successfully.`
+        : `New drawing set "${title}" registered successfully.`,
+    );
+
+    if (res.data) {
+      this.selectedDocId.set(res.data.id);
+    }
+    this.closeUploadPanel();
+  }
+
+  onTechCheck(docId: string, revisionId: string): void {
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+
+    const res = this.docService.technicalCheckRevision({
+      docId,
+      revisionId,
+      outcome: 'Technical Verification Confirmed by Contractor Lead',
+    });
+
+    if (!res.ok) {
+      this.actionError.set(res.error || 'Failed to execute technical verification.');
+      return;
+    }
+
+    this.actionSuccess.set(`Technical check signed off for revision ${res.data?.revision}.`);
+  }
+
+  initiatePublish(doc: ProjectDocument, rev: DocumentRevision): void {
+    this.actionError.set(null);
+    this.targetPublish.set({ doc, rev });
+    this.showPublishModal.set(true);
+  }
+
+  confirmPublish(): void {
+    const target = this.targetPublish();
+    if (!target) return;
+
+    const res = this.docService.publishRevisionToOwner({
+      docId: target.doc.id,
+      revisionId: target.rev.id,
+    });
+
+    this.showPublishModal.set(false);
+    this.targetPublish.set(null);
+
+    if (!res.ok) {
+      this.actionError.set(res.error || 'Failed to publish revision to Owner.');
+      return;
+    }
+
+    this.actionSuccess.set(
+      `Revision ${res.data?.revision} of "${target.doc.title}" published to Owner app.`,
+    );
+  }
+
+  cancelPublish(): void {
+    this.showPublishModal.set(false);
+    this.targetPublish.set(null);
+  }
+
+  initiateWithdraw(doc: ProjectDocument, rev: DocumentRevision): void {
+    this.actionError.set(null);
+    this.targetWithdraw.set({ doc, rev });
+    this.withdrawReason.set('');
+    this.showWithdrawModal.set(true);
+  }
+
+  confirmWithdraw(): void {
+    const target = this.targetWithdraw();
+    if (!target) return;
+
+    const reason = this.withdrawReason().trim();
+    if (!reason) {
+      this.actionError.set('A valid withdrawal reason must be specified for audit tracking.');
+      return;
+    }
+
+    const res = this.docService.withdrawRevision({
+      docId: target.doc.id,
+      revisionId: target.rev.id,
+      reason,
+    });
+
+    this.showWithdrawModal.set(false);
+    this.targetWithdraw.set(null);
+    this.withdrawReason.set('');
+
+    if (!res.ok) {
+      this.actionError.set(res.error || 'Failed to withdraw revision.');
+      return;
+    }
+
+    this.actionSuccess.set(
+      `Revision ${res.data?.revision} withdrawn from active circulation.`,
+    );
+  }
+
+  cancelWithdraw(): void {
+    this.showWithdrawModal.set(false);
+    this.targetWithdraw.set(null);
+    this.withdrawReason.set('');
+  }
+
+  previewRevision(doc: ProjectDocument, rev: DocumentRevision): void {
+    this.previewItem.set({
+      title: `${doc.title} (${rev.revision})`,
+      file: rev.fileName,
+      url: rev.fileUrl,
+    });
+  }
+
+  closePreview(): void {
+    this.previewItem.set(null);
+  }
+
+  postNote(docId: string): void {
+    const text = this.commentText().trim();
+    if (!text) return;
+
+    const doc = this.projectDocs().find((d) => d.id === docId);
+    const revTag = this.commentRevision() || doc?.revisions[0]?.revision || 'v1.0';
+
+    const res = this.docService.postClarificationNote({
+      docId,
+      revision: revTag,
+      text,
+    });
+
+    if (!res.ok) {
+      this.actionError.set(res.error || 'Failed to post clarification note.');
+      return;
+    }
+
+    this.commentText.set('');
+    this.actionSuccess.set('Clarification note posted to revision log.');
+  }
+
+  getDocTitleById(id: string): string {
+    return this.projectDocs().find((d) => d.id === id)?.title || 'Controlled Document';
+  }
+}

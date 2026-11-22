@@ -16,6 +16,7 @@ import { TaskEvidenceModalComponent } from '../../components/task-evidence-modal
 import { SupervisorAttendanceComponent } from '../supervisor-attendance/supervisor-attendance';
 import { SupervisorDailyReportsComponent } from '../supervisor-daily-reports/supervisor-daily-reports';
 import { SupervisorGateReceiptsComponent } from '../supervisor-gate-receipts/supervisor-gate-receipts';
+import { SupervisorDrawingsComponent } from '../supervisor-drawings/supervisor-drawings';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
 
 export type SupervisorWorkspaceTab =
@@ -77,6 +78,7 @@ export interface SiteDirectiveMessage {
     SupervisorAttendanceComponent,
     SupervisorDailyReportsComponent,
     SupervisorGateReceiptsComponent,
+    SupervisorDrawingsComponent,
     TaskEvidenceModalComponent,
   ],
   templateUrl: './supervisor-project-workspace.html',

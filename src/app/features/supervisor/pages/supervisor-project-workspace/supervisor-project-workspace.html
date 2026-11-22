@@ -451,34 +451,10 @@
       </section>
     }
 
-    <!-- TAB 5: APPROVED DRAWINGS -->
+    <!-- TAB 5: APPROVED SITE DRAWINGS (CON-SCR-030 / CON-SCR-027) -->
     @if (activeTab() === 'drawings') {
       <section class="bz-tab-section" aria-labelledby="tab-drawings-heading">
-        <div class="bz-section-header">
-          <div>
-            <h2 id="tab-drawings-heading" class="bz-section-title">Approved Construction Drawings</h2>
-            <p class="bz-section-sub">
-              Latest "APPROVED FOR CONSTRUCTION" drawings issued by Project Manager & Engineering team.
-            </p>
-          </div>
-        </div>
-
-        <div class="bz-drawings-grid">
-          @for (dwg of approvedDrawings(); track dwg.id) {
-            <div class="bz-drawing-card">
-              <div class="bz-drawing-header">
-                <span class="bz-dwg-badge">{{ dwg.discipline }}</span>
-                <span class="bz-dwg-rev">{{ dwg.revision }}</span>
-              </div>
-              <h3 class="bz-dwg-number">{{ dwg.drawingNumber }}</h3>
-              <p class="bz-dwg-title">{{ dwg.title }}</p>
-              <div class="bz-dwg-footer">
-                <span class="bz-dwg-status">{{ dwg.status }}</span>
-                <span class="bz-dwg-date">Issued: {{ dwg.dateIssued }}</span>
-              </div>
-            </div>
-          }
-        </div>
+        <app-supervisor-drawings [lockedProjectId]="projectId()" />
       </section>
     }
 
