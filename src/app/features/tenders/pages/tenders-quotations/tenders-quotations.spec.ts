@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TendersQuotationsComponent } from './tenders-quotations';
 import { TendersService, INITIAL_MOCK_TENDERS } from '../../services/tenders.service';
@@ -19,6 +19,7 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
   let companyAiService: CompanyAiService;
   let authContext: AuthContextService;
   let companyService: CompanyProfileService;
+  let httpTesting: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -42,6 +43,7 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
     companyAiService = TestBed.inject(CompanyAiService);
     authContext = TestBed.inject(AuthContextService);
     companyService = TestBed.inject(CompanyProfileService);
+    httpTesting = TestBed.inject(HttpTestingController);
 
     authContext.setUser(MOCK_CONTRACTOR_PM_USER);
 
@@ -391,6 +393,92 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
       expect(lastClar?.message).toContain('Grade 25 ready-mix');
       expect(lastClar?.senderRole).toBe('ContractorPM');
       expect(component.clarificationText).toBe('');
+    });
+  });
+
+  describe('Agreement Review & Dual Confirmation (M3-04)', () => {
+    beforeEach(() => {
+      component.selectInvitation('inv_apex_lakeside');
+      fixture.detectChanges();
+    });
+
+    it('should render Agreement Review Card and set lifecycleStage to 3', () => {
+      expect(component.lifecycleStage()).toBe(3);
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.querySelector('app-agreement-review-card')).toBeTruthy();
+      expect(compiled.textContent).toContain('AGR-2026-LAKE-01');
+      expect(compiled.textContent).toContain('LKR 10,200,000');
+    });
+
+    it('should open and close Agreement Confirmation Modal', () => {
+      expect(component.showAgreementConfirmModal()).toBe(false);
+
+      component.openAgreementConfirmModal();
+      fixture.detectChanges();
+
+      expect(component.showAgreementConfirmModal()).toBe(true);
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.querySelector('app-agreement-confirm-modal')).toBeTruthy();
+
+      component.closeAgreementConfirmModal();
+      fixture.detectChanges();
+      expect(component.showAgreementConfirmModal()).toBe(false);
+      expect(compiled.querySelector('app-agreement-confirm-modal')).toBeFalsy();
+    });
+
+    it('should confirm agreement and transition to Active when both parties confirmed', () => {
+      // In seed data for Lakeside Villa, Owner is already confirmed for v1
+      const initialAg = component.agreementsService.activeAgreement();
+      expect(initialAg?.ownerConfirmation.isConfirmed).toBe(true);
+
+      component.openAgreementConfirmModal();
+      fixture.detectChanges();
+
+      component.handleContractorAgreementConfirm({
+        agreementId: 'agr_lake_2026_01',
+        expectedVersion: 1,
+        signatoryName: 'Kamal Perera',
+        timestamp: new Date().toISOString(),
+        legalAcknowledgment: true,
+      });
+
+      const req = httpTesting.expectOne('/v1/contractor/agreements/agr_lake_2026_01/sign');
+      expect(req.request.method).toBe('POST');
+      req.flush({
+        receiptId: 'REC-ACT-001',
+        agreementId: 'agr_lake_2026_01',
+        agreementNumber: 'AGR-2026-LAKE-01',
+        version: 1,
+        signatoryName: 'Kamal Perera',
+        signatoryRole: 'ContractorPM',
+        confirmedAt: new Date().toISOString(),
+        status: 'ActiveConfirmed',
+        isProjectActivated: true,
+        activeProjectId: 'proj_lake_01',
+        unlockedSiteAddress: 'No. 42 Lake View Sanctuary, Kurunegala',
+      });
+      fixture.detectChanges();
+
+      expect(component.showAgreementConfirmModal()).toBe(false);
+      const updatedAg = component.agreementsService.activeAgreement();
+      expect(updatedAg?.contractorConfirmation.isConfirmed).toBe(true);
+      expect(updatedAg?.isActivated).toBe(true);
+      expect(component.lifecycleStage()).toBe(4); // Lifecycle reaches Active Site!
+    });
+
+    it('should handle Return for Amendment and update agreement state', () => {
+      component.handleReturnForAmendment('Need adjusted retention percentage from 5% to 3%.');
+
+      const req = httpTesting.expectOne('/v1/contractor/agreements/agr_lake_2026_01/return');
+      expect(req.request.method).toBe('POST');
+      req.flush({ success: true });
+      fixture.detectChanges();
+
+      const ag = component.agreementsService.activeAgreement();
+      expect(ag?.status).toBe('ReturnedForAmendment');
+      expect(ag?.amendmentHistory.length).toBe(1);
+      expect(ag?.amendmentHistory[0].reason).toContain('adjusted retention percentage');
     });
   });
 });
