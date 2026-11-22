@@ -1,0 +1,321 @@
+/**
+ * BuildZync Construction Collaboration Platform
+ * Feature: Contractor Staff Management Styles (CON-SCR-013)
+ * Strict constraint: Under 8.00 kB budget.
+ */
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.bz-page-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--bz-navy, #1e293b);
+  margin: 0 0 4px;
+}
+
+.bz-page-sub {
+  margin: 0;
+}
+
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.flex-row { display: flex; align-items: center; }
+
+.bz-card {
+  background: var(--bz-surface, #fff);
+  border-radius: 8px;
+  padding: 18px 20px;
+  border: 1px solid var(--bz-border, #e2e8f0);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.bz-card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--bz-navy, #1e293b);
+  margin: 0 0 2px;
+}
+
+.bz-card-subtitle {
+  margin: 0;
+}
+
+/* Dispatched Card */
+.dispatched-card {
+  border-left: 5px solid #059669;
+  background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+}
+
+.dispatched-title {
+  font-size: 0.9375rem;
+  color: #065f46;
+}
+
+.dispatched-summary {
+  color: #047857;
+}
+
+.dispatched-meta {
+  color: #064e3b;
+}
+
+.badge-pwd-note {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+/* Avatar Chips */
+.bz-avatar-chip {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: #ea580c;
+
+  &.orange {
+    background: #f97316;
+  }
+}
+
+.badge-role-supervisor {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: #ffedd5;
+  color: #c2410c;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+/* Project Pills */
+.project-pills-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.project-pill {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  background: #f1f5f9;
+  color: #334155;
+  padding: 2px 8px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.badge-gate-access {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #64748b;
+
+  &.authorized {
+    background: #dcfce7;
+    color: #166534;
+  }
+}
+
+/* Tables */
+.table-responsive {
+  overflow-x: auto;
+}
+
+.bz-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+
+  th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+    vertical-align: middle;
+  }
+}
+
+/* Banners */
+.bz-banner {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+
+  &--danger {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+  }
+  &--info {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+  }
+  &--success {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+  }
+}
+
+.bz-btn-link {
+  background: none;
+  border: none;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Drawer */
+.bz-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 1050;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.bz-drawer {
+  background: #ffffff;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -4px 0 25px rgba(0, 0, 0, 0.15);
+  animation: slideIn 0.2s ease-out;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.bz-drawer-head {
+  padding: 16px 20px;
+  background: var(--bz-navy, #1e293b);
+  color: #ffffff;
+}
+
+.drawer-title {
+  font-size: 0.9375rem;
+  color: #ffffff;
+}
+
+.bz-btn-close-drawer {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+
+  &:hover {
+    color: #ffffff;
+  }
+}
+
+.bz-drawer-body {
+  padding: 18px 20px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.bz-drawer-foot {
+  padding: 14px 20px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.form-group {
+  margin-bottom: 12px;
+}
+
+.grid-2-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.form-label {
+  display: block;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 4px;
+}
+
+.req {
+  color: #ef4444;
+}
+
+.bz-input,
+.bz-select {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+
+  &:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+  }
+}
+
+.project-checkbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.project-checkbox-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+}
+
+.security-notice {
+  display: flex;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  padding: 8px 10px;
+}

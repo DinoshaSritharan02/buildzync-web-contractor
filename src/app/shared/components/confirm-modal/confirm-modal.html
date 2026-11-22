@@ -1,0 +1,78 @@
+<!--
+  BuildZync Reusable Confirmation & Governance Modal Component
+-->
+<div
+  class="bz-overlay bz-overlay--center"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-label]="title()"
+  (click)="cancel.emit()"
+>
+  <div class="bz-modal" (click)="$event.stopPropagation()">
+    <!-- Modal Head -->
+    <div class="bz-modal-head" [class]="'bz-modal-head--' + tone()">
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon [name]="tone() === 'danger' ? 'alert-triangle' : 'shield'" [size]="18" />
+        <strong>{{ title() }}</strong>
+      </div>
+      <button
+        type="button"
+        class="bz-btn-close"
+        aria-label="Close dialog"
+        (click)="cancel.emit()"
+      >
+        <app-bz-icon name="x" [size]="18" />
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="bz-modal-body">
+      @if (bannerText()) {
+        <div [class]="'bz-banner mb-3 bz-banner--' + tone()">
+          <div class="flex-row" style="gap: 6px; align-items: center;">
+            <app-bz-icon [name]="tone() === 'danger' ? 'alert-triangle' : 'shield'" [size]="16" />
+            <div>{{ bannerText() }}</div>
+          </div>
+        </div>
+      }
+
+      <p class="text-sm modal-message">{{ message() }}</p>
+
+      @if (requireReason()) {
+        <div class="bz-field mt-3">
+          <label class="bz-label">
+            {{ reasonLabel() }} <span class="req">*</span>
+          </label>
+          <textarea
+            class="bz-textarea"
+            rows="3"
+            [(ngModel)]="reasonValue"
+            [placeholder]="reasonPlaceholder()"
+            aria-required="true"
+          ></textarea>
+          @if (errorMsg()) {
+            <span class="bz-error-text">{{ errorMsg() }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Modal Foot -->
+    <div class="bz-modal-foot">
+      <button
+        type="button"
+        class="bz-btn bz-btn-secondary bz-btn-sm"
+        (click)="cancel.emit()"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        [class]="tone() === 'danger' ? 'bz-btn bz-btn-danger bz-btn-sm' : 'bz-btn bz-btn-primary bz-btn-sm'"
+        (click)="handleConfirm()"
+      >
+        {{ confirmLabel() }}
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,94 @@
+/**
+ * BuildZync Construction Collaboration Platform
+ * Milestone M6-17 — Notifications Center Component (CON-SCR-015)
+ */
+
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { formatDateTime } from '../../../../core/formatters';
+import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import {
+  AppNotification,
+  NotificationCategory,
+} from '../../../../shared/models/communication.model';
+import { CommunicationService } from '../../../../shared/services/communication.service';
+
+export type NotificationFilter = 'ALL' | NotificationCategory;
+
+@Component({
+  selector: 'app-contractor-notifications',
+  standalone: true,
+  imports: [CommonModule, BzIconComponent],
+  templateUrl: './contractor-notifications.html',
+  styleUrls: ['./contractor-notifications.scss'],
+})
+export class ContractorNotificationsComponent {
+  public readonly comms = inject(CommunicationService);
+  public readonly auth = inject(AuthContextService);
+  private readonly router = inject(Router);
+
+  public readonly selectedCategory = signal<NotificationFilter>('ALL');
+
+  public readonly isPm = computed(() => this.auth.isPM());
+  public readonly isSupervisor = computed(() => this.auth.isSupervisor());
+
+  // Category filter tabs based on role
+  public readonly availableCategories = computed<NotificationFilter[]>(() => {
+    if (this.isSupervisor()) {
+      return ['ALL', 'SiteOperations', 'Drawings', 'Chat', 'System'];
+    }
+    return [
+      'ALL',
+      'Finance',
+      'Variations',
+      'Tenders',
+      'SiteOperations',
+      'Drawings',
+      'Chat',
+      'System',
+    ];
+  });
+
+  // Role-filtered notifications from service
+  public readonly roleNotifications = computed<AppNotification[]>(() => {
+    return this.comms.roleScopedNotifications();
+  });
+
+  // Filtered by selected category pill
+  public readonly filteredNotifications = computed<AppNotification[]>(() => {
+    const cat = this.selectedCategory();
+    const list = this.roleNotifications();
+    if (cat === 'ALL') {
+      return list;
+    }
+    return list.filter((n) => n.category === cat);
+  });
+
+  public readonly unreadCount = computed<number>(() => {
+    return this.roleNotifications().filter((n) => !n.isRead).length;
+  });
+
+  public selectCategory(cat: NotificationFilter): void {
+    this.selectedCategory.set(cat);
+  }
+
+  public markAllRead(): void {
+    this.comms.markAllNotificationsRead();
+  }
+
+  public open(notification: AppNotification): void {
+    this.comms.markNotificationRead(notification.id);
+    const dest = this.comms.resolveNotificationRoute(notification);
+    void this.router.navigateByUrl(dest);
+  }
+
+  public formatTimestamp(iso: string): string {
+    return formatDateTime(iso);
+  }
+
+  public trackById(_index: number, n: AppNotification): string {
+    return n.id;
+  }
+}

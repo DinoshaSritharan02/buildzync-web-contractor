@@ -1,0 +1,137 @@
+/**
+ * BuildZync Reusable Confirmation Modal Styles
+ * Strict constraint: Under 8.00 kB budget.
+ */
+
+:host {
+  display: contents;
+}
+
+.bz-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+  padding: 16px;
+}
+
+.bz-modal {
+  background: #ffffff;
+  border-radius: 8px;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  animation: modalEnter 0.15s ease-out;
+}
+
+@keyframes modalEnter {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.bz-modal-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  &--danger {
+    background: #fef2f2;
+    border-bottom-color: #fee2e2;
+    color: #991b1b;
+  }
+}
+
+.bz-btn-close {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+
+  &:hover {
+    color: #0f172a;
+  }
+}
+
+.bz-modal-body {
+  padding: 16px 18px;
+}
+
+.modal-message {
+  margin: 0;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.bz-modal-foot {
+  padding: 12px 18px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.bz-banner {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+
+  &--danger {
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+  }
+  &--warning {
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+  }
+}
+
+.bz-field {
+  margin-bottom: 4px;
+}
+
+.bz-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 4px;
+}
+
+.req {
+  color: #ef4444;
+}
+
+.bz-textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  resize: vertical;
+
+  &:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  }
+}
+
+.bz-error-text {
+  display: block;
+  color: #dc2626;
+  font-size: 0.6875rem;
+  margin-top: 4px;
+}

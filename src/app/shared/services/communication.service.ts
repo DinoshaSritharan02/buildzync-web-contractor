@@ -1,0 +1,259 @@
+/**
+ * BuildZync Construction Collaboration Platform
+ * Milestone M6-17 — Communication & Notifications Service
+ *
+ * Responsibilities:
+ * - CON-SCR-017 Project Communication Drawer state & operations
+ * - CON-SCR-015 Role-Scoped Notifications Center state & operations
+ * - Strict Channel Isolation: OwnerContractor (PM-only) vs InternalTeam (PM, Supervisor, Engineer)
+ * - Trilingual Reading & Translation Preview (EN, தமிழ், සිංහල)
+ * - AI Formalize Draft (human review before explicit send, NO auto-send)
+ * - Role-Scoped Deep Link Route Resolution with commercial safeguards
+ */
+
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { AuthContextService } from '../../core/auth/auth-context.service';
+import { UserRole } from '../../core/auth/auth.models';
+import { SEEDED_CHAT_MESSAGES, SEEDED_NOTIFICATIONS } from '../fixtures/communication.fixture';
+import {
+  AppNotification,
+  ChatMessage,
+  ChatChannel,
+  ChatReadLang,
+  ChatSenderRole,
+  CommunicationOpResult,
+  SendMessageDto,
+} from '../models/communication.model';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class CommunicationService {
+  private readonly auth = inject(AuthContextService);
+
+  // --- Chat State Signals ---
+  public readonly messages = signal<ChatMessage[]>(SEEDED_CHAT_MESSAGES);
+  public readonly activeChannel = signal<ChatChannel>('OwnerContractor');
+  public readonly activeReadLang = signal<ChatReadLang>('Original');
+
+  // --- Notifications State Signals ---
+  public readonly notifications = signal<AppNotification[]>(SEEDED_NOTIFICATIONS);
+
+  // --- Computed Role Flags ---
+  public readonly isPm = computed(() => this.auth.isPM());
+  public readonly isSupervisor = computed(() => this.auth.isSupervisor());
+  public readonly currentRole = computed(() => this.auth.currentRole());
+
+  // --- Role-Scoped Notifications Filter ---
+  public readonly roleScopedNotifications = computed<AppNotification[]>(() => {
+    const role = this.currentRole();
+    if (!role) return [];
+
+    return this.notifications().filter((n) => {
+      if (n.targetRole === 'ALL') return true;
+      if (role === UserRole.ContractorPM && n.targetRole === 'ContractorPM') return true;
+      if (
+        (role === UserRole.SiteSupervisor || role === UserRole.SiteEngineer) &&
+        (n.targetRole === 'SiteSupervisor' || n.targetRole === 'SiteEngineer')
+      ) {
+        return true;
+      }
+      return false;
+    });
+  });
+
+  // --- Unread Notifications Count ---
+  public readonly unreadCount = computed<number>(() => {
+    return this.roleScopedNotifications().filter((n) => !n.isRead).length;
+  });
+
+  /**
+   * Determine whether current user role is authorized to access the given chat channel.
+   * OwnerContractor is strictly restricted to Contractor PM and Project Owner.
+   * InternalTeam is accessible to PM, Site Supervisor, and Site Engineer.
+   */
+  public canAccessChannel(channel: ChatChannel): boolean {
+    if (channel === 'OwnerContractor') {
+      return this.isPm();
+    }
+    return true; // InternalTeam accessible to PM, Supervisor, Engineer
+  }
+
+  /**
+   * Get messages filtered for a specific project and channel.
+   */
+  public getProjectMessages(projectId: string, channel?: ChatChannel): ChatMessage[] {
+    let list = this.messages().filter((m) => m.projectId === projectId);
+    if (channel) {
+      list = list.filter((m) => m.channel === channel);
+    }
+    return list;
+  }
+
+  /**
+   * Send a chat message with full authorization, scope check, and validation.
+   */
+  public sendMessage(dto: SendMessageDto): CommunicationOpResult<ChatMessage> {
+    if (!this.auth.isAuthenticated()) {
+      return { ok: false, error: 'User must be authenticated to send messages.' };
+    }
+
+    if (!dto.projectId) {
+      return { ok: false, error: 'Target project ID is required.' };
+    }
+
+    // Project scope access check
+    if (!this.auth.hasProjectAccess(dto.projectId)) {
+      return {
+        ok: false,
+        error: `Access denied: You are not assigned to project "${dto.projectId}".`,
+      };
+    }
+
+    // Channel access check
+    if (!this.canAccessChannel(dto.channel)) {
+      return {
+        ok: false,
+        error: `Access denied: Site Supervisors are strictly forbidden from Owner–Contractor communications.`,
+      };
+    }
+
+    const trimmed = dto.text ? dto.text.trim() : '';
+    if (!trimmed) {
+      return { ok: false, error: 'Message text cannot be empty.' };
+    }
+
+    // Infer original language from Unicode script
+    let origLang: 'en' | 'ta' | 'si' = 'en';
+    if (/[\u0B80-\u0BFF]/.test(trimmed)) {
+      origLang = 'ta';
+    } else if (/[\u0D80-\u0DFF]/.test(trimmed)) {
+      origLang = 'si';
+    }
+
+    // Generate trilingual translation map
+    const translations: Record<ChatReadLang, string> = {
+      Original: trimmed,
+      EN:
+        origLang === 'en'
+          ? trimmed
+          : `[EN Translation] ${trimmed}`,
+      'தமிழ்':
+        origLang === 'ta'
+          ? trimmed
+          : `[தமிழ்] ${trimmed} (தளப் பணி விபரங்களுக்கு ஏற்ப பதிவு செய்யப்பட்டது)`,
+      'සිංහල':
+        origLang === 'si'
+          ? trimmed
+          : `[සිංහල] ${trimmed} (අනුමත වැඩ පිළිවෙල අනුව සටහන් කරන ලදී)`,
+    };
+
+    const user = this.auth.currentUser();
+    const role = this.currentRole();
+    let senderRole: ChatSenderRole = 'ContractorPM';
+    if (role === UserRole.SiteSupervisor) senderRole = 'SiteSupervisor';
+    else if (role === UserRole.SiteEngineer) senderRole = 'SiteEngineer';
+    else if (role === UserRole.ProjectOwner) senderRole = 'ProjectOwner';
+
+    const newMsg: ChatMessage = {
+      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      projectId: dto.projectId,
+      channel: dto.channel,
+      senderId: user?.id || 'usr-current',
+      senderName: user?.fullName || (senderRole === 'ContractorPM' ? 'Kasun Perera' : 'Sunil Silva'),
+      senderRole,
+      text: trimmed,
+      originalLanguage: origLang,
+      timestamp: new Date().toISOString(),
+      translations,
+      isFormalized: false,
+    };
+
+    // Append-only chronological insertion
+    this.messages.update((list) => [...list, newMsg]);
+
+    return { ok: true, data: newMsg };
+  }
+
+  /**
+   * Formalize or translate message draft into professional English before sending.
+   * Critical Invariant: Draft translation DOES NOT automatically send the message.
+   * Human review is mandatory.
+   */
+  public formalizeDraft(text: string, channel: ChatChannel): string {
+    const trimmed = text.trim();
+    if (!trimmed) return '';
+
+    if (channel === 'OwnerContractor') {
+      const clean = trimmed.replace(/\.+$/, '');
+      return `Site Update: ${clean}. Work is proceeding per approved milestone schedule and drawing specifications; attached site evidence will follow once cured/checked.`;
+    }
+
+    return `[Site Coordination] ${trimmed}`;
+  }
+
+  /**
+   * Translate message for inline reading preview.
+   * Preserves the original message text as the authoritative record.
+   */
+  public translateMessage(msg: ChatMessage, lang: ChatReadLang): string {
+    if (lang === 'Original') {
+      return msg.text;
+    }
+
+    if (msg.translations && msg.translations[lang]) {
+      return msg.translations[lang];
+    }
+
+    if (lang === 'தமிழ்') {
+      return `[தமிழ்] ${msg.text} (தளப் பணி மற்றும் மைல்ஸ்டோன் விபரங்களுக்கு ஏற்ப பதிவு செய்யப்பட்டது).`;
+    }
+
+    if (lang === 'සිංහල') {
+      return `[සිංහල] ${msg.text} (අනුමත වැඩ පිළිවෙල අනුව සටහන් කරන ලදී).`;
+    }
+
+    return `[EN] ${msg.text}`;
+  }
+
+  /**
+   * Mark single notification as read.
+   */
+  public markNotificationRead(id: string): void {
+    this.notifications.update((list) =>
+      list.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
+    );
+  }
+
+  /**
+   * Mark all notifications in the current user's scope as read.
+   */
+  public markAllNotificationsRead(): void {
+    const roleScopedIds = new Set(this.roleScopedNotifications().map((n) => n.id));
+    this.notifications.update((list) =>
+      list.map((n) => (roleScopedIds.has(n.id) ? { ...n, isRead: true } : n)),
+    );
+  }
+
+  /**
+   * Resolve notification target route, applying strict RBAC safeguards.
+   * Site Supervisors must never be routed into commercial, finance, variation, or tender screens.
+   */
+  public resolveNotificationRoute(notification: AppNotification): string {
+    const isCommercialRoute =
+      notification.route.includes('tab=finance') ||
+      notification.route.includes('tab=variations') ||
+      notification.route.includes('/tenders') ||
+      notification.route.includes('/quotations') ||
+      notification.route.includes('/agreements');
+
+    if (this.isSupervisor() && isCommercialRoute) {
+      // Commercial routes are restricted for Site Supervisors
+      return notification.projectId
+        ? `/supervisor/sites/${notification.projectId}?tab=tasks`
+        : '/supervisor/dashboard';
+    }
+
+    return notification.route;
+  }
+}

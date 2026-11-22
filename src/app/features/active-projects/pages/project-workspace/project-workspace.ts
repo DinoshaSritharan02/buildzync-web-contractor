@@ -17,6 +17,11 @@ import { SiteOpsWorkforceTabComponent } from '../../components/site-ops-workforc
 import { MaterialsPurchasingTabComponent } from '../../components/materials-purchasing-tab/materials-purchasing-tab';
 import { WbsPlanningTabComponent } from '../../components/wbs-planning-tab/wbs-planning-tab';
 import { DocumentsDrawingsTabComponent } from '../../components/documents-drawings-tab/documents-drawings-tab';
+import { FinanceClaimsTabComponent } from '../../components/finance-claims-tab/finance-claims-tab';
+import { VariationsDecisionsTabComponent } from '../../components/variations-decisions-tab/variations-decisions-tab';
+import { DigitalHandoverTabComponent } from '../../components/digital-handover-tab/digital-handover-tab';
+import { ProjectChatDrawerComponent } from '../../components/project-chat-drawer/project-chat-drawer';
+import { CommunicationService } from '../../../../shared/services/communication.service';
 
 export type WorkspaceTab =
   | 'planning'
@@ -39,13 +44,18 @@ export type WorkspaceTab =
     WbsPlanningTabComponent,
     SiteOpsWorkforceTabComponent,
     MaterialsPurchasingTabComponent,
+    FinanceClaimsTabComponent,
     DocumentsDrawingsTabComponent,
+    VariationsDecisionsTabComponent,
+    DigitalHandoverTabComponent,
+    ProjectChatDrawerComponent,
   ],
   templateUrl: './project-workspace.html',
   styleUrls: ['./project-workspace.scss'],
 })
 export class ProjectWorkspaceComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
+  public readonly comms = inject(CommunicationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -54,6 +64,11 @@ export class ProjectWorkspaceComponent implements OnInit {
   public readonly project = signal<Project>(MOCK_ACTIVE_PROJECT);
   public readonly milestones = signal<Milestone[]>(MOCK_MILESTONES);
   public readonly tasks = signal<ProjectTask[]>(MOCK_TASKS);
+
+  public readonly showChatDrawer = signal<boolean>(false);
+  public readonly projectMessagesCount = computed<number>(() => {
+    return this.comms.getProjectMessages(this.projectId()).length;
+  });
 
   public readonly isSupervisor = computed(() => this.auth.isSupervisor());
   public readonly hasAccess = computed(() =>

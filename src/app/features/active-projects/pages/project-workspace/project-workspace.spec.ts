@@ -52,6 +52,15 @@ describe('ProjectWorkspaceComponent', () => {
     expect(component.activeTab()).toBe('finance');
   });
 
+  it('should allow PM to switch to variations tab and render app-variations-decisions-tab', () => {
+    component.setTab('variations');
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('variations');
+
+    const varEl = fixture.nativeElement.querySelector('app-variations-decisions-tab');
+    expect(varEl).toBeTruthy();
+  });
+
   it('should prevent Site Supervisor from switching to finance or variations tab', () => {
     authService.setUser(MOCK_SUPERVISOR_USER);
     expect(component.isSupervisor()).toBe(true);
@@ -83,5 +92,32 @@ describe('ProjectWorkspaceComponent', () => {
     authService.setUser(MOCK_SUPERVISOR_USER);
     component.projectId.set('proj-unassigned-999');
     expect(component.hasAccess()).toBe(false);
+  });
+
+  it('should open and close project chat drawer', () => {
+    expect(component.showChatDrawer()).toBe(false);
+
+    const chatBtn = fixture.nativeElement.querySelector('.project-chat-btn') as HTMLButtonElement;
+    expect(chatBtn).toBeTruthy();
+    chatBtn.click();
+    fixture.detectChanges();
+
+    expect(component.showChatDrawer()).toBe(true);
+
+    const drawer = fixture.nativeElement.querySelector('app-project-chat-drawer');
+    expect(drawer).toBeTruthy();
+
+    component.showChatDrawer.set(false);
+    fixture.detectChanges();
+    expect(component.showChatDrawer()).toBe(false);
+  });
+
+  it('should switch to quality tab and render app-digital-handover-tab', () => {
+    component.setTab('quality');
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('quality');
+
+    const handoverEl = fixture.nativeElement.querySelector('app-digital-handover-tab');
+    expect(handoverEl).toBeTruthy();
   });
 });

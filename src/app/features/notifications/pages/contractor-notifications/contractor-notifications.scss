@@ -1,0 +1,197 @@
+/* Contractor Notifications Center SCSS (CON-SCR-015) */
+.notifications-container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.bz-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+
+  .bz-page-title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--bz-navy, #0f172a);
+    letter-spacing: -0.02em;
+  }
+
+  .unread-counter-badge {
+    background: #ff6600;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .bz-page-sub {
+    margin: 4px 0 0;
+    color: #64748b;
+  }
+}
+
+.role-scope-notice {
+  .role-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+
+    &.supervisor-pill {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    &.pm-pill {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+  }
+}
+
+.category-filters-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+
+  .cat-filter-pill {
+    white-space: nowrap;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover {
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
+    &.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+  }
+}
+
+.notifications-feed {
+  display: grid;
+  gap: 10px;
+
+  .notification-item {
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+
+    &:hover {
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .notification-content {
+      flex: 1;
+      min-width: 0;
+
+      .notification-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        .bz-badge {
+          font-size: 10px;
+          font-weight: 700;
+          padding: 2px 7px;
+          border-radius: 4px;
+          text-transform: uppercase;
+          background: #f1f5f9;
+          color: #334155;
+
+          &.category-finance { background: #dcfce7; color: #166534; }
+          &.category-variations { background: #fef3c7; color: #92400e; }
+          &.category-tenders { background: #e0e7ff; color: #3730a3; }
+          &.category-siteoperations { background: #ffedd5; color: #9a3412; }
+          &.category-drawings { background: #e0f2fe; color: #075985; }
+          &.category-chat { background: #f3e8ff; color: #6b21a8; }
+          &.category-system { background: #f1f5f9; color: #475569; }
+        }
+
+        .unread-indicator-dot {
+          width: 7px;
+          height: 7px;
+          background: #ff6600;
+          border-radius: 50%;
+          display: inline-block;
+        }
+      }
+
+      .notification-title {
+        margin: 4px 0 2px;
+        font-size: 13.5px;
+        font-weight: 700;
+        color: #0f172a;
+      }
+
+      .notification-body {
+        margin: 0;
+        line-height: 1.45;
+        color: #475569;
+      }
+    }
+
+    .notification-actions {
+      flex-shrink: 0;
+
+      .open-btn {
+        padding: 6px 14px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .notifications-empty-state {
+    text-align: center;
+    padding: 60px 16px;
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+
+    .empty-icon {
+      font-size: 36px;
+      margin-bottom: 10px;
+    }
+
+    .empty-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #334155;
+      margin: 0 0 6px;
+    }
+
+    .empty-sub {
+      margin: 0;
+      color: #94a3b8;
+    }
+  }
+}
