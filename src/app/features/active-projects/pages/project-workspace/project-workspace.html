@@ -227,52 +227,7 @@
 
     <!-- Tab 5: Drawings & Documents (CON-SCR-022) -->
     <section class="tab-pane" *ngIf="activeTab() === 'documents'">
-      <div class="pane-header flex-between mb-3">
-        <div>
-          <h2 class="pane-title">Controlled Construction Drawings & Revisions</h2>
-          <p class="pane-sub text-sm text-muted">
-            Official Architectural, Structural, and MEP drawings with publication gates to Owner mobile app.
-          </p>
-        </div>
-        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" *ngIf="!isSupervisor()">
-          <app-bz-icon name="plus" [size]="14" />
-          Upload Drawing Revision
-        </button>
-      </div>
-
-      <div class="documents-list">
-        <div class="doc-item flex-between">
-          <div class="flex-row">
-            <div class="doc-icon">
-              <app-bz-icon name="file-text" [size]="20" />
-            </div>
-            <div>
-              <strong>AR-01 · Ground Floor Architectural Layout Plan</strong>
-              <span class="d-block text-xs text-muted">Revision 3.1 · Architectural · PDF (14.2 MB)</span>
-            </div>
-          </div>
-          <div class="flex-row">
-            <span class="pub-badge text-success">Published to Owner</span>
-            <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm">View Sheet</button>
-          </div>
-        </div>
-
-        <div class="doc-item flex-between">
-          <div class="flex-row">
-            <div class="doc-icon">
-              <app-bz-icon name="file-text" [size]="20" />
-            </div>
-            <div>
-              <strong>ST-04 · Foundation Footing & Tie-Beam Reinforcement Details</strong>
-              <span class="d-block text-xs text-muted">Revision 2.0 · Structural Engineering · PDF (8.7 MB)</span>
-            </div>
-          </div>
-          <div class="flex-row">
-            <span class="pub-badge text-success">Published to Owner</span>
-            <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm">View Sheet</button>
-          </div>
-        </div>
-      </div>
+      <app-documents-drawings-tab [projectId]="projectId()" />
     </section>
 
     <!-- Tab 6: Scope Variations (CON-SCR-023) - PM Only -->

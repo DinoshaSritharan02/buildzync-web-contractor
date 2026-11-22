@@ -67,4 +67,11 @@ export const SUPERVISOR_ROUTES: Routes = [
         (m) => m.SupervisorGateReceiptsComponent,
       ),
   },
+  {
+    path: 'drawings',
+    loadComponent: () =>
+      import('./pages/supervisor-drawings/supervisor-drawings').then(
+        (m) => m.SupervisorDrawingsComponent,
+      ),
+  },
 ];
