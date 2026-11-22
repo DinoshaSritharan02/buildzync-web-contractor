@@ -1,0 +1,85 @@
+.bz-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050;
+  padding: 16px;
+}
+
+.bz-modal-card {
+  background: #FFFFFF;
+  border-radius: 12px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 540px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.bz-modal-head {
+  padding: 16px 20px;
+  background: #F8FAFC;
+  border-bottom: 1px solid var(--bz-border, #E2E8F0);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .bz-modal-title {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--bz-navy, #0F172A);
+  }
+
+  .bz-modal-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: #64748B;
+    cursor: pointer;
+    padding: 0;
+
+    &:hover {
+      color: #0F172A;
+    }
+  }
+}
+
+.bz-modal-body {
+  padding: 20px;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+
+.bz-summary-box {
+  background: #F8FAFC;
+  border: 1px solid var(--bz-border, #E2E8F0);
+  border-radius: 8px;
+  padding: 12px 14px;
+
+  .counterparty-status {
+    border-top: 1px dashed var(--bz-border, #E2E8F0);
+  }
+}
+
+.legal-notice-box {
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.legal-checkbox-label {
+  user-select: none;
+}
+
+.bz-modal-foot {
+  padding: 14px 20px;
+  background: #F8FAFC;
+  border-top: 1px solid var(--bz-border, #E2E8F0);
+}
