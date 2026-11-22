@@ -4,10 +4,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TendersService } from '../../services/tenders.service';
 import { QuotationsService } from '../../services/quotations.service';
 import { CompanyAiService } from '../../services/company-ai.service';
+import { AgreementsService } from '../../../agreements/services/agreements.service';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import {
   BidEligibilityStatus,
   ContractorTenderPackage,
+  ContractorTenderSummary,
   TENDER_DECLINE_REASONS,
   TenderDeclineReasonCode,
 } from '../../models/tenders.model';
@@ -18,6 +20,7 @@ import {
   QuotationDraft,
   QuotationRevisionRecord,
 } from '../../models/quotations.model';
+import { ContractorAgreementConfirmRequest } from '../../../agreements/models/agreements.model';
 import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/formatters';
 import { calculateQuoteTotal, countUnpricedLines } from '../../utils/pricing.utils';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
@@ -25,6 +28,8 @@ import { StatusBadgeComponent } from '../../../../shared/components/status-badge
 import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
 import { QuotationSubmitModalComponent } from '../../components/quotation-submit-modal/quotation-submit-modal';
 import { QuotationRevisionHistoryComponent } from '../../components/quotation-revision-history/quotation-revision-history';
+import { AgreementReviewCardComponent } from '../../../agreements/components/agreement-review-card/agreement-review-card';
+import { AgreementConfirmModalComponent } from '../../../agreements/components/agreement-confirm-modal/agreement-confirm-modal';
 
 @Component({
   selector: 'app-tenders-quotations',
@@ -37,6 +42,8 @@ import { QuotationRevisionHistoryComponent } from '../../components/quotation-re
     DocumentPreviewModalComponent,
     QuotationSubmitModalComponent,
     QuotationRevisionHistoryComponent,
+    AgreementReviewCardComponent,
+    AgreementConfirmModalComponent,
   ],
   templateUrl: './tenders-quotations.html',
   styleUrl: './tenders-quotations.scss',
@@ -45,6 +52,7 @@ export class TendersQuotationsComponent implements OnInit {
   readonly tendersService = inject(TendersService);
   readonly quotationsService = inject(QuotationsService);
   readonly companyAiService = inject(CompanyAiService);
+  readonly agreementsService = inject(AgreementsService);
   readonly authContext = inject(AuthContextService);
   private readonly route = inject(ActivatedRoute);
 
@@ -61,6 +69,7 @@ export class TendersQuotationsComponent implements OnInit {
   readonly isAcknowledging = signal<boolean>(false);
   readonly isSubmittingDecline = signal<boolean>(false);
   readonly showSubmitModal = signal<boolean>(false);
+  readonly showAgreementConfirmModal = signal<boolean>(false);
   readonly isGeneratingAi = signal<boolean>(false);
   readonly lastAiDraft = signal<GeneratedCompanyQuoteDraft | null>(null);
 
@@ -82,6 +91,36 @@ export class TendersQuotationsComponent implements OnInit {
   readonly draftLines = signal<BoqLineItem[]>([]);
   readonly inclusions = signal<string[]>([]);
   readonly exclusions = signal<string[]>([]);
+
+  readonly searchQuery = signal<string>('');
+
+  readonly pendingInvitationsCount = computed<number>(() =>
+    this.tendersService.allInvitations().filter((i) => i.status === 'PendingResponse').length,
+  );
+
+  readonly acceptedInvitationsCount = computed<number>(() =>
+    this.tendersService.allInvitations().filter((i) => i.status === 'Accepted').length,
+  );
+
+  readonly competitiveTendersCount = computed<number>(() =>
+    this.tendersService.allInvitations().filter((i) => !i.isDirectRequest).length,
+  );
+
+  readonly directRequestsCount = computed<number>(() =>
+    this.tendersService.allInvitations().filter((i) => i.isDirectRequest).length,
+  );
+
+  readonly displayedInvitations = computed<ContractorTenderSummary[]>(() => {
+    const list = this.tendersService.filteredInvitations();
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) return list;
+    return list.filter(
+      (t) =>
+        t.projectTitle.toLowerCase().includes(q) ||
+        t.projectDistrict.toLowerCase().includes(q) ||
+        t.projectCategory.toLowerCase().includes(q),
+    );
+  });
 
   readonly selectedTenderId = computed(() => this.tendersService.selectedTenderId());
   readonly selectedTender = computed<ContractorTenderPackage | null>(() =>
@@ -119,8 +158,12 @@ export class TendersQuotationsComponent implements OnInit {
   readonly lifecycleStage = computed<number>(() => {
     const t = this.selectedTender();
     if (!t) return 1;
+    const ag = this.agreementsService.activeAgreement();
+    if (ag && ag.isActivated) {
+      return 4; // Active Site Stage
+    }
     const q = this.activeQuote();
-    if (q && q.status === 'Submitted') {
+    if (ag || (q && q.status === 'Submitted')) {
       return 3; // Agreement & Dual Confirmation stage
     }
     if (t.status === 'Accepted' || (q && q.status === 'Draft')) {
@@ -159,14 +202,11 @@ export class TendersQuotationsComponent implements OnInit {
 
   ngOnInit(): void {
     const paramId = this.route.snapshot.paramMap.get('tenderId');
-    if (paramId) {
-      this.tendersService.selectTender(paramId);
-      this.quotationsService.setActiveTenderId(paramId);
-    } else {
-      const initialId = this.selectedTenderId();
-      if (initialId) {
-        this.quotationsService.setActiveTenderId(initialId);
-      }
+    const targetId = paramId || this.selectedTenderId();
+    if (targetId) {
+      this.tendersService.selectTender(targetId);
+      this.quotationsService.setActiveTenderId(targetId);
+      this.agreementsService.loadAgreementForTender(targetId).subscribe();
     }
     this.tendersService.fetchTenders().subscribe();
   }
@@ -174,6 +214,7 @@ export class TendersQuotationsComponent implements OnInit {
   selectInvitation(id: string): void {
     this.tendersService.selectTender(id);
     this.quotationsService.setActiveTenderId(id);
+    this.agreementsService.loadAgreementForTender(id).subscribe();
     this.decliningInv.set(false);
     this.declineExplanation = '';
     this.declineReasonCode = 'CAPACITY_CONSTRAINTS';
@@ -404,5 +445,44 @@ export class TendersQuotationsComponent implements OnInit {
     if (res.ok) {
       this.clarificationText = '';
     }
+  }
+
+  // Agreement Review & Confirmation Handlers (M3-04)
+  openAgreementConfirmModal(): void {
+    this.showAgreementConfirmModal.set(true);
+  }
+
+  closeAgreementConfirmModal(): void {
+    this.showAgreementConfirmModal.set(false);
+  }
+
+  handleContractorAgreementConfirm(req: ContractorAgreementConfirmRequest): void {
+    this.agreementsService.confirmAgreement(req).subscribe((res) => {
+      if (res.success) {
+        this.closeAgreementConfirmModal();
+      }
+    });
+  }
+
+  handleReturnForAmendment(reason: string): void {
+    const ag = this.agreementsService.activeAgreement();
+    if (ag) {
+      this.agreementsService.returnForAmendment(ag.agreementId, reason).subscribe();
+    }
+  }
+
+  handleRefreshAgreement(agreementId: string): void {
+    this.agreementsService.refreshLatestVersion(agreementId);
+  }
+
+  handleAcknowledgeAgreementVersion(version: number): void {
+    const ag = this.agreementsService.activeAgreement();
+    if (ag) {
+      this.agreementsService.acknowledgeReviewedVersion(ag.agreementId, version);
+    }
+  }
+
+  handleInspectAgreementDoc(docName: string): void {
+    this.openDocPreview(docName);
   }
 }

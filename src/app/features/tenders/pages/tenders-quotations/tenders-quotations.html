@@ -1,42 +1,75 @@
-<div class="bz-page-head">
-  <div>
-    <h1 class="bz-page-title">Tenders, Direct Requests &amp; Agreements</h1>
-    <p class="bz-page-sub">
-      Inspect project briefs, acknowledge scope addenda, compose itemized BOQ quotes, and confirm binding agreements.
-    </p>
+<header class="bz-cmd-banner mb-4">
+  <div class="bz-cmd-kicker">CON-SCR-009 / CON-SCR-010 / M3-04 · Commercial &amp; Tenders</div>
+  <div class="flex-between flex-wrap gap-3">
+    <div>
+      <h1 class="bz-page-title">Tenders, Direct Requests &amp; Agreements</h1>
+      <p class="bz-page-sub">
+        Inspect project briefs, acknowledge scope addenda, compose itemized BOQ quotes, and confirm binding agreements.
+      </p>
+    </div>
+    <div class="bz-cmd-stats">
+      <div class="cmd-stat-pill">
+        <span class="cmd-stat-num">{{ tendersService.allInvitations().length }}</span>
+        <span class="cmd-stat-lbl">Invitations</span>
+      </div>
+      <div class="cmd-stat-pill orange">
+        <span class="cmd-stat-num">{{ pendingInvitationsCount() }}</span>
+        <span class="cmd-stat-lbl">Pending Action</span>
+      </div>
+      <div class="cmd-stat-pill emerald">
+        <span class="cmd-stat-num">{{ acceptedInvitationsCount() }}</span>
+        <span class="cmd-stat-lbl">In Progress / Accepted</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Filter Tabs & Search Bar -->
+<div class="tenders-filter-row mb-3">
+  <div class="bz-tabs">
+    <button
+      type="button"
+      class="bz-tab"
+      [class.is-active]="tendersService.filter() === 'ALL'"
+      (click)="tendersService.setFilter('ALL')"
+    >
+      All Invitations <span class="bz-tab-count">{{ tendersService.allInvitations().length }}</span>
+    </button>
+    <button
+      type="button"
+      class="bz-tab"
+      [class.is-active]="tendersService.filter() === 'TENDER'"
+      (click)="tendersService.setFilter('TENDER')"
+    >
+      Competitive Tenders <span class="bz-tab-count">{{ competitiveTendersCount() }}</span>
+    </button>
+    <button
+      type="button"
+      class="bz-tab"
+      [class.is-active]="tendersService.filter() === 'DIRECT'"
+      (click)="tendersService.setFilter('DIRECT')"
+    >
+      Direct 1-on-1 Requests <span class="bz-tab-count">{{ directRequestsCount() }}</span>
+    </button>
+  </div>
+
+  <div class="inbox-search-wrap">
+    <app-bz-icon name="search" [size]="14" />
+    <input
+      type="text"
+      class="inbox-search-input"
+      placeholder="Search by title, category, or district..."
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"
+    />
+    @if (searchQuery()) {
+      <button type="button" class="search-clear-btn" (click)="searchQuery.set('')" title="Clear search">&times;</button>
+    }
   </div>
 </div>
 
-<!-- Filter Tabs -->
-<div class="bz-tabs">
-  <button
-    type="button"
-    class="bz-tab"
-    [class.is-active]="tendersService.filter() === 'ALL'"
-    (click)="tendersService.setFilter('ALL')"
-  >
-    All Invitations <span class="bz-tab-count">{{ tendersService.allInvitations().length }}</span>
-  </button>
-  <button
-    type="button"
-    class="bz-tab"
-    [class.is-active]="tendersService.filter() === 'TENDER'"
-    (click)="tendersService.setFilter('TENDER')"
-  >
-    Competitive Tenders
-  </button>
-  <button
-    type="button"
-    class="bz-tab"
-    [class.is-active]="tendersService.filter() === 'DIRECT'"
-    (click)="tendersService.setFilter('DIRECT')"
-  >
-    Direct 1-on-1 Requests
-  </button>
-</div>
-
-<!-- Main 2-Column Grid -->
-<div class="bz-grid bz-grid-1-2 tenders-workspace">
+<!-- Main 2-Column Master-Detail Workspace -->
+<div class="tenders-workspace">
   <!-- Left Column: Invitations Inbox -->
   <div class="inbox-column">
     @if (tendersService.isLoading()) {
@@ -52,15 +85,15 @@
         </button>
       </div>
     } @else {
-      @for (inv of tendersService.filteredInvitations(); track inv.id) {
+      @for (inv of displayedInvitations(); track inv.id) {
         <div
-          class="bz-list-card bz-inv-card"
+          class="bz-inv-card"
           [class.is-selected]="selectedTenderId() === inv.id"
           (click)="selectInvitation(inv.id)"
         >
-          <div class="flex-between mb-2">
-            <span class="bz-badge" [class]="inv.isDirectRequest ? 'bz-badge--info' : 'bz-badge--orange'">
-              {{ inv.isDirectRequest ? 'Direct Request' : 'Competitive Tender' }}
+          <div class="inv-card-top flex-between mb-2">
+            <span class="inv-type-pill" [class.direct]="inv.isDirectRequest" [class.tender]="!inv.isDirectRequest">
+              {{ inv.isDirectRequest ? 'Direct 1-on-1' : 'Competitive Tender' }}
             </span>
             <app-status-badge [status]="inv.status" />
           </div>
@@ -72,21 +105,30 @@
               class="bz-inv-thumb"
             />
             <div class="inv-title-box">
-              <div class="inv-title">{{ inv.projectTitle }}</div>
-              <div class="text-xs text-muted mt-1">{{ inv.projectCategory }} &middot; {{ inv.projectDistrict }}</div>
+              <div class="inv-title" [title]="inv.projectTitle">{{ inv.projectTitle }}</div>
+              <div class="inv-meta-sub text-xs text-muted mt-1">
+                <span>{{ inv.projectCategory }}</span> &middot; <span>{{ inv.projectDistrict }}</span>
+              </div>
             </div>
           </div>
 
           <div class="bz-inv-foot">
-            <span class="text-xs text-muted">Scope v{{ inv.scopeVersion }} &middot; Due {{ formatDt(inv.expiresAt) }}</span>
-            <strong class="text-xs bz-money text-navy">
-              {{ inv.ownerBudgetDisclosedLkr ? formatCompact(inv.ownerBudgetDisclosedLkr) : 'Budget Protected' }}
-            </strong>
+            <div class="inv-scope-due">
+              <span class="inv-scope-chip">v{{ inv.scopeVersion }}</span>
+              <span class="text-xs text-muted">Due {{ formatDt(inv.expiresAt) }}</span>
+            </div>
+            <div class="inv-budget-val">
+              @if (inv.ownerBudgetDisclosedLkr) {
+                <strong class="text-xs bz-money text-navy">{{ formatCompact(inv.ownerBudgetDisclosedLkr) }}</strong>
+              } @else {
+                <span class="text-xs text-muted flex-row gap-1 align-center"><app-bz-icon name="lock" [size]="12" /> Protected</span>
+              }
+            </div>
           </div>
 
           @if (inv.acknowledgedScopeVersion < inv.scopeVersion) {
             <div class="addendum-pending-tag text-xs mt-2">
-              Addendum Pending Acknowledgement (v{{ inv.scopeVersion }})
+              <app-bz-icon name="alert" [size]="13" /> Addendum Pending Review (v{{ inv.scopeVersion }})
             </div>
           }
         </div>
@@ -95,7 +137,9 @@
           <app-bz-icon name="tender" [size]="32" />
           <h4 class="mt-2 mb-1">No Invitations Found</h4>
           <p class="text-xs text-muted mb-0">
-            @if (tendersService.filter() === 'ALL') {
+            @if (searchQuery()) {
+              No invitations match your search "{{ searchQuery() }}".
+            } @else if (tendersService.filter() === 'ALL') {
               Your firm has not received any private tender or direct quote invitations yet.
             } @else if (tendersService.filter() === 'TENDER') {
               No competitive tender invitations in this inbox.
@@ -350,6 +394,28 @@
               }
             </div>
           </div>
+        }
+
+        <!-- AGREEMENT REVIEW & DUAL CONFIRMATION CARD (M3-04 WORKSPACE) -->
+        @if (agreementsService.activeAgreement(); as ag) {
+          <app-agreement-review-card
+            [agreement]="ag"
+            [isStale]="agreementsService.isAgreementStale()"
+            [reviewedVersion]="agreementsService.reviewedVersion()"
+            [canConfirm]="agreementsService.canContractorConfirm()"
+            [isSubmittingConfirm]="agreementsService.isSubmittingConfirmation()"
+            [isSubmittingReturn]="agreementsService.isSubmittingReturn()"
+            [lastConfirmationReceipt]="agreementsService.lastConfirmationReceipt()"
+            [lastLocalDiagnostic]="agreementsService.lastLocalDiagnostic()"
+            [lastServerRejection]="agreementsService.lastServerRejection()"
+            [errorMsg]="agreementsService.errorMsg()"
+            [successMsg]="agreementsService.successMsg()"
+            (inspectDocument)="handleInspectAgreementDoc($event)"
+            (acknowledgeVersion)="handleAcknowledgeAgreementVersion($event)"
+            (openConfirmModal)="openAgreementConfirmModal()"
+            (returnForAmendment)="handleReturnForAmendment($event)"
+            (refreshVersion)="handleRefreshAgreement($event)"
+          />
         }
 
         <!-- STRUCTURED BOQ QUOTATION COMPOSER (M2-10 WORKSPACE) -->
@@ -749,5 +815,17 @@
     [title]="previewDoc()"
     [fileName]="previewDoc()"
     (close)="previewDoc.set('')"
+  />
+}
+
+<!-- Agreement Confirmation Modal (M3-04) -->
+@if (showAgreementConfirmModal() && agreementsService.activeAgreement(); as ag) {
+  <app-agreement-confirm-modal
+    [agreement]="ag"
+    [isSubmitting]="agreementsService.isSubmittingConfirmation()"
+    [errorMessage]="agreementsService.errorMsg()"
+    [defaultSignatoryName]="authContext.currentUser()?.fullName || 'Kamal Perera'"
+    (confirm)="handleContractorAgreementConfirm($event)"
+    (cancel)="closeAgreementConfirmModal()"
   />
 }

@@ -1,0 +1,406 @@
+<div
+  class="bz-card-compact agreement-card mb-4"
+  [class.is-activated]="agreement().isActivated"
+  [class.is-stale]="isStale()"
+>
+  <!-- Main Header -->
+  <div class="flex-between mb-3 flex-wrap gap-2">
+    <div>
+      <div class="flex-row gap-2 align-center mb-1">
+        <span
+          class="bz-badge"
+          [ngClass]="{
+            'bz-badge--success': agreement().isActivated,
+            'bz-badge--danger': agreement().status === 'ReturnedForAmendment',
+            'bz-badge--warning': isStale() || (agreement().contractorConfirmation.isConfirmed && !agreement().isActivated),
+            'bz-badge--info': !agreement().isActivated && !isStale() && agreement().status !== 'ReturnedForAmendment'
+          }"
+        >
+          @if (agreement().isActivated) {
+            Mutual Agreement Activated
+          } @else if (isStale()) {
+            Agreement Updated — Re-Review Required
+          } @else if (agreement().status === 'ReturnedForAmendment') {
+            Returned for Amendment
+          } @else if (agreement().contractorConfirmation.isConfirmed && !agreement().isActivated) {
+            Contractor Confirmation Recorded — Awaiting Owner
+          } @else if (agreement().ownerConfirmation.isConfirmed) {
+            Owner Signed — Pending Contractor Sign-Off
+          } @else {
+            CIDA Agreement Pending Contractor Sign-Off
+          }
+        </span>
+
+        <span class="text-xs text-muted font-mono font-bold">
+          {{ agreement().agreementNumber }} (v{{ agreement().version }})
+        </span>
+      </div>
+
+      <h3 class="agreement-value-title">
+        Agreed Contract Value:
+        <span class="bz-money">{{ formatMoney(agreement().contractSumLkr) }}</span>
+      </h3>
+
+      <div class="text-xs text-muted mt-1">
+        Linked to Quotation v{{ agreement().selectedQuotationVersion }} &middot;
+        Duration: <strong>{{ agreement().durationMonths }} Months</strong> &middot;
+        Retention: <strong>{{ agreement().retentionPercentage }}%</strong> &middot;
+        Defects Liability: <strong>{{ agreement().defectLiabilityMonths }} Months</strong>
+      </div>
+    </div>
+
+    <div>
+      <app-status-badge
+        [status]="agreement().isActivated ? 'Active' : (agreement().status === 'ReturnedForAmendment' ? 'Rejected' : 'AgreementPending')"
+      />
+    </div>
+  </div>
+
+  <!-- 4-Stage Dual Confirmation Progress Row -->
+  <div class="bz-grid bz-grid-4 mb-3 confirmation-grid" style="gap: 8px;">
+    <div class="bz-chip-row is-complete">
+      <div class="flex-row gap-1 align-center">
+        <app-bz-icon name="check" [size]="14" />
+        <span>1. Quote Selected</span>
+      </div>
+      <strong class="text-xs text-navy">v{{ agreement().selectedQuotationVersion }}</strong>
+    </div>
+
+    <div class="flex-row gap-1 align-center bz-chip-row is-complete">
+      <div class="flex-row gap-1 align-center">
+        <app-bz-icon name="shield" [size]="14" />
+        <span>2. CIDA Verified</span>
+      </div>
+      <strong class="text-xs text-navy">CIDA SP1</strong>
+    </div>
+
+    <div
+      class="bz-chip-row"
+      [class.is-complete]="agreement().ownerConfirmation.isConfirmed"
+      [class.is-waiting]="!agreement().ownerConfirmation.isConfirmed"
+    >
+      <div class="flex-row gap-1 align-center">
+        @if (agreement().ownerConfirmation.isConfirmed) {
+          <app-bz-icon name="check" [size]="14" />
+        } @else {
+          <app-bz-icon name="clock" [size]="14" />
+        }
+        <span>3. Owner Signed</span>
+      </div>
+      <strong>{{ agreement().ownerConfirmation.isConfirmed ? 'Yes' : 'Wait' }}</strong>
+    </div>
+
+    <div
+      class="bz-chip-row"
+      [class.is-complete]="agreement().contractorConfirmation.isConfirmed"
+      [class.is-waiting]="!agreement().contractorConfirmation.isConfirmed"
+    >
+      <div class="flex-row gap-1 align-center">
+        @if (agreement().contractorConfirmation.isConfirmed) {
+          <app-bz-icon name="check" [size]="14" />
+        } @else {
+          <app-bz-icon name="clock" [size]="14" />
+        }
+        <span>4. Contractor Signed</span>
+      </div>
+      <strong>{{ agreement().contractorConfirmation.isConfirmed ? 'Yes' : 'Pending' }}</strong>
+    </div>
+  </div>
+
+  <!-- Stale Version Warning Banner (Con-Currency & Exact-Version Check) -->
+  @if (isStale()) {
+    <div class="bz-banner bz-banner--warning mb-3">
+      <app-bz-icon name="tender" [size]="18" />
+      <div class="flex-between w-full align-center flex-wrap gap-2">
+        <div>
+          <strong>Agreement Version Mismatch (Review Required):</strong>
+          Project Owner published an updated agreement revision <strong>v{{ agreement().version }}</strong>.
+          You are currently reviewing <strong>v{{ reviewedVersion() }}</strong>.
+          Confirmation remains disabled until you inspect the document and explicitly acknowledge the revised terms.
+        </div>
+        <div class="flex-row gap-2 flex-wrap">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            (click)="inspectDocument.emit(agreement().agreementDocumentName)"
+          >
+            <app-bz-icon name="file" [size]="14" /> Inspect v{{ agreement().version }}
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-navy bz-btn-sm acknowledge-terms-btn"
+            (click)="onAcknowledgeTerms()"
+          >
+            <app-bz-icon name="check" [size]="14" /> Acknowledge Terms (v{{ agreement().version }})
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Client-Side Local Validation Diagnostic Notice (Local Pre-Flight) -->
+  @if (lastLocalDiagnostic(); as diag) {
+    <div class="bz-banner bz-banner--warning mb-3 client-diagnostic-banner">
+      <app-bz-icon name="tender" [size]="18" />
+      <div class="w-full">
+        <div class="flex-between flex-wrap gap-1 mb-1">
+          <strong class="text-navy">Client Pre-Flight Validation Notice (Local Diagnostic)</strong>
+          <span class="text-xs text-muted">{{ formatDt(diag.timestamp) }}</span>
+        </div>
+        <div class="text-xs" style="line-height: 1.5;">
+          Attempted version: <strong>v{{ diag.attemptedVersion }}</strong> &middot; Authoritative version: <strong>v{{ diag.authoritativeVersion }}</strong>.
+          {{ diag.reason }}
+        </div>
+        <div class="mt-2 flex-row gap-2">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            (click)="inspectDocument.emit(agreement().agreementDocumentName)"
+          >
+            Inspect Document v{{ diag.authoritativeVersion }}
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm"
+            (click)="acknowledgeVersion.emit(diag.authoritativeVersion)"
+          >
+            Acknowledge Terms for v{{ diag.authoritativeVersion }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Server-Issued Concurrency Conflict Receipt (Genuine Server Response) -->
+  @if (lastServerRejection(); as srvRej) {
+    <div class="bz-banner bz-banner--danger mb-3 server-rejection-banner">
+      <app-bz-icon name="x" [size]="18" />
+      <div class="w-full">
+        <div class="flex-between flex-wrap gap-1 mb-1">
+          <strong>Server Concurrency Rejection (HTTP {{ srvRej.httpStatus || 409 }})</strong>
+          <span class="text-xs font-mono font-bold">Server Correlation ID: {{ srvRej.serverCorrelationId }}</span>
+        </div>
+        <div class="text-xs" style="line-height: 1.5;">
+          Attempted to confirm <strong>v{{ srvRej.attemptedVersion }}</strong>, but authoritative version is <strong>v{{ srvRej.authoritativeVersion }}</strong>.
+          {{ srvRej.reason }}
+        </div>
+        <div class="mt-2">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            (click)="refreshVersion.emit(agreement().agreementId)"
+          >
+            Fetch &amp; Review v{{ srvRej.authoritativeVersion }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Contractor Confirmation Audit Receipt Display -->
+  @if (lastConfirmationReceipt(); as rcpt) {
+    <div class="bz-banner bz-banner--success mb-3 audit-receipt-banner">
+      <app-bz-icon name="check" [size]="18" />
+      <div class="w-full">
+        <div class="flex-between flex-wrap gap-1 mb-1">
+          <strong class="text-navy">Contractor Confirmation Audit Receipt</strong>
+          <span class="text-xs font-mono font-bold text-success">{{ rcpt.receiptId }}</span>
+        </div>
+        <div class="bz-grid bz-grid-4 gap-2 text-xs py-1">
+          <div>
+            <span class="text-muted block">Agreement &amp; Version</span>
+            <strong>{{ rcpt.agreementNumber }} (v{{ rcpt.version }})</strong>
+          </div>
+          <div>
+            <span class="text-muted block">Signatory / Authority</span>
+            <strong>{{ rcpt.signatoryName }} ({{ rcpt.signatoryRole }})</strong>
+          </div>
+          <div>
+            <span class="text-muted block">Confirmed At</span>
+            <strong>{{ formatDt(rcpt.confirmedAt) }}</strong>
+          </div>
+          <div>
+            <span class="text-muted block">Mutual Gate Status</span>
+            <strong [class.text-success]="rcpt.isProjectActivated" [class.text-warning]="!rcpt.isProjectActivated">
+              {{ rcpt.isProjectActivated ? 'ACTIVE (Unlocked)' : 'Awaiting Owner Sign' }}
+            </strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Mutual Active State Banner (Unlocks Site Address & Links to Dev4) -->
+  @if (agreement().isActivated && agreement().unlockedSiteAddress) {
+    <div class="bz-banner bz-banner--success mb-3">
+      <app-bz-icon name="check" [size]="18" />
+      <div class="flex-between w-full align-center flex-wrap gap-2">
+        <div>
+          <strong>Site Address Unlocked &amp; Milestones Active:</strong>
+          <span class="ml-1">{{ agreement().unlockedSiteAddress }}</span>
+        </div>
+        <a
+          [routerLink]="['/contractor/projects', agreement().projectId]"
+          class="bz-btn bz-btn-navy bz-btn-sm active-handoff-btn"
+        >
+          Open Active Project Workspace &rarr;
+        </a>
+      </div>
+    </div>
+  }
+
+  <!-- Collapsible Milestone Payment Schedule Breakdown -->
+  <div class="terms-summary-container mb-3">
+    <div class="flex-between align-center mb-1">
+      <button
+        type="button"
+        class="text-xs font-bold text-navy flex-row gap-1 align-center terms-toggle-btn"
+        (click)="toggleMilestones()"
+      >
+        <span>CIDA Payment Milestone Schedule ({{ agreement().paymentScheduleSummary.length }} Milestones)</span>
+        <span class="toggle-indicator">{{ isMilestonesExpanded() ? '▲ Hide' : '▼ View Breakdown' }}</span>
+      </button>
+      <span class="text-xs text-muted">Defect Liability: {{ agreement().defectLiabilityMonths }} mo</span>
+    </div>
+
+    @if (isMilestonesExpanded()) {
+      <div class="milestones-table-wrapper mt-2">
+        <table class="milestones-table text-xs">
+          <thead>
+            <tr>
+              <th style="width: 40px;">#</th>
+              <th>Milestone Stage</th>
+              <th style="width: 80px; text-align: right;">%</th>
+              <th style="width: 140px; text-align: right;">Amount (LKR)</th>
+              <th>Scope Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of agreement().paymentScheduleSummary; track m.milestoneNumber) {
+              <tr>
+                <td>{{ m.milestoneNumber }}</td>
+                <td><strong>{{ m.name }}</strong></td>
+                <td style="text-align: right;">{{ m.percentage }}%</td>
+                <td style="text-align: right;" class="bz-money">{{ formatMoney(m.amountLkr) }}</td>
+                <td class="text-muted">{{ m.description }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <!-- Primary Action Controls -->
+  <div class="flex-row flex-wrap gap-2 align-center">
+    <!-- PDF Preview Button -->
+    <button
+      type="button"
+      class="bz-btn bz-btn-secondary bz-btn-sm"
+      (click)="inspectDocument.emit(agreement().agreementDocumentName)"
+    >
+      <app-bz-icon name="file" [size]="14" />
+      Inspect {{ agreement().agreementDocumentName }}
+    </button>
+
+    <!-- Contractor Confirmation Button -->
+    @if (!agreement().isActivated && !agreement().contractorConfirmation.isConfirmed && agreement().status !== 'ReturnedForAmendment') {
+      <button
+        type="button"
+        class="bz-btn bz-btn-primary bz-btn-sm confirm-agreement-btn"
+        [disabled]="!canConfirm() || isSubmittingConfirm()"
+        (click)="openConfirmModal.emit()"
+      >
+        <app-bz-icon name="check" [size]="14" />
+        @if (isSubmittingConfirm()) {
+          Recording Confirmation...
+        } @else if (agreement().ownerConfirmation.isConfirmed) {
+          Confirm &amp; Activate Project
+        } @else {
+          Confirm Agreement (My Side)
+        }
+      </button>
+
+      <button
+        type="button"
+        class="bz-btn bz-btn-danger-outline bz-btn-sm"
+        (click)="toggleReturnPanel()"
+      >
+        Return for Amendment
+      </button>
+    }
+
+    <!-- If already confirmed by Contractor but Owner still pending -->
+    @if (!agreement().isActivated && agreement().contractorConfirmation.isConfirmed) {
+      <span class="text-xs text-muted flex-row gap-1 align-center">
+        <app-bz-icon name="check" [size]="14" />
+        Signed by {{ agreement().contractorConfirmation.confirmedBy }} on {{ formatDt(agreement().contractorConfirmation.confirmedAt) }}. Awaiting Owner confirmation.
+      </span>
+    }
+  </div>
+
+  <!-- Return for Amendment Form Panel -->
+  @if (isReturningOpen() && !agreement().isActivated) {
+    <div class="return-amendment-panel mt-3">
+      <div class="text-xs font-bold text-navy mb-1">
+        Request Agreement Revision from Project Owner
+      </div>
+      <div class="text-xs text-muted mb-2">
+        Specify clauses, milestone adjustments, or timeline modifications required before you can execute the agreement.
+      </div>
+
+      <div class="flex-row gap-2">
+        <input
+          class="bz-input"
+          style="flex: 1;"
+          [(ngModel)]="amendmentReason"
+          placeholder="Specify contract revision requested (minimum 5 characters)..."
+          (keydown.enter)="submitReturn()"
+        />
+        <button
+          type="button"
+          class="bz-btn bz-btn-danger bz-btn-sm"
+          [disabled]="amendmentReason.trim().length < 5 || isSubmittingReturn()"
+          (click)="submitReturn()"
+        >
+          {{ isSubmittingReturn() ? 'Sending...' : 'Send Back for Revision' }}
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-secondary bz-btn-sm"
+          (click)="toggleReturnPanel()"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Historical Amendment History (if any) -->
+  @if (agreement().amendmentHistory.length > 0) {
+    <div class="amendment-history-wrapper mt-3">
+      <button
+        type="button"
+        class="text-xs font-bold text-muted flex-row gap-1 align-center terms-toggle-btn"
+        (click)="toggleHistory()"
+      >
+        <span>Amendment History ({{ agreement().amendmentHistory.length }} recorded)</span>
+        <span class="toggle-indicator">{{ isHistoryExpanded() ? '▲' : '▼' }}</span>
+      </button>
+
+      @if (isHistoryExpanded()) {
+        <div class="amendment-items mt-2">
+          @for (amd of agreement().amendmentHistory; track amd.amendmentId) {
+            <div class="amendment-item text-xs p-2 mb-1">
+              <div class="flex-between mb-1">
+                <strong>{{ amd.requestedBy }} &middot; v{{ amd.version }}</strong>
+                <span class="text-muted">{{ formatDt(amd.requestedAt) }}</span>
+              </div>
+              <div class="text-secondary">{{ amd.reason }}</div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
