@@ -1,0 +1,622 @@
+<div class="materials-purchasing-container">
+  <!-- Top Operations Header -->
+  <header class="mat-header mb-4">
+    <div class="flex-row gap-3 items-center">
+      <div class="mat-icon-circle">
+        <app-bz-icon name="truck" [size]="22" />
+      </div>
+      <div>
+        <h3 class="mat-title">Materials Procurement &amp; Physical GRN Pipeline</h3>
+        <p class="mat-subtitle text-xs text-muted">
+          Commercial procurement governance, external vendor Purchase Orders, and physical site gate goods receipts.
+        </p>
+      </div>
+    </div>
+
+    <!-- Pipeline Filter Pills -->
+    <nav class="mat-pipeline-nav" aria-label="Procurement pipeline stages">
+      <button
+        type="button"
+        class="mat-nav-pill"
+        [class.active]="activeFilter() === 'requests'"
+        (click)="setFilter('requests')"
+      >
+        <app-bz-icon name="clipboard" [size]="14" />
+        <span>1. Field Requisitions ({{ matRequests().length }})</span>
+      </button>
+
+      <button
+        type="button"
+        class="mat-nav-pill"
+        [class.active]="activeFilter() === 'decisions'"
+        (click)="setFilter('decisions')"
+      >
+        <app-bz-icon name="spark" [size]="14" />
+        <span>2. Owner Selections (1)</span>
+      </button>
+
+      <button
+        type="button"
+        class="mat-nav-pill"
+        [class.active]="activeFilter() === 'pos'"
+        (click)="setFilter('pos')"
+      >
+        <app-bz-icon name="file" [size]="14" />
+        <span>3. Vendor POs ({{ purchaseOrders().length }})</span>
+      </button>
+
+      <button
+        type="button"
+        class="mat-nav-pill"
+        [class.active]="activeFilter() === 'receipts'"
+        (click)="setFilter('receipts')"
+      >
+        <app-bz-icon name="truck" [size]="14" />
+        <span>4. Gate Receipts ({{ receipts().length }})</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- KPI Summary Ribbon -->
+  <section class="kpi-grid mb-4">
+    <div
+      class="kpi-card"
+      [class.is-active-tab]="activeFilter() === 'requests'"
+      (click)="setFilter('requests')"
+    >
+      <div class="kpi-icon kpi-icon--navy">
+        <app-bz-icon name="clipboard" [size]="18" />
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Site Requisitions</span>
+        <span class="kpi-value tabular-nums">
+          {{ matRequests().length }}
+          <small>({{ pendingReqs() }} Pending PM)</small>
+        </span>
+      </div>
+    </div>
+
+    <div
+      class="kpi-card"
+      [class.is-active-tab]="activeFilter() === 'decisions'"
+      (click)="setFilter('decisions')"
+    >
+      <div class="kpi-icon kpi-icon--orange">
+        <app-bz-icon name="spark" [size]="18" />
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Owner Selections</span>
+        <span class="kpi-value val--orange tabular-nums">
+          1
+          <small>(1 Confirmed)</small>
+        </span>
+      </div>
+    </div>
+
+    <div
+      class="kpi-card"
+      [class.is-active-tab]="activeFilter() === 'pos'"
+      (click)="setFilter('pos')"
+    >
+      <div class="kpi-icon kpi-icon--info">
+        <app-bz-icon name="file" [size]="18" />
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Purchase Orders</span>
+        <span class="kpi-value val--info tabular-nums">
+          {{ purchaseOrders().length }}
+          <small>Active POs</small>
+        </span>
+      </div>
+    </div>
+
+    <div
+      class="kpi-card"
+      [class.is-active-tab]="activeFilter() === 'receipts'"
+      (click)="setFilter('receipts')"
+    >
+      <div class="kpi-icon kpi-icon--success">
+        <app-bz-icon name="truck" [size]="18" />
+      </div>
+      <div class="kpi-content">
+        <span class="kpi-label">Attested Receipts</span>
+        <span class="kpi-value val--success tabular-nums">
+          {{ receipts().length }}
+          <small>Gate GRNs</small>
+        </span>
+      </div>
+    </div>
+
+    @if (disputedReceipts() > 0) {
+      <div
+        class="kpi-card kpi-card--dispute"
+        (click)="setFilter('receipts')"
+      >
+        <div class="kpi-icon kpi-icon--danger">
+          <app-bz-icon name="alert" [size]="18" />
+        </div>
+        <div class="kpi-content">
+          <span class="kpi-label">Damaged / Disputed</span>
+          <span class="kpi-value val--danger tabular-nums">
+            {{ disputedReceipts() }}
+            <small>Discrepancies</small>
+          </span>
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- Feedback Banners -->
+  @if (actionError()) {
+    <div class="bz-alert bz-alert--danger mb-3 flex-between">
+      <div class="flex-row gap-2 items-center">
+        <app-bz-icon name="alert" [size]="16" />
+        <span>{{ actionError() }}</span>
+      </div>
+      <button type="button" class="bz-btn-icon" (click)="actionError.set(null)">✕</button>
+    </div>
+  }
+
+  @if (actionSuccess()) {
+    <div class="bz-alert bz-alert--success mb-3 flex-between">
+      <div class="flex-row gap-2 items-center">
+        <app-bz-icon name="check-circle" [size]="16" />
+        <span>{{ actionSuccess() }}</span>
+      </div>
+      <button type="button" class="bz-btn-icon" (click)="actionSuccess.set(null)">✕</button>
+    </div>
+  }
+
+  <!-- STAGE 1: FIELD REQUISITIONS -->
+  @if (activeFilter() === 'requests') {
+    <section class="mat-section-card">
+      <div class="section-head flex-between mb-3 pb-2 border-bottom">
+        <div>
+          <div class="flex-row gap-2 items-center">
+            <app-bz-icon name="clipboard" [size]="16" class="text-navy" />
+            <h4 class="section-title">1. Field Material Requisitions</h4>
+            <span class="bz-badge bz-badge--info text-xs">Logged by Site Supervisor</span>
+          </div>
+          <p class="section-sub text-xs text-muted mt-1">
+            Requisitions raised on-site by field supervisors. PM reviews technical spec and issues external vendor purchase orders.
+          </p>
+        </div>
+      </div>
+
+      <div class="mat-list flex-col gap-3">
+        @for (mr of matRequests(); track mr.id) {
+          <div class="mat-item-card">
+            <div class="flex-between items-start mb-2">
+              <div>
+                <div class="flex-row gap-2 items-center flex-wrap">
+                  <strong class="item-title">{{ mr.materialName }} ({{ mr.requestedQty }} {{ mr.unit }})</strong>
+                  @if (mr.requiresOwnerSelection) {
+                    <span class="mat-badge-type mat-badge-type--finish">
+                      <app-bz-icon name="spark" [size]="11" /> Client Choice Required
+                    </span>
+                  } @else {
+                    <span class="mat-badge-type mat-badge-type--standard">
+                      Standard Raw Material
+                    </span>
+                  }
+                </div>
+                <div class="text-xs text-muted mt-1">
+                  Task: <strong>{{ mr.taskTitle || 'Site Work Directive' }}</strong> &middot;
+                  Requested by <strong>{{ mr.requestedByName }}</strong> &middot;
+                  Need by: <strong>{{ formatDate(mr.needByDate) }}</strong>
+                </div>
+              </div>
+              <app-status-badge [status]="mr.status" />
+            </div>
+
+            @if (mr.specification) {
+              <div class="spec-note text-xs text-muted mb-2">
+                Spec: <em>{{ mr.specification }}</em>
+              </div>
+            }
+
+            <div class="item-actions flex-between pt-2 border-top">
+              <span class="text-xs text-muted">Created: {{ formatDate(mr.createdAt) }}</span>
+              <div class="flex-row gap-2">
+                @if (isPm() && mr.status === 'PendingPM') {
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-primary bz-btn-sm"
+                    (click)="openPoDrawer(mr)"
+                  >
+                    <app-bz-icon name="file" [size]="12" />
+                    Issue PO for This Requisition &rarr;
+                  </button>
+                }
+                @if (mr.status === 'Ordered') {
+                  <span class="text-xs text-emerald-700 font-semibold flex-row gap-1 items-center">
+                    <app-bz-icon name="check-circle" [size]="12" /> PO Issued to Vendor
+                  </span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+        @if (matRequests().length === 0) {
+          <div class="empty-state text-center p-4">
+            <app-bz-icon name="clipboard" [size]="28" />
+            <p class="text-xs text-muted mt-2">No material requisitions submitted for this project.</p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- STAGE 2: OWNER SELECTIONS & ADVANCES -->
+  @if (activeFilter() === 'decisions') {
+    <section class="mat-section-card">
+      <div class="section-head flex-between mb-3 pb-2 border-bottom">
+        <div>
+          <div class="flex-row gap-2 items-center">
+            <app-bz-icon name="spark" [size]="16" class="text-purple-600" />
+            <h4 class="section-title">2. Owner Material &amp; Finish Selections</h4>
+          </div>
+          <p class="section-sub text-xs text-muted mt-1">
+            Live decisions submitted to Project Owner. The Project Owner confirms their finish choice before procurement.
+          </p>
+        </div>
+        <span class="synced-badge">Mobile App Sync Active</span>
+      </div>
+
+      <div class="governance-notice mb-3 flex-row gap-2 items-center">
+        <app-bz-icon name="spark" [size]="14" />
+        <span class="text-xs">
+          <strong>Owner Decision Gateway:</strong> The Project Owner selects specifications on the Flutter mobile app. Contractor PM curates options and executes procurement upon clearance.
+        </span>
+      </div>
+
+      <div class="mat-item-card">
+        <div class="flex-between mb-2">
+          <div>
+            <span class="trade-pill">Flooring</span>
+            <strong class="item-title ml-2">Living Room Floor Tile Selection</strong>
+            <div class="text-xs text-muted mt-1">Due: {{ formatDate('2026-11-20') }}</div>
+          </div>
+          <span class="task-chip chip--accepted">
+            <app-bz-icon name="check" [size]="12" /> Confirmed: Option A (Matte Porcelain)
+          </span>
+        </div>
+
+        <div class="mat-options-grid mb-3">
+          <div class="option-card chosen">
+            <div class="flex-between mb-1">
+              <strong class="text-xs font-bold">Option A: Matte Porcelain Tile (Grey Granite)</strong>
+              <span class="bz-badge bz-badge--success text-2xs">Owner Chosen</span>
+            </div>
+            <p class="text-xs text-muted mb-2">600x600mm Non-slip, Grade 5 abrasion rating</p>
+            <span class="bz-badge text-2xs bg-slate-100 text-slate-700">Contract Baseline</span>
+          </div>
+
+          <div class="option-card">
+            <div class="flex-between mb-1">
+              <strong class="text-xs font-bold">Option B: Polished Italian Marble</strong>
+            </div>
+            <p class="text-xs text-muted mb-2">800x800mm High Gloss, Premium sealant included</p>
+            <span class="bz-badge text-2xs bg-slate-100 text-slate-700">+ LKR 450,000.00</span>
+          </div>
+        </div>
+
+        <div class="decision-footer pt-2 border-top flex-between">
+          <span class="text-xs text-emerald-700 font-semibold">
+            ✓ Owner Choice Confirmed: Ready for PO Issuance.
+          </span>
+          @if (isPm()) {
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              (click)="setFilter('pos')"
+            >
+              <app-bz-icon name="file" [size]="12" /> Proceed to Step 3 (Issue PO) &rarr;
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- STAGE 3: PURCHASE ORDERS -->
+  @if (activeFilter() === 'pos') {
+    <section class="mat-section-card">
+      <div class="section-head flex-between mb-3 pb-2 border-bottom">
+        <div>
+          <div class="flex-row gap-2 items-center">
+            <app-bz-icon name="file" [size]="16" class="text-navy" />
+            <h4 class="section-title">3. Vendor Purchase Orders ({{ purchaseOrders().length }})</h4>
+          </div>
+          <p class="section-sub text-xs text-muted mt-1">
+            Commercial vendor purchase orders issued by Contractor PM. Site Supervisor receives arriving shipments at gate.
+          </p>
+        </div>
+        @if (isPm() && !showPoDrawer()) {
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm"
+            (click)="openPoDrawer()"
+          >
+            <app-bz-icon name="plus" [size]="12" /> Record Manual Order Placed
+          </button>
+        }
+      </div>
+
+      <!-- Issue PO Drawer -->
+      @if (showPoDrawer()) {
+        <div class="po-drawer-card mb-4">
+          <div class="flex-between mb-3 pb-2 border-bottom">
+            <div class="flex-row gap-2 items-center">
+              <app-bz-icon name="file" [size]="16" class="text-sky-600" />
+              <strong class="text-sm text-sky-900">Record Commercial Purchase Order</strong>
+            </div>
+            <button type="button" class="bz-btn-icon" (click)="closePoDrawer()">✕</button>
+          </div>
+
+          <div class="bz-grid bz-grid-2 mb-3">
+            <div class="bz-field">
+              <label class="bz-label">Material Name <span class="req">*</span></label>
+              <input class="bz-input" [(ngModel)]="poMaterialName" placeholder="e.g. Portland Pozzolana Cement" />
+            </div>
+            <div class="bz-field">
+              <label class="bz-label">Specification</label>
+              <input class="bz-input" [(ngModel)]="poSpec" placeholder="e.g. SLS 1247 certified 50kg bags" />
+            </div>
+          </div>
+
+          <div class="bz-grid bz-grid-3 mb-3">
+            <div class="bz-field">
+              <label class="bz-label">Approved External Vendor <span class="req">*</span></label>
+              <select class="bz-select" [(ngModel)]="poVendorId">
+                @for (v of vendors(); track v.id) {
+                  <option [value]="v.id">{{ v.name }} ({{ v.specialty }})</option>
+                }
+              </select>
+            </div>
+            <div class="bz-field">
+              <label class="bz-label">Ordered Quantity <span class="req">*</span></label>
+              <input type="number" class="bz-input" [(ngModel)]="poQty" min="1" />
+            </div>
+            <div class="bz-field">
+              <label class="bz-label">Unit of Measure</label>
+              <input class="bz-input" [(ngModel)]="poUnit" placeholder="Bags / kg / Cubes" />
+            </div>
+          </div>
+
+          <div class="bz-grid bz-grid-2 mb-3">
+            <div class="bz-field">
+              <label class="bz-label">Contractor Unit Rate (LKR) <span class="req">*</span></label>
+              <input type="number" class="bz-input" [(ngModel)]="poUnitPrice" min="1" />
+            </div>
+            <div class="bz-field">
+              <label class="bz-label">Expected Gate Delivery Date <span class="req">*</span></label>
+              <input type="date" class="bz-input" [(ngModel)]="poDeliveryDate" />
+            </div>
+          </div>
+
+          <div class="total-commitment-box flex-between mb-3 p-3">
+            <div>
+              <span class="text-xs text-muted d-block">Total Commercial PO Commitment</span>
+              <strong class="total-amount tabular-nums">{{ formatMoney(livePoTotalLkr()) }}</strong>
+            </div>
+            <span class="text-xs text-muted">Confidential to PM · Redacted from Site Supervisor</span>
+          </div>
+
+          <div class="flex-between">
+            <span class="text-xs text-muted">Visible to Site Supervisor as Expected Delivery schedule.</span>
+            <div class="flex-row gap-2">
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closePoDrawer()">
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+                [disabled]="poUnitPrice() <= 0 || poQty() <= 0 || !poMaterialName().trim()"
+                (click)="confirmIssuePo()"
+              >
+                <app-bz-icon name="check-circle" [size]="12" /> Confirm &amp; Issue PO
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="mat-list flex-col gap-3">
+        @for (po of purchaseOrders(); track po.id) {
+          <div class="mat-po-card">
+            <div class="flex-between items-start mb-2">
+              <div>
+                <strong class="item-title">{{ po.poNumber }} &middot; {{ po.materialName }}</strong>
+                <div class="text-xs text-muted mt-1">
+                  Vendor: <strong>{{ po.vendorName }}</strong> &middot;
+                  Ordered: <strong>{{ po.orderedQty }} {{ po.unit }}</strong> &middot;
+                  Received: <strong class="text-emerald-700">{{ po.receivedQty }} {{ po.unit }}</strong>
+                </div>
+              </div>
+              <app-status-badge [status]="po.status" />
+            </div>
+
+            @if (po.selectedSpecification) {
+              <div class="spec-note text-xs text-muted mb-2">
+                Spec: <em>{{ po.selectedSpecification }}</em>
+              </div>
+            }
+
+            <div class="po-footer flex-between pt-2 border-top text-xs">
+              <div>
+                <span>ETA Gate: <strong>{{ formatDate(po.expectedDeliveryDate) }}</strong></span>
+                <span class="divider-dot">&middot;</span>
+                @if (isPm()) {
+                  <span class="po-price tabular-nums font-bold">Total: {{ formatMoney(po.totalPoLkr) }}</span>
+                } @else {
+                  <span class="text-muted">Pricing Redacted (PM Only)</span>
+                }
+              </div>
+              <div>
+                @if (po.status === 'Delivered') {
+                  <span class="bz-badge bz-badge--success text-2xs">✓ Fully Delivered &amp; Verified</span>
+                } @else if (po.status === 'PartiallyDelivered') {
+                  <span class="bz-badge bz-badge--warning text-2xs">⏳ Partially Delivered</span>
+                } @else {
+                  <span class="bz-badge bz-badge--orange text-2xs">⏳ Awaiting Gate Arrival</span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+        @if (purchaseOrders().length === 0) {
+          <div class="empty-state text-center p-4">
+            <app-bz-icon name="file" [size]="28" />
+            <p class="text-xs text-muted mt-2">No purchase orders issued yet.</p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- STAGE 4: GATE RECEIPTS & AUDIT -->
+  @if (activeFilter() === 'receipts') {
+    <section class="mat-section-card">
+      <div class="section-head flex-between mb-3 pb-2 border-bottom">
+        <div>
+          <div class="flex-row gap-2 items-center">
+            <app-bz-icon name="truck" [size]="16" class="text-emerald-600" />
+            <h4 class="section-title">4. Physical Site Gate Receipts &amp; GRN Audit</h4>
+          </div>
+          <p class="section-sub text-xs text-muted mt-1">
+            Physical shipment verification records attested at gate by Site Supervisor. Contractor PM audits counts for vendor invoice reconciliation.
+          </p>
+        </div>
+        <span class="bz-badge bz-badge--success text-xs">Field Gate Attestations</span>
+      </div>
+
+      <div class="field-attestation-notice mb-3 flex-row gap-2 items-center">
+        <app-bz-icon name="truck" [size]="14" />
+        <span class="text-xs">
+          <strong>Field Invariant:</strong> Only the assigned Site Supervisor inspects and attests gate deliveries. The Contractor PM cannot forge physical receipts, but reviews and resolves discrepancies.
+        </span>
+      </div>
+
+      <div class="mat-list flex-col gap-3">
+        @for (rcp of receipts(); track rcp.id) {
+          <div class="mat-receipt-card" [class.is-disputed]="rcp.pmDisputed" [class.is-accepted]="!rcp.pmDisputed">
+            <div class="flex-between items-start mb-2">
+              <div>
+                <strong class="item-title">{{ rcp.deliveryNoteNo }} &middot; {{ rcp.materialName }}</strong>
+                <div class="text-xs text-muted mt-1">
+                  PO: <strong>{{ rcp.poNumber }}</strong> &middot; Received Date: <strong>{{ formatDate(rcp.receivedDate) }}</strong>
+                </div>
+              </div>
+              <app-status-badge [status]="rcp.pmDisputed ? 'Disputed' : 'Accepted'" />
+            </div>
+
+            <div class="receipt-body flex-row gap-3 items-center mt-2">
+              @if (rcp.photoUrl) {
+                <img
+                  [src]="rcp.photoUrl"
+                  alt="Delivery Note Evidence"
+                  class="receipt-thumb"
+                />
+              }
+              <div class="receipt-meta text-xs">
+                <div class="flex-row gap-2 items-center flex-wrap">
+                  <span class="bz-badge bz-badge--success text-2xs">✓ Accepted: {{ rcp.acceptedQty }}</span>
+                  @if (rcp.damagedQty > 0) {
+                    <span class="bz-badge bz-badge--danger text-2xs">✕ Damaged: {{ rcp.damagedQty }}</span>
+                  }
+                  @if (rcp.rejectedQty > 0) {
+                    <span class="bz-badge bz-badge--warning text-2xs">✕ Rejected: {{ rcp.rejectedQty }}</span>
+                  }
+                </div>
+                <div class="text-muted mt-1">
+                  Attested at gate by <strong>{{ rcp.attestedByName }}</strong> ({{ rcp.attestedRole }})
+                </div>
+                @if (rcp.notes) {
+                  <div class="receipt-notes mt-1 text-slate-600">
+                    <em>"{{ rcp.notes }}"</em>
+                  </div>
+                }
+              </div>
+            </div>
+
+            @if (rcp.pmDisputed && isPm()) {
+              <div class="dispute-action-bar flex-between pt-2 mt-2 border-top">
+                <span class="text-xs text-danger font-semibold">
+                  ⚠️ Discrepancy flagged: Damaged or short batch reported by Supervisor.
+                </span>
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-secondary bz-btn-sm"
+                  (click)="openResolveDispute(rcp)"
+                >
+                  Resolve Discrepancy
+                </button>
+              </div>
+            }
+
+            @if (!rcp.pmDisputed && rcp.disputeResolutionNotes) {
+              <div class="resolved-note text-xs text-emerald-800 bg-emerald-50 p-2 mt-2 rounded">
+                ✓ Resolved by {{ rcp.resolvedByName }}: {{ rcp.disputeResolutionNotes }}
+              </div>
+            }
+          </div>
+        }
+        @if (receipts().length === 0) {
+          <div class="empty-state text-center p-4">
+            <app-bz-icon name="truck" [size]="28" />
+            <p class="text-xs text-muted mt-2">No physical gate receipts recorded yet.</p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- DISPUTE RESOLUTION MODAL -->
+  @if (showResolveModal()) {
+    <div class="bz-modal-backdrop">
+      <div class="bz-modal-card">
+        <div class="bz-modal-head flex-between mb-3 pb-2 border-bottom">
+          <strong class="text-base text-navy">Resolve Gate Receipt Discrepancy</strong>
+          <button type="button" class="bz-btn-icon" (click)="closeResolveDispute()">✕</button>
+        </div>
+
+        <div class="bz-modal-body mb-4">
+          <p class="text-xs text-muted mb-2">
+            Record contractor resolution agreement with vendor (e.g. credit note, next delivery replacement, or discounted rate).
+          </p>
+
+          <div class="dispute-summary p-2 bg-slate-50 border rounded mb-3 text-xs">
+            <div>Docket: <strong>{{ selectedReceiptForDispute()?.deliveryNoteNo }}</strong></div>
+            <div>Damaged Qty: <strong class="text-danger">{{ selectedReceiptForDispute()?.damagedQty }}</strong></div>
+            <div>Reported Notes: <em>{{ selectedReceiptForDispute()?.notes }}</em></div>
+          </div>
+
+          <div class="bz-field">
+            <label class="bz-label">PM Resolution Audit Notes <span class="req">*</span></label>
+            <textarea
+              class="bz-textarea"
+              rows="3"
+              [(ngModel)]="disputeResolutionText"
+              placeholder="e.g. Vendor agreed to replace 150kg damaged rebar on delivery PO-2026-106."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="bz-modal-foot flex-between pt-2 border-top">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeResolveDispute()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm"
+            [disabled]="!disputeResolutionText().trim()"
+            (click)="confirmResolveDispute()"
+          >
+            Confirm &amp; Clear Discrepancy
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -14,6 +14,7 @@ import {
 } from '../../../../shared/fixtures/active-project.fixture';
 import { Milestone, Project, ProjectTask } from '../../../../shared/models/project.model';
 import { SiteOpsWorkforceTabComponent } from '../../components/site-ops-workforce-tab/site-ops-workforce-tab';
+import { MaterialsPurchasingTabComponent } from '../../components/materials-purchasing-tab/materials-purchasing-tab';
 import { WbsPlanningTabComponent } from '../../components/wbs-planning-tab/wbs-planning-tab';
 
 export type WorkspaceTab =
@@ -36,6 +37,7 @@ export type WorkspaceTab =
     DualProgressBarComponent,
     WbsPlanningTabComponent,
     SiteOpsWorkforceTabComponent,
+    MaterialsPurchasingTabComponent,
   ],
   templateUrl: './project-workspace.html',
   styleUrls: ['./project-workspace.scss'],
