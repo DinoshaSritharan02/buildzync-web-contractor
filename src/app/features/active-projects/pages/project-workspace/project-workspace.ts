@@ -17,6 +17,8 @@ import { SiteOpsWorkforceTabComponent } from '../../components/site-ops-workforc
 import { MaterialsPurchasingTabComponent } from '../../components/materials-purchasing-tab/materials-purchasing-tab';
 import { WbsPlanningTabComponent } from '../../components/wbs-planning-tab/wbs-planning-tab';
 import { DocumentsDrawingsTabComponent } from '../../components/documents-drawings-tab/documents-drawings-tab';
+import { FinanceClaimsTabComponent } from '../../components/finance-claims-tab/finance-claims-tab';
+import { VariationsDecisionsTabComponent } from '../../components/variations-decisions-tab/variations-decisions-tab';
 
 export type WorkspaceTab =
   | 'planning'
@@ -39,7 +41,9 @@ export type WorkspaceTab =
     WbsPlanningTabComponent,
     SiteOpsWorkforceTabComponent,
     MaterialsPurchasingTabComponent,
+    FinanceClaimsTabComponent,
     DocumentsDrawingsTabComponent,
+    VariationsDecisionsTabComponent,
   ],
   templateUrl: './project-workspace.html',
   styleUrls: ['./project-workspace.scss'],

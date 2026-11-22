@@ -183,46 +183,7 @@
 
     <!-- Tab 4: Finance & Claims (CON-SCR-021) - PM Only -->
     <section class="tab-pane" *ngIf="activeTab() === 'finance' && !isSupervisor()">
-      <div class="pane-header flex-between mb-3">
-        <div>
-          <h2 class="pane-title">Project Commercials, Claims & Bank Receipts</h2>
-          <p class="pane-sub text-sm text-muted">
-            Three-component milestone progress claims, external remittance verification, and contract adjustment ledger.
-          </p>
-        </div>
-        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm">
-          <app-bz-icon name="plus" [size]="14" />
-          Issue Progress Claim
-        </button>
-      </div>
-
-      <!-- Financial KPIs -->
-      <div class="bz-grid bz-grid-3 mb-4">
-        <div class="bz-kpi-card">
-          <span class="bz-kpi-label">Contract Value</span>
-          <div class="bz-kpi-val bz-money">{{ formatProjectValue(project().contractValueMinorUnits) }}</div>
-          <div class="bz-kpi-foot">Baseline agreed sum</div>
-        </div>
-
-        <div class="bz-kpi-card">
-          <span class="bz-kpi-label">Verified Cash Inflow</span>
-          <div class="bz-kpi-val bz-money">LKR 15,750,000</div>
-          <div class="bz-kpi-foot">Reconciled bank transfers</div>
-        </div>
-
-        <div class="bz-kpi-card">
-          <span class="bz-kpi-label">Pending Claim #03</span>
-          <div class="bz-kpi-val bz-money">LKR 6,200,000</div>
-          <div class="bz-kpi-foot">Owner review in mobile app</div>
-        </div>
-      </div>
-
-      <div class="finance-safeguard-banner mb-3 flex-row">
-        <app-bz-icon name="info" [size]="18" />
-        <span class="text-sm">
-          <strong>Payment Invariant:</strong> BuildZync records external bank transfer verification only. No wallet or automated payment gateway is executed inside the application.
-        </span>
-      </div>
+      <app-finance-claims-tab [projectId]="projectId()" />
     </section>
 
     <!-- Tab 5: Drawings & Documents (CON-SCR-022) -->
@@ -232,34 +193,7 @@
 
     <!-- Tab 6: Scope Variations (CON-SCR-023) - PM Only -->
     <section class="tab-pane" *ngIf="activeTab() === 'variations' && !isSupervisor()">
-      <div class="pane-header flex-between mb-3">
-        <div>
-          <h2 class="pane-title">Scope Variations & Owner Change Authorizations</h2>
-          <p class="pane-sub text-sm text-muted">
-            Proposed design changes, assessed cost and schedule impacts, and immutable Owner mobile authorizations.
-          </p>
-        </div>
-        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm">
-          <app-bz-icon name="plus" [size]="14" />
-          Propose Variation
-        </button>
-      </div>
-
-      <div class="variation-item flex-between">
-        <div>
-          <div class="flex-row mb-1">
-            <strong>VAR-001 · Living Room Imported Teak Flooring Upgrade</strong>
-            <span class="variation-delta text-success font-bold bz-money">+ LKR 850,000 · +7 Days</span>
-          </div>
-          <p class="text-xs text-muted m-0">
-            Client requested upgrade from local porcelain tiles to solid Burma Teak parquet flooring.
-          </p>
-        </div>
-        <div class="flex-row">
-          <span class="status-pill-success">Owner Approved</span>
-          <span class="baseline-pill">Baseline Applied Once</span>
-        </div>
-      </div>
+      <app-variations-decisions-tab [projectId]="projectId()" />
     </section>
 
     <!-- Tab 7: Digital Handover (CON-SCR-024) -->

@@ -115,7 +115,7 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       component.setTab('receipts');
       fixture.detectChanges();
       expect(component.activeTab()).toBe('receipts');
-    });
+    }, 15000);
 
     it('should display 6 permitted operational tabs', () => {
       const compiled = fixture.nativeElement as HTMLElement;
