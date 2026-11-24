@@ -3,6 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
+import { StaffService } from '../../../staff/services/staff.service';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
@@ -38,6 +39,7 @@ export interface AiVisualAssessment {
 })
 export class WbsPlanningTabComponent {
   public readonly auth = inject(AuthContextService);
+  private readonly staffService = inject(StaffService);
 
   public readonly projectId = input<string>('proj-active-001');
 
@@ -49,6 +51,24 @@ export class WbsPlanningTabComponent {
   public readonly showAddTask = signal<boolean>(false);
   public readonly showRectificationModal = signal<boolean>(false);
   public readonly previewPhoto = signal<string | null>(null);
+
+  // Available staff supervisors for task assignment
+  public readonly availableSupervisors = computed(() => {
+    const list = this.staffService.supervisors();
+    if (!list || list.length === 0) {
+      return [
+        { id: 'usr-sup-001', name: 'Sunil Silva (Site Supervisor)' },
+        { id: 'usr-sup-002', name: 'K. Ruwan Kumara (Site Supervisor)' },
+        { id: 'usr-sup-003', name: 'Tharindu Silva (Site Supervisor)' },
+      ];
+    }
+    return list.map((s) => ({
+      id: s.id,
+      name: `${s.fullName} (Site Supervisor)`,
+      email: s.email,
+      status: s.accountStatus,
+    }));
+  });
 
   // Form inputs
   public newMsTitle = '';
@@ -115,6 +135,12 @@ export class WbsPlanningTabComponent {
     const title = this.newTaskTitle.trim();
     if (!title) return;
 
+    const matchedSup = this.availableSupervisors().find(
+      (s) => s.name === this.newTaskAssignee || s.id === this.newTaskAssignee
+    );
+    const assignedSupervisorId = matchedSup ? matchedSup.id : 'usr-sup-001';
+    const assigneeName = matchedSup ? matchedSup.name : this.newTaskAssignee;
+
     const newTask: ProjectTask = {
       id: `task-${Date.now().toString().slice(-4)}`,
       projectId: this.projectId(),
@@ -125,8 +151,8 @@ export class WbsPlanningTabComponent {
       publishedPercentage: 0,
       acceptedPercentage: 0,
       status: 'NotStarted',
-      assignedSupervisorId: 'usr-sup-001',
-      assigneeName: this.newTaskAssignee,
+      assignedSupervisorId,
+      assigneeName,
       dueDate: this.newTaskDueDate || '2026-06-30',
       instructionText: this.newTaskInstruction.trim(),
       publishedToOwner: false,

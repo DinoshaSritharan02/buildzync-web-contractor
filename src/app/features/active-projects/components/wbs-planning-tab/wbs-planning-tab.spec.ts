@@ -90,6 +90,22 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
     expect(component.showAddTask()).toBe(false);
   });
 
+  it('should provide available supervisors for task assignment dropdown and assign correctly', () => {
+    expect(component.availableSupervisors().length).toBeGreaterThan(0);
+    const supervisors = component.availableSupervisors();
+    expect(supervisors.some((s) => s.name.includes('Sunil Silva'))).toBe(true);
+
+    const secondSup = supervisors[1] || supervisors[0];
+    component.newTaskTitle = 'Perimeter Wall Plastering';
+    component.newTaskAssignee = secondSup.name;
+    component.createChildTask();
+
+    const created = component.tasks().find((t) => t.title === 'Perimeter Wall Plastering');
+    expect(created).toBeTruthy();
+    expect(created?.assigneeName).toBe(secondSup.name);
+    expect(created?.assignedSupervisorId).toBe(secondSup.id);
+  });
+
   it('should publish supervisor-reported task progress to Owner', () => {
     const targetTask = component.tasks().find((t) => t.reportedPercentage > t.publishedPercentage);
     if (targetTask) {

@@ -160,7 +160,11 @@
           </div>
           <div class="form-group">
             <label class="form-label text-xs font-bold text-muted">Assignee (Site Supervisor)</label>
-            <input type="text" class="form-input" [(ngModel)]="newTaskAssignee" />
+            <select class="form-select" [(ngModel)]="newTaskAssignee">
+              @for (sup of availableSupervisors(); track sup.id) {
+                <option [value]="sup.name">{{ sup.name }}</option>
+              }
+            </select>
           </div>
           <div class="form-group">
             <label class="form-label text-xs font-bold text-muted">Scope / Description</label>
