@@ -101,6 +101,7 @@ export class CompanyAiVaultComponent implements OnInit {
     baseRatePerSqFtLkr: new FormControl<number>(7450, {
       nonNullable: true,
       validators: [Validators.required, Validators.min(2500), Validators.max(50000)],
+      validators: [Validators.required, Validators.min(1000), Validators.max(50000)],
     }),
     overheadPct: new FormControl<number>(8, {
       nonNullable: true,
