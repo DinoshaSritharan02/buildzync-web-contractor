@@ -45,8 +45,25 @@ describe('App Routing Smoke Tests', () => {
     await router.navigate(['/contractor/tenders']);
     expect(location.path()).toBe('/contractor/projects');
 
+    await router.navigate(['/contractor/clients']);
+    expect(location.path()).toBe('/contractor/projects');
+
+    await router.navigate(['/contractor/ai-vault']);
+    expect(location.path()).toBe('/contractor/projects');
+
     await router.navigate(['/contractor']);
     expect(location.path()).toBe('/contractor/projects');
+  });
+
+  it('should navigate to "/contractor/clients" and "/contractor/ai-vault" for ContractorPM', async () => {
+    authContext.switchRole(UserRole.ContractorPM);
+    const canNavClients = await router.navigate(['/contractor/clients']);
+    expect(canNavClients).toBe(true);
+    expect(location.path()).toBe('/contractor/clients');
+
+    const canNavAiVault = await router.navigate(['/contractor/ai-vault']);
+    expect(canNavAiVault).toBe(true);
+    expect(location.path()).toBe('/contractor/ai-vault');
   });
 
   it('should allow SiteSupervisor on "/contractor/projects"', async () => {

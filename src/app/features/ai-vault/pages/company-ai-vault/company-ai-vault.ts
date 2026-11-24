@@ -1,0 +1,371 @@
+import { CommonModule } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/formatters';
+import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal';
+import {
+  CompanyAiPricingStyle,
+  CompanyAiVaultDocument,
+  CompanyAiVaultProfile,
+  KnowledgeDocType,
+} from '../../models/ai-vault.model';
+import { COMPANY_AI_VAULT_REPOSITORY } from '../../ports/ai-vault.repository';
+import { MockCompanyAiVaultRepository } from '../../adapters/mock-ai-vault.repository';
+import { HttpCompanyAiVaultRepository } from '../../adapters/http-ai-vault.repository';
+
+@Component({
+  selector: 'app-company-ai-vault',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    RouterLink,
+    BzIconComponent,
+    ConfirmModalComponent,
+  ],
+  providers: [
+    {
+      provide: COMPANY_AI_VAULT_REPOSITORY,
+      useFactory: () => {
+        const auth = inject(AuthContextService);
+        return auth.isDevEnvironment()
+          ? inject(MockCompanyAiVaultRepository)
+          : inject(HttpCompanyAiVaultRepository);
+      },
+    },
+  ],
+  templateUrl: './company-ai-vault.html',
+  styleUrl: './company-ai-vault.scss',
+})
+export class CompanyAiVaultComponent implements OnInit {
+  private readonly vaultRepo = inject(COMPANY_AI_VAULT_REPOSITORY);
+  readonly authContext = inject(AuthContextService);
+
+  readonly formatMoney = formatLkr;
+  readonly formatCompact = formatLkrCompact;
+  readonly formatDt = formatDateShort;
+
+  readonly orgId = computed(
+    () => this.authContext.currentUser()?.organisationId || 'org-cont-001',
+  );
+  readonly orgName = computed(
+    () => this.authContext.currentUser()?.organisationName || 'PrimeBuild Construction Ltd',
+  );
+
+  readonly loading = signal<boolean>(false);
+  readonly error = signal<string>('');
+  readonly profile = signal<CompanyAiVaultProfile | null>(null);
+
+  readonly saveSuccessMsg = signal<string>('');
+  readonly saveErrorMsg = signal<string>('');
+  readonly isSaving = signal<boolean>(false);
+
+  readonly standardInclusions = signal<string[]>([]);
+  readonly standardExclusions = signal<string[]>([]);
+  readonly newInclusionInput = signal<string>('');
+  readonly newExclusionInput = signal<string>('');
+
+  // Knowledge Document Upload State
+  readonly docTitle = signal<string>('');
+  readonly docType = signal<KnowledgeDocType>('PastBOQ');
+  readonly docCustomNotes = signal<string>('');
+  readonly selectedFileName = signal<string>('');
+  readonly selectedFileSize = signal<string>('');
+  readonly isUploading = signal<boolean>(false);
+  readonly uploadSuccessMsg = signal<string>('');
+  readonly uploadErrorMsg = signal<string>('');
+
+  // Delete Document Modal State
+  readonly pendingDeleteDoc = signal<CompanyAiVaultDocument | null>(null);
+  readonly isDeleting = signal<boolean>(false);
+
+  readonly baseRatePerSqFt = signal<number>(7450);
+  readonly currentPricingStyle = signal<CompanyAiPricingStyle>('Balanced');
+
+  // Reactive Rate Card Form
+  readonly rateCardForm = new FormGroup({
+    pricingStyle: new FormControl<CompanyAiPricingStyle>('Balanced', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    baseRatePerSqFtLkr: new FormControl<number>(7450, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(1000), Validators.max(50000)],
+    }),
+    overheadPct: new FormControl<number>(8, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(2), Validators.max(25)],
+    }),
+    targetProfitMarginPct: new FormControl<number>(14, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(3), Validators.max(45)],
+    }),
+    masonDailyRateLkr: new FormControl<number>(4600, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(1000)],
+    }),
+    helperDailyRateLkr: new FormControl<number>(3100, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(1000)],
+    }),
+    warrantyMonths: new FormControl<number>(12, {
+      nonNullable: true,
+      validators: [Validators.required, Validators.min(3), Validators.max(60)],
+    }),
+    preferredFinishBrands: new FormControl<string>('', { nonNullable: true }),
+    costNotes: new FormControl<string>('', { nonNullable: true }),
+  });
+
+  readonly pricingStyleLabel = computed(() => {
+    const style = this.currentPricingStyle();
+    if (style === 'ValueFocused') return 'Value-Focused Tier';
+    if (style === 'LuxuryTurnkey') return 'Luxury Custom Tier';
+    return 'Balanced Turnkey Tier';
+  });
+
+  readonly sampleQuotePreviewLkr = computed(() => {
+    const rate = this.baseRatePerSqFt() || 7200;
+    return Math.round((2500 * rate) / 25000) * 25000;
+  });
+
+  readonly indexedDocs = computed(() => this.profile()?.documents || []);
+  readonly indexedDocsCount = computed(() => this.indexedDocs().length);
+  readonly isVaultConfigured = computed(() => this.profile()?.isConfigured ?? false);
+
+  constructor() {
+    this.rateCardForm.controls.baseRatePerSqFtLkr.valueChanges.subscribe((v) => {
+      if (v != null) {
+        this.baseRatePerSqFt.set(Number(v));
+      }
+    });
+    this.rateCardForm.controls.pricingStyle.valueChanges.subscribe((s) => {
+      if (s) {
+        this.currentPricingStyle.set(s);
+      }
+    });
+  }
+
+  ngOnInit(): void {
+    this.loadVaultData();
+  }
+
+  loadVaultData(): void {
+    this.loading.set(true);
+    this.error.set('');
+
+    this.vaultRepo.getProfile(this.orgId()).subscribe({
+      next: (data) => {
+        this.profile.set(data);
+        this.baseRatePerSqFt.set(data.baseRatePerSqFtLkr);
+        this.currentPricingStyle.set(data.pricingStyle);
+        this.rateCardForm.patchValue({
+          pricingStyle: data.pricingStyle,
+          baseRatePerSqFtLkr: data.baseRatePerSqFtLkr,
+          overheadPct: data.overheadPct,
+          targetProfitMarginPct: data.targetProfitMarginPct,
+          masonDailyRateLkr: data.masonDailyRateLkr,
+          helperDailyRateLkr: data.helperDailyRateLkr,
+          warrantyMonths: data.warrantyMonths,
+          preferredFinishBrands: data.preferredFinishBrands,
+          costNotes: data.costNotes,
+        });
+        this.standardInclusions.set([...data.standardInclusions]);
+        this.standardExclusions.set([...data.standardExclusions]);
+        this.loading.set(false);
+      },
+      error: (err: Error) => {
+        this.error.set(err.message || 'Unable to retrieve Company AI Vault profile.');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  addInclusion(): void {
+    const val = this.newInclusionInput().trim();
+    if (!val) return;
+    if (this.standardInclusions().includes(val)) return;
+    this.standardInclusions.update((list) => [...list, val]);
+    this.newInclusionInput.set('');
+  }
+
+  removeInclusion(index: number): void {
+    this.standardInclusions.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  addExclusion(): void {
+    const val = this.newExclusionInput().trim();
+    if (!val) return;
+    if (this.standardExclusions().includes(val)) return;
+    this.standardExclusions.update((list) => [...list, val]);
+    this.newExclusionInput.set('');
+  }
+
+  removeExclusion(index: number): void {
+    this.standardExclusions.update((list) => list.filter((_, i) => i !== index));
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.selectedFileName.set(file.name);
+    const kb = Math.max(12, Math.round(file.size / 1024));
+    this.selectedFileSize.set(kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`);
+
+    if (!this.docTitle().trim()) {
+      const derived = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+      this.docTitle.set(derived);
+    }
+  }
+
+  saveProfile(): void {
+    if (this.rateCardForm.invalid) {
+      this.rateCardForm.markAllAsTouched();
+      return;
+    }
+
+    this.isSaving.set(true);
+    this.saveSuccessMsg.set('');
+    this.saveErrorMsg.set('');
+
+    const formVal = this.rateCardForm.getRawValue();
+    const updatedProfile: CompanyAiVaultProfile = {
+      orgId: this.orgId(),
+      isConfigured: true,
+      pricingStyle: formVal.pricingStyle,
+      baseRatePerSqFtLkr: Number(formVal.baseRatePerSqFtLkr),
+      overheadPct: Number(formVal.overheadPct),
+      targetProfitMarginPct: Number(formVal.targetProfitMarginPct),
+      masonDailyRateLkr: Number(formVal.masonDailyRateLkr),
+      helperDailyRateLkr: Number(formVal.helperDailyRateLkr),
+      warrantyMonths: Number(formVal.warrantyMonths),
+      preferredFinishBrands: formVal.preferredFinishBrands,
+      costNotes: formVal.costNotes,
+      standardInclusions: [...this.standardInclusions()],
+      standardExclusions: [...this.standardExclusions()],
+      documents: this.indexedDocs(),
+      lastTrainedAt: new Date().toISOString(),
+    };
+
+    this.vaultRepo.saveProfile(updatedProfile).subscribe({
+      next: (res) => {
+        this.isSaving.set(false);
+        if (res.success) {
+          this.saveSuccessMsg.set(
+            res.message || 'Company AI Vault calibrated successfully.',
+          );
+          this.profile.set(updatedProfile);
+          setTimeout(() => this.saveSuccessMsg.set(''), 4500);
+        } else {
+          this.saveErrorMsg.set(res.message);
+        }
+      },
+      error: (err: Error) => {
+        this.isSaving.set(false);
+        this.saveErrorMsg.set(
+          err.message || 'Authoritative server write is disabled pending Dev1 API contract release.',
+        );
+      },
+    });
+  }
+
+  uploadTrainingDoc(): void {
+    const title = this.docTitle().trim();
+    if (!title) {
+      this.uploadErrorMsg.set('Please provide a document title before uploading.');
+      return;
+    }
+
+    this.isUploading.set(true);
+    this.uploadSuccessMsg.set('');
+    this.uploadErrorMsg.set('');
+
+    const fileName =
+      this.selectedFileName().trim() ||
+      `${title.replace(/\s+/g, '_')}.pdf`;
+
+    this.vaultRepo
+      .uploadKnowledgeDocument({
+        orgId: this.orgId(),
+        title,
+        docType: this.docType(),
+        fileName,
+        sizeLabel: this.selectedFileSize() || '1.4 MB',
+        customNotes: this.docCustomNotes().trim() || undefined,
+      })
+      .subscribe({
+        next: (doc) => {
+          this.isUploading.set(false);
+          this.uploadSuccessMsg.set(`Indexed "${doc.title}" into Company AI Vault.`);
+          const current = this.profile();
+          if (current) {
+            this.profile.set({
+              ...current,
+              isConfigured: true,
+              documents: [doc, ...current.documents],
+            });
+          }
+          this.docTitle.set('');
+          this.docCustomNotes.set('');
+          this.selectedFileName.set('');
+          this.selectedFileSize.set('');
+          setTimeout(() => this.uploadSuccessMsg.set(''), 4000);
+        },
+        error: (err: Error) => {
+          this.isUploading.set(false);
+          this.uploadErrorMsg.set(
+            err.message ||
+              'Dev1 backend document indexing is pending contract finalisation.',
+          );
+        },
+      });
+  }
+
+  confirmDeleteDoc(doc: CompanyAiVaultDocument): void {
+    this.pendingDeleteDoc.set(doc);
+  }
+
+  cancelDeleteDoc(): void {
+    this.pendingDeleteDoc.set(null);
+  }
+
+  executeDeleteDoc(): void {
+    const doc = this.pendingDeleteDoc();
+    if (!doc) return;
+
+    this.isDeleting.set(true);
+    this.vaultRepo.deleteKnowledgeDocument(this.orgId(), doc.id).subscribe({
+      next: (success) => {
+        this.isDeleting.set(false);
+        this.pendingDeleteDoc.set(null);
+        if (success) {
+          const current = this.profile();
+          if (current) {
+            this.profile.set({
+              ...current,
+              documents: current.documents.filter((d) => d.id !== doc.id),
+            });
+          }
+        }
+      },
+      error: (err: Error) => {
+        this.isDeleting.set(false);
+        this.pendingDeleteDoc.set(null);
+        this.uploadErrorMsg.set(
+          err.message || 'Unable to delete knowledge document in production mode.',
+        );
+      },
+    });
+  }
+}

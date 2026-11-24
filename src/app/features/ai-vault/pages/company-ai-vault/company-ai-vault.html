@@ -1,0 +1,415 @@
+<div class="bz-page-head">
+  <div>
+    <div class="flex-row mb-2" style="gap: 8px;">
+      <span class="bz-badge" style="background: #EEF2FF; color: #4338CA; border: 1px solid #C7D2FE;">
+        <app-bz-icon name="spark" [size]="12" /> PRIVATE COMPANY AI VAULT
+      </span>
+      <span class="bz-badge bz-badge--success">
+        <app-bz-icon name="lock" [size]="12" /> Tenant Isolated ({{ orgName() }})
+      </span>
+    </div>
+    <h1 class="bz-page-title">Company AI Pricing &amp; Knowledge Vault</h1>
+    <p class="bz-page-sub">
+      Train BuildZync AI strictly on <strong>your company&rsquo;s</strong> rate card, labour costs, supplier discounts, and historical BOQs so every tender quote reflects your real cost advantage &mdash; never generic industry numbers.
+    </p>
+  </div>
+  <a routerLink="/contractor/tenders" class="bz-btn bz-btn-navy bz-btn-sm">
+    Open Tenders &amp; Quote Composer &rarr;
+  </a>
+</div>
+
+<!-- Non-Dev Backend Pending Banner -->
+@if (!authContext.isDevEnvironment()) {
+  <div class="bz-banner bz-banner--info mb-4" role="status">
+    <app-bz-icon name="info" [size]="18" />
+    <div class="text-xs">
+      <strong>Dev1 Backend Integration Pending:</strong> Authoritative live Company AI Vault APIs
+      (<code>/v1/contractor/company/ai-vault</code>) are currently in development by Dev1. Live rate card persistence and document indexing will be enabled upon backend contract release.
+    </div>
+  </div>
+}
+
+<!-- Isolation & Non-Sharing Guarantee Banner -->
+<div class="bz-banner mb-4" style="background: #EEF2FF; border: 1px solid #C7D2FE; color: #1E1B4B;">
+  <app-bz-icon name="shield" [size]="18" />
+  <div class="text-xs" style="line-height: 1.45;">
+    <strong>Competitive Confidentiality Guarantee:</strong> Documents, margins, and labour day-rates saved here belong exclusively to
+    <strong>{{ orgName() }}</strong> (<code>{{ orgId() }}</code>). Other invited contractors never share or see your pricing logic, preventing identical AI quotes when 2&ndash;3 firms bid on the same project.
+  </div>
+</div>
+
+<!-- Top Live Calibration Summary KPIs -->
+<div class="bz-grid bz-grid-4 mb-4">
+  <div class="bz-card-compact">
+    <div class="bz-micro-lbl">Company Base Rate</div>
+    <div class="font-bold bz-money" style="font-size: 20px; color: var(--bz-navy);">
+      {{ formatMoney(baseRatePerSqFt()) }}<span class="text-xs text-muted">/sq.ft</span>
+    </div>
+    <div class="text-xs text-muted mt-1">{{ pricingStyleLabel() }}</div>
+  </div>
+
+  <div class="bz-card-compact">
+    <div class="bz-micro-lbl">Target Overhead + Margin</div>
+    <div class="font-bold bz-money" style="font-size: 20px; color: var(--bz-orange);">
+      {{ rateCardForm.controls.overheadPct.value }}% + {{ rateCardForm.controls.targetProfitMarginPct.value }}%
+    </div>
+    <div class="text-xs text-muted mt-1">Net Margin Strategy</div>
+  </div>
+
+  <div class="bz-card-compact">
+    <div class="bz-micro-lbl">Indexed Company Docs</div>
+    <div class="font-bold bz-money" style="font-size: 20px; color: #4338CA;">
+      {{ indexedDocsCount() }} Files
+    </div>
+    <div class="text-xs text-muted mt-1">Past BOQs &amp; Rate Cards</div>
+  </div>
+
+  <div class="bz-card-compact" style="background: #F8FAFC;">
+    <div class="bz-micro-lbl">Sample 2,500 sq.ft Draft</div>
+    <div class="font-bold bz-money" style="font-size: 20px; color: var(--bz-success);">
+      {{ formatCompact(sampleQuotePreviewLkr()) }}
+    </div>
+    <div class="text-xs text-muted mt-1">Live Vault Estimate</div>
+  </div>
+</div>
+
+<!-- Success / Error Toast Banners -->
+@if (saveSuccessMsg()) {
+  <div class="bz-banner bz-banner--success mb-4" role="status">
+    <app-bz-icon name="check" [size]="18" />
+    <span class="text-xs font-semibold">{{ saveSuccessMsg() }}</span>
+  </div>
+}
+
+@if (saveErrorMsg()) {
+  <div class="bz-banner bz-banner--danger mb-4" role="alert">
+    <app-bz-icon name="alert-triangle" [size]="18" />
+    <span class="text-xs font-semibold">{{ saveErrorMsg() }}</span>
+  </div>
+}
+
+@if (uploadSuccessMsg()) {
+  <div class="bz-banner bz-banner--success mb-4" role="status">
+    <app-bz-icon name="check" [size]="18" />
+    <span class="text-xs font-semibold">{{ uploadSuccessMsg() }}</span>
+  </div>
+}
+
+@if (uploadErrorMsg()) {
+  <div class="bz-banner bz-banner--danger mb-4" role="alert">
+    <app-bz-icon name="alert-triangle" [size]="18" />
+    <span class="text-xs font-semibold">{{ uploadErrorMsg() }}</span>
+  </div>
+}
+
+@if (loading()) {
+  <div class="bz-card p-4 text-center text-muted text-sm">
+    <div class="spinner mb-2"></div>
+    Loading private company rate calibration...
+  </div>
+} @else {
+  <div class="bz-grid bz-grid-2" style="align-items: start;">
+    <!-- LEFT: Company Rate Card & Commercial Rules -->
+    <div class="bz-card">
+      <div class="flex-between mb-3">
+        <div>
+          <h2 class="bz-card-title">1. Firm Rate Card &amp; Margin Rules</h2>
+          <p class="bz-card-subtitle">Calibrate how AI calculates BOQ trade packages for your company.</p>
+        </div>
+        <span class="bz-badge" [class]="isVaultConfigured() ? 'bz-badge--success' : 'bz-badge--warning'">
+          {{ isVaultConfigured() ? 'Vault Active' : 'Needs Setup' }}
+        </span>
+      </div>
+
+      <form [formGroup]="rateCardForm">
+        <div class="bz-field">
+          <label class="bz-label">Company Market Positioning</label>
+          <select class="bz-input" formControlName="pricingStyle">
+            <option value="ValueFocused">Value-Focused (Competitive Spec &amp; Tight Margin)</option>
+            <option value="Balanced">Balanced Turnkey (Standard CIDA Benchmarks)</option>
+            <option value="LuxuryTurnkey">Luxury Custom / Eco Architecture</option>
+          </select>
+        </div>
+
+        <div class="bz-grid bz-grid-3 mb-3" style="gap: 10px;">
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">Base Rate (LKR / sq.ft) *</label>
+            <input type="number" class="bz-input" formControlName="baseRatePerSqFtLkr" />
+            @if (rateCardForm.controls.baseRatePerSqFtLkr.invalid && rateCardForm.controls.baseRatePerSqFtLkr.touched) {
+              <span class="text-xs text-danger">Valid rate required (1,000–50,000).</span>
+            }
+          </div>
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">Overhead (%) *</label>
+            <input type="number" min="2" max="25" class="bz-input" formControlName="overheadPct" />
+            @if (rateCardForm.controls.overheadPct.invalid && rateCardForm.controls.overheadPct.touched) {
+              <span class="text-xs text-danger">Range: 2% – 25%.</span>
+            }
+          </div>
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">Target Margin (%) *</label>
+            <input type="number" min="3" max="45" class="bz-input" formControlName="targetProfitMarginPct" />
+            @if (rateCardForm.controls.targetProfitMarginPct.invalid && rateCardForm.controls.targetProfitMarginPct.touched) {
+              <span class="text-xs text-danger">Range: 3% – 45%.</span>
+            }
+          </div>
+        </div>
+
+        <div class="bz-grid bz-grid-3 mb-3" style="gap: 10px;">
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">Mason Day Rate (LKR) *</label>
+            <input type="number" class="bz-input" formControlName="masonDailyRateLkr" />
+          </div>
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">Helper Day Rate (LKR) *</label>
+            <input type="number" class="bz-input" formControlName="helperDailyRateLkr" />
+          </div>
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">Warranty (Months) *</label>
+            <input type="number" min="3" max="60" class="bz-input" formControlName="warrantyMonths" />
+          </div>
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label">Preferred Material Brands &amp; Supplier Specs</label>
+          <input
+            class="bz-input"
+            formControlName="preferredFinishBrands"
+            placeholder="e.g., Tokyo Super, Lanwa Steel, Rocell Porcelain..."
+          />
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label">Company Cost Advantage &amp; Mobilization Notes</label>
+          <textarea
+            class="bz-input"
+            rows="3"
+            formControlName="costNotes"
+            placeholder="Describe owned plant/mixers, quarry/supplier bulk discounts, or district constraints..."
+          ></textarea>
+        </div>
+
+        <!-- Default Inclusions & Exclusions -->
+        <div class="bz-grid bz-grid-2 mb-4" style="gap: 12px;">
+          <div class="bz-card-compact" style="background: #F8FAFC;">
+            <div class="text-xs font-bold mb-2" style="color: var(--bz-success);">DEFAULT INCLUSIONS</div>
+            <div style="display: grid; gap: 6px;" class="mb-2">
+              @for (inc of standardInclusions(); track $index) {
+                <div class="bz-chip-row">
+                  <span style="font-size: 11.5px;">&bull; {{ inc }}</span>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-ghost bz-btn-sm"
+                    style="padding: 2px 6px; min-height: auto;"
+                    (click)="removeInclusion($index)"
+                    aria-label="Remove inclusion"
+                  >
+                    <app-bz-icon name="x" [size]="12" />
+                  </button>
+                </div>
+              }
+            </div>
+            <div class="flex-row" style="gap: 6px;">
+              <input
+                class="bz-input"
+                style="flex: 1; min-height: 34px; font-size: 12px;"
+                [ngModel]="newInclusionInput()"
+                (ngModelChange)="newInclusionInput.set($event)"
+                [ngModelOptions]="{ standalone: true }"
+                placeholder="Add standard inclusion..."
+                (keydown.enter)="$event.preventDefault(); addInclusion()"
+              />
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                (click)="addInclusion()"
+              >
+                Add
+              </button>
+            </div>
+          </div>
+
+          <div class="bz-card-compact" style="background: #F8FAFC;">
+            <div class="text-xs font-bold mb-2" style="color: var(--bz-danger);">DEFAULT EXCLUSIONS</div>
+            <div style="display: grid; gap: 6px;" class="mb-2">
+              @for (exc of standardExclusions(); track $index) {
+                <div class="bz-chip-row">
+                  <span style="font-size: 11.5px;">&bull; {{ exc }}</span>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-ghost bz-btn-sm"
+                    style="padding: 2px 6px; min-height: auto;"
+                    (click)="removeExclusion($index)"
+                    aria-label="Remove exclusion"
+                  >
+                    <app-bz-icon name="x" [size]="12" />
+                  </button>
+                </div>
+              }
+            </div>
+            <div class="flex-row" style="gap: 6px;">
+              <input
+                class="bz-input"
+                style="flex: 1; min-height: 34px; font-size: 12px;"
+                [ngModel]="newExclusionInput()"
+                (ngModelChange)="newExclusionInput.set($event)"
+                [ngModelOptions]="{ standalone: true }"
+                placeholder="Add standard exclusion..."
+                (keydown.enter)="$event.preventDefault(); addExclusion()"
+              />
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                (click)="addExclusion()"
+              >
+                Add
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary w-full"
+          [disabled]="rateCardForm.invalid || isSaving()"
+          (click)="saveProfile()"
+        >
+          <app-bz-icon name="check" [size]="16" />
+          {{ isSaving() ? 'Saving...' : 'Save & Recalibrate Company AI Vault' }}
+        </button>
+      </form>
+    </div>
+
+    <!-- RIGHT: Company Past BOQs, Rate Sheets & AI Indexing -->
+    <div style="display: grid; gap: 16px;">
+      <div class="bz-card">
+        <div class="flex-between mb-3">
+          <div>
+            <h2 class="bz-card-title">2. Feed Past Company BOQs &amp; Cost Sheets</h2>
+            <p class="bz-card-subtitle">
+              Upload historical winning quotations, supplier rate cards, or crew wage sheets to ground AI drafts in actual past projects.
+            </p>
+          </div>
+        </div>
+
+        <div class="bz-card-compact mb-4" style="background: #F8FAFC; border: 1px dashed #C7D2FE;">
+          <div class="bz-grid bz-grid-2 mb-2" style="gap: 10px;">
+            <div class="bz-field" style="margin-bottom: 0;">
+              <label class="bz-label">Document Title *</label>
+              <input
+                class="bz-input"
+                [ngModel]="docTitle()"
+                (ngModelChange)="docTitle.set($event)"
+                placeholder="e.g., 2026 Colombo 05 Two-Storey Final BOQ"
+              />
+            </div>
+            <div class="bz-field" style="margin-bottom: 0;">
+              <label class="bz-label">Knowledge Type</label>
+              <select
+                class="bz-input"
+                [ngModel]="docType()"
+                (ngModelChange)="docType.set($event)"
+              >
+                <option value="PastBOQ">Historical Winning BOQ (PDF / XLSX)</option>
+                <option value="SupplierRateCard">Supplier Material Rate Card</option>
+                <option value="LabourCostSheet">Subcontractor / Labour Cost Sheet</option>
+                <option value="StandardTerms">Company Contract &amp; Warranty Policy</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bz-field mb-2">
+            <label class="bz-label">Select File (PDF, XLSX, CSV, DOCX)</label>
+            <div class="flex-row" style="gap: 8px; flex-wrap: wrap;">
+              <input
+                type="file"
+                accept=".pdf,.xlsx,.xls,.csv,.docx,.doc"
+                (change)="onFileSelected($event)"
+              />
+              @if (selectedFileName()) {
+                <span class="bz-badge bz-badge--info">
+                  {{ selectedFileName() }} ({{ selectedFileSize() }})
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="bz-field mb-3">
+            <label class="bz-label">Key Pricing Takeaways (Optional Hint for AI)</label>
+            <input
+              class="bz-input"
+              [ngModel]="docCustomNotes()"
+              (ngModelChange)="docCustomNotes.set($event)"
+              placeholder="e.g., Substructure LKR 1,280/sq.ft using own excavator; 10% steel rebate"
+            />
+          </div>
+
+          <button
+            type="button"
+            class="bz-btn bz-btn-navy bz-btn-sm"
+            [disabled]="isUploading() || !docTitle().trim()"
+            (click)="uploadTrainingDoc()"
+          >
+            <app-bz-icon name="upload" [size]="15" />
+            {{ isUploading() ? 'Uploading & Indexing...' : 'Upload & Index into Company AI' }}
+          </button>
+        </div>
+
+        <div class="bz-micro-lbl mb-2">
+          Indexed Company Knowledge Documents ({{ indexedDocsCount() }})
+        </div>
+        <div style="display: grid; gap: 10px;">
+          @for (doc of indexedDocs(); track doc.id) {
+            <div class="bz-card-compact" style="border-left: 3px solid #4338CA;">
+              <div class="flex-between mb-1">
+                <div class="flex-row" style="gap: 8px;">
+                  <span class="bz-badge" style="background: #EEF2FF; color: #4338CA;">
+                    {{ doc.docType }}
+                  </span>
+                  <strong style="font-size: 13.5px; color: var(--bz-navy);">{{ doc.title }}</strong>
+                </div>
+                <div class="flex-row" style="gap: 6px;">
+                  <span class="bz-badge bz-badge--success">Indexed</span>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-ghost bz-btn-sm"
+                    style="padding: 3px 6px; min-height: auto;"
+                    title="Remove from AI Vault"
+                    aria-label="Remove document from AI Vault"
+                    (click)="confirmDeleteDoc(doc)"
+                  >
+                    <app-bz-icon name="x" [size]="14" />
+                  </button>
+                </div>
+              </div>
+              <div class="text-xs text-muted mb-1">
+                {{ doc.fileName }} &middot; {{ doc.sizeLabel }} &middot; Indexed {{ formatDt(doc.uploadedAt) }}
+              </div>
+              <div class="text-xs" style="color: var(--bz-text-secondary); line-height: 1.4;">
+                {{ doc.parsedSummary }}
+              </div>
+            </div>
+          } @empty {
+            <div class="bz-card-compact text-xs text-muted" style="text-align: center; padding: 22px;">
+              No historical BOQs or supplier rate sheets uploaded yet. Upload your first document above to personalize tender quotes beyond the base rate card.
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Delete Confirmation Modal -->
+@if (pendingDeleteDoc()) {
+  <app-confirm-modal
+    [title]="'Remove Knowledge Document?'"
+    [message]="'Are you sure you want to remove &quot;' + pendingDeleteDoc()?.title + '&quot; from your private Company AI Vault? Future AI-generated tenders will no longer reference its pricing insights.'"
+    [confirmLabel]="'Remove Document'"
+    [tone]="'danger'"
+    [bannerText]="'This action removes the document from your organization\'s private training corpus.'"
+    [requireReason]="false"
+    (confirm)="executeDeleteDoc()"
+    (cancel)="cancelDeleteDoc()"
+  />
+}
