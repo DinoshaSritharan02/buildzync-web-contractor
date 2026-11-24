@@ -160,7 +160,11 @@
           </div>
           <div class="form-group">
             <label class="form-label text-xs font-bold text-muted">Assignee (Site Supervisor)</label>
-            <input type="text" class="form-input" [(ngModel)]="newTaskAssignee" />
+            <select class="form-select" [(ngModel)]="newTaskAssignee">
+              @for (sup of availableSupervisors(); track sup.id) {
+                <option [value]="sup.name">{{ sup.name }}</option>
+              }
+            </select>
           </div>
           <div class="form-group">
             <label class="form-label text-xs font-bold text-muted">Scope / Description</label>
@@ -334,11 +338,11 @@
 
               <button
                 type="button"
-                class="bz-btn bz-btn-ghost bz-btn-sm ai-btn"
+                class="bz-btn bz-btn-sm ai-btn"
                 (click)="runAiVisualCheck(task.id)"
               >
                 <app-bz-icon name="spark" [size]="13" />
-                {{ aiAssessments()[task.id] ? 'Re-run Visual Check' : 'Run Visual Check' }}
+                <span>{{ aiAssessments()[task.id] ? 'Re-run Visual Check' : 'Run Visual Check' }}</span>
               </button>
             </div>
 

@@ -1,0 +1,92 @@
+<div class="rst-wrap">
+  <div class="rst-card">
+    <div class="rst-icon-box" [class.danger]="variant() === 'suspended'" [class.warning]="variant() === 'access-denied'" [class.navy]="variant() === 'project'">
+      <app-bz-icon [name]="variant() === 'suspended' ? 'shield' : variant() === 'project' ? 'building' : 'lock'" [size]="28" />
+    </div>
+
+    <!-- Variant 1: Suspended Account -->
+    @if (variant() === 'suspended') {
+      <div class="rst-badge-row">
+        <app-status-badge status="Suspended" label="Account Access Restricted" />
+      </div>
+      <h1 class="rst-title">Account Suspended</h1>
+      <p class="rst-desc">
+        Your BuildZync contractor account login access is currently suspended due to an administrative or governance restriction.
+        Active session tokens have been revoked. Historical commercial records and verified project audits remain safely preserved.
+      </p>
+
+      @if (suspensionReason()) {
+        <div class="rst-reason-banner">
+          <app-bz-icon name="alert" [size]="18" />
+          <div class="rst-reason-text">
+            <strong>Governance Rationale:</strong> {{ suspensionReason() }}
+          </div>
+        </div>
+      }
+
+      <div class="rst-actions">
+        <button type="button" class="bz-btn bz-btn-primary" (click)="goToVerification()">
+          <app-bz-icon name="shield" [size]="16" />
+          Go to Verification &amp; Appeal
+        </button>
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="signOut()">
+          <app-bz-icon name="logout" [size]="16" />
+          Sign Out
+        </button>
+      </div>
+    }
+
+    <!-- Variant 2: Unassigned Project Scope Restriction -->
+    @else if (variant() === 'project') {
+      <div class="rst-badge-row">
+        <app-status-badge status="Revoked" label="Project Scope Restricted" />
+      </div>
+      <h1 class="rst-title">Project Workspace Access Restricted</h1>
+      <p class="rst-desc">
+        You do not hold an active project assignment or organization ownership for project
+        @if (projectId()) {
+          <code class="rst-project-id">{{ projectId() }}</code>.
+        } @else {
+          specified.
+        }
+        BuildZync enforces strict multi-tenant isolation. Commercial contracts and field data are accessible only to explicitly assigned team members.
+      </p>
+
+      <div class="rst-actions">
+        <button type="button" class="bz-btn bz-btn-primary" (click)="returnToAssignedSites()">
+          <app-bz-icon name="building" [size]="16" />
+          Return to Assigned Sites
+        </button>
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="returnToWorkspace()">
+          Return to My Workspace
+        </button>
+      </div>
+    }
+
+    <!-- Variant 3: Access Denied / Role Guard Block -->
+    @else {
+      <div class="rst-badge-row">
+        <app-status-badge status="Denied" label="Permission Restricted" />
+      </div>
+      <h1 class="rst-title">Permission Restricted</h1>
+      <p class="rst-desc">
+        Your active account role
+        @if (auth.currentUser()?.role; as r) {
+          (<strong>{{ r }}</strong>)
+        }
+        does not have permission to view or execute actions on this route. Commercial, financial, and organizational administration features are restricted by policy.
+      </p>
+
+      <div class="rst-actions">
+        <button type="button" class="bz-btn bz-btn-primary" (click)="returnToWorkspace()">
+          <app-bz-icon name="check" [size]="16" />
+          Return to My Workspace
+        </button>
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="signOut()">
+          <app-bz-icon name="logout" [size]="16" />
+          Switch Account / Sign Out
+        </button>
+      </div>
+    }
+  </div>
+</div>
