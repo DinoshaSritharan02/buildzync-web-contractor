@@ -47,6 +47,7 @@
     </div>
 
     <div class="bz-date-picker-wrap">
+      <app-bz-icon name="calendar" [size]="14" style="color: #64748B;"></app-bz-icon>
       <label class="bz-date-label" for="ops-date">Site Date:</label>
       <input
         id="ops-date"
@@ -61,13 +62,19 @@
   <!-- 6 Operational KPI Cards -->
   <div class="bz-kpi-grid mb-4" [class.is-pm]="isPm()">
     <div class="bz-kpi-card">
-      <span class="bz-kpi-label">Today's Attendance</span>
+      <div class="bz-kpi-top flex-between mb-1">
+        <span class="bz-kpi-label">Today's Attendance</span>
+        <app-bz-icon name="user" [size]="14" style="color: #64748B;"></app-bz-icon>
+      </div>
       <div class="bz-kpi-val">{{ presentWorkersCount() }} <small>/ {{ workers().length }}</small></div>
       <div class="bz-kpi-foot">On-site labour headcount</div>
     </div>
 
     <div class="bz-kpi-card">
-      <span class="bz-kpi-label">Morning Muster Roll</span>
+      <div class="bz-kpi-top flex-between mb-1">
+        <span class="bz-kpi-label">Morning Muster Roll</span>
+        <app-bz-icon name="camera" [size]="14" style="color: #64748B;"></app-bz-icon>
+      </div>
       <div class="bz-kpi-val">
         @if (dayMuster(); as m) {
           <span [class.text-success]="m.status === 'VerifiedLocked'" [class.text-warning]="m.status === 'PendingVerification'">
@@ -81,7 +88,10 @@
     </div>
 
     <div class="bz-kpi-card">
-      <span class="bz-kpi-label">Daily Reports for Review</span>
+      <div class="bz-kpi-top flex-between mb-1">
+        <span class="bz-kpi-label">Daily Reports for Review</span>
+        <app-bz-icon name="clipboard" [size]="14" style="color: #64748B;"></app-bz-icon>
+      </div>
       <div class="bz-kpi-val" [class.text-warning]="awaitingReviewCount() > 0">
         {{ awaitingReviewCount() }} <small>Pending</small>
       </div>
@@ -89,14 +99,20 @@
     </div>
 
     <div class="bz-kpi-card">
-      <span class="bz-kpi-label">Half Day / Absent</span>
+      <div class="bz-kpi-top flex-between mb-1">
+        <span class="bz-kpi-label">Half Day / Absent</span>
+        <app-bz-icon name="clock" [size]="14" style="color: #64748B;"></app-bz-icon>
+      </div>
       <div class="bz-kpi-val">{{ halfDayCount() }} <small>/ {{ absentCount() }}</small></div>
       <div class="bz-kpi-foot">{{ totalManHours() }} total man-hours</div>
     </div>
 
     @if (isPm()) {
       <div class="bz-kpi-card bz-kpi-commercial">
-        <span class="bz-kpi-label">Est. Day Wages (PM Only)</span>
+        <div class="bz-kpi-top flex-between mb-1">
+          <span class="bz-kpi-label">Est. Day Wages (PM Only)</span>
+          <app-bz-icon name="wallet" [size]="14" style="color: #2563EB;"></app-bz-icon>
+        </div>
         <div class="bz-kpi-val text-primary">{{ formatMoney(estDayWagesLkr()) }}</div>
         <div class="bz-kpi-foot">Accrued site payroll estimate</div>
       </div>

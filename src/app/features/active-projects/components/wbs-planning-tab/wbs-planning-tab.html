@@ -338,11 +338,11 @@
 
               <button
                 type="button"
-                class="bz-btn bz-btn-ghost bz-btn-sm ai-btn"
+                class="bz-btn bz-btn-sm ai-btn"
                 (click)="runAiVisualCheck(task.id)"
               >
                 <app-bz-icon name="spark" [size]="13" />
-                {{ aiAssessments()[task.id] ? 'Re-run Visual Check' : 'Run Visual Check' }}
+                <span>{{ aiAssessments()[task.id] ? 'Re-run Visual Check' : 'Run Visual Check' }}</span>
               </button>
             </div>
 
