@@ -73,9 +73,39 @@
           @if (!loadedInvite()) {
             <div class="bz-banner bz-banner--danger mb-3">
               <app-bz-icon name="alert" [size]="18" />
-              <div>Invitation token <code>{{ inviteToken() }}</code> was not found or is invalid.</div>
+              <div>
+                @if (!authContext.isDevEnvironment()) {
+                  Backend Pending: The staff invitation service is awaiting live backend integration. Token <code>{{ inviteToken() }}</code> could not be validated.
+                } @else {
+                  Invitation token <code>{{ inviteToken() }}</code> was not found or is invalid.
+                }
+              </div>
             </div>
             <a routerLink="/auth" class="bz-btn bz-btn-secondary w-full">Return to Sign In</a>
+          } @else if (loadedInvite()!.status === 'Expired') {
+            <div class="bz-banner bz-banner--warning mb-3">
+              <app-bz-icon name="alert" [size]="18" />
+              <div>
+                This invitation for <strong>{{ loadedInvite()!.inviteeName }}</strong> has <strong>Expired</strong> and can no longer be activated. Please request a new invitation from your Contractor PM.
+              </div>
+            </div>
+            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">Go to Sign In</a>
+          } @else if (loadedInvite()!.status === 'Revoked') {
+            <div class="bz-banner bz-banner--danger mb-3">
+              <app-bz-icon name="alert" [size]="18" />
+              <div>
+                This invitation for <strong>{{ loadedInvite()!.inviteeName }}</strong> was <strong>Revoked</strong> by the Contractor Project Manager.
+              </div>
+            </div>
+            <a routerLink="/auth" class="bz-btn bz-btn-secondary w-full">Return to Sign In</a>
+          } @else if (loadedInvite()!.status === 'Accepted') {
+            <div class="bz-banner bz-banner--info mb-3">
+              <app-bz-icon name="check" [size]="18" />
+              <div>
+                This invitation for <strong>{{ loadedInvite()!.inviteeName }}</strong> has <strong>Already Been Accepted</strong>. Please sign in with your permanent credentials.
+              </div>
+            </div>
+            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">Go to Sign In</a>
           } @else if (loadedInvite()!.status !== 'PendingInvite') {
             <div class="bz-banner bz-banner--warning mb-3">
               <app-bz-icon name="alert" [size]="18" />

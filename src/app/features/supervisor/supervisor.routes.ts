@@ -74,4 +74,9 @@ export const SUPERVISOR_ROUTES: Routes = [
         (m) => m.SupervisorDrawingsComponent,
       ),
   },
+  {
+    path: 'chat',
+    redirectTo: 'sites',
+    pathMatch: 'full',
+  },
 ];

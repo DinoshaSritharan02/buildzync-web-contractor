@@ -131,6 +131,24 @@ export const routes: Routes = [
             (m) => m.AGREEMENTS_ROUTES,
           ),
       },
+      {
+        path: 'settings',
+        canActivate: [
+          roleGuard([UserRole.ContractorPM, UserRole.SiteSupervisor, UserRole.SiteEngineer]),
+        ],
+        loadChildren: () =>
+          import('./features/settings/settings.routes').then(
+            (m) => m.SETTINGS_ROUTES,
+          ),
+      },
+      {
+        path: 'reports',
+        canActivate: [roleGuard([UserRole.ContractorPM])],
+        loadChildren: () =>
+          import('./features/reports/reports.routes').then(
+            (m) => m.REPORTS_ROUTES,
+          ),
+      },
     ],
   },
   {
@@ -153,6 +171,33 @@ export const routes: Routes = [
       },
     ],
   },
+  {
+    path: 'staff-invite/:token',
+    loadComponent: () =>
+      import('./shells/auth-shell/auth-shell').then((m) => m.AuthShell),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/auth/auth-workspace/auth-workspace').then(
+            (m) => m.AuthWorkspaceComponent,
+          ),
+      },
+    ],
+  },
+  {
+    path: 'restricted',
+    loadChildren: () =>
+      import('./features/restricted/restricted.routes').then(
+        (m) => m.RESTRICTED_ROUTES,
+      ),
+  },
+  // Backward-compatible Route Aliases
+  { path: 'engineer', redirectTo: 'supervisor/dashboard', pathMatch: 'full' },
+  { path: 'engineer/dashboard', redirectTo: 'supervisor/dashboard', pathMatch: 'full' },
+  { path: 'engineer/projects', redirectTo: 'supervisor/sites', pathMatch: 'full' },
+  { path: 'engineer/tasks', redirectTo: 'supervisor/tasks', pathMatch: 'full' },
+  { path: 'engineer/drawings', redirectTo: 'supervisor/drawings', pathMatch: 'full' },
   {
     path: 'auth',
     loadComponent: () =>

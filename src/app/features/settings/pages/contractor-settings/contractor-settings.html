@@ -1,0 +1,117 @@
+<div class="settings-container">
+  <!-- Command Banner -->
+  <header class="bz-cmd-banner mb-4">
+    <div class="bz-cmd-kicker">Workspace Preferences &amp; Compliance</div>
+    <div class="flex-between">
+      <div>
+        <h1 class="bz-page-title">Account Settings, Language &amp; Policies</h1>
+        <p class="bz-page-sub">
+          Configure interface language, inspect session security credentials, and review platform governance policies.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  @if (localeSaveSuccess()) {
+    <div class="bz-banner bz-banner--success mb-4" role="status">
+      <app-bz-icon name="check" [size]="18" />
+      <div>{{ localeSaveSuccess() }}</div>
+    </div>
+  }
+
+  <div class="bz-grid bz-grid-2">
+    <!-- Left Column: Account Summary & Localization -->
+    <div class="settings-col">
+      <section class="bz-card mb-4" aria-labelledby="account-summary-heading">
+        <h2 id="account-summary-heading" class="bz-card-title mb-3">
+          <app-bz-icon name="user" [size]="18" />
+          Account Summary
+        </h2>
+
+        @if (auth.currentUser(); as user) {
+          <div class="account-profile-box mb-3">
+            <div class="account-avatar-chip">
+              {{ user.fullName.slice(0, 2).toUpperCase() }}
+            </div>
+            <div class="account-details">
+              <strong class="account-name">{{ user.fullName }}</strong>
+              <div class="account-email text-muted text-xs">{{ user.email }}</div>
+              <div class="account-role-tag mt-1">
+                <span class="role-pill">{{ userRoleLabel() }}</span>
+                @if (user.organisationName) {
+                  <span class="org-pill">{{ user.organisationName }}</span>
+                }
+              </div>
+            </div>
+            <div class="account-badge">
+              <app-status-badge status="Verified" label="Active Staff" />
+            </div>
+          </div>
+        }
+
+        <div class="bz-field mb-3">
+          <label class="bz-label" for="locale-select">Preferred UI Language (Synced across Web &amp; Mobile)</label>
+          <select
+            id="locale-select"
+            class="bz-select"
+            [ngModel]="selectedLocale()"
+            (ngModelChange)="changeLocale($event)"
+          >
+            <option value="en">English (International)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="si">සිංහල (Sinhala)</option>
+          </select>
+          <span class="bz-hint">Changes UI labels across navigation, action headers, and system alerts.</span>
+        </div>
+
+        <!-- Session Security Notice -->
+        <div class="session-security-card">
+          <div class="security-header">
+            <div class="security-icon">
+              <app-bz-icon name="lock" [size]="16" />
+            </div>
+            <div>
+              <strong class="security-title">Session Security Protected</strong>
+              <div class="text-xs text-muted">Active Security Token Version: <strong>v{{ tokenVersion() }}</strong></div>
+            </div>
+          </div>
+          <p class="security-note text-xs">
+            BuildZync adheres to strict enterprise credential safety. Raw JWT tokens, refresh secrets, and passwords are never displayed in client views or logged in debug traces.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Governance Policies -->
+    <div class="settings-col">
+      <section class="bz-card" aria-labelledby="platform-policies-heading">
+        <h2 id="platform-policies-heading" class="bz-card-title mb-3">
+          <app-bz-icon name="shield" [size]="18" />
+          Platform Policies &amp; Governance Terms
+        </h2>
+
+        <div class="policies-list">
+          @for (policy of policies; track policy.id) {
+            <article class="policy-card">
+              <div class="policy-header flex-between mb-2">
+                <div class="policy-title-box">
+                  <strong class="policy-title">{{ policy.title }}</strong>
+                  <div class="policy-meta text-xs text-muted">
+                    {{ policy.docType }} &middot; {{ policy.version }} &middot; Effective {{ policy.effectiveDate }}
+                  </div>
+                </div>
+                <span class="bz-badge bz-badge--info">{{ policy.version }}</span>
+              </div>
+              <p class="policy-summary text-xs mb-2">{{ policy.summary }}</p>
+              <ul class="policy-points text-xs">
+                @for (point of policy.keyPoints; track point) {
+                  <li>{{ point }}</li>
+                }
+              </ul>
+            </article>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

@@ -29,7 +29,6 @@
           <div class="hero-badge-wrap">
             <app-status-badge [status]="project().status" />
           </div>
-          <span class="project-id-tag bz-money">{{ project().id }}</span>
           <span class="district-badge flex-row">
             <app-bz-icon name="building" [size]="13" />
             {{ project().district }}
@@ -65,7 +64,7 @@
         <div>
           <h1 class="hero-title">{{ project().name }}</h1>
           <p class="hero-location text-sm text-muted">
-            <app-bz-icon name="building" [size]="14" />
+            <app-bz-icon name="map-pin" [size]="14" />
             {{ project().location }}
           </p>
         </div>
@@ -90,12 +89,18 @@
         </div>
 
         <div class="dates-box flex-between text-xs">
-          <div>
-            <span class="text-muted">Client Owner:</span>
+          <div class="date-chip">
+            <span class="text-muted flex-row gap-1">
+              <app-bz-icon name="user" [size]="12" />
+              Client Owner:
+            </span>
             <strong class="d-block">{{ project().clientName }}</strong>
           </div>
-          <div>
-            <span class="text-muted">Target Handover:</span>
+          <div class="date-chip">
+            <span class="text-muted flex-row gap-1">
+              <app-bz-icon name="calendar" [size]="12" />
+              Target Handover:
+            </span>
             <strong class="d-block">{{ formatDate(project().targetCompletionDate) }}</strong>
           </div>
         </div>
@@ -130,7 +135,7 @@
         [class.active]="activeTab() === 'materials'"
         (click)="setTab('materials')"
       >
-        <app-bz-icon name="file-text" [size]="16" />
+        <app-bz-icon name="truck" [size]="16" />
         <span>3. Materials & GRN</span>
       </button>
 
@@ -142,7 +147,7 @@
         (click)="setTab('finance')"
         *ngIf="!isSupervisor()"
       >
-        <app-bz-icon name="finance" [size]="16" />
+        <app-bz-icon name="wallet" [size]="16" />
         <span>4. Finance & Claims</span>
       </button>
 

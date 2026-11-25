@@ -147,7 +147,13 @@
                 <a routerLink="/contractor/profile" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
                   <app-bz-icon name="shield" [size]="15" /> Company Profile
                 </a>
+                <a routerLink="/contractor/reports" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
+                  <app-bz-icon name="clipboard" [size]="15" /> Organization Audit
+                </a>
               }
+              <a routerLink="/contractor/settings" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
+                <app-bz-icon name="settings" [size]="15" /> Settings &amp; Language
+              </a>
               <button type="button" class="bz-profile-item danger" (click)="signOut()">
                 <app-bz-icon name="logout" [size]="15" /> Sign Out
               </button>
