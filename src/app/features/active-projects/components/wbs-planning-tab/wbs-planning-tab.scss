@@ -406,6 +406,7 @@
 
 .ai-btn {
   background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%) !important;
+  background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
   color: #FFFFFF !important;
   border: none !important;
   font-weight: 700 !important;
@@ -439,6 +440,27 @@
     color: #FFFFFF !important;
     transform: translateY(-1px);
     box-shadow: 0 4px 14px rgba(79, 70, 229, 0.45) !important;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 6px 14px !important;
+  border-radius: 8px !important;
+  transition: all 0.2s ease !important;
+
+  span,
+  app-bz-icon,
+  app-bz-icon svg {
+    color: #FFFFFF !important;
+    fill: currentColor !important;
+  }
+
+  &:hover {
+    background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
   }
 }
 
