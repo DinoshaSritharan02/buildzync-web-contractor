@@ -1016,15 +1016,24 @@ select {
 }
 
 .ai-btn {
-  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
-  color: #FFF;
+  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%) !important;
+  color: #FFFFFF !important;
   border: none;
   font-weight: 700;
   box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
   transition: all 0.16s ease;
 
+  span {
+    color: #FFFFFF !important;
+  }
+
+  svg {
+    stroke: #FFFFFF !important;
+  }
+
   &:hover:not(:disabled) {
-    background: #3730A3;
+    background: #3730A3 !important;
+    color: #FFFFFF !important;
     transform: translateY(-1px);
   }
 }

@@ -159,12 +159,17 @@
             />
           </div>
           <div class="form-group">
-            <label class="form-label text-xs font-bold text-muted">Assignee (Site Supervisor)</label>
-            <select class="form-select" [(ngModel)]="newTaskAssignee">
-              @for (sup of availableSupervisors(); track sup.id) {
-                <option [value]="sup.name">{{ sup.name }}</option>
-              }
-            </select>
+            <label class="form-label text-xs font-bold text-muted flex-row gap-1">
+              <app-bz-icon name="user" [size]="13" />
+              <span>Assignee (Site Supervisor)</span>
+            </label>
+            <div class="select-wrapper">
+              <select class="form-select bz-supervisor-select" [(ngModel)]="newTaskAssignee">
+                @for (sup of availableSupervisors(); track sup.id) {
+                  <option [value]="sup.name">{{ sup.name }}</option>
+                }
+              </select>
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label text-xs font-bold text-muted">Scope / Description</label>
