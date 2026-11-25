@@ -303,19 +303,13 @@ export class AuthService {
       };
     }
 
-    try {
-      const exchange = await this.exchangeGoogleProof({
-        attemptId: `att_${Date.now()}`,
-        idToken: `mock_id_token_${cleanEmail}`,
-      });
-      if (exchange.session) {
-        this.authContext.setSession(exchange.session);
-        return { ok: true, session: exchange.session, redirectTo: '/contractor/dashboard' };
-      }
-      return { ok: false, error: 'Google authentication completed but no active session returned.' };
-    } catch {
-      return { ok: false, error: 'Google sign in integration pending Dev1 backend deployment.' };
-    }
+    // Do not send a fabricated attempt ID or ID token to the backend. Production Google
+    // sign-in remains unavailable until the real provider SDK and approved attempt binding
+    // are wired. The backend must receive actual proof, never an email-derived placeholder.
+    return {
+      ok: false,
+      error: 'Google sign-in is not configured for this build. No authentication request was sent.',
+    };
   }
 
   /**
