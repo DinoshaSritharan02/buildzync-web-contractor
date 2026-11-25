@@ -39,19 +39,55 @@
 }
 
 .form-input,
-.form-select,
 .form-textarea {
   border: 1px solid var(--bz-border-strong);
   border-radius: var(--bz-radius-sm);
   padding: 8px 12px;
   font-size: 13px;
-  background: var(--bz-surface);
+  background-color: var(--bz-surface);
   color: var(--bz-text-primary);
 
   &:focus {
     outline: none;
     border-color: var(--bz-orange);
     box-shadow: 0 0 0 2px rgba(255, 122, 0, 0.15);
+  }
+}
+
+.select-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.bz-supervisor-select,
+.form-select {
+  width: 100%;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  background-color: #FFFFFF !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23EA580C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 16px !important;
+  padding: 8px 38px 8px 12px !important;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0F172A;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+
+  &:hover {
+    border-color: #94A3B8;
+    background-color: #F8FAFC !important;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #EA580C;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.15);
   }
 }
 
@@ -369,11 +405,41 @@
 }
 
 .ai-btn {
+  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%) !important;
   background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
   color: #FFFFFF !important;
   border: none !important;
   font-weight: 700 !important;
   font-size: 12.5px !important;
+  box-shadow: 0 2px 10px rgba(79, 70, 229, 0.35) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  padding: 7px 16px !important;
+  border-radius: 8px !important;
+  transition: all 0.2s ease !important;
+
+  span {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+
+  app-bz-icon {
+    color: #FFFFFF !important;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  ::ng-deep svg {
+    stroke: #FFFFFF !important;
+  }
+
+  &:hover {
+    background: linear-gradient(135deg, #4338CA 0%, #3730A3 100%) !important;
+    color: #FFFFFF !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.45) !important;
   box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
   display: inline-flex;
   align-items: center;
