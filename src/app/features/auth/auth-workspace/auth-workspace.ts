@@ -193,8 +193,8 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         this.otpDigits = ['', '', '', '', '', ''];
         this.editingOtpEmail.set(false);
         this.mode.set('otp');
-        this.startOtpTimer();
-        this.infoMsg.set('Account requires OTP verification. Confirm the 6-digit code below.');
+        this.otpCooldown.set(0);
+        this.infoMsg.set('Account requires OTP verification. Enter your 6-digit code or click Resend to email a fresh code.');
         return;
       }
       if (res.requiresPasswordChange && res.userId) {
