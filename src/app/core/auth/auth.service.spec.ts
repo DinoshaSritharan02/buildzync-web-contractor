@@ -29,6 +29,14 @@ import {
 } from './auth.models';
 
 describe('AuthService — Production Google Boundary & Cookie Credentials', () => {
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from './auth.service';
+import { AuthContextService, IS_DEV_MODE } from './auth-context.service';
+
+describe('AuthService production Google boundary', () => {
   let service: AuthService;
   let context: AuthContextService;
   let http: HttpTestingController;
