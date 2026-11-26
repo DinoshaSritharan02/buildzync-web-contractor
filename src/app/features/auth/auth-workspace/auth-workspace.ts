@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -41,6 +41,19 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   readonly otpCooldown = signal(0);
   readonly pendingForceChangeUserId = signal<string | null>(null);
   readonly pendingForceChangeEmail = signal('');
+  readonly pendingGoogleOnboardingTicket = signal<string | null>(null);
+
+  @ViewChild('googleGsiContainer') googleGsiContainer?: ElementRef<HTMLElement>;
+
+  // Google Contractor onboarding fields
+  googleFullName = '';
+  googleEmail = '';
+  googleLegalName = '';
+  googleBusinessRegNo = '';
+  googleCidaGrade = 'C4';
+  googleDistrict = 'Colombo';
+  googlePhone = '';
+  googleHeadOfficeAddress = '';
 
   // Sign in fields
   loginEmail = '';
@@ -150,7 +163,15 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.infoMsg.set('');
     this.isSubmitting.set(true);
     try {
-      const res = await this.authService.continueWithGoogle();
+      const res = await this.authService.continueWithGoogle(this.googleGsiContainer?.nativeElement ?? null);
+      if (res.onboardingTicket) {
+        this.pendingGoogleOnboardingTicket.set(res.onboardingTicket);
+        this.googleEmail = res.onboardingEmail || '';
+        this.googleFullName = res.onboardingName || '';
+        this.mode.set('googleOnboarding');
+        this.infoMsg.set('Google account verified. Complete your contracting company details to continue.');
+        return;
+      }
       if (!res.ok) {
         if (res.redirectTo) {
           void this.router.navigateByUrl(res.redirectTo);
@@ -159,6 +180,44 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         this.errorMsg.set(res.error || 'Google authentication failed.');
         return;
       }
+      if (res.redirectTo) {
+        void this.router.navigateByUrl(res.redirectTo);
+      }
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  async submitGoogleOnboarding(): Promise<void> {
+    const ticket = this.pendingGoogleOnboardingTicket();
+    if (!ticket) return;
+    this.errorMsg.set('');
+    this.infoMsg.set('');
+
+    if (!this.googleFullName.trim() || !this.googleLegalName.trim() || !this.googleDistrict.trim()) {
+      this.errorMsg.set('Full name, legal company name, and primary district are required.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.completeContractorGoogleOnboarding({
+        onboardingTicket: ticket,
+        fullName: this.googleFullName.trim(),
+        legalCompanyName: this.googleLegalName.trim(),
+        district: this.googleDistrict.trim(),
+        phone: this.googlePhone.trim() || undefined,
+        email: this.googleEmail.trim() || undefined,
+        businessRegNo: this.googleBusinessRegNo.trim() || undefined,
+        cidaGrade: this.googleCidaGrade,
+        headOfficeAddress: this.googleHeadOfficeAddress.trim() || undefined,
+      });
+
+      if (!res.ok) {
+        this.errorMsg.set(res.error || 'Could not complete Google onboarding.');
+        return;
+      }
+      this.pendingGoogleOnboardingTicket.set(null);
       if (res.redirectTo) {
         void this.router.navigateByUrl(res.redirectTo);
       }

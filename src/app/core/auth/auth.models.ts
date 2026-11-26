@@ -23,10 +23,17 @@ export interface AuthSession {
   user: AuthUser;
 }
 
-export type AuthMode = 'signin' | 'register' | 'otp' | 'reset' | 'forcePasswordChange';
+export type AuthMode = 'signin' | 'register' | 'otp' | 'reset' | 'forcePasswordChange' | 'googleOnboarding';
+
+export interface GoogleClientConfig {
+  enabled: boolean;
+  contractorClientId?: string | null;
+  ownerClientId?: string | null;
+}
 
 export interface GoogleAttemptRequest {
-  clientPlatform: 'web' | 'mobile';
+  clientPlatform: 'web' | 'mobile' | 'AngularContractor' | 'FlutterOwner';
+  requestedCategory?: string;
   redirectUri?: string;
 }
 
@@ -40,17 +47,25 @@ export interface GoogleAttemptResponse {
 
 export interface GoogleExchangeRequest {
   attemptId: string;
+  state?: string;
+  clientPlatform?: 'AngularContractor' | 'FlutterOwner';
+  proof?: {
+    idToken?: string;
+  };
   idToken?: string;
   code?: string;
   nonce?: string;
 }
 
 export interface GoogleExchangeResponse {
-  isNewUser: boolean;
+  outcome?: 'Authenticated' | 'OnboardingRequired' | 'AccountLinkRequired';
+  isNewUser?: boolean;
   onboardingTicket?: string;
   session?: AuthSession;
-  email: string;
+  email?: string;
+  fullName?: string;
   name?: string;
+  expiresAt?: string;
 }
 
 export interface GoogleOnboardingRequest {
@@ -59,6 +74,11 @@ export interface GoogleOnboardingRequest {
   legalCompanyName: string;
   district: string;
   phone?: string;
+  email?: string;
+  businessRegNo?: string;
+  cidaGrade?: string;
+  headOfficeAddress?: string;
+  clientPlatform?: 'AngularContractor' | 'FlutterOwner';
 }
 
 export interface ContractorRegisterRequest {
@@ -93,6 +113,9 @@ export interface SignInResponse {
   redirectTo?: string;
   error?: string;
   activated?: boolean;
+  onboardingTicket?: string;
+  onboardingEmail?: string;
+  onboardingName?: string;
 }
 
 export interface StaffInvitation {

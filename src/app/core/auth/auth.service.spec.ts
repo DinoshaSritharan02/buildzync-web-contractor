@@ -215,4 +215,71 @@ describe('AuthService — Production Google Boundary & Cookie Credentials', () =
     expect(res.error).toBe('An account with this work email address is already registered.');
     interceptedHttp.verify();
   });
+
+  it('continues with Google Identity Services when configured and returns onboarding ticket for new users', async () => {
+    const win = globalThis as { google?: { accounts?: { id?: Record<string, unknown> } } };
+    const originalGoogle = win.google;
+    let initCallback: ((resp: { credential?: string }) => void) | undefined;
+
+    win.google = {
+      accounts: {
+        id: {
+          initialize: (cfg: { callback: (resp: { credential?: string }) => void }) => {
+            initCallback = cfg.callback;
+          },
+          prompt: () => {
+            initCallback?.({ credential: 'header.eyJlbWFpbCI6Im5ldy5jb250ckBleGFtcGxlLmxrIiwibmFtZSI6Ik5ldyBDb250cmFjdG9yIn0.sig' });
+          },
+          renderButton: () => undefined,
+        },
+      },
+    };
+
+    try {
+      const promise = service.continueWithGoogle();
+
+      const cfgReq = http.expectOne('/v1/auth/google/config');
+      expect(cfgReq.request.method).toBe('GET');
+      cfgReq.flush({
+        enabled: true,
+        contractorClientId: 'contractor-web.apps.googleusercontent.com',
+        ownerClientId: 'owner-mobile.apps.googleusercontent.com',
+      });
+
+      const attemptReq = await new Promise<ReturnType<typeof http.expectOne>>((resolve) => {
+        setTimeout(() => resolve(http.expectOne('/v1/auth/google/attempts')), 0);
+      });
+      attemptReq.flush({
+        attemptId: 'att_live_1',
+        state: 'state_live_1',
+        nonce: 'nonce_live_1',
+      });
+
+      const exchangeReq = await new Promise<ReturnType<typeof http.expectOne>>((resolve) => {
+        setTimeout(() => resolve(http.expectOne('/v1/auth/google/exchange')), 0);
+      });
+      expect(exchangeReq.request.body).toEqual({
+        attemptId: 'att_live_1',
+        state: 'state_live_1',
+        clientPlatform: 'AngularContractor',
+        proof: {
+          idToken: 'header.eyJlbWFpbCI6Im5ldy5jb250ckBleGFtcGxlLmxrIiwibmFtZSI6Ik5ldyBDb250cmFjdG9yIn0.sig',
+        },
+      });
+      exchangeReq.flush({
+        outcome: 'OnboardingRequired',
+        onboardingTicket: 'onb_contractor_1',
+        email: 'new.contr@example.lk',
+        fullName: 'New Contractor',
+      });
+
+      const res = await promise;
+      expect(res.ok).toBe(false);
+      expect(res.onboardingTicket).toBe('onb_contractor_1');
+      expect(res.onboardingEmail).toBe('new.contr@example.lk');
+      expect(res.onboardingName).toBe('New Contractor');
+    } finally {
+      win.google = originalGoogle;
+    }
+  });
 });

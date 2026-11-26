@@ -10,6 +10,7 @@ import {
   ContractorRegisterResponse,
   GoogleAttemptRequest,
   GoogleAttemptResponse,
+  GoogleClientConfig,
   GoogleExchangeRequest,
   GoogleExchangeResponse,
   GoogleOnboardingRequest,
@@ -18,6 +19,25 @@ import {
   StaffInviteAcceptRequest,
   UserRole,
 } from './auth.models';
+
+interface GooglePromptMoment {
+  isNotDisplayed?: () => boolean;
+  isSkippedMoment?: () => boolean;
+}
+
+interface GoogleIdSdk {
+  initialize(config: {
+    client_id: string;
+    nonce?: string;
+    use_fedcm_for_prompt?: boolean;
+    callback: (response: { credential?: string }) => void;
+  }): void;
+  prompt(listener?: (moment: GooglePromptMoment) => void): void;
+  renderButton(
+    parent: HTMLElement,
+    options: { theme?: string; size?: string; width?: number; text?: string },
+  ): void;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -200,13 +220,161 @@ export class AuthService {
     );
   }
 
-  async continueWithGoogle(_email?: string): Promise<SignInResponse> {
-    // Do not fabricate an attempt ID or ID token. Call initiateGoogleAttempt + exchangeGoogleProof
-    // with real Google Identity Services proof once the client SDK adapter is wired.
-    return {
-      ok: false,
-      error: 'Google sign-in is not configured for this build. No authentication request was sent.',
-    };
+  async continueWithGoogle(buttonHostOrHint?: string | HTMLElement | null): Promise<SignInResponse> {
+    const buttonHost = typeof buttonHostOrHint === 'string' || !buttonHostOrHint
+      ? null
+      : buttonHostOrHint;
+    const gsi = (globalThis as { google?: { accounts?: { id?: GoogleIdSdk } } }).google?.accounts?.id;
+    if (!gsi) {
+      return {
+        ok: false,
+        error: 'Google sign-in is not configured for this build. No authentication request was sent.',
+      };
+    }
+
+    try {
+      const config = await firstValueFrom(
+        this.http.get<GoogleClientConfig>(`${this.apiConfig.baseUrl}/auth/google/config`),
+      );
+      if (!config.enabled || !config.contractorClientId) {
+        return {
+          ok: false,
+          error: 'Google sign-in is not configured on the backend host. No authentication request was sent.',
+        };
+      }
+
+      const attempt = await this.initiateGoogleAttempt({
+        clientPlatform: 'AngularContractor',
+        requestedCategory: 'CONTRACTOR_PM',
+      });
+
+      const idToken = await new Promise<string>((resolve, reject) => {
+        let settled = false;
+        gsi.initialize({
+          client_id: config.contractorClientId!,
+          nonce: attempt.nonce,
+          use_fedcm_for_prompt: true,
+          callback: (resp) => {
+            if (settled) return;
+            settled = true;
+            if (buttonHost) {
+              buttonHost.innerHTML = '';
+            }
+            if (resp?.credential) {
+              resolve(resp.credential);
+            } else {
+              reject(new Error('Google sign-in did not return an ID token.'));
+            }
+          },
+        });
+        if (buttonHost) {
+          buttonHost.innerHTML = '';
+        }
+        gsi.prompt((moment) => {
+          if (settled) return;
+          if (moment?.isNotDisplayed?.() || moment?.isSkippedMoment?.()) {
+            if (buttonHost) {
+              gsi.renderButton(buttonHost, {
+                theme: 'outline',
+                size: 'large',
+                width: 360,
+                text: 'continue_with',
+              });
+            } else {
+              settled = true;
+              reject(new Error('Google sign-in prompt was dismissed or suppressed by the browser.'));
+            }
+          }
+        });
+      });
+
+      const exchange = await this.exchangeGoogleProof({
+        attemptId: attempt.attemptId,
+        state: attempt.state,
+        clientPlatform: 'AngularContractor',
+        proof: { idToken },
+      });
+
+      if (exchange.outcome === 'OnboardingRequired' && exchange.onboardingTicket) {
+        const claims = this.decodeJwtClaims(idToken);
+        return {
+          ok: false,
+          onboardingTicket: exchange.onboardingTicket,
+          onboardingEmail: exchange.email || claims['email'] || '',
+          onboardingName: exchange.fullName || exchange.name || claims['name'] || '',
+        };
+      }
+
+      if (exchange.outcome === 'AccountLinkRequired') {
+        return {
+          ok: false,
+          error: 'An account with this Google email already exists via email/password sign-in. Sign in with your workspace password.',
+        };
+      }
+
+      if (exchange.session?.accessToken) {
+        const normalizedSession: AuthSession = {
+          accessToken: exchange.session.accessToken,
+          refreshToken: exchange.session.refreshToken ?? '',
+          expiresAt: exchange.session.expiresAt,
+          user: {
+            id: exchange.session.user?.id ?? '',
+            email: exchange.session.user?.email ?? exchange.email ?? '',
+            fullName: exchange.session.user?.fullName ?? exchange.name ?? '',
+            role: exchange.session.user?.role ?? UserRole.ContractorPM,
+            organisationId: exchange.session.user?.organisationId ?? '',
+            organisationName: exchange.session.user?.organisationName,
+            assignedProjectIds: exchange.session.user?.assignedProjectIds ?? [],
+          },
+        };
+        this.authContext.setSession(normalizedSession);
+        return {
+          ok: true,
+          session: normalizedSession,
+          redirectTo: '/contractor/dashboard',
+        };
+      }
+
+      return { ok: false, error: 'Google sign-in did not establish an active session.' };
+    } catch (err) {
+      return {
+        ok: false,
+        error: this.extractErrorMessage(err, 'Google authentication failed.'),
+      };
+    }
+  }
+
+  async completeContractorGoogleOnboarding(req: GoogleOnboardingRequest): Promise<SignInResponse> {
+    try {
+      const session = await this.completeGoogleOnboarding({
+        ...req,
+        clientPlatform: 'AngularContractor',
+      });
+      this.authContext.setSession(session);
+      return {
+        ok: true,
+        session,
+        redirectTo: '/contractor/dashboard',
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: this.extractErrorMessage(err, 'Could not complete Google contractor onboarding.'),
+      };
+    }
+  }
+
+  private decodeJwtClaims(token: string): Record<string, string> {
+    try {
+      const parts = token.split('.');
+      if (parts.length < 2) return {};
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      const json = atob(padded);
+      return JSON.parse(json) as Record<string, string>;
+    } catch {
+      return {};
+    }
   }
 
   /**

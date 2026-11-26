@@ -223,6 +223,7 @@
               </svg>
               <span>Continue with Google</span>
             </button>
+            <div #googleGsiContainer class="mt-2" style="display: flex; justify-content: center;"></div>
 
             <div class="text-xs text-muted mt-4" style="text-align: center;">
               New to BuildZync?
@@ -329,6 +330,7 @@
               </svg>
               <span>Continue with Google</span>
             </button>
+            <div #googleGsiContainer class="mt-2" style="display: flex; justify-content: center;"></div>
 
             <div class="text-xs text-muted mt-4" style="text-align: center;">
               Already registered?
@@ -468,6 +470,83 @@
 
             <button type="button" class="bz-btn bz-btn-secondary w-full" (click)="switchMode('signin')">
               &larr; Return to Sign In
+            </button>
+          }
+
+          <!-- GOOGLE CONTRACTOR ONBOARDING VIEW -->
+          @else if (mode() === 'googleOnboarding') {
+            <div class="mb-3">
+              <h2 style="margin: 0 0 4px; font-size: 20px; color: var(--bz-navy);">Complete Contractor Profile</h2>
+              <p class="text-xs text-muted" style="margin: 0;">Your Google identity is verified. Add your contracting firm details to launch your workspace.</p>
+            </div>
+
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Full Name <span class="req">*</span></label>
+                <input class="bz-input" [(ngModel)]="googleFullName" name="googleFullName" placeholder="Eng. Chamara Fernando" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Google Email</label>
+                <input class="bz-input" [value]="googleEmail" disabled />
+              </div>
+            </div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Legal Company Name <span class="req">*</span></label>
+                <input class="bz-input" [(ngModel)]="googleLegalName" name="googleLegalName" placeholder="Lanka Precision Builders (Pvt) Ltd" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Mobile Phone</label>
+                <input class="bz-input" [(ngModel)]="googlePhone" name="googlePhone" placeholder="+94 77 500 1000" />
+              </div>
+            </div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Business Reg. No. (BRN)</label>
+                <input class="bz-input" [(ngModel)]="googleBusinessRegNo" name="googleBusinessRegNo" placeholder="PV-12345" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">CIDA Grade</label>
+                <select class="bz-select" [(ngModel)]="googleCidaGrade" name="googleCidaGrade">
+                  <option value="CS2">CS2</option>
+                  <option value="CS1">CS1</option>
+                  <option value="C1">C1</option>
+                  <option value="C2">C2</option>
+                  <option value="C3">C3</option>
+                  <option value="C4">C4</option>
+                  <option value="C5">C5</option>
+                  <option value="C6">C6</option>
+                  <option value="Pending">Pending / Applying</option>
+                </select>
+              </div>
+            </div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Primary District <span class="req">*</span></label>
+                <select class="bz-select" [(ngModel)]="googleDistrict" name="googleDistrict">
+                  <option value="Colombo">Colombo</option>
+                  <option value="Kandy">Kandy</option>
+                  <option value="Kurunegala">Kurunegala</option>
+                  <option value="Galle">Galle</option>
+                  <option value="Gampaha">Gampaha</option>
+                  <option value="Jaffna">Jaffna</option>
+                </select>
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Head Office Address</label>
+                <input class="bz-input" [(ngModel)]="googleHeadOfficeAddress" name="googleHeadOfficeAddress" placeholder="Street & city" />
+              </div>
+            </div>
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2"
+              [disabled]="isSubmitting()"
+              (click)="submitGoogleOnboarding()"
+            >
+              {{ isSubmitting() ? 'Creating Workspace...' : 'Complete Onboarding & Continue' }}
+            </button>
+            <button type="button" class="bz-btn bz-btn-secondary w-full" (click)="switchMode('signin')">
+              Cancel &amp; Return to Sign In
             </button>
           }
 
