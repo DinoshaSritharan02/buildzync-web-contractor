@@ -1,14 +1,18 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { TimeoutError, catchError, throwError, timeout } from 'rxjs';
+import { TimeoutError, catchError, switchMap, throwError, timeout } from 'rxjs';
 import { AuthContextService } from '../auth/auth-context.service';
+import { SessionService } from '../auth/session.service';
 import { API_CONFIG } from './api-config';
 import { parseHttpError } from './api-error.model';
+
+export const IS_RETRIED = new HttpContextToken<boolean>(() => false);
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const authContext = inject(AuthContextService);
+  const sessionService = inject(SessionService);
   const apiConfig = inject(API_CONFIG);
 
   const shouldPrependBaseUrl =
@@ -37,12 +41,41 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         const apiError = parseHttpError(error.status, error.error);
 
         // SECURITY & UX SAFEGUARD:
-        // Only clear session & redirect to /auth if NOT already on /auth or calling an /auth/ endpoint.
-        const isAuthEndpoint = normalizedReq.url.includes('/auth/');
+        // Do not attempt refresh on auth endpoints, login routes, or already-retried requests
+        const isAuthEndpoint =
+          normalizedReq.url.includes('/auth/') ||
+          normalizedReq.url.includes('/session/refresh') ||
+          normalizedReq.url.includes('/session/csrf');
         const isOnAuthRoute = router.url?.startsWith('/auth') ?? false;
-        if (error.status === 401 && !isAuthEndpoint && !isOnAuthRoute) {
-          authContext.clearSession();
-          void router.navigate(['/auth']);
+        const isAlreadyRetried =
+          normalizedReq.context.get(IS_RETRIED) ||
+          normalizedReq.headers.has('X-BuildZync-Retried');
+
+        if (error.status === 401) {
+          if (!isAuthEndpoint && !isOnAuthRoute && !isAlreadyRetried && authContext.isAuthenticated()) {
+            return sessionService.refreshSession().pipe(
+              switchMap((refreshRes) => {
+                const retryReq = normalizedReq.clone({
+                  setHeaders: {
+                    Authorization: `Bearer ${refreshRes.accessToken}`,
+                    'X-BuildZync-Retried': '1',
+                  },
+                  context: normalizedReq.context.set(IS_RETRIED, true),
+                });
+                return next(retryReq);
+              }),
+              catchError(() => {
+                authContext.clearSession();
+                void router.navigate(['/auth']);
+                return throwError(() => apiError);
+              })
+            );
+          }
+
+          if (!isAuthEndpoint && !isOnAuthRoute) {
+            authContext.clearSession();
+            void router.navigate(['/auth']);
+          }
         }
 
         return throwError(() => apiError);
