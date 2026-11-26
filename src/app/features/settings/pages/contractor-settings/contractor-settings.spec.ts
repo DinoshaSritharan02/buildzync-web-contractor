@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ContractorSettingsComponent } from './contractor-settings';
-import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { AuthContextService, IS_DEV_MODE } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
 
 describe('ContractorSettingsComponent', () => {
@@ -12,7 +12,11 @@ describe('ContractorSettingsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ContractorSettingsComponent],
-      providers: [provideRouter([]), AuthContextService],
+      providers: [
+        provideRouter([]),
+        { provide: IS_DEV_MODE, useValue: true },
+        AuthContextService,
+      ],
     }).compileComponents();
 
     authContext = TestBed.inject(AuthContextService);

@@ -1,4 +1,17 @@
-import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getTestBed, TestBed } from '@angular/core/testing';
+import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
+
+const ANGULAR_TESTBED_SETUP = Symbol.for('@angular/cli/testbed-setup');
+if (!(globalThis as any)[ANGULAR_TESTBED_SETUP]) {
+  (globalThis as any)[ANGULAR_TESTBED_SETUP] = true;
+  try {
+    getTestBed().initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
+  } catch {
+    // already initialized
+  }
+}
+
 import { AuthContextService, IS_DEV_MODE } from './auth-context.service';
 import { AuthSession, UserRole } from './auth.models';
 
@@ -6,42 +19,23 @@ describe('AuthContextService', () => {
   let service: AuthContextService;
 
   beforeEach(() => {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({});
     service = TestBed.inject(AuthContextService);
   });
 
-  it('should initialize with Contractor PM role by default in dev mode', () => {
-    expect(service.isAuthenticated()).toBe(true);
-    expect(service.currentRole()).toBe(UserRole.ContractorPM);
-    expect(service.isPM()).toBe(true);
-    expect(service.isSupervisor()).toBe(false);
-  });
-
-  it('should allow switching to Site Supervisor role in dev mode', () => {
-    service.switchRole(UserRole.SiteSupervisor);
-    expect(service.currentRole()).toBe(UserRole.SiteSupervisor);
-    expect(service.isPM()).toBe(false);
-    expect(service.isSupervisor()).toBe(true);
-  });
-
-  it('should verify project access correctly for PM and Supervisor', () => {
-    expect(service.hasProjectAccess('proj-active-001')).toBe(true);
-    expect(service.hasProjectAccess('proj-other')).toBe(true);
-
-    service.switchRole(UserRole.SiteSupervisor);
-    expect(service.hasProjectAccess('proj-active-001')).toBe(true);
-    expect(service.hasProjectAccess('proj-unassigned')).toBe(false);
-  });
-
-  it('should clear session and deny project access when signed out', () => {
-    service.clearSession();
+  it('should initialize unauthenticated by default with switchRole disabled', () => {
     expect(service.isAuthenticated()).toBe(false);
     expect(service.currentUser()).toBeNull();
+    expect(service.currentRole()).toBeNull();
     expect(service.accessToken()).toBeNull();
-    expect(service.hasProjectAccess('proj-active-001')).toBe(false);
+
+    service.switchRole(UserRole.ContractorPM);
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.currentUser()).toBeNull();
   });
 
-  it('should store real session details via setSession boundary', () => {
+  it('should store real session details via setSession boundary and clear on sign out', () => {
     const session: AuthSession = {
       accessToken: 'jwt-oidc-token',
       refreshToken: 'refresh-token',
@@ -58,22 +52,45 @@ describe('AuthContextService', () => {
 
     service.setSession(session);
     expect(service.isAuthenticated()).toBe(true);
+    expect(service.isPM()).toBe(true);
+    expect(service.isSupervisor()).toBe(false);
     expect(service.accessToken()).toBe('jwt-oidc-token');
     expect(service.currentUser()?.email).toBe('real@company.lk');
+    expect(service.hasProjectAccess('proj-other')).toBe(true);
+
+    service.clearSession();
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.currentUser()).toBeNull();
+    expect(service.accessToken()).toBeNull();
+    expect(service.hasProjectAccess('proj-active-001')).toBe(false);
   });
 
-  it('should initialize unauthenticated and disable switchRole when IS_DEV_MODE is false', () => {
+  it('should verify project access correctly for Supervisor user', () => {
+    service.setUser({
+      id: 'usr-sup-real',
+      email: 'sup@company.lk',
+      fullName: 'Real Supervisor',
+      role: UserRole.SiteSupervisor,
+      organisationId: 'org-real-01',
+      assignedProjectIds: ['proj-active-001'],
+    });
+
+    expect(service.isSupervisor()).toBe(true);
+    expect(service.isPM()).toBe(false);
+    expect(service.hasProjectAccess('proj-active-001')).toBe(true);
+    expect(service.hasProjectAccess('proj-unassigned')).toBe(false);
+  });
+
+  it('should allow test-only switchRole when IS_DEV_MODE is explicitly true', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [{ provide: IS_DEV_MODE, useValue: false }, AuthContextService],
+      providers: [{ provide: IS_DEV_MODE, useValue: true }, AuthContextService],
     });
-    const prodService = TestBed.inject(AuthContextService);
+    const testService = TestBed.inject(AuthContextService);
+    expect(testService.isAuthenticated()).toBe(false);
 
-    expect(prodService.isAuthenticated()).toBe(false);
-    expect(prodService.currentUser()).toBeNull();
-
-    prodService.switchRole(UserRole.ContractorPM);
-    expect(prodService.isAuthenticated()).toBe(false);
-    expect(prodService.currentUser()).toBeNull();
+    testService.switchRole(UserRole.SiteSupervisor);
+    expect(testService.currentRole()).toBe(UserRole.SiteSupervisor);
+    expect(testService.isSupervisor()).toBe(true);
   });
 });

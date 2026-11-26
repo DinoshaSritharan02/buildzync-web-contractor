@@ -1,13 +1,11 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
 import { firstValueFrom, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { API_CONFIG } from '../http/api-config';
-import { AuthContextService, MOCK_CONTRACTOR_PM_USER, MOCK_SUPERVISOR_USER } from './auth-context.service';
+import { AuthContextService } from './auth-context.service';
 import {
   AuthSession,
-  AuthUser,
   ContractorRegisterRequest,
   ContractorRegisterResponse,
   GoogleAttemptRequest,
@@ -21,43 +19,6 @@ import {
   UserRole,
 } from './auth.models';
 
-const MOCK_INVITATIONS: StaffInvitation[] = [
-  {
-    id: 'inv-001',
-    orgId: 'org-cont-001',
-    orgName: 'PrimeBuild Construction Ltd',
-    inviteeName: 'Tharindu Silva',
-    inviteeEmail: 'tharindu.silva@apexbuild.lk',
-    inviteePhone: '+94 77 123 4567',
-    role: UserRole.SiteSupervisor,
-    assignedProjectIds: ['proj-active-001'],
-    packageScope: 'Substructure & Structural Concrete Works',
-    canAttestReceipt: true,
-    status: 'PendingInvite',
-    invitedByPmName: 'Kamal Perera',
-    invitedAt: '2026-11-18T10:00:00Z',
-    expiresAt: '2026-12-18T10:00:00Z',
-    token: 'inv_tharindu_site_lead',
-  },
-  {
-    id: 'inv-002',
-    orgId: 'org-cont-001',
-    orgName: 'PrimeBuild Construction Ltd',
-    inviteeName: 'Chamara Fernando',
-    inviteeEmail: 'chamara.fernando@apexbuild.lk',
-    inviteePhone: '+94 77 987 6543',
-    role: UserRole.SiteEngineer,
-    assignedProjectIds: ['proj-active-001', 'proj-active-002'],
-    packageScope: 'MEP & Quality Assurance Coordination',
-    canAttestReceipt: false,
-    status: 'PendingInvite',
-    invitedByPmName: 'Kamal Perera',
-    invitedAt: '2026-11-18T11:00:00Z',
-    expiresAt: '2026-12-18T11:00:00Z',
-    token: 'inv_chamara_site_eng',
-  },
-];
-
 @Injectable({
   providedIn: 'root',
 })
@@ -65,9 +26,16 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly apiConfig = inject(API_CONFIG);
   private readonly authContext = inject(AuthContextService);
-  private readonly router = inject(Router);
 
-  private readonly invitations = signal<StaffInvitation[]>([...MOCK_INVITATIONS]);
+  private extractErrorMessage(err: unknown, fallback: string): string {
+    const e = err as {
+      detail?: string;
+      title?: string;
+      message?: string;
+      error?: { detail?: string; title?: string; message?: string };
+    } | null;
+    return e?.detail || e?.error?.detail || e?.title || e?.error?.title || e?.message || fallback;
+  }
 
   /**
    * Contractor & Staff Sign-In (CON-SCR-002)
@@ -78,73 +46,20 @@ export class AuthService {
       return { ok: false, error: 'Enter your registered email address and password.' };
     }
 
-    if (this.authContext.isDevEnvironment()) {
-      if (normalized === 'nimal.perera@apexbuild.lk' || normalized === 'pm@buildzync.lk') {
-        if (password === 'wrongpass') {
-          return { ok: false, error: 'Incorrect email or password.' };
-        }
-        const user: AuthUser = {
-          id: 'usr_pm_nimal',
-          email: normalized,
-          fullName: 'Eng. Nimal Perera',
-          role: UserRole.ContractorPM,
-          organisationId: 'org-cont-001',
-          organisationName: 'Apex Build Contractors Ltd',
-          assignedProjectIds: ['proj-active-001', 'proj-active-002'],
-        };
-        const session: AuthSession = {
-          accessToken: 'bz_test_token_pm',
-          refreshToken: 'bz_test_refresh_pm',
-          expiresAt: new Date(Date.now() + 3600000).toISOString(),
-          user,
-        };
-        this.authContext.setSession(session);
-        return { ok: true, session, redirectTo: '/contractor/dashboard', userId: user.id };
-      }
-
-      if (normalized === 'tharindu.silva@apexbuild.lk' || normalized === 'supervisor@buildzync.lk') {
-        if (password === 'wrongpass') {
-          return { ok: false, error: 'Incorrect email or password.' };
-        }
-        const user: AuthUser = {
-          id: 'usr_sup_tharindu',
-          email: normalized,
-          fullName: 'S. Tharindu Silva',
-          role: UserRole.SiteSupervisor,
-          organisationId: 'org-cont-001',
-          organisationName: 'Apex Build Contractors Ltd',
-          assignedProjectIds: ['proj-active-001'],
-        };
-        const session: AuthSession = {
-          accessToken: 'bz_test_token_sup',
-          refreshToken: 'bz_test_refresh_sup',
-          expiresAt: new Date(Date.now() + 3600000).toISOString(),
-          user,
-        };
-        this.authContext.setSession(session);
-        return { ok: true, session, redirectTo: '/supervisor/dashboard', userId: user.id };
-      }
-
-      if (normalized === 'pending@company.lk') {
-        return { ok: false, requiresOtp: true, userId: 'usr-pending-01' };
-      }
-
-      if (normalized === 'firstlogin@company.lk') {
-        return { ok: false, requiresPasswordChange: true, userId: 'usr-firstlogin-01' };
-      }
-    }
-
-    // Live HTTP call (M1-09 typed integration path)
     try {
       const res = await firstValueFrom(
         this.http
-          .post<SignInResponse>(`${this.apiConfig.baseUrl}/auth/sign-in`, {
-            email: normalized,
-            password,
-          })
+          .post<SignInResponse>(
+            `${this.apiConfig.baseUrl}/auth/sign-in`,
+            {
+              email: normalized,
+              password,
+            },
+            { withCredentials: true },
+          )
           .pipe(
             catchError((err) => {
-              const msg = err.error?.detail || err.error?.title || 'Sign in failed.';
+              const msg = this.extractErrorMessage(err, 'Sign in failed.');
               return of({ ok: false, error: msg } as SignInResponse);
             }),
           ),
@@ -168,28 +83,53 @@ export class AuthService {
    */
   async registerContractorCompany(data: ContractorRegisterRequest): Promise<ContractorRegisterResponse> {
     const email = data.email.trim().toLowerCase();
-    if (!data.fullName.trim() || !email || !data.legalName.trim()) {
-      return { ok: false, requiresOtp: false, email, error: 'Please complete your name, work email, and company name.' };
-    }
-
-    if (this.authContext.isDevEnvironment()) {
-      return { ok: true, requiresOtp: true, email };
+    if (
+      !data.fullName.trim() ||
+      !email ||
+      !data.phone.trim() ||
+      !data.legalName.trim() ||
+      !data.businessRegNo.trim()
+    ) {
+      return {
+        ok: false,
+        requiresOtp: false,
+        email,
+        error: 'Please complete your name, work email, mobile phone, legal firm name, and BRN.',
+      };
     }
 
     try {
-      const res = await firstValueFrom(
+      return await firstValueFrom(
         this.http
-          .post<ContractorRegisterResponse>(`${this.apiConfig.baseUrl}/auth/contractor/register`, data)
+          .post<ContractorRegisterResponse>(`${this.apiConfig.baseUrl}/auth/contractor/register`, {
+            ...data,
+            email,
+          })
           .pipe(
             catchError((err) => {
-              const msg = err.error?.detail || err.error?.title || 'Registration error.';
+              const msg = this.extractErrorMessage(err, 'Registration error.');
               return of({ ok: false, requiresOtp: false, email, error: msg } as ContractorRegisterResponse);
             }),
           ),
       );
-      return res;
     } catch {
       return { ok: false, requiresOtp: false, email, error: 'Network error during registration.' };
+    }
+  }
+
+  async resendContractorOtp(email: string): Promise<{ ok: boolean; error?: string }> {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) {
+      return { ok: false, error: 'Enter your verification email address first.' };
+    }
+
+    try {
+      await firstValueFrom(
+        this.http.post(`${this.apiConfig.baseUrl}/auth/contractor/resend-otp`, { email: cleanEmail }),
+      );
+      return { ok: true };
+    } catch (err: unknown) {
+      return { ok: false, error: this.extractErrorMessage(err, 'Could not resend verification code.') };
     }
   }
 
@@ -197,47 +137,33 @@ export class AuthService {
    * OTP Verification (CON-SCR-004)
    */
   async verifyContractorOtp(email: string, code: string): Promise<SignInResponse> {
+    const cleanEmail = email.trim().toLowerCase();
     const cleanCode = code.trim();
-    if (this.authContext.isDevEnvironment()) {
-      if (cleanCode !== '123456' && cleanCode !== '000000') {
-        return { ok: false, error: 'Invalid verification code. Use demo code 123456.' };
-      }
-      const user: AuthUser = {
-        id: `usr_pm_${Date.now()}`,
-        email: email.trim().toLowerCase(),
-        fullName: 'Eng. Registered Contractor',
-        role: UserRole.ContractorPM,
-        organisationId: `org_${Date.now()}`,
-        organisationName: 'Registered Contracting Firm',
-        assignedProjectIds: [],
-      };
-      const session: AuthSession = {
-        accessToken: 'bz_test_token_new_pm',
-        refreshToken: 'bz_test_refresh_new_pm',
-        expiresAt: new Date(Date.now() + 3600000).toISOString(),
-        user,
-      };
-      this.authContext.setSession(session);
-      return { ok: true, session, redirectTo: '/contractor/dashboard', userId: user.id };
+    if (!cleanEmail || !cleanCode) {
+      return { ok: false, error: 'Enter your email and 6-digit verification code.' };
     }
 
     try {
       const res = await firstValueFrom(
         this.http
-          .post<SignInResponse>(`${this.apiConfig.baseUrl}/auth/mfa/verify`, {
-            email: email.trim().toLowerCase(),
-            code: cleanCode,
-          })
+          .post<SignInResponse>(
+            `${this.apiConfig.baseUrl}/auth/mfa/verify`,
+            {
+              email: cleanEmail,
+              code: cleanCode,
+            },
+            { withCredentials: true },
+          )
           .pipe(
             catchError((err) => {
-              const msg = err.error?.detail || err.error?.title || 'OTP verification failed.';
+              const msg = this.extractErrorMessage(err, 'OTP verification failed.');
               return of({ ok: false, error: msg } as SignInResponse);
             }),
           ),
       );
       if (res.ok && res.session) {
         this.authContext.setSession(res.session);
-        return { ...res, redirectTo: '/contractor/dashboard' };
+        return { ...res, redirectTo: res.redirectTo || '/contractor/dashboard' };
       }
       return res;
     } catch {
@@ -274,46 +200,9 @@ export class AuthService {
     );
   }
 
-  async continueWithGoogle(
-    email: string,
-    fullName?: string,
-    legalName?: string,
-  ): Promise<SignInResponse> {
-    const cleanEmail = email.trim().toLowerCase();
-    if (!cleanEmail) {
-      return { ok: false, error: 'Select or enter a Google account email.' };
-    }
-
-    if (this.authContext.isDevEnvironment()) {
-      const isSupervisor = cleanEmail.includes('tharindu') || cleanEmail.includes('supervisor');
-      const role = isSupervisor ? UserRole.SiteSupervisor : UserRole.ContractorPM;
-      const user: AuthUser = {
-        id: isSupervisor ? 'usr_sup_tharindu' : 'usr_pm_nimal',
-        email: cleanEmail,
-        fullName: fullName || (isSupervisor ? 'S. Tharindu Silva' : 'Eng. Nimal Perera'),
-        role,
-        organisationId: 'org-cont-001',
-        organisationName: legalName || 'Apex Build Contractors Ltd',
-        assignedProjectIds: ['proj-active-001'],
-      };
-      const session: AuthSession = {
-        accessToken: `bz_google_token_${Date.now()}`,
-        refreshToken: `bz_google_refresh_${Date.now()}`,
-        expiresAt: new Date(Date.now() + 3600000).toISOString(),
-        user,
-      };
-      this.authContext.setSession(session);
-      return {
-        ok: true,
-        session,
-        redirectTo: role === UserRole.ContractorPM ? '/contractor/dashboard' : '/contractor/projects',
-        userId: user.id,
-      };
-    }
-
-    // Do not send a fabricated attempt ID or ID token to the backend. Production Google
-    // sign-in remains unavailable until the real provider SDK and approved attempt binding
-    // are wired. The backend must receive actual proof, never an email-derived placeholder.
+  async continueWithGoogle(_email?: string): Promise<SignInResponse> {
+    // Do not fabricate an attempt ID or ID token. Call initiateGoogleAttempt + exchangeGoogleProof
+    // with real Google Identity Services proof once the client SDK adapter is wired.
     return {
       ok: false,
       error: 'Google sign-in is not configured for this build. No authentication request was sent.',
@@ -327,17 +216,13 @@ export class AuthService {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail) return { ok: false, error: 'Enter your registered work email.' };
 
-    if (this.authContext.isDevEnvironment()) {
-      return { ok: true };
-    }
-
     try {
       return await firstValueFrom(
         this.http
           .post<{ ok: boolean }>(`${this.apiConfig.baseUrl}/auth/recovery/start`, { email: cleanEmail })
           .pipe(
             catchError((err) => {
-              const msg = err.error?.detail || err.error?.title || 'Could not locate account.';
+              const msg = this.extractErrorMessage(err, 'Could not locate account.');
               return of({ ok: false, error: msg });
             }),
           ),
@@ -353,14 +238,11 @@ export class AuthService {
     newPassword: string,
   ): Promise<{ ok: boolean; error?: string }> {
     const cleanEmail = email.trim().toLowerCase();
-    if (this.authContext.isDevEnvironment()) {
-      if (otpCode.trim() !== '123456' && otpCode.trim() !== '000000') {
-        return { ok: false, error: 'Invalid verification code. Enter code 123456.' };
-      }
-      if (newPassword.trim().length < 6) {
-        return { ok: false, error: 'New password must be at least 6 characters.' };
-      }
-      return { ok: true };
+    if (!cleanEmail || !otpCode.trim()) {
+      return { ok: false, error: 'Enter your email and 6-digit recovery code.' };
+    }
+    if (newPassword.trim().length < 6) {
+      return { ok: false, error: 'New password must be at least 6 characters.' };
     }
 
     try {
@@ -373,7 +255,7 @@ export class AuthService {
           })
           .pipe(
             catchError((err) => {
-              const msg = err.error?.detail || err.error?.title || 'Password reset failed.';
+              const msg = this.extractErrorMessage(err, 'Password reset failed.');
               return of({ ok: false, error: msg });
             }),
           ),
@@ -398,96 +280,76 @@ export class AuthService {
       return { ok: false, error: 'New password and confirmation do not match.' };
     }
 
-    if (this.authContext.isDevEnvironment()) {
-      const user: AuthUser = {
-        ...MOCK_SUPERVISOR_USER,
-        id: userId,
-      };
-      this.authContext.setUser(user);
-      return { ok: true, redirectTo: '/contractor/projects' };
-    }
-
-    return { ok: true, redirectTo: '/contractor/projects' };
-  }
-
-  /**
-   * Staff Invitation Token Lookup & Activation (CON-SCR-007)
-   */
-  getStaffInviteByToken(token: string): StaffInvitation | null {
-    if (!token) return null;
-    return this.invitations().find((inv) => inv.token === token.trim()) ?? null;
-  }
-
-  async acceptStaffInvitation(req: StaffInviteAcceptRequest): Promise<SignInResponse> {
-    const inv = this.getStaffInviteByToken(req.token);
-    if (!inv) {
-      return { ok: false, error: 'Invitation token was not found or is invalid.' };
-    }
-    if (inv.status !== 'PendingInvite') {
-      return {
-        ok: false,
-        error: `This invitation is currently ${inv.status} and cannot be activated again.`,
-      };
-    }
-
-    if (this.authContext.isDevEnvironment()) {
-      this.invitations.update((list) =>
-        list.map((item) => (item.id === inv.id ? { ...item, status: 'Accepted' } : item)),
-      );
-
-      const user: AuthUser = {
-        id: `usr_${inv.role.toLowerCase()}_${Date.now()}`,
-        email: inv.inviteeEmail,
-        fullName: req.fullName.trim() || inv.inviteeName,
-        role: inv.role,
-        organisationId: inv.orgId,
-        organisationName: inv.orgName,
-        assignedProjectIds: inv.assignedProjectIds,
-      };
-
-      const session: AuthSession = {
-        accessToken: `bz_invite_token_${Date.now()}`,
-        refreshToken: `bz_invite_refresh_${Date.now()}`,
-        expiresAt: new Date(Date.now() + 3600000).toISOString(),
-        user,
-      };
-
-      this.authContext.setSession(session);
-      return { ok: true, session, redirectTo: '/contractor/projects', userId: user.id };
-    }
-
     try {
       const res = await firstValueFrom(
         this.http
-          .post<SignInResponse>(`${this.apiConfig.baseUrl}/auth/supervisor-invitations/accept`, req)
+          .post<SignInResponse>(
+            `${this.apiConfig.baseUrl}/auth/first-login/change-password`,
+            { userId, newPassword: newPw },
+            { withCredentials: true },
+          )
           .pipe(
             catchError((err) => {
-              const msg = err.error?.detail || err.error?.title || 'Could not accept invitation.';
+              const msg = this.extractErrorMessage(err, 'Could not update password.');
               return of({ ok: false, error: msg } as SignInResponse);
             }),
           ),
       );
       if (res.ok && res.session) {
         this.authContext.setSession(res.session);
-        return { ...res, redirectTo: '/contractor/projects' };
+        return { ok: true, redirectTo: res.redirectTo || '/contractor/projects' };
       }
-      return res;
+      return { ok: res.ok, redirectTo: res.redirectTo, error: res.error };
     } catch {
-      return { ok: false, error: 'Network error accepting staff invitation.' };
+      return { ok: false, error: 'Network error updating password.' };
     }
   }
 
   /**
-   * 1-Click Demo Persona Switcher (Dev Mode Only)
+   * Staff Invitation Token Lookup & Activation (CON-SCR-007)
    */
-  switchDemoPersona(userId: string): void {
-    if (!this.authContext.isDevEnvironment()) return;
-    if (userId.includes('sup') || userId.includes('tharindu')) {
-      this.authContext.switchRole(UserRole.SiteSupervisor);
-      void this.router.navigateByUrl('/supervisor/dashboard');
-    } else {
-      this.authContext.switchRole(UserRole.ContractorPM);
-      void this.router.navigateByUrl('/contractor/dashboard');
+  async fetchStaffInviteByToken(token: string): Promise<StaffInvitation | null> {
+    const cleanToken = token.trim();
+    if (!cleanToken) return null;
+
+    try {
+      return await firstValueFrom(
+        this.http
+          .get<StaffInvitation | null>(
+            `${this.apiConfig.baseUrl}/auth/supervisor-invitations/${encodeURIComponent(cleanToken)}`,
+          )
+          .pipe(catchError(() => of(null))),
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  async acceptStaffInvitation(req: StaffInviteAcceptRequest): Promise<SignInResponse> {
+    if (!req.token?.trim()) {
+      return { ok: false, error: 'Invitation token is required.' };
+    }
+
+    try {
+      const res = await firstValueFrom(
+        this.http
+          .post<SignInResponse>(`${this.apiConfig.baseUrl}/auth/supervisor-invitations/accept`, req, {
+            withCredentials: true,
+          })
+          .pipe(
+            catchError((err) => {
+              const msg = this.extractErrorMessage(err, 'Could not accept invitation.');
+              return of({ ok: false, error: msg } as SignInResponse);
+            }),
+          ),
+      );
+      if (res.ok && res.session) {
+        this.authContext.setSession(res.session);
+        return { ...res, redirectTo: res.redirectTo || '/contractor/projects' };
+      }
+      return res;
+    } catch {
+      return { ok: false, error: 'Network error accepting staff invitation.' };
     }
   }
 }

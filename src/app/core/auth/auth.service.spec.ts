@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getTestBed, TestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
-import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 
 const ANGULAR_TESTBED_SETUP = Symbol.for('@angular/cli/testbed-setup');
@@ -18,6 +18,8 @@ if (!(globalThis as any)[ANGULAR_TESTBED_SETUP]) {
 import { AuthService } from './auth.service';
 import { AuthContextService, IS_DEV_MODE } from './auth-context.service';
 import { API_CONFIG } from '../http/api-config';
+import { errorInterceptor } from '../http/error.interceptor';
+import { SessionService } from './session.service';
 import {
   AuthSession,
   GoogleAttemptRequest,
@@ -29,14 +31,6 @@ import {
 } from './auth.models';
 
 describe('AuthService — Production Google Boundary & Cookie Credentials', () => {
-import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
-import { AuthService } from './auth.service';
-import { AuthContextService, IS_DEV_MODE } from './auth-context.service';
-
-describe('AuthService production Google boundary', () => {
   let service: AuthService;
   let context: AuthContextService;
   let http: HttpTestingController;
@@ -173,5 +167,52 @@ describe('AuthService production Google boundary', () => {
     req.flush(mockSession);
     const result = await promise;
     expect(result.accessToken).toBe('bz_access_jwt_onboarded');
+  });
+
+  it('extracts backend ApiError detail instead of generic fallback when registration fails through errorInterceptor', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([errorInterceptor])),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: IS_DEV_MODE, useValue: false },
+        {
+          provide: API_CONFIG,
+          useValue: { baseUrl: '/v1', timeoutMs: 30000 },
+        },
+        AuthContextService,
+        { provide: SessionService, useValue: { refreshSession: () => { throw new Error('unused'); } } },
+        AuthService,
+      ],
+    });
+    const interceptedService = TestBed.inject(AuthService);
+    const interceptedHttp = TestBed.inject(HttpTestingController);
+
+    const promise = interceptedService.registerContractorCompany({
+      fullName: 'Eng. Chamara Fernando',
+      email: 'dup@lankabuild.lk',
+      phone: '+94 77 111 2222',
+      legalName: 'Lanka Precision Builders',
+      businessRegNo: 'PV-99881',
+      cidaGrade: 'C2',
+      district: 'Colombo',
+      password: 'Password123',
+    });
+
+    const req = interceptedHttp.expectOne('/v1/auth/contractor/register');
+    req.flush(
+      {
+        title: 'Contractor registration rejected',
+        status: 409,
+        detail: 'An account with this work email address is already registered.',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+
+    const res = await promise;
+    expect(res.ok).toBe(false);
+    expect(res.error).toBe('An account with this work email address is already registered.');
+    interceptedHttp.verify();
   });
 });

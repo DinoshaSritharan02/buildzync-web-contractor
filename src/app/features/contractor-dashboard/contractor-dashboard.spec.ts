@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ContractorDashboard } from './contractor-dashboard';
-import { AuthContextService, IS_DEV_MODE } from '../../core/auth/auth-context.service';
+import { AuthContextService, IS_DEV_MODE, MOCK_CONTRACTOR_PM_USER } from '../../core/auth/auth-context.service';
 
 describe('ContractorDashboard', () => {
   let component: ContractorDashboard;
@@ -10,9 +10,14 @@ describe('ContractorDashboard', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ContractorDashboard],
-      providers: [provideRouter([]), AuthContextService],
+      providers: [
+        provideRouter([]),
+        { provide: IS_DEV_MODE, useValue: true },
+        AuthContextService,
+      ],
     }).compileComponents();
 
+    TestBed.inject(AuthContextService).setUser(MOCK_CONTRACTOR_PM_USER);
     fixture = TestBed.createComponent(ContractorDashboard);
     component = fixture.componentInstance;
     fixture.detectChanges();

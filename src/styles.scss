@@ -1036,8 +1036,6 @@ select {
   &:hover:not(:disabled) {
     background: #3730A3 !important;
     color: #FFFFFF !important;
-  &:hover:not(:disabled) {
-    background: #3730A3;
     transform: translateY(-1px);
   }
 }

@@ -66,7 +66,11 @@ export interface ContractorRegisterRequest {
   email: string;
   phone: string;
   legalName: string;
+  tradingName?: string;
+  businessRegNo: string;
+  cidaGrade: string;
   district: string;
+  headOfficeAddress?: string;
   password?: string;
 }
 
@@ -74,6 +78,9 @@ export interface ContractorRegisterResponse {
   ok: boolean;
   requiresOtp: boolean;
   email: string;
+  userId?: string;
+  organisationId?: string;
+  verificationRequired?: boolean;
   error?: string;
 }
 
@@ -85,6 +92,7 @@ export interface SignInResponse {
   userId?: string;
   redirectTo?: string;
   error?: string;
+  activated?: boolean;
 }
 
 export interface StaffInvitation {
