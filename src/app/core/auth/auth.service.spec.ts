@@ -1,3 +1,34 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { getTestBed, TestBed } from '@angular/core/testing';
+import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+
+const ANGULAR_TESTBED_SETUP = Symbol.for('@angular/cli/testbed-setup');
+if (!(globalThis as any)[ANGULAR_TESTBED_SETUP]) {
+  (globalThis as any)[ANGULAR_TESTBED_SETUP] = true;
+  try {
+    getTestBed().initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
+  } catch {
+    // already initialized
+  }
+}
+
+import { AuthService } from './auth.service';
+import { AuthContextService, IS_DEV_MODE } from './auth-context.service';
+import { API_CONFIG } from '../http/api-config';
+import {
+  AuthSession,
+  GoogleAttemptRequest,
+  GoogleAttemptResponse,
+  GoogleExchangeRequest,
+  GoogleExchangeResponse,
+  GoogleOnboardingRequest,
+  UserRole,
+} from './auth.models';
+
+describe('AuthService — Production Google Boundary & Cookie Credentials', () => {
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -11,12 +42,17 @@ describe('AuthService production Google boundary', () => {
   let http: HttpTestingController;
 
   beforeEach(() => {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: IS_DEV_MODE, useValue: false },
+        {
+          provide: API_CONFIG,
+          useValue: { baseUrl: '/v1', timeoutMs: 30000 },
+        },
         AuthContextService,
         AuthService,
       ],
@@ -35,5 +71,107 @@ describe('AuthService production Google boundary', () => {
     expect(result.error).toContain('No authentication request was sent');
     expect(context.isAuthenticated()).toBe(false);
     http.expectNone(() => true);
+  });
+
+  it('initiateGoogleAttempt sends POST to /v1/auth/google/attempts with attempt payload', async () => {
+    const attemptReq: GoogleAttemptRequest = {
+      clientPlatform: 'web',
+      redirectUri: 'http://localhost:4200/auth/callback',
+    };
+
+    const promise = service.initiateGoogleAttempt(attemptReq);
+
+    const req = http.expectOne('/v1/auth/google/attempts');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(attemptReq);
+
+    const mockReceipt: GoogleAttemptResponse = {
+      attemptId: 'att_test_123',
+      authUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+      state: 'state_nonce_xyz',
+      nonce: 'nonce_random_abc',
+      expiresAt: '2026-11-26T14:00:00Z',
+    };
+
+    req.flush(mockReceipt);
+    const result = await promise;
+    expect(result).toEqual(mockReceipt);
+  });
+
+  it('exchangeGoogleProof sends POST to /v1/auth/google/exchange with withCredentials: true for cross-origin cookie storage', async () => {
+    const exchangeReq: GoogleExchangeRequest = {
+      attemptId: 'att_test_123',
+      idToken: 'mock.google.idtoken.payload',
+    };
+
+    const promise = service.exchangeGoogleProof(exchangeReq);
+
+    const req = http.expectOne('/v1/auth/google/exchange');
+    expect(req.request.method).toBe('POST');
+    // Security assertion: withCredentials MUST be true so browser accepts Set-Cookie: buildzync_refresh=...
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.body).toEqual(exchangeReq);
+
+    const mockResponse: GoogleExchangeResponse = {
+      isNewUser: false,
+      email: 'contractor.pm@example.lk',
+      name: 'Nimal Perera',
+      session: {
+        accessToken: 'bz_access_jwt_valid',
+        refreshToken: 'bz_refresh_token_valid',
+        expiresAt: '2026-11-26T14:15:00Z',
+        user: {
+          id: 'usr_pm_001',
+          email: 'contractor.pm@example.lk',
+          fullName: 'Nimal Perera',
+          role: UserRole.ContractorPM,
+          organisationId: 'org-cont-001',
+          organisationName: 'Apex Build Contractors Ltd',
+          assignedProjectIds: ['proj-active-001'],
+        },
+      },
+    };
+
+    req.flush(mockResponse);
+    const result = await promise;
+    expect(result.isNewUser).toBe(false);
+    expect(result.session).toBeDefined();
+    expect(result.session?.user.role).toBe(UserRole.ContractorPM);
+  });
+
+  it('completeGoogleOnboarding sends POST to /v1/auth/google/onboarding/complete with withCredentials: true', async () => {
+    const onboardingReq: GoogleOnboardingRequest = {
+      onboardingTicket: 'tkt_onboard_123',
+      fullName: 'New PM',
+      legalCompanyName: 'New Contractor Co Ltd',
+      district: 'Colombo',
+      phone: '+94 77 123 4567',
+    };
+
+    const promise = service.completeGoogleOnboarding(onboardingReq);
+
+    const req = http.expectOne('/v1/auth/google/onboarding/complete');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.body).toEqual(onboardingReq);
+
+    const mockSession: AuthSession = {
+      accessToken: 'bz_access_jwt_onboarded',
+      refreshToken: 'bz_refresh_onboarded',
+      expiresAt: '2026-11-26T14:15:00Z',
+      user: {
+        id: 'usr_pm_new',
+        email: 'new.pm@example.lk',
+        fullName: 'New PM',
+        role: UserRole.ContractorPM,
+        organisationId: 'org-cont-new',
+        organisationName: 'New Contractor Co Ltd',
+        assignedProjectIds: [],
+      },
+    };
+
+    req.flush(mockSession);
+    const result = await promise;
+    expect(result.accessToken).toBe('bz_access_jwt_onboarded');
   });
 });

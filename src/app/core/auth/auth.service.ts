@@ -256,13 +256,21 @@ export class AuthService {
 
   async exchangeGoogleProof(req: GoogleExchangeRequest): Promise<GoogleExchangeResponse> {
     return firstValueFrom(
-      this.http.post<GoogleExchangeResponse>(`${this.apiConfig.baseUrl}/auth/google/exchange`, req),
+      this.http.post<GoogleExchangeResponse>(
+        `${this.apiConfig.baseUrl}/auth/google/exchange`,
+        req,
+        { withCredentials: true },
+      ),
     );
   }
 
   async completeGoogleOnboarding(req: GoogleOnboardingRequest): Promise<AuthSession> {
     return firstValueFrom(
-      this.http.post<AuthSession>(`${this.apiConfig.baseUrl}/auth/google/onboarding/complete`, req),
+      this.http.post<AuthSession>(
+        `${this.apiConfig.baseUrl}/auth/google/onboarding/complete`,
+        req,
+        { withCredentials: true },
+      ),
     );
   }
 
