@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthContextService } from '../../core/auth/auth-context.service';
+import { SessionService } from '../../core/auth/session.service';
 import { UserRole } from '../../core/auth/auth.models';
 import { BzIconComponent } from '../../shared/components/bz-icon/bz-icon';
 import { AppNotification } from '../../shared/models/communication.model';
@@ -27,6 +28,7 @@ export type AppShellNotification = AppNotification;
 })
 export class ContractorShell {
   readonly authContext = inject(AuthContextService);
+  private readonly sessionService = inject(SessionService);
   readonly comms = inject(CommunicationService);
   private readonly router = inject(Router);
 
@@ -99,11 +101,10 @@ export class ContractorShell {
       ];
     }
 
-    const tenderBadge = this.authContext.isDevEnvironment() ? 1 : undefined;
     return [
       { label: 'Contractor Dashboard', route: '/contractor/dashboard', icon: 'dashboard' },
       { label: 'Projects Portfolio', route: '/contractor/projects', icon: 'building' },
-      { label: 'Tenders & Direct Req', route: '/contractor/tenders', icon: 'tender', badgeCount: tenderBadge },
+      { label: 'Tenders & Direct Req', route: '/contractor/tenders', icon: 'tender' },
       { label: 'Company AI Vault', route: '/contractor/ai-vault', icon: 'spark' },
       { label: 'Staff Management', route: '/contractor/staff', icon: 'users' },
       { label: 'Clients', route: '/contractor/clients', icon: 'briefcase' },
@@ -127,10 +128,10 @@ export class ContractorShell {
     }
   }
 
-  signOut(): void {
+  async signOut(): Promise<void> {
     this.profileMenuOpen.set(false);
     this.notifOpen.set(false);
-    this.authContext.clearSession();
+    await this.sessionService.signOut();
     void this.router.navigateByUrl('/auth');
   }
 

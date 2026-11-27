@@ -1,8 +1,21 @@
-import { TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getTestBed, TestBed } from '@angular/core/testing';
+import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+
+const ANGULAR_TESTBED_SETUP = Symbol.for('@angular/cli/testbed-setup');
+if (!(globalThis as any)[ANGULAR_TESTBED_SETUP]) {
+  (globalThis as any)[ANGULAR_TESTBED_SETUP] = true;
+  try {
+    getTestBed().initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
+  } catch {
+    // already initialized
+  }
+}
+
 import { authGuard, roleGuard } from './auth.guard';
-import { AuthContextService, IS_DEV_MODE } from './auth-context.service';
-import { UserRole } from './auth.models';
+import { AuthContextService } from './auth-context.service';
+import { AuthUser, UserRole } from './auth.models';
 
 describe('Auth and Role Guards', () => {
   let authContext: AuthContextService;
@@ -10,7 +23,26 @@ describe('Auth and Role Guards', () => {
   const dummyRoute = {} as ActivatedRouteSnapshot;
   const dummyState = {} as RouterStateSnapshot;
 
+  const pmUser: AuthUser = {
+    id: 'usr-pm-test',
+    email: 'pm@company.lk',
+    fullName: 'Test PM',
+    role: UserRole.ContractorPM,
+    organisationId: 'org-test',
+    assignedProjectIds: ['proj-1'],
+  };
+
+  const supervisorUser: AuthUser = {
+    id: 'usr-sup-test',
+    email: 'sup@company.lk',
+    fullName: 'Test Supervisor',
+    role: UserRole.SiteSupervisor,
+    organisationId: 'org-test',
+    assignedProjectIds: ['proj-1'],
+  };
+
   beforeEach(() => {
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), AuthContextService],
     });
@@ -19,28 +51,29 @@ describe('Auth and Role Guards', () => {
     router = TestBed.inject(Router);
   });
 
-  it('authGuard should allow navigation when authenticated', () => {
-    expect(authContext.isAuthenticated()).toBe(true);
-    const result = TestBed.runInInjectionContext(() => authGuard(dummyRoute, dummyState));
-    expect(result).toBe(true);
-  });
-
-  it('authGuard should redirect to /auth when unauthenticated', () => {
-    authContext.clearSession();
+  it('authGuard should block /contractor by default and redirect to /auth when unauthenticated', () => {
+    expect(authContext.isAuthenticated()).toBe(false);
     const result = TestBed.runInInjectionContext(() => authGuard(dummyRoute, dummyState));
     expect(result instanceof UrlTree).toBe(true);
     expect(router.serializeUrl(result as UrlTree)).toBe('/auth');
   });
 
+  it('authGuard should allow navigation when authenticated', () => {
+    authContext.setUser(pmUser);
+    expect(authContext.isAuthenticated()).toBe(true);
+    const result = TestBed.runInInjectionContext(() => authGuard(dummyRoute, dummyState));
+    expect(result).toBe(true);
+  });
+
   it('roleGuard should allow ContractorPM on PM-only routes', () => {
-    authContext.switchRole(UserRole.ContractorPM);
+    authContext.setUser(pmUser);
     const guard = roleGuard([UserRole.ContractorPM]);
     const result = TestBed.runInInjectionContext(() => guard(dummyRoute, dummyState));
     expect(result).toBe(true);
   });
 
   it('roleGuard should redirect SiteSupervisor away from PM-only routes to /contractor/projects', () => {
-    authContext.switchRole(UserRole.SiteSupervisor);
+    authContext.setUser(supervisorUser);
     const guard = roleGuard([UserRole.ContractorPM]);
     const result = TestBed.runInInjectionContext(() => guard(dummyRoute, dummyState));
     expect(result instanceof UrlTree).toBe(true);
@@ -48,27 +81,9 @@ describe('Auth and Role Guards', () => {
   });
 
   it('roleGuard should allow SiteSupervisor on shared active-projects routes', () => {
-    authContext.switchRole(UserRole.SiteSupervisor);
+    authContext.setUser(supervisorUser);
     const guard = roleGuard([UserRole.ContractorPM, UserRole.SiteSupervisor, UserRole.SiteEngineer]);
     const result = TestBed.runInInjectionContext(() => guard(dummyRoute, dummyState));
     expect(result).toBe(true);
-  });
-
-  it('authGuard should block /contractor by default in production mode (IS_DEV_MODE=false)', () => {
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        { provide: IS_DEV_MODE, useValue: false },
-        AuthContextService,
-      ],
-    });
-    const prodAuth = TestBed.inject(AuthContextService);
-    const prodRouter = TestBed.inject(Router);
-
-    expect(prodAuth.isAuthenticated()).toBe(false);
-    const result = TestBed.runInInjectionContext(() => authGuard(dummyRoute, dummyState));
-    expect(result instanceof UrlTree).toBe(true);
-    expect(prodRouter.serializeUrl(result as UrlTree)).toBe('/auth');
   });
 });

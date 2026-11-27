@@ -7,7 +7,7 @@ import { TendersQuotationsComponent } from './tenders-quotations';
 import { TendersService, INITIAL_MOCK_TENDERS } from '../../services/tenders.service';
 import { QuotationsService } from '../../services/quotations.service';
 import { CompanyAiService } from '../../services/company-ai.service';
-import { AuthContextService, MOCK_CONTRACTOR_PM_USER } from '../../../../core/auth/auth-context.service';
+import { AuthContextService, IS_DEV_MODE, MOCK_CONTRACTOR_PM_USER } from '../../../../core/auth/auth-context.service';
 import { CompanyProfileService } from '../../../company-profile/services/company-profile.service';
 import { ContractorTenderPackage } from '../../models/tenders.model';
 
@@ -28,6 +28,7 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
         TendersService,
         QuotationsService,
         CompanyAiService,
+        { provide: IS_DEV_MODE, useValue: true },
         AuthContextService,
         CompanyProfileService,
         provideRouter([]),

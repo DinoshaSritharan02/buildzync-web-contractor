@@ -3,6 +3,8 @@
  * Feature: Contractor Staff Management Service Unit Tests (CON-SCR-013)
  */
 
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { AuthContextService } from '../../../core/auth/auth-context.service';
@@ -282,5 +284,106 @@ describe('StaffService (CON-SCR-013)', () => {
       expect(result.ok).toBe(false);
       expect(result.error).toContain('Unauthorized');
     });
+  });
+});
+
+describe('StaffService HTTP Integration', () => {
+  let service: StaffService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: AuthContextService,
+          useValue: {
+            isPM: signal(true).asReadonly(),
+            accessToken: signal('pm-jwt-token').asReadonly(),
+            currentUser: signal({
+              id: 'user-pm-001',
+              fullName: 'Havoc Sujee',
+              email: 'pm@vcxx.lk',
+              role: UserRole.ContractorPM,
+              organisationId: 'org-vcxx',
+            }).asReadonly(),
+          },
+        },
+      ],
+    });
+    service = TestBed.inject(StaffService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('starts empty in HTTP mode and loads + invites supervisors via backend API', async () => {
+    expect(service.isHttpBacked).toBe(true);
+    expect(service.supervisors().length).toBe(0);
+
+    const loadPromise = service.loadDirectory();
+    const listReq = httpMock.expectOne('/v1/contractor/supervisors');
+    expect(listReq.request.method).toBe('GET');
+    expect(listReq.request.headers.get('Authorization')).toBe('Bearer pm-jwt-token');
+    listReq.flush({ ok: true, supervisors: [], assignments: [], assignableProjects: [] });
+    await loadPromise;
+    expect(service.supervisors().length).toBe(0);
+
+    const invitePromise = service.registerSupervisorAsync({
+      fullName: 'Kamal Supervisor',
+      email: 'kamal.sup@buildzync.lk',
+      phone: '+94773218844',
+      operationalScope: 'Full Site Execution',
+      assignedProjectIds: ['proj-active-001'],
+    });
+    const inviteReq = httpMock.expectOne('/v1/contractor/supervisors/invite');
+    expect(inviteReq.request.method).toBe('POST');
+    expect(inviteReq.request.body.email).toBe('kamal.sup@buildzync.lk');
+    inviteReq.flush({
+      ok: true,
+      supervisor: {
+        id: 'sinv_123',
+        fullName: 'Kamal Supervisor',
+        email: 'kamal.sup@buildzync.lk',
+        phoneNumber: '+94773218844',
+        role: 'SiteSupervisor',
+        status: 'PendingInvite',
+        invitationDeliveryStatus: 'Delivered',
+        invitedAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        assignedProjectIds: ['proj-active-001'],
+        assignedProjectNames: ['Colombo Horizon Luxury Residence'],
+      },
+      assignments: [],
+    });
+    const inviteResult = await invitePromise;
+    expect(inviteResult.ok).toBe(true);
+    expect(service.supervisors().length).toBe(1);
+    expect(service.supervisors()[0].accountStatus).toBe('InvitationPending');
+
+    const resendPromise = service.resendInvitationAsync('sinv_123');
+    const resendReq = httpMock.expectOne('/v1/contractor/supervisors/sinv_123/resend');
+    expect(resendReq.request.method).toBe('POST');
+    resendReq.flush({
+      ok: true,
+      supervisor: {
+        id: 'sinv_123',
+        fullName: 'Kamal Supervisor',
+        email: 'kamal.sup@buildzync.lk',
+        phoneNumber: '+94773218844',
+        role: 'SiteSupervisor',
+        status: 'PendingInvite',
+        invitationDeliveryStatus: 'Delivered',
+        invitedAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        assignedProjectIds: ['proj-active-001'],
+        assignedProjectNames: ['Colombo Horizon Luxury Residence'],
+      },
+    });
+    const resendResult = await resendPromise;
+    expect(resendResult.ok).toBe(true);
   });
 });
