@@ -11,29 +11,95 @@
  * - Audited project access revocation (minimum 5-character reason, preserves unrelated assignments)
  */
 
+import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { AuthContextService } from '../../../core/auth/auth-context.service';
+import { API_CONFIG } from '../../../core/http/api-config';
 import { UserRole } from '../../../core/auth/auth.models';
 import { MOCK_PROJECTS_LIST } from '../../../shared/fixtures/active-project.fixture';
-import { Project } from '../../../shared/models/project.model';
+import { Project, ProjectStatus } from '../../../shared/models/project.model';
 import { SEEDED_STAFF_ASSIGNMENTS, SEEDED_SUPERVISORS } from '../fixtures/staff.fixture';
 import {
   RegisterSupervisorDto,
   RevokeAssignmentDto,
+  StaffAccountStatus,
   StaffAssignment,
   StaffOpResult,
   SupervisorAccount,
 } from '../models/staff.model';
+
+interface ApiSupervisorDto {
+  id: string;
+  fullName: string;
+  email: string;
+  phoneNumber?: string | null;
+  role: string;
+  status: string;
+  invitationDeliveryStatus?: string | null;
+  invitedAt: string;
+  expiresAt: string;
+  lastLoginAt?: string | null;
+  assignedProjectIds?: string[];
+  assignedProjectNames?: string[];
+  userId?: string | null;
+}
+
+interface ApiStaffAssignmentDto {
+  id: string;
+  supervisorId: string;
+  projectId: string;
+  projectName: string;
+  assignedAt: string;
+  assignedBy: string;
+  isActive: boolean;
+  grantedPermissions?: string[];
+}
+
+interface ApiAssignableProjectDto {
+  id: string;
+  title: string;
+  code: string;
+  district: string;
+  status: string;
+}
+
+interface ApiStaffDirectoryResponse {
+  ok: boolean;
+  supervisors: ApiSupervisorDto[];
+  assignments: ApiStaffAssignmentDto[];
+  assignableProjects: ApiAssignableProjectDto[];
+}
+
+interface ApiCreateInvitationResponse {
+  ok: boolean;
+  supervisor?: ApiSupervisorDto | null;
+  assignments?: ApiStaffAssignmentDto[];
+  error?: string | null;
+}
+
+interface ApiResendInvitationResponse {
+  ok: boolean;
+  supervisor?: ApiSupervisorDto | null;
+  error?: string | null;
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class StaffService {
   private readonly auth = inject(AuthContextService);
+  private readonly http = inject(HttpClient, { optional: true });
+  private readonly apiConfig = inject(API_CONFIG, { optional: true });
+  private useFixturesOnly = false;
 
-  // Reactive state
-  readonly supervisors = signal<SupervisorAccount[]>([...SEEDED_SUPERVISORS]);
-  readonly assignments = signal<StaffAssignment[]>([...SEEDED_STAFF_ASSIGNMENTS]);
+  get isHttpBacked(): boolean {
+    return !!this.http && !this.useFixturesOnly;
+  }
+
+  // Reactive state (start empty in live HTTP mode; resetToFixtures() restores fixtures for unit specs)
+  readonly supervisors = signal<SupervisorAccount[]>(this.http ? [] : [...SEEDED_SUPERVISORS]);
+  readonly assignments = signal<StaffAssignment[]>(this.http ? [] : [...SEEDED_STAFF_ASSIGNMENTS]);
   readonly assignableProjects = signal<Project[]>([...MOCK_PROJECTS_LIST]);
   readonly loading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
@@ -299,10 +365,299 @@ export class StaffService {
    * Reset state to initial seed fixtures
    */
   resetToFixtures(): void {
+    this.useFixturesOnly = true;
     this.supervisors.set([...SEEDED_SUPERVISORS]);
     this.assignments.set([...SEEDED_STAFF_ASSIGNMENTS]);
     this.assignableProjects.set([...MOCK_PROJECTS_LIST]);
     this.loading.set(false);
     this.error.set(null);
+  }
+
+  /**
+   * Load live directory (invitations, staff users, assignments, projects) from backend API.
+   */
+  async loadDirectory(): Promise<void> {
+    if (!this.http || this.useFixturesOnly || !this.isPm()) {
+      return;
+    }
+
+    this.loading.set(true);
+    this.error.set(null);
+
+    try {
+      const resp = await firstValueFrom(
+        this.http.get<ApiStaffDirectoryResponse>(`${this.apiBaseUrl()}/contractor/supervisors`, {
+          headers: this.authHeaders(),
+          withCredentials: true,
+        }),
+      );
+
+      if (resp?.ok) {
+        const supervisors = (resp.supervisors ?? []).map((item) => this.mapApiSupervisor(item));
+        const supLookup = new Map(supervisors.map((s) => [s.userId ?? s.id, s]));
+        const projectLookup = new Map(this.assignableProjects().map((p) => [p.id, p]));
+
+        if ((resp.assignableProjects ?? []).length > 0) {
+          const liveProjects: Project[] = resp.assignableProjects.map((p) => ({
+            id: p.id,
+            name: p.title,
+            clientName: '',
+            clientContactEmail: '',
+            district: p.district,
+            location: p.district,
+            status: (p.status.toUpperCase() as ProjectStatus) || 'ACTIVE',
+            contractValueMinorUnits: '0',
+            currency: 'LKR',
+            startDate: '',
+            targetCompletionDate: '',
+            progressPercentage: 0,
+            organisationId: this.auth.currentUser()?.organisationId ?? '',
+          }));
+          this.assignableProjects.set(liveProjects);
+          liveProjects.forEach((p) => projectLookup.set(p.id, p));
+        }
+
+        const mappedAssignments: StaffAssignment[] = (resp.assignments ?? []).map((a) => {
+          const sup = supLookup.get(a.supervisorId);
+          const proj = projectLookup.get(a.projectId);
+          return {
+            id: a.id,
+            orgId: this.auth.currentUser()?.organisationId ?? '',
+            userId: a.supervisorId,
+            userName: sup?.fullName ?? 'Site Supervisor',
+            userEmail: sup?.email ?? '',
+            projectId: a.projectId,
+            projectTitle: a.projectName || proj?.name || a.projectId,
+            projectDistrict: proj?.district ?? 'Sri Lanka',
+            role: sup?.role ?? UserRole.SiteSupervisor,
+            packageScope: 'Full Site Execution — Attendance, Tasks, Daily Reports & Gate GRNs',
+            canAttestReceipt: true,
+            status: a.isActive ? 'Active' : 'Revoked',
+            assignedAt: a.assignedAt,
+          };
+        });
+
+        this.supervisors.set(supervisors);
+        this.assignments.set(mappedAssignments);
+      }
+    } catch (err) {
+      this.error.set(this.extractHttpError(err, 'Unable to load site supervisors directory.'));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  /**
+   * Register Site Supervisor & send real invitation email via backend API.
+   */
+  async registerSupervisorAsync(
+    dto: RegisterSupervisorDto,
+  ): Promise<StaffOpResult<{ supervisor: SupervisorAccount; token: string; deliveryStatus: 'Delivered' }>> {
+    if (!this.http) {
+      return this.registerSupervisor(dto);
+    }
+
+    if (!this.isPm()) {
+      return { ok: false, error: 'Unauthorized: Only Contractor PM can register site supervisors.' };
+    }
+
+    const fullName = dto.fullName ? dto.fullName.trim() : '';
+    if (!fullName) {
+      return { ok: false, error: 'Supervisor full name is required and cannot be blank.' };
+    }
+
+    const email = dto.email ? dto.email.trim().toLowerCase() : '';
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailRegex.test(email)) {
+      return { ok: false, error: 'A valid work email address is required.' };
+    }
+
+    if (!dto.assignedProjectIds || dto.assignedProjectIds.length === 0) {
+      return { ok: false, error: 'At least one construction project must be selected for assignment.' };
+    }
+
+    try {
+      const resp = await firstValueFrom(
+        this.http.post<ApiCreateInvitationResponse>(
+          `${this.apiBaseUrl()}/contractor/supervisors/invite`,
+          {
+            fullName,
+            email,
+            phoneNumber: dto.phone?.trim() || undefined,
+            role: UserRole.SiteSupervisor,
+            assignedProjectIds: dto.assignedProjectIds,
+            scopePreset: dto.operationalScope,
+          },
+          {
+            headers: this.authHeaders(),
+            withCredentials: true,
+          },
+        ),
+      );
+
+      if (!resp?.ok || !resp.supervisor) {
+        return { ok: false, error: resp?.error ?? 'Could not create site supervisor invitation.' };
+      }
+
+      const mapped = this.mapApiSupervisor(resp.supervisor);
+      this.supervisors.update((list) => [mapped, ...list.filter((s) => s.id !== mapped.id)]);
+
+      return {
+        ok: true,
+        data: {
+          supervisor: mapped,
+          token: 'emailed',
+          deliveryStatus: 'Delivered',
+        },
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: this.extractHttpError(err, 'Could not register Site Supervisor on server.'),
+      };
+    }
+  }
+
+  /**
+   * Resend Staff Invitation via backend API (rotates token & re-emails).
+   */
+  async resendInvitationAsync(
+    supervisorId: string,
+  ): Promise<StaffOpResult<{ deliveryStatus: 'Delivered'; message: string }>> {
+    if (!this.http) {
+      return this.resendInvitation(supervisorId);
+    }
+
+    if (!this.isPm()) {
+      return { ok: false, error: 'Unauthorized: Only Contractor PM can resend invitations.' };
+    }
+
+    try {
+      const resp = await firstValueFrom(
+        this.http.post<ApiResendInvitationResponse>(
+          `${this.apiBaseUrl()}/contractor/supervisors/${encodeURIComponent(supervisorId)}/resend`,
+          {},
+          {
+            headers: this.authHeaders(),
+            withCredentials: true,
+          },
+        ),
+      );
+
+      if (!resp?.ok || !resp.supervisor) {
+        return { ok: false, error: resp?.error ?? 'Failed to resend invitation.' };
+      }
+
+      const mapped = this.mapApiSupervisor(resp.supervisor);
+      this.supervisors.update((list) => list.map((s) => (s.id === mapped.id ? mapped : s)));
+
+      return {
+        ok: true,
+        data: {
+          deliveryStatus: 'Delivered',
+          message: `Secure activation invitation resent to ${mapped.email}.`,
+        },
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        error: this.extractHttpError(err, 'Failed to resend invitation.'),
+      };
+    }
+  }
+
+  /**
+   * Revoke staff invitation or active project access via backend API.
+   */
+  async revokeAssignmentAsync(dto: RevokeAssignmentDto): Promise<StaffOpResult<void>> {
+    if (!this.http) {
+      return this.revokeAssignment(dto);
+    }
+
+    if (!this.isPm()) {
+      return { ok: false, error: 'Unauthorized: Only Contractor PM can revoke site project access.' };
+    }
+
+    const trimmedReason = dto.reason ? dto.reason.trim() : '';
+    if (trimmedReason.length < 5) {
+      return { ok: false, error: 'Mandatory audit reason must be at least 5 characters long.' };
+    }
+
+    const asgn = this.assignments().find((a) => a.id === dto.assignmentId);
+    const targetId = asgn?.userId ?? dto.assignmentId;
+
+    try {
+      await firstValueFrom(
+        this.http.post<{ ok: boolean }>(
+          `${this.apiBaseUrl()}/contractor/supervisors/${encodeURIComponent(targetId)}/revoke`,
+          { reason: trimmedReason },
+          {
+            headers: this.authHeaders(),
+            withCredentials: true,
+          },
+        ),
+      );
+
+      await this.loadDirectory();
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error: this.extractHttpError(err, 'Could not revoke project access.'),
+      };
+    }
+  }
+
+  private apiBaseUrl(): string {
+    return (this.apiConfig?.baseUrl ?? '/v1').replace(/\/$/, '');
+  }
+
+  private authHeaders(): Record<string, string> {
+    const token = typeof this.auth.accessToken === 'function' ? this.auth.accessToken() : null;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
+
+  private mapApiSupervisor(dto: ApiSupervisorDto): SupervisorAccount {
+    const statusMap: Record<string, StaffAccountStatus> = {
+      PendingInvite: 'InvitationPending',
+      InvitationPending: 'InvitationPending',
+      Active: 'Active',
+      Expired: 'Expired',
+      Revoked: 'Revoked',
+      Disabled: 'Disabled',
+    };
+
+    const currentPm = this.auth.currentUser();
+    return {
+      id: dto.id,
+      orgId: currentPm?.organisationId ?? '',
+      userId: dto.userId ?? undefined,
+      fullName: dto.fullName,
+      email: dto.email,
+      phone: dto.phoneNumber ?? '',
+      role: dto.role === UserRole.SiteEngineer ? UserRole.SiteEngineer : UserRole.SiteSupervisor,
+      accountStatus: statusMap[dto.status] ?? 'InvitationPending',
+      assignedProjectIds: dto.assignedProjectIds ?? [],
+      mustChangePassword: dto.status !== 'Active',
+      lastLoginAt: dto.lastLoginAt ?? null,
+      invitedAt: dto.invitedAt,
+      invitedByPmName: currentPm?.fullName ?? 'Contractor PM',
+      invitationDeliveryStatus:
+        dto.invitationDeliveryStatus === 'Failed'
+          ? 'Failed'
+          : dto.invitationDeliveryStatus === 'Pending'
+            ? 'Pending'
+            : 'Delivered',
+    };
+  }
+
+  private extractHttpError(err: unknown, fallback: string): string {
+    if (err && typeof err === 'object') {
+      const httpErr = err as { error?: { detail?: string; error?: string; title?: string } };
+      if (httpErr.error?.detail) return httpErr.error.detail;
+      if (httpErr.error?.error) return httpErr.error.error;
+      if (httpErr.error?.title) return httpErr.error.title;
+    }
+    return fallback;
   }
 }

@@ -21,6 +21,7 @@ export type StaffAssignmentStatus =
 export interface SupervisorAccount {
   id: string;
   orgId: string;
+  userId?: string;
   fullName: string;
   email: string;
   phone: string;

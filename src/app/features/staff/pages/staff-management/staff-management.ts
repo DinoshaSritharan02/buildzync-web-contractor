@@ -15,7 +15,7 @@
  */
 
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
@@ -45,9 +45,15 @@ import { StaffService } from '../../services/staff.service';
   templateUrl: './staff-management.html',
   styleUrls: ['./staff-management.scss'],
 })
-export class StaffManagementComponent {
+export class StaffManagementComponent implements OnInit {
   readonly staffService = inject(StaffService);
   private readonly auth = inject(AuthContextService);
+
+  ngOnInit(): void {
+    if (this.isPm() && this.staffService.isHttpBacked) {
+      void this.staffService.loadDirectory();
+    }
+  }
 
   readonly formatDt = formatDateShort;
 
@@ -139,31 +145,46 @@ export class StaffManagementComponent {
       this.operationalScopePresets.find((p) => p.id === this.selectedScopePreset()) ??
       this.operationalScopePresets[0];
 
-    this.isSubmitting.set(true);
-
-    const result = this.staffService.registerSupervisor({
+    const payload = {
       fullName: name,
       email,
       phone: this.supPhone().trim(),
       operationalScope: `${preset.name} — ${preset.description}`,
       canAttestReceipt: preset.canAttestReceipt,
       assignedProjectIds: this.selectedProjectIds(),
-    });
+    };
 
-    this.isSubmitting.set(false);
+    if (!this.staffService.isHttpBacked) {
+      this.isSubmitting.set(true);
+      const result = this.staffService.registerSupervisor(payload);
+      this.isSubmitting.set(false);
+      this.applyRegisterResult(result, payload.assignedProjectIds.length);
+      return;
+    }
 
+    this.isSubmitting.set(true);
+    void this.staffService
+      .registerSupervisorAsync(payload)
+      .then((result) => this.applyRegisterResult(result, payload.assignedProjectIds.length))
+      .finally(() => this.isSubmitting.set(false));
+  }
+
+  private applyRegisterResult(
+    result: { ok: boolean; data?: { supervisor: SupervisorAccount; token: string; deliveryStatus: 'Delivered' }; error?: string },
+    assignedProjectCount: number,
+  ): void {
     if (result.ok && result.data) {
       this.registerDrawerOpen.set(false);
       this.dispatchedNotice.set({
         fullName: result.data.supervisor.fullName,
         email: result.data.supervisor.email,
         deliveryStatus: result.data.deliveryStatus,
-        assignedProjectCount: this.selectedProjectIds().length,
+        assignedProjectCount,
         message: `A secure one-time activation invitation has been dispatched to ${result.data.supervisor.email}. The supervisor must activate their account and set a personal password upon first login.`,
         invitationToken: result.data.token,
       });
       this.successMessage.set(
-        `Site Supervisor "${result.data.supervisor.fullName}" registered and assigned to ${this.selectedProjectIds().length} site(s).`,
+        `Site Supervisor "${result.data.supervisor.fullName}" registered and assigned to ${assignedProjectCount} site(s).`,
       );
     } else {
       this.formError.set(result.error ?? 'Could not register Site Supervisor.');
@@ -173,7 +194,23 @@ export class StaffManagementComponent {
   // --- Resend Invitation Action ---
   resendInvitation(supervisorId: string, fullName: string, email: string): void {
     this.errorMessage.set(null);
-    const result = this.staffService.resendInvitation(supervisorId);
+    if (!this.staffService.isHttpBacked) {
+      const result = this.staffService.resendInvitation(supervisorId);
+      this.applyResendResult(result, supervisorId, fullName, email);
+      return;
+    }
+
+    void this.staffService
+      .resendInvitationAsync(supervisorId)
+      .then((result) => this.applyResendResult(result, supervisorId, fullName, email));
+  }
+
+  private applyResendResult(
+    result: { ok: boolean; data?: { deliveryStatus: 'Delivered'; message: string }; error?: string },
+    supervisorId: string,
+    fullName: string,
+    email: string,
+  ): void {
     if (result.ok && result.data) {
       this.dispatchedNotice.set({
         fullName,
@@ -202,11 +239,18 @@ export class StaffManagementComponent {
     if (!asgnId) return;
 
     this.errorMessage.set(null);
-    const result = this.staffService.revokeAssignment({
-      assignmentId: asgnId,
-      reason,
-    });
+    const dto = { assignmentId: asgnId, reason };
+    if (!this.staffService.isHttpBacked) {
+      this.applyRevokeResult(this.staffService.revokeAssignment(dto));
+      return;
+    }
 
+    void this.staffService
+      .revokeAssignmentAsync(dto)
+      .then((result) => this.applyRevokeResult(result));
+  }
+
+  private applyRevokeResult(result: { ok: boolean; error?: string }): void {
     if (result.ok) {
       this.successMessage.set('Project access has been revoked and logged in the immutable audit record.');
       this.closeRevokeModal();
