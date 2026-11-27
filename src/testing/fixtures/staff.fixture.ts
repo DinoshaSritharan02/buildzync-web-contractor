@@ -3,8 +3,8 @@
  * Feature: Contractor Staff Management Seed Fixtures (CON-SCR-013)
  */
 
-import { UserRole } from '../../../core/auth/auth.models';
-import { StaffAssignment, SupervisorAccount } from '../models/staff.model';
+import { UserRole } from '../../app/core/auth/auth.models';
+import { StaffAssignment, SupervisorAccount } from '../../app/features/staff/models/staff.model';
 
 export const SEEDED_SUPERVISORS: SupervisorAccount[] = [
   {

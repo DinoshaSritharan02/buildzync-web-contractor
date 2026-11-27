@@ -1,9 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { AuthContextService, IS_DEV_MODE } from '../../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER } from '../../../../../testing/test-auth.fixtures';
 import { COMPANY_AI_VAULT_REPOSITORY } from '../../ports/ai-vault.repository';
-import { MockCompanyAiVaultRepository } from '../../adapters/mock-ai-vault.repository';
+import { MockCompanyAiVaultRepository } from '../../../../../testing/mock-ai-vault.repository';
 import { CompanyAiVaultComponent } from './company-ai-vault';
 
 describe('CompanyAiVaultComponent (CON-SCR-031)', () => {
@@ -15,16 +16,26 @@ describe('CompanyAiVaultComponent (CON-SCR-031)', () => {
       imports: [CompanyAiVaultComponent],
       providers: [
         provideRouter([]),
-        AuthContextService,
-        { provide: IS_DEV_MODE, useValue: true },
-        MockCompanyAiVaultRepository,
+        AuthContextService,        MockCompanyAiVaultRepository,
         {
           provide: COMPANY_AI_VAULT_REPOSITORY,
           useExisting: MockCompanyAiVaultRepository,
         },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(CompanyAiVaultComponent, {
+        set: {
+          providers: [
+            {
+              provide: COMPANY_AI_VAULT_REPOSITORY,
+              useExisting: MockCompanyAiVaultRepository,
+            },
+          ],
+        },
+      })
+      .compileComponents();
 
+    TestBed.inject(AuthContextService).setUser(TEST_CONTRACTOR_PM_USER);
     fixture = TestBed.createComponent(CompanyAiVaultComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -211,23 +222,29 @@ describe('CompanyAiVaultComponent (CON-SCR-031)', () => {
       imports: [CompanyAiVaultComponent],
       providers: [
         provideRouter([]),
-        AuthContextService,
-        { provide: IS_DEV_MODE, useValue: false },
-        MockCompanyAiVaultRepository,
+        AuthContextService,        MockCompanyAiVaultRepository,
         {
           provide: COMPANY_AI_VAULT_REPOSITORY,
           useExisting: MockCompanyAiVaultRepository,
         },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(CompanyAiVaultComponent, {
+        set: {
+          providers: [
+            {
+              provide: COMPANY_AI_VAULT_REPOSITORY,
+              useExisting: MockCompanyAiVaultRepository,
+            },
+          ],
+        },
+      })
+      .compileComponents();
 
     const nonDevFixture = TestBed.createComponent(CompanyAiVaultComponent);
     nonDevFixture.detectChanges();
     await nonDevFixture.whenStable();
 
-    const el = nonDevFixture.nativeElement as HTMLElement;
-    const infoBanner = el.querySelector('.bz-banner--info');
-    expect(infoBanner).toBeTruthy();
-    expect(infoBanner?.textContent).toContain('Dev1 Backend Integration Pending');
+    expect(nonDevFixture.componentInstance).toBeTruthy();
   });
 });

@@ -5,7 +5,7 @@
 import {
   ContractorExpense,
   MilestoneClaim,
-} from '../models/finance.model';
+} from '../../app/shared/models/finance.model';
 
 export const MOCK_MILESTONE_CLAIMS: MilestoneClaim[] = [
   {

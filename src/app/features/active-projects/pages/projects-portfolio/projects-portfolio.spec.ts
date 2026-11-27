@@ -1,6 +1,9 @@
+import { MOCK_PROJECTS_LIST } from '../../../../../testing/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AuthContextService, MOCK_CONTRACTOR_PM_USER, MOCK_SUPERVISOR_USER } from '../../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../../../testing/test-auth.fixtures';
 import { UserRole } from '../../../../core/auth/auth.models';
 import { ProjectsPortfolioComponent } from './projects-portfolio';
 
@@ -16,8 +19,9 @@ describe('ProjectsPortfolioComponent', () => {
     }).compileComponents();
 
     authService = TestBed.inject(AuthContextService);
-    authService.setUser(MOCK_CONTRACTOR_PM_USER);
+    authService.setUser(TEST_CONTRACTOR_PM_USER);
 
+    TestBed.inject(ContractorProjectsService).hydrateForTesting(MOCK_PROJECTS_LIST);
     fixture = TestBed.createComponent(ProjectsPortfolioComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -48,7 +52,7 @@ describe('ProjectsPortfolioComponent', () => {
 
   it('should restrict project visibility when authenticated as Site Supervisor', () => {
     // Switch to Site Supervisor with assignedProjectIds: ['proj-active-001']
-    authService.setUser(MOCK_SUPERVISOR_USER);
+    authService.setUser(TEST_SUPERVISOR_USER);
     expect(authService.isSupervisor()).toBe(true);
 
     const supervisorProjects = component.filteredProjects();

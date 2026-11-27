@@ -15,9 +15,9 @@
  * 5. PM-ONLY AUTHORITY: Non-PM roles (Site Supervisor, Site Engineer) are strictly forbidden.
  */
 
+import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthContextService } from '../../core/auth/auth-context.service';
-import { SEEDED_VARIATIONS } from '../fixtures/variation.fixture';
 import {
   AssessOwnerVariationDto,
   CreateVariationDraftDto,
@@ -34,9 +34,31 @@ import {
 })
 export class VariationService {
   private readonly auth = inject(AuthContextService);
+  private readonly http = inject(HttpClient, { optional: true });
 
   // Reactive state
-  readonly variations = signal<VariationOrder[]>([...SEEDED_VARIATIONS]);
+  readonly variations = signal<VariationOrder[]>([]);
+
+  loadProjectVariations(projectId: string): void {
+    if (!this.http || !projectId) return;
+    this.http
+      .get<{ items: VariationOrder[] }>(
+        `/v1/contractor/projects/${encodeURIComponent(projectId)}/variations`,
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (res) => {
+          if (res?.items) this.variations.set(res.items);
+        },
+        error: () => {
+          /* keep state */
+        },
+      });
+  }
+
+  hydrateForTesting(items: VariationOrder[]): void {
+    this.variations.set(JSON.parse(JSON.stringify(items)));
+  }
   readonly activeFilter = signal<
     'ALL' | 'Draft' | 'Submitted' | 'Approved' | 'Rejected' | 'Returned' | 'AppliedToBaseline'
   >('ALL');

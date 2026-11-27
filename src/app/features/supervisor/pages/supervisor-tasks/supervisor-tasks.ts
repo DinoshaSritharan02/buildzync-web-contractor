@@ -7,7 +7,7 @@ import { UserRole } from '../../../../core/auth/auth.models';
 import { formatDateShort } from '../../../../core/formatters';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
-import { MOCK_PROJECTS_LIST } from '../../../../shared/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Project, ProjectTask } from '../../../../shared/models/project.model';
 import { TaskEvidenceModalComponent } from '../../components/task-evidence-modal/task-evidence-modal';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
@@ -39,6 +39,7 @@ export type TaskFilterStatus =
 export class SupervisorTasksComponent {
   public readonly auth = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
+  private readonly projectsService = inject(ContractorProjectsService);
   private readonly router = inject(Router);
 
   public readonly tasks = computed(() => this.opsService.tasks());
@@ -74,7 +75,7 @@ export class SupervisorTasksComponent {
   );
 
   public readonly assignedSites = computed<Project[]>(() => {
-    return MOCK_PROJECTS_LIST.filter((p) => this.auth.hasProjectAccess(p.id));
+    return this.projectsService.projects().filter((p) => this.auth.hasProjectAccess(p.id));
   });
 
   public readonly assignedSiteIds = computed<Set<string>>(() => {

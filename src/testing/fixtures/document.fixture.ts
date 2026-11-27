@@ -2,7 +2,7 @@
  * BuildZync Controlled Documents & Drawing Register Mock Fixtures (M6-06)
  */
 
-import { ProjectDocument } from '../models/document.model';
+import { ProjectDocument } from '../../app/shared/models/document.model';
 
 export const MOCK_PROJECT_DOCUMENTS: ProjectDocument[] = [
   {

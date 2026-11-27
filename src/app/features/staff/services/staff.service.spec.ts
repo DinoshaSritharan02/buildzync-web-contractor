@@ -1,3 +1,5 @@
+import { MOCK_PROJECTS_LIST } from '../../../../testing/fixtures/active-project.fixture';
+import { SEEDED_STAFF_ASSIGNMENTS, SEEDED_SUPERVISORS } from '../../../../testing/fixtures/staff.fixture';
 /**
  * BuildZync Construction Collaboration Platform
  * Feature: Contractor Staff Management Service Unit Tests (CON-SCR-013)
@@ -50,7 +52,7 @@ describe('StaffService (CON-SCR-013)', () => {
     });
 
     service = TestBed.inject(StaffService);
-    service.resetToFixtures();
+    service.hydrateForTesting(SEEDED_SUPERVISORS, SEEDED_STAFF_ASSIGNMENTS, MOCK_PROJECTS_LIST);
   });
 
   describe('Initialization & State', () => {

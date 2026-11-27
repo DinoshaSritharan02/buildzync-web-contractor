@@ -15,7 +15,7 @@
 import { TestBed } from '@angular/core/testing';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { VariationService } from './variation.service';
-import { SEEDED_VARIATIONS } from '../fixtures/variation.fixture';
+import { SEEDED_VARIATIONS } from '../../../testing/fixtures/variation.fixture';
 import { CreateVariationDraftDto, ReviseVariationDto } from '../models/variation.model';
 
 describe('VariationService (M6-13)', () => {

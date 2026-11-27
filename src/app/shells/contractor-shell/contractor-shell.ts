@@ -37,16 +37,14 @@ export class ContractorShell {
   readonly profileMenuOpen = signal(false);
 
   readonly notifications = computed<AppShellNotification[]>(() => {
-    if (!this.authContext.isAuthenticated() || !this.authContext.isDevEnvironment()) {
+    if (!this.authContext.isAuthenticated()) {
       return [];
     }
     return this.comms.roleScopedNotifications();
   });
 
   readonly unreadNotificationsCount = computed(
-    () => (this.authContext.isAuthenticated() && this.authContext.isDevEnvironment()
-      ? this.comms.unreadCount()
-      : 0),
+    () => (this.authContext.isAuthenticated() ? this.comms.unreadCount() : 0),
   );
 
   readonly organisationDisplayName = computed(
@@ -133,17 +131,5 @@ export class ContractorShell {
     this.notifOpen.set(false);
     await this.sessionService.signOut();
     void this.router.navigateByUrl('/auth');
-  }
-
-  switchToSupervisor(): void {
-    this.profileMenuOpen.set(false);
-    this.authContext.switchRole(UserRole.SiteSupervisor);
-    void this.router.navigateByUrl('/supervisor/dashboard');
-  }
-
-  switchToPM(): void {
-    this.profileMenuOpen.set(false);
-    this.authContext.switchRole(UserRole.ContractorPM);
-    void this.router.navigateByUrl('/contractor/dashboard');
   }
 }

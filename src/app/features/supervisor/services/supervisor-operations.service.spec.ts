@@ -1,3 +1,5 @@
+import { MOCK_TASKS } from '../../../../testing/fixtures/active-project.fixture';
+import { MOCK_ATTENDANCE_RECORDS, MOCK_DAILY_REPORTS, MOCK_MUSTER_RECORDS, MOCK_SITE_WORKERS } from '../../../../testing/fixtures/supervisor-operations.fixture';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { UserRole } from '../../../core/auth/auth.models';
@@ -11,6 +13,7 @@ describe('SupervisorOperationsService', () => {
       providers: [SupervisorOperationsService],
     });
     service = TestBed.inject(SupervisorOperationsService);
+    service.hydrateForTesting(MOCK_SITE_WORKERS, MOCK_ATTENDANCE_RECORDS, MOCK_MUSTER_RECORDS, MOCK_DAILY_REPORTS, MOCK_TASKS);
   });
 
   it('should be created and load initial mock data', () => {

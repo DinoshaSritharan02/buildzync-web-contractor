@@ -1,14 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { AuthContextService } from '../../../core/auth/auth-context.service';
-import { CompanyAiService } from '../../tenders/services/company-ai.service';
+import { AuthContextService } from '../app/core/auth/auth-context.service';
+import { CompanyAiService } from '../app/features/tenders/services/company-ai.service';
 import {
   CompanyAiVaultDocument,
   CompanyAiVaultProfile,
   UploadKnowledgeDocRequest,
   VaultKpiSummary,
-} from '../models/ai-vault.model';
-import { ICompanyAiVaultRepository } from '../ports/ai-vault.repository';
+} from '../app/features/ai-vault/models/ai-vault.model';
+import { ICompanyAiVaultRepository } from '../app/features/ai-vault/ports/ai-vault.repository';
 
 @Injectable({
   providedIn: 'root',
@@ -108,11 +108,13 @@ export class MockCompanyAiVaultRepository implements ICompanyAiVaultRepository {
     return of(defaultProfile);
   }
 
+  private allowMockWrites = true;
+
   saveProfile(profile: CompanyAiVaultProfile): Observable<{ success: boolean; message: string }> {
-    if (!this.authContext.isDevEnvironment()) {
+    if (!this.allowMockWrites) {
       return of({
         success: false,
-        message: 'Authoritative server write is disabled pending Dev1 API contract release.',
+        message: 'Authoritative server write disabled.',
       });
     }
 

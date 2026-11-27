@@ -1,9 +1,11 @@
+import { TEST_COMPANY_AI_PROFILES } from '../../../../testing/fixtures/commercial.fixture';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CompanyAiService } from './company-ai.service';
-import { AuthContextService, MOCK_CONTRACTOR_PM_USER, MOCK_SUPERVISOR_USER } from '../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../core/auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../../testing/test-auth.fixtures';
 import { ContractorTenderPackage } from '../models/tenders.model';
 
 describe('CompanyAiService (M2-10 AI BOQ Drafter)', () => {
@@ -57,7 +59,8 @@ describe('CompanyAiService (M2-10 AI BOQ Drafter)', () => {
     service = TestBed.inject(CompanyAiService);
     authContext = TestBed.inject(AuthContextService);
     httpMock = TestBed.inject(HttpTestingController);
-    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
+    authContext.setUser(TEST_CONTRACTOR_PM_USER);
+    service.hydrateProfileForTesting(TEST_COMPANY_AI_PROFILES['org-cont-001']);
   });
 
   afterEach(() => {
@@ -133,7 +136,7 @@ describe('CompanyAiService (M2-10 AI BOQ Drafter)', () => {
   });
 
   it('should throw an error if the user is not a ContractorPM', () => {
-    authContext.setUser(MOCK_SUPERVISOR_USER);
+    authContext.setUser(TEST_SUPERVISOR_USER);
 
     expect(() =>
       service.generatePersonalizedBoqDraft({

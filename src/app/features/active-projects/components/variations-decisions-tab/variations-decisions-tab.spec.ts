@@ -16,7 +16,7 @@
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
-import { SEEDED_VARIATIONS } from '../../../../shared/fixtures/variation.fixture';
+import { SEEDED_VARIATIONS } from '../../../../../testing/fixtures/variation.fixture';
 import { VariationService } from '../../../../shared/services/variation.service';
 import { VariationsDecisionsTabComponent } from './variations-decisions-tab';
 

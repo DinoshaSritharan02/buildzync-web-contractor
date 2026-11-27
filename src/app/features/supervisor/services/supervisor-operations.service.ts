@@ -1,18 +1,12 @@
-import { Injectable, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject, signal } from '@angular/core';
 import { UserRole } from '../../../core/auth/auth.models';
-import { MOCK_TASKS } from '../../../shared/fixtures/active-project.fixture';
 import {
   ProjectTask,
   TaskEvidenceHistoryEvent,
   TaskPmReviewStatus,
   TaskStatus,
 } from '../../../shared/models/project.model';
-import {
-  MOCK_ATTENDANCE_RECORDS,
-  MOCK_DAILY_REPORTS,
-  MOCK_MUSTER_RECORDS,
-  MOCK_SITE_WORKERS,
-} from '../fixtures/supervisor-operations.fixture';
 import {
   AttendanceStatus,
   MorningMusterRecord,
@@ -38,11 +32,51 @@ export interface TaskCompletionInput {
   providedIn: 'root',
 })
 export class SupervisorOperationsService {
-  readonly workers = signal<SiteWorker[]>([...MOCK_SITE_WORKERS]);
-  readonly attendance = signal<WorkerAttendanceRecord[]>([...MOCK_ATTENDANCE_RECORDS]);
-  readonly musterRecords = signal<MorningMusterRecord[]>([...MOCK_MUSTER_RECORDS]);
-  readonly dailyReports = signal<DailySiteReportRecord[]>([...MOCK_DAILY_REPORTS]);
-  readonly tasks = signal<ProjectTask[]>([...MOCK_TASKS]);
+  private readonly http = inject(HttpClient, { optional: true });
+
+  readonly workers = signal<SiteWorker[]>([]);
+  readonly attendance = signal<WorkerAttendanceRecord[]>([]);
+  readonly musterRecords = signal<MorningMusterRecord[]>([]);
+  readonly dailyReports = signal<DailySiteReportRecord[]>([]);
+  readonly tasks = signal<ProjectTask[]>([]);
+
+  loadProjectOperations(projectId: string): void {
+    if (!this.http || !projectId) return;
+    this.http
+      .get<{
+        workers: SiteWorker[];
+        attendance: WorkerAttendanceRecord[];
+        dailyReports: DailySiteReportRecord[];
+        tasks: ProjectTask[];
+      }>(`/v1/supervisor/projects/${encodeURIComponent(projectId)}/operations`, {
+        withCredentials: true,
+      })
+      .subscribe({
+        next: (res) => {
+          if (res?.workers) this.workers.set(res.workers);
+          if (res?.attendance) this.attendance.set(res.attendance);
+          if (res?.dailyReports) this.dailyReports.set(res.dailyReports);
+          if (res?.tasks) this.tasks.set(res.tasks);
+        },
+        error: () => {
+          /* keep current state */
+        },
+      });
+  }
+
+  hydrateForTesting(
+    workers: SiteWorker[],
+    attendance: WorkerAttendanceRecord[],
+    musterRecords: MorningMusterRecord[],
+    dailyReports: DailySiteReportRecord[],
+    tasks: ProjectTask[],
+  ): void {
+    this.workers.set([...workers]);
+    this.attendance.set([...attendance]);
+    this.musterRecords.set([...musterRecords]);
+    this.dailyReports.set([...dailyReports]);
+    this.tasks.set([...tasks]);
+  }
 
   readonly isOnline = signal<boolean>(
     typeof window !== 'undefined' && typeof window.navigator !== 'undefined'

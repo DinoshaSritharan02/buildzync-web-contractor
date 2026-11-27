@@ -19,7 +19,6 @@ import {
   KnowledgeDocType,
 } from '../../models/ai-vault.model';
 import { COMPANY_AI_VAULT_REPOSITORY } from '../../ports/ai-vault.repository';
-import { MockCompanyAiVaultRepository } from '../../adapters/mock-ai-vault.repository';
 import { HttpCompanyAiVaultRepository } from '../../adapters/http-ai-vault.repository';
 
 @Component({
@@ -36,12 +35,7 @@ import { HttpCompanyAiVaultRepository } from '../../adapters/http-ai-vault.repos
   providers: [
     {
       provide: COMPANY_AI_VAULT_REPOSITORY,
-      useFactory: () => {
-        const auth = inject(AuthContextService);
-        return auth.isDevEnvironment()
-          ? inject(MockCompanyAiVaultRepository)
-          : inject(HttpCompanyAiVaultRepository);
-      },
+      useExisting: HttpCompanyAiVaultRepository,
     },
   ],
   templateUrl: './company-ai-vault.html',
@@ -56,10 +50,10 @@ export class CompanyAiVaultComponent implements OnInit {
   readonly formatDt = formatDateShort;
 
   readonly orgId = computed(
-    () => this.authContext.currentUser()?.organisationId || 'org-cont-001',
+    () => this.authContext.currentUser()?.organisationId ?? '',
   );
   readonly orgName = computed(
-    () => this.authContext.currentUser()?.organisationName || 'PrimeBuild Construction Ltd',
+    () => this.authContext.currentUser()?.organisationName ?? '',
   );
 
   readonly loading = signal<boolean>(false);

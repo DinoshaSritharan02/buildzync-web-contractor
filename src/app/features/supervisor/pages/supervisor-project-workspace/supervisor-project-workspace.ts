@@ -7,10 +7,7 @@ import { formatDateShort } from '../../../../core/formatters';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
-import {
-  MOCK_ACTIVE_PROJECT,
-  MOCK_PROJECTS_LIST,
-} from '../../../../shared/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Project, ProjectTask } from '../../../../shared/models/project.model';
 import { TaskEvidenceModalComponent } from '../../components/task-evidence-modal/task-evidence-modal';
 import { SupervisorAttendanceComponent } from '../supervisor-attendance/supervisor-attendance';
@@ -89,12 +86,13 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
   public readonly commsService = inject(CommunicationService);
+  private readonly projectsService = inject(ContractorProjectsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   public readonly projectId = signal<string>('proj-active-001');
   public readonly activeTab = signal<SupervisorWorkspaceTab>('tasks');
-  public readonly project = signal<Project | null>(MOCK_ACTIVE_PROJECT);
+  public readonly project = signal<Project | null>(null);
   public readonly tasks = computed(() => this.opsService.tasks());
 
   // Field Blocker Dialog State
@@ -114,113 +112,11 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
   public readonly lightboxUrl = signal<string | null>(null);
   public readonly lightboxCaption = signal<string>('');
 
-  // Daily Site Mock Records (Zero Commercial Exposure)
-  public readonly attendanceRecords = signal<SiteAttendanceRecord[]>([
-    {
-      id: 'att-1',
-      trade: 'Reinforcement & Bar Bending',
-      headcount: 6,
-      shift: '07:30 - 17:00 (Day)',
-      supervisorInCharge: 'Sunil Perera',
-      status: 'Checked-In',
-    },
-    {
-      id: 'att-2',
-      trade: 'Formwork & Shuttering',
-      headcount: 5,
-      shift: '07:30 - 17:00 (Day)',
-      supervisorInCharge: 'Sunil Perera',
-      status: 'Checked-In',
-    },
-    {
-      id: 'att-3',
-      trade: 'Ready-Mix Concrete Gang',
-      headcount: 4,
-      shift: '08:00 - 18:00 (Pour Shift)',
-      supervisorInCharge: 'Sunil Perera',
-      status: 'Checked-In',
-    },
-    {
-      id: 'att-4',
-      trade: 'Site Safety & Logistics',
-      headcount: 3,
-      shift: '07:00 - 17:30 (Day)',
-      supervisorInCharge: 'Sunil Perera',
-      status: 'Checked-In',
-    },
-  ]);
-
-  public readonly materialReceipts = signal<GateMaterialReceipt[]>([
-    {
-      id: 'grn-001',
-      docketNumber: 'GRN-2026-0881',
-      supplier: 'Tokyo Super Cement Lanka PLC',
-      material: 'Portland Pozzolana Cement (50kg bags)',
-      quantity: '400 Bags',
-      vehicleNumber: 'WP-DA-4891',
-      timeReceived: '08:45 AM Today',
-      inspectedBy: 'Sunil Perera',
-    },
-    {
-      id: 'grn-002',
-      docketNumber: 'GRN-2026-0882',
-      supplier: 'Melwire Rolling Mills',
-      material: 'RB500 High-Yield Deformed Rebar (16mm)',
-      quantity: '4.5 Metric Tonnes',
-      vehicleNumber: 'WP-LI-2204',
-      timeReceived: '11:15 AM Today',
-      inspectedBy: 'Sunil Perera',
-    },
-  ]);
-
-  public readonly approvedDrawings = signal<ApprovedDrawing[]>([
-    {
-      id: 'dwg-01',
-      drawingNumber: 'STR-F-102-REV-C',
-      title: 'First Floor Suspended Slab Reinforcement Layout',
-      discipline: 'Structural',
-      revision: 'Rev C',
-      status: 'APPROVED FOR CONSTRUCTION',
-      dateIssued: '2026-02-10',
-    },
-    {
-      id: 'dwg-02',
-      drawingNumber: 'ARC-GF-004-REV-B',
-      title: 'Ground Floor Setting Out & Brickwork Details',
-      discipline: 'Architectural',
-      revision: 'Rev B',
-      status: 'APPROVED FOR CONSTRUCTION',
-      dateIssued: '2026-01-20',
-    },
-    {
-      id: 'dwg-03',
-      drawingNumber: 'MEP-DR-01-REV-A',
-      title: 'Ground Floor Under-Slab Drainage & Soil Pipe Layout',
-      discipline: 'MEP',
-      revision: 'Rev A',
-      status: 'APPROVED FOR CONSTRUCTION',
-      dateIssued: '2026-02-05',
-    },
-  ]);
-
-  public readonly directives = signal<SiteDirectiveMessage[]>([
-    {
-      id: 'dir-1',
-      sender: 'Eng. Dilshan Wijesinghe',
-      role: 'Project Manager',
-      time: '08:00 AM Today',
-      message:
-        'Please verify rebar cover blocks for the beam B12 before the 2:00 PM ready-mix batch arrives. Ensure slump test is performed on-site.',
-    },
-    {
-      id: 'dir-2',
-      sender: 'Sunil Perera',
-      role: 'Site Supervisor',
-      time: '09:30 AM Today',
-      message:
-        'Cover blocks verified and tied. Slump cone and 6 test cube moulds are prepared at the gate testing zone.',
-    },
-  ]);
+  // Site operational state (populated from /v1/supervisor/projects/{id}/operations and shared stores)
+  public readonly attendanceRecords = signal<SiteAttendanceRecord[]>([]);
+  public readonly materialReceipts = signal<GateMaterialReceipt[]>([]);
+  public readonly approvedDrawings = signal<ApprovedDrawing[]>([]);
+  public readonly directives = signal<SiteDirectiveMessage[]>([]);
 
   public readonly newDirectiveText = signal<string>('');
 
@@ -252,8 +148,13 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
     const idParam = this.route.snapshot.paramMap.get('projectId');
     if (idParam) {
       this.projectId.set(idParam);
-      const found = MOCK_PROJECTS_LIST.find((p) => p.id === idParam);
-      this.project.set(found || null);
+      const found = this.projectsService.getProjectById(idParam);
+      this.project.set(found);
+      this.projectsService.loadProjectWorkspace(idParam).subscribe((res) => {
+        if (res?.project) this.project.set(res.project);
+      });
+      this.opsService.loadProjectOperations(idParam);
+      this.commsService.loadProjectChat(idParam);
     }
 
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as SupervisorWorkspaceTab;

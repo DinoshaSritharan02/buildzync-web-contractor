@@ -1,3 +1,4 @@
+import { MOCK_EXTERNAL_VENDORS, MOCK_MATERIAL_RECEIPTS, MOCK_MATERIAL_REQUESTS, MOCK_PURCHASE_ORDERS } from '../../../../../testing/fixtures/procurement.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { AuthUser, UserRole } from '../../../../core/auth/auth.models';
@@ -37,7 +38,7 @@ describe('MaterialsPurchasingTabComponent (CON-SCR-020 / M6-03)', () => {
     procurementService = TestBed.inject(ProcurementService);
     authContext = TestBed.inject(AuthContextService);
     authContext.setUser(mockPm);
-    procurementService.resetToFixtures();
+    procurementService.hydrateForTesting(MOCK_MATERIAL_REQUESTS, MOCK_PURCHASE_ORDERS, MOCK_MATERIAL_RECEIPTS, MOCK_EXTERNAL_VENDORS);
 
     fixture = TestBed.createComponent(MaterialsPurchasingTabComponent);
     component = fixture.componentInstance;

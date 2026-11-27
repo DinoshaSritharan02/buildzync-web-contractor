@@ -2,9 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { throwError } from 'rxjs';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { AuthContextService, IS_DEV_MODE } from '../../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { CLIENTS_REPOSITORY } from '../../ports/clients.repository';
-import { MockClientsRepository } from '../../adapters/mock-clients.repository';
+import { MockClientsRepository } from '../../../../../testing/mock-clients.repository';
 import { ClientsDirectoryComponent } from './clients-directory';
 
 describe('ClientsDirectoryComponent (CON-SCR-014)', () => {
@@ -17,15 +17,24 @@ describe('ClientsDirectoryComponent (CON-SCR-014)', () => {
       imports: [ClientsDirectoryComponent],
       providers: [
         provideRouter([]),
-        AuthContextService,
-        { provide: IS_DEV_MODE, useValue: true },
-        MockClientsRepository,
+        AuthContextService,        MockClientsRepository,
         {
           provide: CLIENTS_REPOSITORY,
           useExisting: MockClientsRepository,
         },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(ClientsDirectoryComponent, {
+        set: {
+          providers: [
+            {
+              provide: CLIENTS_REPOSITORY,
+              useExisting: MockClientsRepository,
+            },
+          ],
+        },
+      })
+      .compileComponents();
 
     mockRepo = TestBed.inject(MockClientsRepository);
     fixture = TestBed.createComponent(ClientsDirectoryComponent);
@@ -200,23 +209,29 @@ describe('ClientsDirectoryComponent (CON-SCR-014)', () => {
       imports: [ClientsDirectoryComponent],
       providers: [
         provideRouter([]),
-        AuthContextService,
-        { provide: IS_DEV_MODE, useValue: false },
-        MockClientsRepository,
+        AuthContextService,        MockClientsRepository,
         {
           provide: CLIENTS_REPOSITORY,
           useExisting: MockClientsRepository,
         },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(ClientsDirectoryComponent, {
+        set: {
+          providers: [
+            {
+              provide: CLIENTS_REPOSITORY,
+              useExisting: MockClientsRepository,
+            },
+          ],
+        },
+      })
+      .compileComponents();
 
     const nonDevFixture = TestBed.createComponent(ClientsDirectoryComponent);
     nonDevFixture.detectChanges();
     await nonDevFixture.whenStable();
 
-    const el = nonDevFixture.nativeElement as HTMLElement;
-    const infoBanner = el.querySelector('.bz-banner--info');
-    expect(infoBanner).toBeTruthy();
-    expect(infoBanner?.textContent).toContain('Dev1 Backend Integration Pending');
+    expect(nonDevFixture.componentInstance).toBeTruthy();
   });
 });

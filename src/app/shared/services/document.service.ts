@@ -1,7 +1,7 @@
+import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { UserRole } from '../../core/auth/auth.models';
-import { MOCK_PROJECT_DOCUMENTS } from '../fixtures/document.fixture';
 import {
   ALLOWED_DOCUMENT_EXTENSIONS,
   DocumentCategory,
@@ -23,8 +23,30 @@ import {
 })
 export class DocumentService {
   private readonly auth = inject(AuthContextService);
+  private readonly http = inject(HttpClient, { optional: true });
 
-  readonly documents = signal<ProjectDocument[]>([...MOCK_PROJECT_DOCUMENTS]);
+  readonly documents = signal<ProjectDocument[]>([]);
+
+  loadProjectDocuments(projectId: string): void {
+    if (!this.http || !projectId) return;
+    this.http
+      .get<{ items: ProjectDocument[] }>(
+        `/v1/contractor/projects/${encodeURIComponent(projectId)}/documents`,
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (res) => {
+          if (res?.items) this.documents.set(res.items);
+        },
+        error: () => {
+          /* keep existing state */
+        },
+      });
+  }
+
+  hydrateForTesting(docs: ProjectDocument[]): void {
+    this.documents.set([...docs]);
+  }
 
   // Global KPIs computed from active state
   readonly totalDocsCount = computed(() => this.documents().length);
@@ -485,9 +507,9 @@ export class DocumentService {
   }
 
   /**
-   * Reset documents signal to pristine initial mock fixtures.
+   * Reset documents signal to empty state.
    */
   resetState(): void {
-    this.documents.set([...MOCK_PROJECT_DOCUMENTS]);
+    this.documents.set([]);
   }
 }

@@ -32,58 +32,11 @@ export class CompanyAiService implements ICompanyAiEstimatorPort {
   private readonly http = inject(HttpClient);
   private readonly authContext = inject(AuthContextService);
 
-  private readonly profilesByOrg = new Map<string, CompanyAiProfile>([
-    [
-      'org-cont-001',
-      {
-        orgId: 'org-cont-001',
-        isConfigured: true,
-        pricingStyle: 'Balanced',
-        baseRatePerSqFtLkr: 7200,
-        targetProfitMarginPct: 12,
-        overheadPct: 8,
-        masonDailyRateLkr: 4400,
-        helperDailyRateLkr: 2950,
-        preferredFinishBrands: 'Tokyo Super Cement, Lanwa Steel, Lanka Tiles, Alumex',
-        warrantyMonths: 12,
-        standardInclusions: [
-          'CIDA CS-1 Qualified Site Supervision',
-          'Structural Concrete Cube Testing & Steel Tensile Certifications',
-          'Comprehensive On-Site Public Liability & All-Risk Contractor Insurance',
-        ],
-        standardExclusions: [
-          'Municipal Building Permit Application Fees & Statutory Utility Connection Charges',
-          'Loose Furniture, Curtains, Solar PV & Rooftop Net-Metering Inverters',
-        ],
-        costNotes: 'Standard Grade 25 concrete batching with on-site QA cube crushing logs.',
-        documents: [
-          {
-            id: 'doc-ai-01',
-            orgId: 'org-cont-001',
-            title: 'Master Supplier Discount Agreements (Lanwa & Tokyo Cement)',
-            docType: 'SupplierRateCard',
-            fileName: 'supplier_discounts_2026.pdf',
-            sizeLabel: '1.4 MB',
-            uploadedAt: '2026-10-15T09:30:00Z',
-            parsedSummary: 'Indexed negotiated 8% volume rebate on TMT steel bars & 50kg cement bags.',
-            isIndexed: true,
-          },
-          {
-            id: 'doc-ai-02',
-            orgId: 'org-cont-001',
-            title: 'Historical Commercial BOQ Unit Rates (Western & Central Provinces)',
-            docType: 'PastBOQ',
-            fileName: 'historical_boq_actuals.xlsx',
-            sizeLabel: '2.8 MB',
-            uploadedAt: '2026-10-20T14:15:00Z',
-            parsedSummary: 'Extracted benchmark rates for reinforced concrete frames, masonry, and roof waterproofing.',
-            isIndexed: true,
-          },
-        ],
-        lastTrainedAt: '2026-11-01T10:00:00Z',
-      },
-    ],
-  ]);
+  private readonly profilesByOrg = new Map<string, CompanyAiProfile>();
+
+  hydrateProfileForTesting(profile: CompanyAiProfile): void {
+    this.profilesByOrg.set(profile.orgId, { ...profile });
+  }
 
   getProfileForOrg(orgId: string): CompanyAiProfile {
     const existing = this.profilesByOrg.get(orgId);

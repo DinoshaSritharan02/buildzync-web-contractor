@@ -12,7 +12,7 @@ if (!(globalThis as any)[ANGULAR_TESTBED_SETUP]) {
   }
 }
 
-import { AuthContextService, IS_DEV_MODE } from './auth-context.service';
+import { AuthContextService } from './auth-context.service';
 import { AuthSession, UserRole } from './auth.models';
 
 describe('AuthContextService', () => {
@@ -24,15 +24,11 @@ describe('AuthContextService', () => {
     service = TestBed.inject(AuthContextService);
   });
 
-  it('should initialize unauthenticated by default with switchRole disabled', () => {
+  it('should initialize unauthenticated by default', () => {
     expect(service.isAuthenticated()).toBe(false);
     expect(service.currentUser()).toBeNull();
     expect(service.currentRole()).toBeNull();
     expect(service.accessToken()).toBeNull();
-
-    service.switchRole(UserRole.ContractorPM);
-    expect(service.isAuthenticated()).toBe(false);
-    expect(service.currentUser()).toBeNull();
   });
 
   it('should store real session details via setSession boundary and clear on sign out', () => {
@@ -79,18 +75,5 @@ describe('AuthContextService', () => {
     expect(service.isPM()).toBe(false);
     expect(service.hasProjectAccess('proj-active-001')).toBe(true);
     expect(service.hasProjectAccess('proj-unassigned')).toBe(false);
-  });
-
-  it('should allow test-only switchRole when IS_DEV_MODE is explicitly true', () => {
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [{ provide: IS_DEV_MODE, useValue: true }, AuthContextService],
-    });
-    const testService = TestBed.inject(AuthContextService);
-    expect(testService.isAuthenticated()).toBe(false);
-
-    testService.switchRole(UserRole.SiteSupervisor);
-    expect(testService.currentRole()).toBe(UserRole.SiteSupervisor);
-    expect(testService.isSupervisor()).toBe(true);
   });
 });

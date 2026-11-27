@@ -15,7 +15,6 @@ import {
   ClientSummary,
 } from '../../models/clients.model';
 import { CLIENTS_REPOSITORY } from '../../ports/clients.repository';
-import { MockClientsRepository } from '../../adapters/mock-clients.repository';
 import { HttpClientsRepository } from '../../adapters/http-clients.repository';
 
 @Component({
@@ -33,12 +32,7 @@ import { HttpClientsRepository } from '../../adapters/http-clients.repository';
   providers: [
     {
       provide: CLIENTS_REPOSITORY,
-      useFactory: () => {
-        const auth = inject(AuthContextService);
-        return auth.isDevEnvironment()
-          ? inject(MockClientsRepository)
-          : inject(HttpClientsRepository);
-      },
+      useExisting: HttpClientsRepository,
     },
   ],
   templateUrl: './clients-directory.html',

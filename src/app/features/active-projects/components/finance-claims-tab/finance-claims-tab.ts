@@ -6,7 +6,7 @@ import { formatDateShort, formatDateTime, formatLkr } from '../../../../core/for
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
-import { MOCK_MILESTONES } from '../../../../shared/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import {
   ClaimCategory,
   ClaimRemittance,
@@ -46,6 +46,7 @@ export class FinanceClaimsTabComponent {
   readonly projectId = input.required<string>();
 
   private readonly financeService = inject(FinanceService);
+  private readonly projectsService = inject(ContractorProjectsService);
   private readonly auth = inject(AuthContextService);
 
   readonly formatMoney = formatLkr;
@@ -100,45 +101,8 @@ export class FinanceClaimsTabComponent {
   readonly rentalDailyRateLkr = signal<number>(35000);
   readonly rentalPaymentRef = signal<string>('HIRE-2026-05');
 
-  // Accrued Salary Pool State
-  readonly salaryPoolShifts = signal<AccruedPoolShift[]>([
-    {
-      id: 'sh-01',
-      date: '2026-03-21',
-      workerName: 'Sunil Wickramasinghe',
-      trade: 'Mason / Concrete Specialist',
-      milestoneId: 'ms-002',
-      shiftHours: 8,
-      calculatedWageLkr: 4500,
-    },
-    {
-      id: 'sh-02',
-      date: '2026-03-21',
-      workerName: 'Nihal Jayasuriya',
-      trade: 'Bar Bender & Steel Fixer',
-      milestoneId: 'ms-002',
-      shiftHours: 8,
-      calculatedWageLkr: 4200,
-    },
-    {
-      id: 'sh-03',
-      date: '2026-03-21',
-      workerName: 'Chaminda Silva',
-      trade: 'Carpenter / Formwork Master',
-      milestoneId: 'ms-002',
-      shiftHours: 8,
-      calculatedWageLkr: 4200,
-    },
-    {
-      id: 'sh-04',
-      date: '2026-03-22',
-      workerName: 'Roshan Bandara',
-      trade: 'Assistant / Helper',
-      milestoneId: 'ms-002',
-      shiftHours: 8,
-      calculatedWageLkr: 3200,
-    },
-  ]);
+  // Accrued Salary Pool State (populated from attendance/finance backend endpoints)
+  readonly salaryPoolShifts = signal<AccruedPoolShift[]>([]);
   readonly selectedPoolShiftIds = signal<string[]>([]);
 
   // Permissions
@@ -146,7 +110,11 @@ export class FinanceClaimsTabComponent {
   readonly isSupervisor = computed(() => this.auth.isSupervisor());
 
   // Data queries
-  readonly milestones = signal<Milestone[]>([...MOCK_MILESTONES]);
+  readonly localMilestones = signal<Milestone[]>([]);
+  readonly milestones = computed<Milestone[]>(() => {
+    const local = this.localMilestones();
+    return local.length > 0 ? local : this.projectsService.getMilestonesForProject(this.projectId());
+  });
   readonly claims = computed(() => this.financeService.getClaimsByProject(this.projectId()));
   readonly expenses = computed(() => this.financeService.getExpensesByProject(this.projectId()));
   readonly enrichedPayments = computed(() =>
