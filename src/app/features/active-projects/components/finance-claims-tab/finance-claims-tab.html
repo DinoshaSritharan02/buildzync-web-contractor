@@ -1,57 +1,64 @@
 <div class="finance-claims-container">
   <!-- Top Commercial Finance Command Header -->
-  <div class="fin-sector-header mb-4">
-    <div class="flex-between flex-wrap mb-3" style="gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); padding-bottom: 12px;">
-      <div>
-        <div class="flex-row" style="gap: 8px; align-items: center;">
-          <app-bz-icon name="wallet" [size]="20" style="color: var(--bz-orange, #ff6b00);" />
-          <h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #ffffff;">
-            Commercial Finance, Stage Budget Control &amp; Owner Claims
-          </h3>
+  <div class="fin-sector-header">
+    <div class="flex-between flex-wrap header-meta-row">
+      <div class="flex-row header-title-group">
+        <div class="fin-icon-circle">
+          <app-bz-icon name="wallet" [size]="20" style="color: #ff6b00;" />
         </div>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #cbd5e1;">
-          Tracks agreed stage budgets against actual materials, crew payroll, machinery rentals &amp; verified owner receipts.
-        </p>
+        <div>
+          <div class="flex-row" style="gap: 8px; align-items: center;">
+            <h3 class="fin-main-title">
+              Commercial Finance, Stage Budget Control &amp; Owner Claims
+            </h3>
+            <span class="fin-badge-pm">
+              <span class="pulse-dot"></span> PM Authorized
+            </span>
+          </div>
+          <p class="fin-subtitle">
+            Tracks agreed stage budgets against actual materials, crew payroll, machinery rentals &amp; verified owner receipts.
+          </p>
+        </div>
       </div>
-      <div class="flex-row flex-wrap" style="gap: 8px;">
+      <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
         <span class="fin-owner-tag">Internal Cost Splits &middot; PM Only</span>
         <span class="synced-date-tag">Live Stage &amp; Payroll Sync</span>
       </div>
     </div>
 
     <!-- 4 Executive Commercial KPIs -->
-    <div class="bz-grid bz-grid-4" style="gap: 12px;">
+    <div class="fin-kpi-grid">
       <!-- KPI 1: Revised Contract Value -->
-      <div class="fin-metric-chip">
-        <div class="flex-between text-xs" style="color: #94a3b8; margin-bottom: 4px;">
-          <span>REVISED CONTRACT VALUE</span>
-          <span style="color: #38bdf8;">Owner Agreed</span>
+      <div class="fin-metric-chip fin-metric-chip--cyan">
+        <div class="flex-between text-xs fin-kpi-top">
+          <span class="fin-kpi-label">REVISED CONTRACT VALUE</span>
+          <span class="fin-kpi-badge fin-kpi-badge--cyan">Owner Agreed</span>
         </div>
-        <div class="bz-money" style="font-size: 19px; font-weight: 800; color: #ffffff;">
+        <div class="bz-money fin-kpi-val">
           {{ formatMoney(revisedContractValue()) }}
         </div>
-        <div class="text-xs" style="color: #cbd5e1; margin-top: 6px; font-size: 11px;">
+        <div class="fin-kpi-sub">
           Base: <strong>{{ formatMoney(quotationBaselineTotal()) }}</strong> &middot; Add-ons:
           <strong style="color: #c4b5fd;">+{{ formatMoney(300000) }}</strong>
         </div>
       </div>
 
       <!-- KPI 2: Owner Cash Verified -->
-      <div class="fin-metric-chip" style="background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3);">
-        <div class="flex-between text-xs" style="color: #a7f3d0; margin-bottom: 4px;">
-          <span>OWNER CASH VERIFIED</span>
+      <div class="fin-metric-chip fin-metric-chip--emerald">
+        <div class="flex-between text-xs fin-kpi-top">
+          <span class="fin-kpi-label">OWNER CASH VERIFIED</span>
           @if (inTransitVerificationCount() > 0) {
-            <span style="background: #f59e0b; color: #0f172a; padding: 1px 6px; border-radius: 999px; font-weight: 700; font-size: 10px;">
+            <span class="fin-kpi-badge fin-kpi-badge--amber">
               {{ inTransitVerificationCount() }} To Verify
             </span>
           } @else {
-            <span style="color: #34d399;">Cleared</span>
+            <span class="fin-kpi-badge fin-kpi-badge--emerald">Cleared</span>
           }
         </div>
-        <div class="bz-money" style="font-size: 19px; font-weight: 800; color: #34d399;">
+        <div class="bz-money fin-kpi-val" style="color: #34d399;">
           {{ formatMoney(totalVerifiedReceived()) }}
         </div>
-        <div class="text-xs" style="color: #a7f3d0; margin-top: 6px; font-size: 11px;">
+        <div class="fin-kpi-sub" style="color: #a7f3d0;">
           @if (totalInTransitPayments() > 0) {
             In-Transit: <strong>{{ formatMoney(totalInTransitPayments()) }}</strong> &middot;
           }
@@ -60,15 +67,15 @@
       </div>
 
       <!-- KPI 3: Actual Cost + Accrued Burn -->
-      <div class="fin-metric-chip" style="background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3);">
-        <div class="flex-between text-xs" style="color: #fde68a; margin-bottom: 4px;">
-          <span>ACTUAL COST + ACCRUED</span>
-          <span style="color: #fbbf24;">{{ overallBurnPct() }}% of Base</span>
+      <div class="fin-metric-chip fin-metric-chip--amber">
+        <div class="flex-between text-xs fin-kpi-top">
+          <span class="fin-kpi-label">ACTUAL COST + ACCRUED</span>
+          <span class="fin-kpi-badge fin-kpi-badge--amber">{{ overallBurnPct() }}% of Base</span>
         </div>
-        <div class="bz-money" style="font-size: 19px; font-weight: 800; color: #fcd34d;">
+        <div class="bz-money fin-kpi-val" style="color: #fcd34d;">
           {{ formatMoney(totalActualAndAccruedCost()) }}
         </div>
-        <div class="text-xs" style="color: #fde68a; margin-top: 6px; font-size: 11px;">
+        <div class="fin-kpi-sub" style="color: #fde68a;">
           Spent: <strong>{{ formatMoney(expenses().length > 0 ? 3310000 : 0) }}</strong> &middot; Accrued:
           <strong>{{ formatMoney(totalSalaryPoolAccrued() + 1450000) }}</strong>
         </div>
@@ -77,26 +84,26 @@
       <!-- KPI 4: Projected Contractor Margin -->
       <div
         class="fin-metric-chip"
-        [style.background]="projectedNetMargin() >= 0 ? 'rgba(56, 189, 248, 0.12)' : 'rgba(239, 68, 68, 0.16)'"
-        [style.border-color]="projectedNetMargin() >= 0 ? 'rgba(56, 189, 248, 0.3)' : 'rgba(239, 68, 68, 0.4)'"
+        [class.fin-metric-chip--cyan]="projectedNetMargin() >= 0"
+        [class.fin-metric-chip--danger]="projectedNetMargin() < 0"
       >
-        <div class="flex-between text-xs" style="color: #e2e8f0; margin-bottom: 4px;">
-          <span>PROJECTED NET MARGIN</span>
+        <div class="flex-between text-xs fin-kpi-top">
+          <span class="fin-kpi-label">PROJECTED NET MARGIN</span>
           <span
-            style="font-weight: 700;"
-            [style.color]="projectedNetMargin() >= 0 ? '#38bdf8' : '#fca5a5'"
+            class="fin-kpi-badge"
+            [class.fin-kpi-badge--cyan]="projectedNetMargin() >= 0"
+            [class.fin-kpi-badge--danger]="projectedNetMargin() < 0"
           >
             {{ projectedMarginPct() }}%
           </span>
         </div>
         <div
-          class="bz-money"
-          style="font-size: 19px; font-weight: 800;"
+          class="bz-money fin-kpi-val"
           [style.color]="projectedNetMargin() >= 0 ? '#7dd3fc' : '#fca5a5'"
         >
           {{ formatMoney(projectedNetMargin()) }}
         </div>
-        <div class="text-xs" style="color: #cbd5e1; margin-top: 6px; font-size: 11px;">
+        <div class="fin-kpi-sub">
           Accrued Salary Pool: <strong>{{ salaryPoolShifts().length }}</strong> shifts
         </div>
       </div>
@@ -104,18 +111,20 @@
   </div>
 
   <!-- In-App Payment Invariant Safeguard Banner -->
-  <div class="finance-safeguard-banner mb-3 flex-between flex-wrap" style="gap: 8px;">
-    <div class="flex-row" style="gap: 8px; align-items: center;">
-      <app-bz-icon name="info" [size]="18" style="color: #0284c7;" />
-      <span class="text-xs">
-        <strong>Payment Invariant:</strong> BuildZync records external bank transfer verification and receipts only. No automated wallet or in-app money transfer gateway is executed inside the application.
+  <div class="finance-safeguard-banner flex-between flex-wrap">
+    <div class="flex-row" style="gap: 10px; align-items: center;">
+      <div class="safeguard-icon-wrap">
+        <app-bz-icon name="shield" [size]="16" style="color: #0284c7;" />
+      </div>
+      <span class="text-xs safeguard-text">
+        <strong style="color: #0369a1;">Payment Invariant:</strong> BuildZync records external bank transfer verification and receipts only. No automated wallet or in-app money transfer gateway is executed inside the application.
       </span>
     </div>
     <span class="safeguard-tag">PM Verification Authority</span>
   </div>
 
   <!-- 4-Section Finance Navigation Bar -->
-  <div class="fin-pipeline-nav mb-4">
+  <div class="fin-pipeline-nav">
     <button
       type="button"
       class="fin-nav-pill"
@@ -167,15 +176,21 @@
 
   <!-- Feedback Banners -->
   @if (actionSuccess()) {
-    <div class="bz-banner bz-banner--success mb-3 flex-between">
-      <span>{{ actionSuccess() }}</span>
+    <div class="bz-banner bz-banner--success flex-between">
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon name="check" [size]="16" />
+        <span>{{ actionSuccess() }}</span>
+      </div>
       <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionSuccess.set(null)">Dismiss</button>
     </div>
   }
 
   @if (actionError()) {
-    <div class="bz-banner bz-banner--danger mb-3 flex-between">
-      <span>{{ actionError() }}</span>
+    <div class="bz-banner bz-banner--danger flex-between">
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon name="alert" [size]="16" />
+        <span>{{ actionError() }}</span>
+      </div>
       <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionError.set(null)">Dismiss</button>
     </div>
   }
@@ -184,22 +199,22 @@
   <!-- TAB 1: STAGE BUDGET & COST CONTROL                                     -->
   <!-- ====================================================================== -->
   @if (activeSection() === 'stages') {
-    <div class="bz-card mb-4" style="padding: 18px;">
-      <div class="flex-between flex-wrap mb-3" style="gap: 10px; border-bottom: 1px solid var(--bz-border, #e2e8f0); padding-bottom: 10px;">
+    <div class="bz-card section-card">
+      <div class="flex-between flex-wrap section-header-bar">
         <div>
-          <h3 class="bz-card-title" style="margin: 0;">Agreed Stage Budget vs Actual Cost Burn</h3>
-          <p class="bz-card-subtitle" style="margin-top: 3px;">
+          <h3 class="bz-card-title">Agreed Stage Budget vs Actual Cost Burn</h3>
+          <p class="bz-card-subtitle">
             Each work stage tracks its Owner-agreed cap against real-time Materials, Attendance Crew Salaries, Machinery Rentals &amp; Overheads.
           </p>
         </div>
-        <div class="flex-row" style="gap: 8px;">
-          <span class="fin-pill-badge" style="background: #ecfdf5; color: #065f46;">&lt;80% On Track</span>
-          <span class="fin-pill-badge" style="background: #fef3c7; color: #92400e;">80-100% Watch</span>
-          <span class="fin-pill-badge" style="background: #fee2e2; color: #991b1b;">&gt;100% Overrun</span>
+        <div class="flex-row flex-wrap" style="gap: 6px;">
+          <span class="fin-pill-badge badge-healthy">&lt;80% On Track</span>
+          <span class="fin-pill-badge badge-warning">80-100% Watch</span>
+          <span class="fin-pill-badge badge-overrun">&gt;100% Overrun</span>
         </div>
       </div>
 
-      <div style="display: flex; flex-direction: column; gap: 14px;">
+      <div class="stage-cards-stack">
         @for (st of stageSummaries(); track st.milestoneId) {
           <div
             class="fin-stage-card"
@@ -207,12 +222,12 @@
             [class.fin-stage-card--warning]="st.healthTone === 'warning'"
             [class.fin-stage-card--overrun]="st.healthTone === 'overrun'"
           >
-            <div class="flex-between flex-wrap" style="gap: 10px; align-items: flex-start;">
+            <div class="flex-between flex-wrap" style="gap: 12px; align-items: flex-start;">
               <div>
                 <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
-                  <strong style="font-size: 15px; color: var(--bz-navy, #0f172a);">{{ st.milestoneTitle }}</strong>
+                  <strong class="stage-title">{{ st.milestoneTitle }}</strong>
                   <app-status-badge [status]="st.status" />
-                  <span class="fin-pill-badge" style="background: #f1f5f9; color: #334155;">
+                  <span class="fin-pill-badge badge-neutral">
                     Weight: {{ st.weightPct }}% &middot; Work: {{ st.percentComplete }}%
                   </span>
                 </div>
@@ -225,11 +240,10 @@
                 </div>
               </div>
 
-              <div style="text-align: right;">
+              <div class="stage-right-stats">
                 <div class="text-xs text-muted">Remaining Stage Margin</div>
                 <div
-                  class="bz-money font-bold"
-                  style="font-size: 16px;"
+                  class="bz-money font-bold stage-margin-val"
                   [style.color]="st.remainingBudgetLkr >= 0 ? '#059669' : '#dc2626'"
                 >
                   {{ formatMoney(st.remainingBudgetLkr) }}
@@ -260,26 +274,26 @@
             <div class="fin-cost-grid mt-3">
               <div class="fin-cost-tile">
                 <div class="text-xs text-muted">Materials (PO + Disbursed)</div>
-                <div class="bz-money font-bold mt-1" style="color: var(--bz-navy, #0f172a);">{{ formatMoney(st.materialsTotalLkr) }}</div>
-                <div class="text-xs text-muted" style="font-size: 10.5px;">Paid: {{ formatMoney(st.materialsDisbursedLkr) }}</div>
+                <div class="bz-money font-bold mt-1 tile-val" style="color: var(--bz-navy, #0f172a);">{{ formatMoney(st.materialsTotalLkr) }}</div>
+                <div class="text-xs text-muted sub-note">Paid: {{ formatMoney(st.materialsDisbursedLkr) }}</div>
               </div>
 
               <div class="fin-cost-tile">
                 <div class="text-xs text-muted">Worker Salaries</div>
-                <div class="bz-money font-bold mt-1" style="color: #c2410c;">{{ formatMoney(st.salariesTotalLkr) }}</div>
-                <div class="text-xs text-muted" style="font-size: 10.5px;">Accrued: {{ formatMoney(st.salariesAccruedLkr) }}</div>
+                <div class="bz-money font-bold mt-1 tile-val" style="color: #c2410c;">{{ formatMoney(st.salariesTotalLkr) }}</div>
+                <div class="text-xs text-muted sub-note">Accrued: {{ formatMoney(st.salariesAccruedLkr) }}</div>
               </div>
 
               <div class="fin-cost-tile">
                 <div class="text-xs text-muted">Machinery &amp; Plant Hire</div>
-                <div class="bz-money font-bold mt-1" style="color: #0369a1;">{{ formatMoney(st.machineryLkr) }}</div>
-                <div class="text-xs text-muted" style="font-size: 10.5px;">External Equipment</div>
+                <div class="bz-money font-bold mt-1 tile-val" style="color: #0369a1;">{{ formatMoney(st.machineryLkr) }}</div>
+                <div class="text-xs text-muted sub-note">External Equipment</div>
               </div>
 
               <div class="fin-cost-tile">
                 <div class="text-xs text-muted">Overheads &amp; Misc</div>
-                <div class="bz-money font-bold mt-1" style="color: #475569;">{{ formatMoney(st.overheadLkr) }}</div>
-                <div class="text-xs text-muted" style="font-size: 10.5px;">Total Burn: {{ formatMoney(st.totalCostLkr) }}</div>
+                <div class="bz-money font-bold mt-1 tile-val" style="color: #475569;">{{ formatMoney(st.overheadLkr) }}</div>
+                <div class="text-xs text-muted sub-note">Total Burn: {{ formatMoney(st.totalCostLkr) }}</div>
               </div>
             </div>
           </div>
@@ -293,11 +307,13 @@
   <!-- ====================================================================== -->
   @if (activeSection() === 'claims') {
     <!-- SECTION A: ACCRUED WORKFORCE SALARY POOL -->
-    <div class="fin-pool-banner mb-4">
-      <div class="flex-between flex-wrap mb-3" style="gap: 12px; border-bottom: 1px solid #fdba74; padding-bottom: 10px;">
+    <div class="fin-pool-banner">
+      <div class="flex-between flex-wrap pool-header-row">
         <div>
           <div class="flex-row" style="gap: 8px; align-items: center;">
-            <app-bz-icon name="users" [size]="18" style="color: #c2410c;" />
+            <div class="pool-icon-wrap">
+              <app-bz-icon name="users" [size]="16" style="color: #c2410c;" />
+            </div>
             <h3 class="bz-card-title" style="margin: 0; color: #9a3412;">
               Accrued Workforce Salary Pool ({{ salaryPoolShifts().length }} Shifts)
             </h3>
@@ -308,7 +324,7 @@
         </div>
         <div style="text-align: right;">
           <div class="text-xs" style="color: #9a3412;">Total Pending Pool Wages</div>
-          <div class="bz-money font-bold" style="font-size: 18px; color: #c2410c;">
+          <div class="bz-money font-bold" style="font-size: 19px; color: #c2410c;">
             {{ formatMoney(totalSalaryPoolAccrued()) }}
           </div>
         </div>
@@ -319,9 +335,9 @@
       }
 
       @if (salaryPoolShifts().length > 0) {
-        <div class="bz-card-compact mb-3" style="background: #ffffff; border-color: #fed7aa;">
-          <div class="flex-between flex-wrap pt-1" style="gap: 10px;">
-            <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
+        <div class="pool-action-bar">
+          <div class="flex-between flex-wrap" style="gap: 10px;">
+            <div class="flex-row flex-wrap" style="gap: 10px; align-items: center;">
               <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="selectAllShifts()">
                 Select All ({{ salaryPoolShifts().length }})
               </button>
@@ -343,11 +359,11 @@
           </div>
         </div>
 
-        <div class="bz-table-wrap" style="background: #ffffff; border-radius: 8px; border: 1px solid #fed7aa;">
+        <div class="bz-table-wrap pool-table-wrap">
           <table class="bz-table" style="min-width: 620px;">
             <thead>
               <tr>
-                <th style="width: 36px;">Sel</th>
+                <th style="width: 38px;">Sel</th>
                 <th>Date</th>
                 <th>Worker &amp; Trade</th>
                 <th>Work Stage</th>
@@ -371,7 +387,7 @@
                     <div class="text-xs text-muted">{{ sh.trade }}</div>
                   </td>
                   <td>
-                    <span class="fin-pill-badge" style="background: #eff6ff; color: #1d4ed8;">Ground Floor Slabs</span>
+                    <span class="fin-pill-badge badge-blue">Ground Floor Slabs</span>
                   </td>
                   <td class="text-xs">{{ sh.shiftHours }}h Standard</td>
                   <td class="bz-money font-bold" style="color: #c2410c;">{{ formatMoney(sh.calculatedWageLkr) }}</td>
@@ -381,18 +397,18 @@
           </table>
         </div>
       } @else {
-        <div class="text-xs text-center p-3" style="background: #ffffff; border-radius: 8px; border: 1px dashed #fdba74; color: #9a3412;">
+        <div class="text-xs text-center p-3 pool-empty-box">
           All recorded site attendance shifts have already been claimed or settled.
         </div>
       }
     </div>
 
     <!-- SECTION B: CLAIMS PIPELINE & PM BANK VERIFICATION -->
-    <div class="bz-card" style="padding: 18px;">
-      <div class="flex-between flex-wrap mb-3" style="gap: 10px; border-bottom: 1px solid var(--bz-border, #e2e8f0); padding-bottom: 10px;">
+    <div class="bz-card section-card">
+      <div class="flex-between flex-wrap section-header-bar">
         <div>
-          <h3 class="bz-card-title" style="margin: 0;">Owner Claims Pipeline &amp; PM Bank Verification</h3>
-          <p class="bz-card-subtitle" style="margin-top: 3px;">
+          <h3 class="bz-card-title">Owner Claims Pipeline &amp; PM Bank Verification</h3>
+          <p class="bz-card-subtitle">
             Milestone Progress Claims, Labour Advance Draws &amp; synced Material Advances. Verify external bank transfers before clearing.
           </p>
         </div>
@@ -408,8 +424,8 @@
 
       <!-- Claim Composer Form -->
       @if (showCustomClaimForm()) {
-        <div class="bz-card-compact mb-4 composer-card">
-          <div class="text-xs font-bold mb-2" style="color: var(--bz-navy, #0f172a);">
+        <div class="composer-card">
+          <div class="composer-title">
             Issue New Milestone Progress / Material Advance / Labour Claim to Owner
           </div>
 
@@ -520,49 +536,44 @@
       }
 
       <!-- Claim Filters Toolbar -->
-      <div class="flex-between flex-wrap mb-3" style="gap: 8px;">
+      <div class="flex-between flex-wrap claim-filters-bar">
         <div class="flex-row flex-wrap" style="gap: 6px;">
           <button
             type="button"
-            class="bz-btn bz-btn-sm"
-            [class.bz-btn-navy]="claimFilter() === 'ALL'"
-            [class.bz-btn-secondary]="claimFilter() !== 'ALL'"
+            class="fin-filter-btn"
+            [class.active]="claimFilter() === 'ALL'"
             (click)="claimFilter.set('ALL')"
           >
             All ({{ claims().length }})
           </button>
           <button
             type="button"
-            class="bz-btn bz-btn-sm"
-            [class.bz-btn-navy]="claimFilter() === 'AwaitingVerification'"
-            [class.bz-btn-secondary]="claimFilter() !== 'AwaitingVerification'"
+            class="fin-filter-btn"
+            [class.active]="claimFilter() === 'AwaitingVerification'"
             (click)="claimFilter.set('AwaitingVerification')"
           >
             Awaiting Verification ({{ inTransitVerificationCount() }})
           </button>
           <button
             type="button"
-            class="bz-btn bz-btn-sm"
-            [class.bz-btn-navy]="claimFilter() === 'PartiallyPaid'"
-            [class.bz-btn-secondary]="claimFilter() !== 'PartiallyPaid'"
+            class="fin-filter-btn"
+            [class.active]="claimFilter() === 'PartiallyPaid'"
             (click)="claimFilter.set('PartiallyPaid')"
           >
             Partially Paid
           </button>
           <button
             type="button"
-            class="bz-btn bz-btn-sm"
-            [class.bz-btn-navy]="claimFilter() === 'Disputed'"
-            [class.bz-btn-secondary]="claimFilter() !== 'Disputed'"
+            class="fin-filter-btn"
+            [class.active]="claimFilter() === 'Disputed'"
             (click)="claimFilter.set('Disputed')"
           >
             Disputed
           </button>
           <button
             type="button"
-            class="bz-btn bz-btn-sm"
-            [class.bz-btn-navy]="claimFilter() === 'PaidAcknowledged'"
-            [class.bz-btn-secondary]="claimFilter() !== 'PaidAcknowledged'"
+            class="fin-filter-btn"
+            [class.active]="claimFilter() === 'PaidAcknowledged'"
             (click)="claimFilter.set('PaidAcknowledged')"
           >
             Cleared
@@ -571,25 +582,25 @@
       </div>
 
       <!-- Active Claims List -->
-      <div style="display: grid; gap: 14px;">
+      <div class="claims-list-stack">
         @for (c of filteredClaims(); track c.id) {
-          <div class="bz-card-compact claim-card">
-            <div class="flex-between flex-wrap" style="gap: 8px; align-items: flex-start;">
+          <div class="claim-card">
+            <div class="flex-between flex-wrap" style="gap: 10px; align-items: flex-start;">
               <div>
-                <div class="flex-row flex-wrap" style="gap: 6px; align-items: center;">
+                <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
                   <span class="claim-num-badge">{{ c.claimNumber }}</span>
-                  <span class="fin-pill-badge" style="background: #e0f2fe; color: #0369a1;">
+                  <span class="fin-pill-badge badge-blue">
                     {{ c.claimCategory }}
                   </span>
-                  <strong style="font-size: 14px; color: var(--bz-navy, #0f172a);">{{ c.title }}</strong>
+                  <strong class="claim-title">{{ c.title }}</strong>
                 </div>
                 <div class="text-xs text-muted mt-1">
                   Stage: <strong>{{ c.milestoneTitle }}</strong> &middot; Evidence: {{ c.supportingEvidenceTitle }}
                 </div>
               </div>
 
-              <div class="flex-row" style="gap: 8px; align-items: center;">
-                <div class="bz-money font-bold" style="color: var(--bz-orange-hover, #ea580c); font-size: 15px;">
+              <div class="flex-row" style="gap: 10px; align-items: center;">
+                <div class="bz-money font-bold claim-amount">
                   {{ formatMoney(c.claimAmountLkr) }}
                 </div>
                 <app-status-badge [status]="c.status" />
@@ -615,7 +626,7 @@
             }
 
             <!-- Balance Status Line -->
-            <div class="flex-between flex-wrap text-xs mt-2 pt-2" style="border-top: 1px dashed var(--bz-border, #e2e8f0);">
+            <div class="flex-between flex-wrap text-xs mt-2 pt-2 balance-strip">
               <div>
                 Verified Received: <strong class="text-success font-bold">{{ formatMoney(c.verifiedAmountLkr) }}</strong>
                 &middot; Remaining Due: <strong class="text-navy font-bold">{{ formatMoney(c.outstandingBalanceLkr) }}</strong>
@@ -641,7 +652,7 @@
                       }
                     </strong>
                   </div>
-                  <span class="text-xs font-bold">
+                  <span class="text-xs font-bold" style="color: inherit; opacity: 0.9;">
                     {{ rem.bankName }} &middot; Ref: {{ rem.referenceNumber }} &middot; {{ rem.dateSent }}
                   </span>
                 </div>
@@ -712,11 +723,11 @@
   <!-- TAB 3: OWNER PAYMENT HISTORY LEDGER                                    -->
   <!-- ====================================================================== -->
   @if (activeSection() === 'history') {
-    <div class="bz-card mb-4" style="padding: 18px;">
+    <div class="bz-card section-card">
       <div class="flex-between flex-wrap mb-3" style="gap: 12px;">
         <div>
-          <h3 class="bz-card-title" style="margin: 0;">Owner Payment Collection Summary</h3>
-          <p class="bz-card-subtitle" style="margin-top: 3px;">
+          <h3 class="bz-card-title">Owner Payment Collection Summary</h3>
+          <p class="bz-card-subtitle">
             Complete audit trail of every LKR received from Project Owner and exactly what milestone, material advance, or payroll draw it settled.
           </p>
         </div>
@@ -735,9 +746,9 @@
       </div>
     </div>
 
-    <div class="bz-card" style="padding: 18px;">
-      <div class="flex-between mb-3">
-        <h3 class="bz-card-title" style="margin: 0;">Chronological Owner Receipt Ledger ({{ enrichedPayments().length }})</h3>
+    <div class="bz-card section-card">
+      <div class="flex-between mb-3" style="gap: 10px;">
+        <h3 class="bz-card-title">Chronological Owner Receipt Ledger ({{ enrichedPayments().length }})</h3>
         @if (inTransitVerificationCount() > 0) {
           <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="activeSection.set('claims')">
             Verify {{ inTransitVerificationCount() }} Pending Transfer(s) &rarr;
@@ -773,7 +784,7 @@
                   }
                 </td>
                 <td>
-                  <span class="fin-pill-badge" style="background: #f1f5f9; color: #334155;">{{ row.categoryLabel }}</span>
+                  <span class="fin-pill-badge badge-neutral">{{ row.categoryLabel }}</span>
                   <div class="text-xs text-muted mt-1">{{ row.stageTitle }}</div>
                 </td>
                 <td class="text-xs">
@@ -792,11 +803,11 @@
                 </td>
                 <td>
                   @if (row.payment.contractorAcknowledged && !row.payment.isDiscrepancy) {
-                    <span class="fin-pill-badge" style="background: #dcfce7; color: #166534;">Verified &amp; Cleared</span>
+                    <span class="fin-pill-badge badge-healthy">Verified &amp; Cleared</span>
                   } @else if (row.payment.isDiscrepancy) {
-                    <span class="fin-pill-badge" style="background: #fee2e2; color: #991b1b;">Discrepancy</span>
+                    <span class="fin-pill-badge badge-overrun">Discrepancy</span>
                   } @else {
-                    <span class="fin-pill-badge" style="background: #fef3c7; color: #92400e;">Awaiting Verification</span>
+                    <span class="fin-pill-badge badge-warning">Awaiting Verification</span>
                   }
                 </td>
                 <td>
@@ -828,11 +839,13 @@
   <!-- TAB 4: MACHINERY RENTALS & DIRECT SITE EXPENSES                        -->
   <!-- ====================================================================== -->
   @if (activeSection() === 'expenses') {
-    <div class="fin-machinery-box mb-4">
-      <div class="flex-between flex-wrap mb-3" style="gap: 10px; border-bottom: 1px solid #86efac; padding-bottom: 10px;">
+    <div class="fin-machinery-box">
+      <div class="flex-between flex-wrap mb-3 machinery-header-row">
         <div>
           <div class="flex-row" style="gap: 8px; align-items: center;">
-            <app-bz-icon name="hardhat" [size]="18" style="color: #15803d;" />
+            <div class="machinery-icon-wrap">
+              <app-bz-icon name="hardhat" [size]="16" style="color: #15803d;" />
+            </div>
             <h3 class="bz-card-title" style="margin: 0; color: #14532d;">
               External Machinery &amp; Equipment Rental Tracker
             </h3>
@@ -889,42 +902,38 @@
     </div>
 
     <!-- Direct Expenses Table -->
-    <div class="bz-card" style="padding: 18px;">
+    <div class="bz-card section-card">
       <div class="flex-between flex-wrap mb-3" style="gap: 10px;">
-        <h3 class="bz-card-title" style="margin: 0;">Direct Project Site Expenses ({{ filteredExpenses().length }})</h3>
+        <h3 class="bz-card-title">Direct Project Site Expenses ({{ filteredExpenses().length }})</h3>
         <div class="flex-row flex-wrap" style="gap: 6px;">
           <button
             type="button"
-            class="bz-btn bz-btn-sm"
-            [class.bz-btn-navy]="expenseFilter() === 'ALL'"
-            [class.bz-btn-secondary]="expenseFilter() !== 'ALL'"
+            class="fin-filter-btn"
+            [class.active]="expenseFilter() === 'ALL'"
             (click)="expenseFilter.set('ALL')"
           >
             All
           </button>
           <button
             type="button"
-            class="bz-btn bz-btn-sm"
-            [class.bz-btn-navy]="expenseFilter() === 'Materials'"
-            [class.bz-btn-secondary]="expenseFilter() !== 'Materials'"
+            class="fin-filter-btn"
+            [class.active]="expenseFilter() === 'Materials'"
             (click)="expenseFilter.set('Materials')"
           >
             Materials
           </button>
           <button
             type="button"
-            class="bz-btn bz-btn-sm"
-            [class.bz-btn-navy]="expenseFilter() === 'Labor'"
-            [class.bz-btn-secondary]="expenseFilter() !== 'Labor'"
+            class="fin-filter-btn"
+            [class.active]="expenseFilter() === 'Labor'"
             (click)="expenseFilter.set('Labor')"
           >
             Labor
           </button>
           <button
             type="button"
-            class="bz-btn bz-btn-sm"
-            [class.bz-btn-navy]="expenseFilter() === 'Equipment'"
-            [class.bz-btn-secondary]="expenseFilter() !== 'Equipment'"
+            class="fin-filter-btn"
+            [class.active]="expenseFilter() === 'Equipment'"
             (click)="expenseFilter.set('Equipment')"
           >
             Equipment
@@ -949,7 +958,7 @@
               <tr>
                 <td class="text-xs">{{ exp.date }}</td>
                 <td>
-                  <span class="fin-pill-badge" style="background: #f1f5f9; color: #334155;">{{ exp.category }}</span>
+                  <span class="fin-pill-badge badge-neutral">{{ exp.category }}</span>
                 </td>
                 <td style="font-weight: 600; font-size: 13px; color: var(--bz-navy, #0f172a);">{{ exp.description }}</td>
                 <td class="text-xs">{{ exp.vendorOrRecipient }}</td>
