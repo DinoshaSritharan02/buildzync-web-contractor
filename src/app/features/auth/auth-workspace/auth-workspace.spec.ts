@@ -365,12 +365,89 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
     });
   });
 
-  describe('Google Sign-In Fail-Closed Guard', () => {
+  describe('Google Sign-In Fail-Closed Guard & Single Button Overlay', () => {
     it('should fail closed without fake requests when real Google SDK is not configured', async () => {
       await component.startGoogleSignIn();
       expect(component.errorMsg()).toContain('No authentication request was sent');
+      expect(component.isSubmitting()).toBe(false);
+      expect(component.isGoogleLoading()).toBe(false);
       expect(authContext.isAuthenticated()).toBe(false);
       http.expectNone(() => true);
+    });
+
+    it('should render only one Google button and mount GSI overlay directly onto it', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelectorAll('.bz-google-btn').length).toBe(1);
+      expect(el.querySelectorAll('.bz-google-overlay').length).toBe(1);
+
+      let capturedCallback: ((resp: { credential?: string }) => void) | null = null;
+      let renderCallCount = 0;
+      (globalThis as { google?: unknown }).google = {
+        accounts: {
+          id: {
+            initialize: (cfg: { callback: (resp: { credential?: string }) => void }) => {
+              capturedCallback = cfg.callback;
+            },
+            prompt: () => undefined,
+            renderButton: (host: HTMLElement) => {
+              renderCallCount++;
+              host.innerHTML = '<div role="button">Google Overlay</div>';
+            },
+          },
+        },
+      };
+
+      try {
+        const overlayHost = el.querySelector('.bz-google-overlay') as HTMLElement;
+        const mountPromise = component.authService.mountGoogleOverlay(
+          overlayHost,
+          (res) => {
+            if (res.onboardingTicket) {
+              component.mode.set('googleOnboarding');
+              component.googleEmail = res.onboardingEmail || '';
+            }
+          },
+          (loading) => component.isGoogleLoading.set(loading),
+        );
+
+        const cfgReq = http.expectOne('/v1/auth/google/config');
+        cfgReq.flush({ enabled: true, contractorClientId: 'test-client.apps.googleusercontent.com' });
+        await Promise.resolve();
+
+        const attemptReq = http.expectOne('/v1/auth/google/attempts');
+        attemptReq.flush({
+          attemptId: 'att_1',
+          authUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+          state: 'st_1',
+          nonce: 'nc_1',
+          expiresAt: '2026-12-01T00:00:00Z',
+        });
+
+        const mounted = await mountPromise;
+        expect(mounted).toBe(true);
+        expect(renderCallCount).toBe(1);
+        expect(el.querySelectorAll('.bz-google-btn').length).toBe(1);
+        expect(capturedCallback).not.toBeNull();
+
+        const callbackPromise = Promise.resolve(
+          capturedCallback!({ credential: 'header.eyJlbWFpbCI6Im5ld0BidWlsZHp5bmMubGsiLCJuYW1lIjoiTmV3IFBNIn0.sig' }),
+        );
+        const exchReq = http.expectOne('/v1/auth/google/exchange');
+        exchReq.flush({
+          outcome: 'OnboardingRequired',
+          onboardingTicket: 'tkt_new_123',
+          email: 'new@buildzync.lk',
+          fullName: 'New PM',
+        });
+
+        await callbackPromise;
+        expect(component.mode()).toBe('googleOnboarding');
+        expect(component.googleEmail).toBe('new@buildzync.lk');
+        expect(component.isGoogleLoading()).toBe(false);
+        expect(component.isSubmitting()).toBe(false);
+      } finally {
+        delete (globalThis as { google?: unknown }).google;
+      }
     });
   });
 });

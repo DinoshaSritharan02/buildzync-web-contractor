@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthContextService } from '../../../core/auth/auth-context.service';
-import { AuthMode, StaffInvitation } from '../../../core/auth/auth.models';
+import { AuthMode, SignInResponse, StaffInvitation } from '../../../core/auth/auth.models';
 import { BzIconComponent } from '../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
 
@@ -26,6 +26,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   readonly errorMsg = signal('');
   readonly infoMsg = signal('');
   readonly isSubmitting = signal(false);
+  readonly isGoogleLoading = signal(false);
 
   readonly inviteToken = signal<string | null>(null);
   readonly inviteLoading = signal(false);
@@ -43,7 +44,24 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   readonly pendingForceChangeEmail = signal('');
   readonly pendingGoogleOnboardingTicket = signal<string | null>(null);
 
-  @ViewChild('googleGsiContainer') googleGsiContainer?: ElementRef<HTMLElement>;
+  private mountedOverlayEl: HTMLElement | null = null;
+  private overlayRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+  @ViewChild('googleGsiOverlay')
+  set googleGsiOverlayRef(ref: ElementRef<HTMLElement> | undefined) {
+    const el = ref?.nativeElement ?? null;
+    if (el === this.mountedOverlayEl) {
+      return;
+    }
+    this.mountedOverlayEl = el;
+    if (this.overlayRefreshTimer) {
+      clearTimeout(this.overlayRefreshTimer);
+      this.overlayRefreshTimer = null;
+    }
+    if (el) {
+      void this.prepareGoogleOverlay(el);
+    }
+  }
 
   // Google Contractor onboarding fields
   googleFullName = '';
@@ -125,6 +143,10 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       clearInterval(this.otpTimerHandle);
       this.otpTimerHandle = null;
     }
+    if (this.overlayRefreshTimer) {
+      clearTimeout(this.overlayRefreshTimer);
+      this.overlayRefreshTimer = null;
+    }
   }
 
   private async loadInviteByToken(token: string): Promise<void> {
@@ -158,33 +180,62 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.switchMode('reset');
   }
 
+  private async prepareGoogleOverlay(overlayEl: HTMLElement, retryAttempt = 0): Promise<void> {
+    const mounted = await this.authService.mountGoogleOverlay(
+      overlayEl,
+      (res) => this.handleGoogleResult(res),
+      (loading) => this.isGoogleLoading.set(loading),
+    );
+    if (overlayEl !== this.mountedOverlayEl || !overlayEl.isConnected) {
+      return;
+    }
+
+    if (mounted) {
+      this.overlayRefreshTimer = setTimeout(() => {
+        if (overlayEl === this.mountedOverlayEl && overlayEl.isConnected) {
+          void this.prepareGoogleOverlay(overlayEl, 0);
+        }
+      }, 240_000);
+    } else if (retryAttempt < 3 && this.authService.hasGoogleSdk()) {
+      this.overlayRefreshTimer = setTimeout(() => {
+        if (overlayEl === this.mountedOverlayEl && overlayEl.isConnected) {
+          void this.prepareGoogleOverlay(overlayEl, retryAttempt + 1);
+        }
+      }, 3000);
+    }
+  }
+
+  private handleGoogleResult(res: SignInResponse): void {
+    if (res.onboardingTicket) {
+      this.pendingGoogleOnboardingTicket.set(res.onboardingTicket);
+      this.googleEmail = res.onboardingEmail || '';
+      this.googleFullName = res.onboardingName || '';
+      this.mode.set('googleOnboarding');
+      this.infoMsg.set('Google account verified. Complete your contracting company details to continue.');
+      return;
+    }
+    if (!res.ok) {
+      if (res.redirectTo) {
+        void this.router.navigateByUrl(res.redirectTo);
+        return;
+      }
+      this.errorMsg.set(res.error || 'Google authentication failed.');
+      return;
+    }
+    if (res.redirectTo) {
+      void this.router.navigateByUrl(res.redirectTo);
+    }
+  }
+
   async startGoogleSignIn(): Promise<void> {
     this.errorMsg.set('');
     this.infoMsg.set('');
-    this.isSubmitting.set(true);
+    this.isGoogleLoading.set(true);
     try {
-      const res = await this.authService.continueWithGoogle(this.googleGsiContainer?.nativeElement ?? null);
-      if (res.onboardingTicket) {
-        this.pendingGoogleOnboardingTicket.set(res.onboardingTicket);
-        this.googleEmail = res.onboardingEmail || '';
-        this.googleFullName = res.onboardingName || '';
-        this.mode.set('googleOnboarding');
-        this.infoMsg.set('Google account verified. Complete your contracting company details to continue.');
-        return;
-      }
-      if (!res.ok) {
-        if (res.redirectTo) {
-          void this.router.navigateByUrl(res.redirectTo);
-          return;
-        }
-        this.errorMsg.set(res.error || 'Google authentication failed.');
-        return;
-      }
-      if (res.redirectTo) {
-        void this.router.navigateByUrl(res.redirectTo);
-      }
+      const res = await this.authService.continueWithGoogle();
+      this.handleGoogleResult(res);
     } finally {
-      this.isSubmitting.set(false);
+      this.isGoogleLoading.set(false);
     }
   }
 

@@ -30,12 +30,13 @@ interface GoogleIdSdk {
     client_id: string;
     nonce?: string;
     use_fedcm_for_prompt?: boolean;
+    ux_mode?: 'popup' | 'redirect';
     callback: (response: { credential?: string }) => void;
   }): void;
   prompt(listener?: (moment: GooglePromptMoment) => void): void;
   renderButton(
     parent: HTMLElement,
-    options: { theme?: string; size?: string; width?: number; text?: string },
+    options: { theme?: string; size?: string; width?: number; text?: string; logo_alignment?: string },
   ): void;
 }
 
@@ -220,11 +221,157 @@ export class AuthService {
     );
   }
 
-  async continueWithGoogle(buttonHostOrHint?: string | HTMLElement | null): Promise<SignInResponse> {
-    const buttonHost = typeof buttonHostOrHint === 'string' || !buttonHostOrHint
-      ? null
-      : buttonHostOrHint;
-    const gsi = (globalThis as { google?: { accounts?: { id?: GoogleIdSdk } } }).google?.accounts?.id;
+  private readGoogleSdk(): GoogleIdSdk | null {
+    return (globalThis as { google?: { accounts?: { id?: GoogleIdSdk } } }).google?.accounts?.id ?? null;
+  }
+
+  hasGoogleSdk(): boolean {
+    return !!this.readGoogleSdk();
+  }
+
+  async waitForGoogleSdk(timeoutMs = 3000): Promise<GoogleIdSdk | null> {
+    const existing = this.readGoogleSdk();
+    if (existing) {
+      return existing;
+    }
+
+    if (typeof document === 'undefined' || !document.querySelector('script[src*="accounts.google.com/gsi/client"]')) {
+      return null;
+    }
+
+    const started = Date.now();
+    while (Date.now() - started < timeoutMs) {
+      await new Promise((r) => setTimeout(r, 80));
+      const loaded = this.readGoogleSdk();
+      if (loaded) {
+        return loaded;
+      }
+    }
+    return null;
+  }
+
+  async mountGoogleOverlay(
+    overlayHost: HTMLElement,
+    onResult: (res: SignInResponse) => void,
+    onLoadingChange: (loading: boolean) => void,
+  ): Promise<boolean> {
+    const gsi = this.readGoogleSdk() ?? (await this.waitForGoogleSdk());
+    if (!gsi || !overlayHost.isConnected) {
+      return false;
+    }
+
+    try {
+      const config = await firstValueFrom(
+        this.http.get<GoogleClientConfig>(`${this.apiConfig.baseUrl}/auth/google/config`),
+      );
+      if (!config.enabled || !config.contractorClientId || !overlayHost.isConnected) {
+        return false;
+      }
+
+      const attempt = await this.initiateGoogleAttempt({
+        clientPlatform: 'AngularContractor',
+        requestedCategory: 'CONTRACTOR_PM',
+      });
+      if (!overlayHost.isConnected) {
+        return false;
+      }
+
+      gsi.initialize({
+        client_id: config.contractorClientId,
+        nonce: attempt.nonce,
+        use_fedcm_for_prompt: false,
+        ux_mode: 'popup',
+        callback: async (resp) => {
+          onLoadingChange(true);
+          let shouldRefreshOverlay = true;
+          try {
+            if (!resp?.credential) {
+              onResult({ ok: false, error: 'Google sign-in did not return an ID token.' });
+              return;
+            }
+            const exchange = await this.exchangeGoogleProof({
+              attemptId: attempt.attemptId,
+              state: attempt.state,
+              clientPlatform: 'AngularContractor',
+              proof: { idToken: resp.credential },
+            });
+            const mapped = this.mapGoogleExchangeResult(exchange, resp.credential);
+            shouldRefreshOverlay = !mapped.ok && !mapped.onboardingTicket;
+            onResult(mapped);
+          } catch (err: unknown) {
+            onResult({
+              ok: false,
+              error: this.extractErrorMessage(err, 'Google authentication failed.'),
+            });
+          } finally {
+            onLoadingChange(false);
+            if (shouldRefreshOverlay && overlayHost.isConnected) {
+              void this.mountGoogleOverlay(overlayHost, onResult, onLoadingChange);
+            }
+          }
+        },
+      });
+
+      const targetWidth = Math.min(Math.max(Math.round(overlayHost.offsetWidth || 380), 240), 400);
+      overlayHost.innerHTML = '';
+      gsi.renderButton(overlayHost, {
+        theme: 'outline',
+        size: 'large',
+        width: targetWidth,
+        text: 'continue_with',
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  private mapGoogleExchangeResult(exchange: GoogleExchangeResponse, idToken: string): SignInResponse {
+    if (exchange.outcome === 'OnboardingRequired' && exchange.onboardingTicket) {
+      const claims = this.decodeJwtClaims(idToken);
+      return {
+        ok: false,
+        onboardingTicket: exchange.onboardingTicket,
+        onboardingEmail: exchange.email || claims['email'] || '',
+        onboardingName: exchange.fullName || exchange.name || claims['name'] || '',
+      };
+    }
+
+    if (exchange.outcome === 'AccountLinkRequired') {
+      return {
+        ok: false,
+        error: 'An account with this Google email already exists via email/password sign-in. Sign in with your workspace password.',
+      };
+    }
+
+    if (exchange.session?.accessToken) {
+      const normalizedSession: AuthSession = {
+        accessToken: exchange.session.accessToken,
+        refreshToken: exchange.session.refreshToken ?? '',
+        expiresAt: exchange.session.expiresAt,
+        user: {
+          id: exchange.session.user?.id ?? '',
+          email: exchange.session.user?.email ?? exchange.email ?? '',
+          fullName: exchange.session.user?.fullName ?? exchange.name ?? '',
+          role: exchange.session.user?.role ?? UserRole.ContractorPM,
+          organisationId: exchange.session.user?.organisationId ?? '',
+          organisationName: exchange.session.user?.organisationName,
+          assignedProjectIds: exchange.session.user?.assignedProjectIds ?? [],
+        },
+      };
+      this.authContext.setSession(normalizedSession);
+      return {
+        ok: true,
+        session: normalizedSession,
+        redirectTo: '/contractor/dashboard',
+      };
+    }
+
+    return { ok: false, error: 'Google sign-in did not establish an active session.' };
+  }
+
+  async continueWithGoogle(_buttonHostOrHint?: string | HTMLElement | null): Promise<SignInResponse> {
+    const gsi = this.readGoogleSdk() ?? (await this.waitForGoogleSdk());
     if (!gsi) {
       return {
         ok: false,
@@ -257,9 +404,6 @@ export class AuthService {
           callback: (resp) => {
             if (settled) return;
             settled = true;
-            if (buttonHost) {
-              buttonHost.innerHTML = '';
-            }
             if (resp?.credential) {
               resolve(resp.credential);
             } else {
@@ -267,23 +411,11 @@ export class AuthService {
             }
           },
         });
-        if (buttonHost) {
-          buttonHost.innerHTML = '';
-        }
         gsi.prompt((moment) => {
           if (settled) return;
           if (moment?.isNotDisplayed?.() || moment?.isSkippedMoment?.()) {
-            if (buttonHost) {
-              gsi.renderButton(buttonHost, {
-                theme: 'outline',
-                size: 'large',
-                width: 360,
-                text: 'continue_with',
-              });
-            } else {
-              settled = true;
-              reject(new Error('Google sign-in prompt was dismissed or suppressed by the browser.'));
-            }
+            settled = true;
+            reject(new Error('Google prompt could not open automatically. Please click Continue with Google once more.'));
           }
         });
       });
@@ -295,47 +427,7 @@ export class AuthService {
         proof: { idToken },
       });
 
-      if (exchange.outcome === 'OnboardingRequired' && exchange.onboardingTicket) {
-        const claims = this.decodeJwtClaims(idToken);
-        return {
-          ok: false,
-          onboardingTicket: exchange.onboardingTicket,
-          onboardingEmail: exchange.email || claims['email'] || '',
-          onboardingName: exchange.fullName || exchange.name || claims['name'] || '',
-        };
-      }
-
-      if (exchange.outcome === 'AccountLinkRequired') {
-        return {
-          ok: false,
-          error: 'An account with this Google email already exists via email/password sign-in. Sign in with your workspace password.',
-        };
-      }
-
-      if (exchange.session?.accessToken) {
-        const normalizedSession: AuthSession = {
-          accessToken: exchange.session.accessToken,
-          refreshToken: exchange.session.refreshToken ?? '',
-          expiresAt: exchange.session.expiresAt,
-          user: {
-            id: exchange.session.user?.id ?? '',
-            email: exchange.session.user?.email ?? exchange.email ?? '',
-            fullName: exchange.session.user?.fullName ?? exchange.name ?? '',
-            role: exchange.session.user?.role ?? UserRole.ContractorPM,
-            organisationId: exchange.session.user?.organisationId ?? '',
-            organisationName: exchange.session.user?.organisationName,
-            assignedProjectIds: exchange.session.user?.assignedProjectIds ?? [],
-          },
-        };
-        this.authContext.setSession(normalizedSession);
-        return {
-          ok: true,
-          session: normalizedSession,
-          redirectTo: '/contractor/dashboard',
-        };
-      }
-
-      return { ok: false, error: 'Google sign-in did not establish an active session.' };
+      return this.mapGoogleExchangeResult(exchange, idToken);
     } catch (err) {
       return {
         ok: false,
