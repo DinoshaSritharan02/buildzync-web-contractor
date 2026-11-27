@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { RestrictedStatesComponent } from './restricted-states';
-import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { AuthContextService, IS_DEV_MODE } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
 
 describe('RestrictedStatesComponent', () => {
@@ -15,6 +15,7 @@ describe('RestrictedStatesComponent', () => {
       imports: [RestrictedStatesComponent],
       providers: [
         provideRouter([]),
+        { provide: IS_DEV_MODE, useValue: true },
         AuthContextService,
         {
           provide: ActivatedRoute,

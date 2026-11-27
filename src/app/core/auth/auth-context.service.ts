@@ -3,9 +3,10 @@ import { AuthSession, AuthUser, UserRole } from './auth.models';
 
 export const IS_DEV_MODE = new InjectionToken<boolean>('IS_DEV_MODE', {
   providedIn: 'root',
-  factory: () => isDevMode(),
+  factory: () => false,
 });
 
+/** @deprecated Test-only fixture constant for unrelated feature specs; never auto-loaded at runtime. */
 export const MOCK_CONTRACTOR_PM_USER: AuthUser = {
   id: 'usr-pm-001',
   email: 'pm@buildzync.lk',
@@ -16,6 +17,7 @@ export const MOCK_CONTRACTOR_PM_USER: AuthUser = {
   assignedProjectIds: ['proj-active-001', 'proj-active-002'],
 };
 
+/** @deprecated Test-only fixture constant for unrelated feature specs; never auto-loaded at runtime. */
 export const MOCK_SUPERVISOR_USER: AuthUser = {
   id: 'usr-sup-001',
   email: 'supervisor@buildzync.lk',
@@ -32,13 +34,8 @@ export const MOCK_SUPERVISOR_USER: AuthUser = {
 export class AuthContextService {
   private readonly devMode = inject(IS_DEV_MODE);
 
-  /**
-   * In development/test mode, initialize with the mock PM user for local UI fixture work.
-   * In production mode (isDevMode() === false), initialize strictly as unauthenticated (null).
-   */
-  private readonly _currentUser = signal<AuthUser | null>(
-    isDevMode() && this.devMode ? MOCK_CONTRACTOR_PM_USER : null,
-  );
+  /** Always initialize unauthenticated; sessions come exclusively from verified backend auth. */
+  private readonly _currentUser = signal<AuthUser | null>(null);
   private readonly _accessToken = signal<string | null>(null);
 
   public readonly currentUser = this._currentUser.asReadonly();
@@ -74,13 +71,9 @@ export class AuthContextService {
     this._accessToken.set(null);
   }
 
-  /**
-   * SECURITY SAFEGUARD:
-   * switchRole is purely a development/testing fixture tool for Dev4/Dev3 to test UI states.
-   * It is strictly disabled in production builds.
-   */
+  /** Test-only role helper; disabled unless IS_DEV_MODE is explicitly provided as true. */
   public switchRole(role: UserRole): void {
-    if (!isDevMode() || !this.devMode) {
+    if (!this.devMode) {
       return;
     }
     if (role === UserRole.ContractorPM) {

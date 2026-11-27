@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ContractorShell } from './contractor-shell';
-import { AuthContextService, IS_DEV_MODE } from '../../core/auth/auth-context.service';
+import { AuthContextService, IS_DEV_MODE, MOCK_CONTRACTOR_PM_USER } from '../../core/auth/auth-context.service';
 import { UserRole } from '../../core/auth/auth.models';
 
 describe('ContractorShell', () => {
@@ -12,12 +14,19 @@ describe('ContractorShell', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ContractorShell],
-      providers: [provideRouter([]), AuthContextService],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: IS_DEV_MODE, useValue: true },
+        AuthContextService,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ContractorShell);
     component = fixture.componentInstance;
     authContext = TestBed.inject(AuthContextService);
+    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
     fixture.detectChanges();
     await fixture.whenStable();
   });

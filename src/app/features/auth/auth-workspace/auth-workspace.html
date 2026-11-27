@@ -48,11 +48,11 @@
                 <app-bz-icon name="check" [size]="13" />
               </span>
               <div>
-                <div style="font-weight: 800; font-size: 12.5px; color: #fff;">Apex Build Contractors</div>
-                <div style="font-size: 11px; color: rgba(255, 255, 255, 0.78);">CIDA CS-1 Verified &middot; 97% On-Time</div>
+                <div style="font-weight: 800; font-size: 12.5px; color: #fff;">BuildZync Verified Portal</div>
+                <div style="font-size: 11px; color: rgba(255, 255, 255, 0.78);">Enterprise Construction Execution</div>
               </div>
             </div>
-            <span class="bz-badge bz-badge--orange" style="font-size: 10.5px;">Live</span>
+            <span class="bz-badge bz-badge--orange" style="font-size: 10.5px;">Secure</span>
           </div>
         </div>
       </div>
@@ -70,15 +70,16 @@
             }
           </div>
 
-          @if (!loadedInvite()) {
+          @if (inviteLoading()) {
+            <div class="bz-banner bz-banner--info mb-3">
+              <app-bz-icon name="shield" [size]="18" />
+              <div>Verifying invitation token...</div>
+            </div>
+          } @else if (!loadedInvite()) {
             <div class="bz-banner bz-banner--danger mb-3">
               <app-bz-icon name="alert" [size]="18" />
               <div>
-                @if (!authContext.isDevEnvironment()) {
-                  Backend Pending: The staff invitation service is awaiting live backend integration. Token <code>{{ inviteToken() }}</code> could not be validated.
-                } @else {
-                  Invitation token <code>{{ inviteToken() }}</code> was not found or is invalid.
-                }
+                Invitation token <code>{{ inviteToken() }}</code> was not found, has expired, or could not be validated by the server.
               </div>
             </div>
             <a routerLink="/auth" class="bz-btn bz-btn-secondary w-full">Return to Sign In</a>
@@ -213,15 +214,18 @@
 
             <div class="bz-divider">OR CONTINUE WITH</div>
 
-            <button type="button" class="bz-google-btn" (click)="openGooglePicker('signin')">
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-                <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.5 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.05 21.19 7.21 24 12 24Z"/>
-                <path fill="#FBBC05" d="M5.03 14.04A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14Z"/>
-                <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.81 1.03 6.82l4 3.14C6.01 6.94 8.76 4.75 12 4.75Z"/>
-              </svg>
-              <span>Continue with Google</span>
-            </button>
+            <div class="bz-google-wrap">
+              <button type="button" class="bz-google-btn" [disabled]="isGoogleLoading()" (click)="startGoogleSignIn()">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                  <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.5 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.05 21.19 7.21 24 12 24Z"/>
+                  <path fill="#FBBC05" d="M5.03 14.04A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14Z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.81 1.03 6.82l4 3.14C6.01 6.94 8.76 4.75 12 4.75Z"/>
+                </svg>
+                <span>{{ isGoogleLoading() ? 'Connecting with Google...' : 'Continue with Google' }}</span>
+              </button>
+              <div #googleGsiOverlay class="bz-google-overlay" [class.is-busy]="isGoogleLoading()" aria-hidden="true"></div>
+            </div>
 
             <div class="text-xs text-muted mt-4" style="text-align: center;">
               New to BuildZync?
@@ -251,30 +255,56 @@
               </div>
               <div class="bz-grid bz-grid-2">
                 <div class="bz-field">
-                  <label class="bz-label">Company / Firm Name <span class="req">*</span></label>
+                  <label class="bz-label">Legal Company Name <span class="req">*</span></label>
                   <input class="bz-input" [(ngModel)]="regLegalName" name="regLegalName" placeholder="Lanka Precision Builders (Pvt) Ltd" />
                 </div>
                 <div class="bz-field">
-                  <label class="bz-label">Mobile Phone</label>
+                  <label class="bz-label">Mobile Phone <span class="req">*</span></label>
                   <input class="bz-input" [(ngModel)]="regPhone" name="regPhone" placeholder="+94 77 500 1000" />
                 </div>
               </div>
-              <div class="bz-field">
-                <label class="bz-label">Primary District</label>
-                <select class="bz-select" [(ngModel)]="regDistrict" name="regDistrict">
-                  <option value="Colombo">Colombo</option>
-                  <option value="Kandy">Kandy</option>
-                  <option value="Kurunegala">Kurunegala</option>
-                  <option value="Galle">Galle</option>
-                  <option value="Gampaha">Gampaha</option>
-                  <option value="Jaffna">Jaffna</option>
-                </select>
+              <div class="bz-grid bz-grid-2">
+                <div class="bz-field">
+                  <label class="bz-label">Business Reg. No. (BRN) <span class="req">*</span></label>
+                  <input class="bz-input" [(ngModel)]="regBusinessRegNo" name="regBusinessRegNo" placeholder="PV-12345" />
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label">CIDA Grade <span class="req">*</span></label>
+                  <select class="bz-select" [(ngModel)]="regCidaGrade" name="regCidaGrade">
+                    <option value="CS2">CS2</option>
+                    <option value="CS1">CS1</option>
+                    <option value="C1">C1</option>
+                    <option value="C2">C2</option>
+                    <option value="C3">C3</option>
+                    <option value="C4">C4</option>
+                    <option value="C5">C5</option>
+                    <option value="C6">C6</option>
+                    <option value="Pending">Pending / Applying</option>
+                  </select>
+                </div>
+              </div>
+              <div class="bz-grid bz-grid-2">
+                <div class="bz-field">
+                  <label class="bz-label">Primary District <span class="req">*</span></label>
+                  <select class="bz-select" [(ngModel)]="regDistrict" name="regDistrict">
+                    <option value="Colombo">Colombo</option>
+                    <option value="Kandy">Kandy</option>
+                    <option value="Kurunegala">Kurunegala</option>
+                    <option value="Galle">Galle</option>
+                    <option value="Gampaha">Gampaha</option>
+                    <option value="Jaffna">Jaffna</option>
+                  </select>
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label">Head Office Address</label>
+                  <input class="bz-input" [(ngModel)]="regHeadOfficeAddress" name="regHeadOfficeAddress" placeholder="Street & city" />
+                </div>
               </div>
               <div class="bz-grid bz-grid-2">
                 <div class="bz-field">
                   <label class="bz-label">Password <span class="req">*</span></label>
                   <div class="bz-pw-wrap">
-                    <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="regPassword" name="regPassword" placeholder="Minimum 6 chars" />
+                    <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="regPassword" name="regPassword" placeholder="Minimum 8 chars" />
                     <button type="button" class="bz-pw-toggle" (click)="showRegPw.set(!showRegPw())">
                       {{ showRegPw() ? 'Hide' : 'Show' }}
                     </button>
@@ -293,15 +323,18 @@
 
             <div class="bz-divider">OR CONTINUE WITH</div>
 
-            <button type="button" class="bz-google-btn" (click)="openGooglePicker('register')">
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-                <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.5 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.05 21.19 7.21 24 12 24Z"/>
-                <path fill="#FBBC05" d="M5.03 14.04A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14Z"/>
-                <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.81 1.03 6.82l4 3.14C6.01 6.94 8.76 4.75 12 4.75Z"/>
-              </svg>
-              <span>Continue with Google</span>
-            </button>
+            <div class="bz-google-wrap">
+              <button type="button" class="bz-google-btn" [disabled]="isGoogleLoading()" (click)="startGoogleSignIn()">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                  <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.5 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.05 21.19 7.21 24 12 24Z"/>
+                  <path fill="#FBBC05" d="M5.03 14.04A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14Z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.81 1.03 6.82l4 3.14C6.01 6.94 8.76 4.75 12 4.75Z"/>
+                </svg>
+                <span>{{ isGoogleLoading() ? 'Connecting with Google...' : 'Continue with Google' }}</span>
+              </button>
+              <div #googleGsiOverlay class="bz-google-overlay" [class.is-busy]="isGoogleLoading()" aria-hidden="true"></div>
+            </div>
 
             <div class="text-xs text-muted mt-4" style="text-align: center;">
               Already registered?
@@ -323,7 +356,7 @@
               </p>
 
               <div class="bz-otp-email-pill">
-                <span>{{ otpEmail || 'nimal.perera@apexbuild.lk' }}</span>
+                <span>{{ otpEmail || 'Enter your work email' }}</span>
                 <button type="button" class="bz-otp-change-btn" (click)="editingOtpEmail.set(!editingOtpEmail())">
                   {{ editingOtpEmail() ? 'Done' : 'Change' }}
                 </button>
@@ -333,7 +366,7 @@
             @if (editingOtpEmail()) {
               <div class="bz-field">
                 <label class="bz-label">Verification Email Address</label>
-                <input type="email" class="bz-input" [(ngModel)]="otpEmail" placeholder="nimal.perera@apexbuild.lk" />
+                <input type="email" class="bz-input" [(ngModel)]="otpEmail" placeholder="name@company.lk" />
               </div>
             }
 
@@ -367,12 +400,6 @@
                 } @else {
                   <button type="button" class="bz-otp-change-btn" (click)="resendOtp()">
                     Resend Verification Code
-                  </button>
-                }
-
-                @if (authContext.isDevEnvironment()) {
-                  <button type="button" class="bz-otp-change-btn" style="color: var(--bz-navy);" (click)="fillDemoOtp()">
-                    Demo code: <code style="font-size: 11px;">123456</code> &middot; Auto-fill
                   </button>
                 }
               </div>
@@ -450,6 +477,83 @@
             </button>
           }
 
+          <!-- GOOGLE CONTRACTOR ONBOARDING VIEW -->
+          @else if (mode() === 'googleOnboarding') {
+            <div class="mb-3">
+              <h2 style="margin: 0 0 4px; font-size: 20px; color: var(--bz-navy);">Complete Contractor Profile</h2>
+              <p class="text-xs text-muted" style="margin: 0;">Your Google identity is verified. Add your contracting firm details to launch your workspace.</p>
+            </div>
+
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Full Name <span class="req">*</span></label>
+                <input class="bz-input" [(ngModel)]="googleFullName" name="googleFullName" placeholder="Eng. Chamara Fernando" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Google Email</label>
+                <input class="bz-input" [value]="googleEmail" disabled />
+              </div>
+            </div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Legal Company Name <span class="req">*</span></label>
+                <input class="bz-input" [(ngModel)]="googleLegalName" name="googleLegalName" placeholder="Lanka Precision Builders (Pvt) Ltd" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Mobile Phone</label>
+                <input class="bz-input" [(ngModel)]="googlePhone" name="googlePhone" placeholder="+94 77 500 1000" />
+              </div>
+            </div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Business Reg. No. (BRN)</label>
+                <input class="bz-input" [(ngModel)]="googleBusinessRegNo" name="googleBusinessRegNo" placeholder="PV-12345" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">CIDA Grade</label>
+                <select class="bz-select" [(ngModel)]="googleCidaGrade" name="googleCidaGrade">
+                  <option value="CS2">CS2</option>
+                  <option value="CS1">CS1</option>
+                  <option value="C1">C1</option>
+                  <option value="C2">C2</option>
+                  <option value="C3">C3</option>
+                  <option value="C4">C4</option>
+                  <option value="C5">C5</option>
+                  <option value="C6">C6</option>
+                  <option value="Pending">Pending / Applying</option>
+                </select>
+              </div>
+            </div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Primary District <span class="req">*</span></label>
+                <select class="bz-select" [(ngModel)]="googleDistrict" name="googleDistrict">
+                  <option value="Colombo">Colombo</option>
+                  <option value="Kandy">Kandy</option>
+                  <option value="Kurunegala">Kurunegala</option>
+                  <option value="Galle">Galle</option>
+                  <option value="Gampaha">Gampaha</option>
+                  <option value="Jaffna">Jaffna</option>
+                </select>
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Head Office Address</label>
+                <input class="bz-input" [(ngModel)]="googleHeadOfficeAddress" name="googleHeadOfficeAddress" placeholder="Street & city" />
+              </div>
+            </div>
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2"
+              [disabled]="isSubmitting()"
+              (click)="submitGoogleOnboarding()"
+            >
+              {{ isSubmitting() ? 'Creating Workspace...' : 'Complete Onboarding & Continue' }}
+            </button>
+            <button type="button" class="bz-btn bz-btn-secondary w-full" (click)="switchMode('signin')">
+              Cancel &amp; Return to Sign In
+            </button>
+          }
+
           <!-- FORGOT PASSWORD RECOVERY VIEW (CON-SCR-005) -->
           @else {
             <div class="mb-3">
@@ -460,7 +564,7 @@
             <div class="bz-field">
               <label class="bz-label">Registered Work Email <span class="req">*</span></label>
               <div class="flex-row" style="gap: 8px;">
-                <input class="bz-input" style="flex: 1;" [(ngModel)]="resetEmail" placeholder="nimal.perera@apexbuild.lk" />
+                <input class="bz-input" style="flex: 1;" [(ngModel)]="resetEmail" placeholder="name@company.lk" />
                 <button type="button" class="bz-btn bz-btn-navy bz-btn-sm" [disabled]="isSubmitting()" (click)="sendResetCode()">
                   {{ resetCodeSent() ? 'Resend Code' : 'Send Code' }}
                 </button>
@@ -470,8 +574,7 @@
             @if (resetCodeSent()) {
               <div class="bz-field">
                 <label class="bz-label">6-Digit Reset Code <span class="req">*</span></label>
-                <input class="bz-input" [(ngModel)]="resetOtp" maxlength="6" placeholder="123456" />
-                <span class="bz-help-text">Enter recovery code <code>123456</code></span>
+                <input class="bz-input" [(ngModel)]="resetOtp" maxlength="6" placeholder="6-digit code" />
               </div>
               <div class="bz-grid bz-grid-2">
                 <div class="bz-field">
@@ -502,62 +605,3 @@
     </div>
   </main>
 </div>
-
-<!-- Google OAuth Account Picker Modal -->
-@if (googlePickerMode(); as gMode) {
-  <div class="bz-overlay bz-overlay--center" role="dialog" aria-modal="true" (click)="googlePickerMode.set(null)">
-    <div class="bz-modal" style="width: min(460px, 100%);" (click)="$event.stopPropagation()">
-      <div class="bz-modal-head">
-        <div class="flex-row" style="gap: 8px;">
-          <app-bz-icon name="shield" [size]="16" />
-          <strong>Choose a Google Account</strong>
-        </div>
-        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: #fff;" (click)="googlePickerMode.set(null)">
-          <app-bz-icon name="x" [size]="18" />
-        </button>
-      </div>
-      <div class="bz-modal-body">
-        <p class="text-xs text-muted mb-3">
-          to continue to <strong>BuildZync Contractor Suite</strong>
-        </p>
-
-        <div style="display: grid; gap: 8px;" class="mb-4">
-          <button type="button" class="bz-demo-pill" (click)="selectGoogleAccount('nimal.perera@apexbuild.lk', 'Eng. Nimal Perera')">
-            <div>
-              <div style="font-weight: 700; color: var(--bz-navy);">Eng. Nimal Perera</div>
-              <div class="text-xs text-muted">nimal.perera&#64;apexbuild.lk &middot; Contractor PM</div>
-            </div>
-            <span class="bz-badge bz-badge--orange">Verified PM</span>
-          </button>
-          <button type="button" class="bz-demo-pill" (click)="selectGoogleAccount('tharindu.silva@apexbuild.lk', 'S. Tharindu Silva')">
-            <div>
-              <div style="font-weight: 700; color: var(--bz-navy);">S. Tharindu Silva</div>
-              <div class="text-xs text-muted">tharindu.silva&#64;apexbuild.lk &middot; Site Supervisor</div>
-            </div>
-            <span class="bz-badge bz-badge--info">Site Staff</span>
-          </button>
-        </div>
-
-        <div class="bz-divider">OR USE ANOTHER GOOGLE WORKSPACE EMAIL</div>
-        <div class="bz-field">
-          <label class="bz-label text-xs">Google Email Address</label>
-          <input class="bz-input" [(ngModel)]="customGoogleEmail" placeholder="director@serendibbuilders.lk" />
-        </div>
-        @if (gMode === 'register') {
-          <div class="bz-field">
-            <label class="bz-label text-xs">Company Name (For New Firm Setup)</label>
-            <input class="bz-input" [(ngModel)]="customGoogleCompany" placeholder="Serendib Builders (Pvt) Ltd" />
-          </div>
-        }
-        <button
-          type="button"
-          class="bz-btn bz-btn-primary w-full"
-          [disabled]="isSubmitting()"
-          (click)="selectGoogleAccount(customGoogleEmail, '', customGoogleCompany)"
-        >
-          {{ isSubmitting() ? 'Connecting...' : 'Continue with Selected Google Account' }}
-        </button>
-      </div>
-    </div>
-  </div>
-}

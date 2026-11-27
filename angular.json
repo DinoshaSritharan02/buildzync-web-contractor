@@ -60,12 +60,18 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "auth-test": {
+              "styles": []
             }
           },
           "defaultConfiguration": "production"
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "buildzync-web-contractor:build:production"

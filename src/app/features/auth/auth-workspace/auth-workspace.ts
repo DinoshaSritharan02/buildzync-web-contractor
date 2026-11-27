@@ -1,9 +1,9 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthContextService } from '../../../core/auth/auth-context.service';
-import { AuthMode, StaffInvitation } from '../../../core/auth/auth.models';
+import { AuthMode, SignInResponse, StaffInvitation } from '../../../core/auth/auth.models';
 import { BzIconComponent } from '../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
 
@@ -26,8 +26,10 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   readonly errorMsg = signal('');
   readonly infoMsg = signal('');
   readonly isSubmitting = signal(false);
+  readonly isGoogleLoading = signal(false);
 
   readonly inviteToken = signal<string | null>(null);
+  readonly inviteLoading = signal(false);
   readonly loadedInvite = signal<StaffInvitation | null>(null);
 
   readonly showLoginPw = signal(false);
@@ -35,24 +37,57 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   readonly showInvitePw = signal(false);
   readonly showResetPw = signal(false);
   readonly showForcePw = signal(false);
-  readonly googlePickerMode = signal<'signin' | 'register' | null>(null);
   readonly resetCodeSent = signal(false);
   readonly editingOtpEmail = signal(false);
   readonly otpCooldown = signal(0);
   readonly pendingForceChangeUserId = signal<string | null>(null);
   readonly pendingForceChangeEmail = signal('');
+  readonly pendingGoogleOnboardingTicket = signal<string | null>(null);
+
+  private mountedOverlayEl: HTMLElement | null = null;
+  private overlayRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+  @ViewChild('googleGsiOverlay')
+  set googleGsiOverlayRef(ref: ElementRef<HTMLElement> | undefined) {
+    const el = ref?.nativeElement ?? null;
+    if (el === this.mountedOverlayEl) {
+      return;
+    }
+    this.mountedOverlayEl = el;
+    if (this.overlayRefreshTimer) {
+      clearTimeout(this.overlayRefreshTimer);
+      this.overlayRefreshTimer = null;
+    }
+    if (el) {
+      void this.prepareGoogleOverlay(el);
+    }
+  }
+
+  // Google Contractor onboarding fields
+  googleFullName = '';
+  googleEmail = '';
+  googleLegalName = '';
+  googleBusinessRegNo = '';
+  googleCidaGrade = 'C4';
+  googleDistrict = 'Colombo';
+  googlePhone = '';
+  googleHeadOfficeAddress = '';
 
   // Sign in fields
-  loginEmail = 'nimal.perera@apexbuild.lk';
-  loginPassword = 'demo-password';
+  loginEmail = '';
+  loginPassword = '';
   rememberDevice = true;
 
   // Register fields
   regName = '';
   regEmail = '';
-  regPhone = '+94 77 500 1000';
+  regPhone = '';
   regLegalName = '';
+  regTradingName = '';
+  regBusinessRegNo = '';
+  regCidaGrade = 'C4';
   regDistrict = 'Colombo';
+  regHeadOfficeAddress = '';
   regPassword = '';
   regConfirmPassword = '';
 
@@ -62,17 +97,13 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
 
   // Reset fields
   resetEmail = '';
-  resetOtp = '123456';
+  resetOtp = '';
   resetNewPw = '';
   resetConfirmPw = '';
 
   // Force password change fields
   forceNewPw = '';
   forceConfirmPw = '';
-
-  // Custom Google fields
-  customGoogleEmail = 'director@serendibbuilders.lk';
-  customGoogleCompany = 'Serendib Builders (Pvt) Ltd';
 
   // Staff invite fields
   inviteFullName = '';
@@ -95,14 +126,14 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       }
       const inviteQp = qp.get('invite');
       if (inviteQp) {
-        this.loadInviteByToken(inviteQp);
+        void this.loadInviteByToken(inviteQp);
       }
     });
 
     this.route.paramMap.subscribe((params) => {
       const token = params.get('token');
       if (token) {
-        this.loadInviteByToken(token);
+        void this.loadInviteByToken(token);
       }
     });
   }
@@ -112,15 +143,24 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       clearInterval(this.otpTimerHandle);
       this.otpTimerHandle = null;
     }
+    if (this.overlayRefreshTimer) {
+      clearTimeout(this.overlayRefreshTimer);
+      this.overlayRefreshTimer = null;
+    }
   }
 
-  private loadInviteByToken(token: string): void {
+  private async loadInviteByToken(token: string): Promise<void> {
     this.inviteToken.set(token);
-    const inv = this.authService.getStaffInviteByToken(token);
-    this.loadedInvite.set(inv);
-    if (inv) {
-      this.inviteFullName = inv.inviteeName;
-      this.invitePhone = inv.inviteePhone;
+    this.inviteLoading.set(true);
+    try {
+      const inv = await this.authService.fetchStaffInviteByToken(token);
+      this.loadedInvite.set(inv);
+      if (inv) {
+        this.inviteFullName = inv.inviteeName;
+        this.invitePhone = inv.inviteePhone;
+      }
+    } finally {
+      this.inviteLoading.set(false);
     }
   }
 
@@ -140,29 +180,95 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.switchMode('reset');
   }
 
-  quickDemo(userId: string): void {
-    this.authService.switchDemoPersona(userId);
-  }
+  private async prepareGoogleOverlay(overlayEl: HTMLElement, retryAttempt = 0): Promise<void> {
+    const mounted = await this.authService.mountGoogleOverlay(
+      overlayEl,
+      (res) => this.handleGoogleResult(res),
+      (loading) => this.isGoogleLoading.set(loading),
+    );
+    if (overlayEl !== this.mountedOverlayEl || !overlayEl.isConnected) {
+      return;
+    }
 
-  openGooglePicker(m: 'signin' | 'register'): void {
-    this.errorMsg.set('');
-    this.googlePickerMode.set(m);
-  }
-
-  async selectGoogleAccount(email: string, fullName?: string, legalName?: string): Promise<void> {
-    this.errorMsg.set('');
-    this.googlePickerMode.set(null);
-    this.isSubmitting.set(true);
-    try {
-      const res = await this.authService.continueWithGoogle(email, fullName, legalName);
-      if (!res.ok) {
-        if (res.redirectTo) {
-          void this.router.navigateByUrl(res.redirectTo);
-          return;
+    if (mounted) {
+      this.overlayRefreshTimer = setTimeout(() => {
+        if (overlayEl === this.mountedOverlayEl && overlayEl.isConnected) {
+          void this.prepareGoogleOverlay(overlayEl, 0);
         }
-        this.errorMsg.set(res.error || 'Google authentication failed.');
+      }, 240_000);
+    } else if (retryAttempt < 3 && this.authService.hasGoogleSdk()) {
+      this.overlayRefreshTimer = setTimeout(() => {
+        if (overlayEl === this.mountedOverlayEl && overlayEl.isConnected) {
+          void this.prepareGoogleOverlay(overlayEl, retryAttempt + 1);
+        }
+      }, 3000);
+    }
+  }
+
+  private handleGoogleResult(res: SignInResponse): void {
+    if (res.onboardingTicket) {
+      this.pendingGoogleOnboardingTicket.set(res.onboardingTicket);
+      this.googleEmail = res.onboardingEmail || '';
+      this.googleFullName = res.onboardingName || '';
+      this.mode.set('googleOnboarding');
+      this.infoMsg.set('Google account verified. Complete your contracting company details to continue.');
+      return;
+    }
+    if (!res.ok) {
+      if (res.redirectTo) {
+        void this.router.navigateByUrl(res.redirectTo);
         return;
       }
+      this.errorMsg.set(res.error || 'Google authentication failed.');
+      return;
+    }
+    if (res.redirectTo) {
+      void this.router.navigateByUrl(res.redirectTo);
+    }
+  }
+
+  async startGoogleSignIn(): Promise<void> {
+    this.errorMsg.set('');
+    this.infoMsg.set('');
+    this.isGoogleLoading.set(true);
+    try {
+      const res = await this.authService.continueWithGoogle();
+      this.handleGoogleResult(res);
+    } finally {
+      this.isGoogleLoading.set(false);
+    }
+  }
+
+  async submitGoogleOnboarding(): Promise<void> {
+    const ticket = this.pendingGoogleOnboardingTicket();
+    if (!ticket) return;
+    this.errorMsg.set('');
+    this.infoMsg.set('');
+
+    if (!this.googleFullName.trim() || !this.googleLegalName.trim() || !this.googleDistrict.trim()) {
+      this.errorMsg.set('Full name, legal company name, and primary district are required.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.completeContractorGoogleOnboarding({
+        onboardingTicket: ticket,
+        fullName: this.googleFullName.trim(),
+        legalCompanyName: this.googleLegalName.trim(),
+        district: this.googleDistrict.trim(),
+        phone: this.googlePhone.trim() || undefined,
+        email: this.googleEmail.trim() || undefined,
+        businessRegNo: this.googleBusinessRegNo.trim() || undefined,
+        cidaGrade: this.googleCidaGrade,
+        headOfficeAddress: this.googleHeadOfficeAddress.trim() || undefined,
+      });
+
+      if (!res.ok) {
+        this.errorMsg.set(res.error || 'Could not complete Google onboarding.');
+        return;
+      }
+      this.pendingGoogleOnboardingTicket.set(null);
       if (res.redirectTo) {
         void this.router.navigateByUrl(res.redirectTo);
       }
@@ -197,8 +303,8 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         this.otpDigits = ['', '', '', '', '', ''];
         this.editingOtpEmail.set(false);
         this.mode.set('otp');
-        this.startOtpTimer();
-        this.infoMsg.set('Account requires OTP verification. Confirm the 6-digit code below.');
+        this.otpCooldown.set(0);
+        this.infoMsg.set('Account requires OTP verification. Enter your 6-digit code or click Resend to email a fresh code.');
         return;
       }
       if (res.requiresPasswordChange && res.userId) {
@@ -238,8 +344,18 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (this.regPassword.trim().length < 6) {
-      this.errorMsg.set('Create a password of at least 6 characters.');
+    if (!this.regBusinessRegNo.trim()) {
+      this.errorMsg.set('Enter your company Business Registration Number (BRN).');
+      return;
+    }
+
+    if (!this.regPhone.trim()) {
+      this.errorMsg.set('Enter a valid work mobile phone number.');
+      return;
+    }
+
+    if (this.regPassword.trim().length < 8) {
+      this.errorMsg.set('Create a password of at least 8 characters.');
       return;
     }
 
@@ -253,9 +369,13 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       const res = await this.authService.registerContractorCompany({
         fullName: this.regName,
         email: this.regEmail,
-        phone: this.regPhone || '+94 77 500 1000',
+        phone: this.regPhone.trim(),
         legalName: this.regLegalName,
+        tradingName: this.regTradingName.trim() || undefined,
+        businessRegNo: this.regBusinessRegNo.trim(),
+        cidaGrade: this.regCidaGrade,
         district: this.regDistrict,
+        headOfficeAddress: this.regHeadOfficeAddress.trim() || undefined,
         password: this.regPassword,
       });
 
@@ -329,20 +449,29 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     }
   }
 
-  fillDemoOtp(): void {
+  async resendOtp(): Promise<void> {
     this.errorMsg.set('');
-    this.otpDigits = ['1', '2', '3', '4', '5', '6'];
-  }
-
-  resendOtp(): void {
-    this.errorMsg.set('');
+    const targetEmail = this.otpEmail.trim();
+    if (!targetEmail) {
+      this.errorMsg.set('Enter your verification email address first.');
+      return;
+    }
     this.startOtpTimer();
-    this.infoMsg.set(`Fresh 6-digit verification code dispatched to ${this.otpEmail || 'kamal@summitbuild.lk'}.`);
+    const res = await this.authService.resendContractorOtp(targetEmail);
+    if (!res.ok) {
+      this.errorMsg.set(res.error || 'Could not resend verification code.');
+      return;
+    }
+    this.infoMsg.set(`Fresh 6-digit verification code dispatched to ${targetEmail}.`);
   }
 
   async submitOtp(): Promise<void> {
     this.errorMsg.set('');
-    const targetEmail = (this.otpEmail || 'kamal@summitbuild.lk').trim();
+    const targetEmail = this.otpEmail.trim();
+    if (!targetEmail) {
+      this.errorMsg.set('Enter your verification email address.');
+      return;
+    }
     const code = this.otpDigits.join('');
     if (code.length < 6) {
       this.errorMsg.set('Please enter all 6 digits of your verification code.');
@@ -356,8 +485,15 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         this.errorMsg.set(res.error || 'OTP verification failed.');
         return;
       }
-      if (res.redirectTo) {
+      if (res.session && res.redirectTo) {
         void this.router.navigateByUrl(res.redirectTo);
+        return;
+      }
+      if (res.activated) {
+        this.loginEmail = targetEmail;
+        this.loginPassword = '';
+        this.mode.set('signin');
+        this.infoMsg.set('Email verified and contractor account activated. Please sign in.');
       }
     } finally {
       this.isSubmitting.set(false);
@@ -380,7 +516,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         return;
       }
       this.resetCodeSent.set(true);
-      this.infoMsg.set(`6-digit recovery code sent to ${this.resetEmail} (Demo code: 123456).`);
+      this.infoMsg.set(`6-digit recovery code sent to ${this.resetEmail}.`);
     } finally {
       this.isSubmitting.set(false);
     }

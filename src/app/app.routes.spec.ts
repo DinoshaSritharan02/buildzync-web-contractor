@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Location } from '@angular/common';
 import { routes } from './app.routes';
-import { AuthContextService } from './core/auth/auth-context.service';
+import { AuthContextService, IS_DEV_MODE } from './core/auth/auth-context.service';
 import { UserRole } from './core/auth/auth.models';
 
 describe('App Routing Smoke Tests', () => {
@@ -12,7 +12,11 @@ describe('App Routing Smoke Tests', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [provideRouter(routes), AuthContextService],
+      providers: [
+        provideRouter(routes),
+        { provide: IS_DEV_MODE, useValue: true },
+        AuthContextService,
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);

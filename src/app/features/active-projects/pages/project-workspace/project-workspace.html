@@ -115,7 +115,7 @@
         [class.active]="activeTab() === 'planning'"
         (click)="setTab('planning')"
       >
-        <app-bz-icon name="calendar" [size]="16" />
+        <app-bz-icon name="tasks" [size]="16" />
         <span>1. WBS & Tasks</span>
       </button>
 
@@ -125,7 +125,7 @@
         [class.active]="activeTab() === 'siteops'"
         (click)="setTab('siteops')"
       >
-        <app-bz-icon name="user" [size]="16" />
+        <app-bz-icon name="users" [size]="16" />
         <span>2. Workforce & Muster</span>
       </button>
 
@@ -169,7 +169,7 @@
         (click)="setTab('variations')"
         *ngIf="!isSupervisor()"
       >
-        <app-bz-icon name="settings" [size]="16" />
+        <app-bz-icon name="git-branch" [size]="16" />
         <span>6. Variations</span>
       </button>
 
@@ -179,7 +179,7 @@
         [class.active]="activeTab() === 'quality'"
         (click)="setTab('quality')"
       >
-        <app-bz-icon name="check-circle" [size]="16" />
+        <app-bz-icon name="award" [size]="16" />
         <span>7. Digital Handover</span>
       </button>
     </nav>

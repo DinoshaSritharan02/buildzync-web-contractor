@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TendersService, INITIAL_MOCK_TENDERS } from './tenders.service';
-import { AuthContextService } from '../../../core/auth/auth-context.service';
+import { AuthContextService, IS_DEV_MODE, MOCK_CONTRACTOR_PM_USER } from '../../../core/auth/auth-context.service';
 import { CompanyProfileService } from '../../company-profile/services/company-profile.service';
 import { UserRole } from '../../../core/auth/auth.models';
 import { ContractorTenderPackage } from '../models/tenders.model';
@@ -17,6 +17,7 @@ describe('TendersService', () => {
     TestBed.configureTestingModule({
       providers: [
         TendersService,
+        { provide: IS_DEV_MODE, useValue: true },
         AuthContextService,
         CompanyProfileService,
         provideHttpClient(),
@@ -27,6 +28,7 @@ describe('TendersService', () => {
     service = TestBed.inject(TendersService);
     httpTesting = TestBed.inject(HttpTestingController);
     authContext = TestBed.inject(AuthContextService);
+    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
     companyService = TestBed.inject(CompanyProfileService);
   });
 

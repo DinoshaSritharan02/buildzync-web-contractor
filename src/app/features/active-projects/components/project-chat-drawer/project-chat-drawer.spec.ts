@@ -115,7 +115,7 @@ describe('ProjectChatDrawerComponent', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.bz-chat-drawer')).toBeTruthy();
     expect(compiled.querySelector('.drawer-title')?.textContent).toContain('Project Communication');
-    expect(compiled.querySelector('.drawer-subtitle')?.textContent).toContain('proj-active-001');
+    expect(compiled.querySelector('.drawer-subtitle')?.textContent).toContain('Active Site Channel');
   });
 
   it('should not render drawer in DOM when isOpen is false', () => {

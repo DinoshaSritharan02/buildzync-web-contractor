@@ -1,11 +1,24 @@
-import { TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getTestBed, TestBed } from '@angular/core/testing';
+import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
-import { AuthContextService } from '../auth/auth-context.service';
+import { AuthContextService, MOCK_CONTRACTOR_PM_USER } from '../auth/auth-context.service';
+import { SessionService } from '../auth/session.service';
 import { API_CONFIG } from './api-config';
 import { errorInterceptor } from './error.interceptor';
 import { ApiError } from './api-error.model';
+
+const ANGULAR_TESTBED_SETUP = Symbol.for('@angular/cli/testbed-setup');
+if (!(globalThis as any)[ANGULAR_TESTBED_SETUP]) {
+  (globalThis as any)[ANGULAR_TESTBED_SETUP] = true;
+  try {
+    getTestBed().initTestEnvironment(BrowserTestingModule, platformBrowserTesting());
+  } catch {
+    // already initialized
+  }
+}
 
 describe('errorInterceptor', () => {
   let httpClient: HttpClient;
@@ -14,6 +27,7 @@ describe('errorInterceptor', () => {
   let mockRouter: { navigate: ReturnType<typeof vi.fn>; url: string };
 
   beforeEach(() => {
+    TestBed.resetTestingModule();
     mockRouter = { navigate: vi.fn(), url: '/contractor/dashboard' };
 
     TestBed.configureTestingModule({
@@ -21,6 +35,7 @@ describe('errorInterceptor', () => {
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         AuthContextService,
+        SessionService,
         {
           provide: API_CONFIG,
           useValue: { baseUrl: '/v1', timeoutMs: 30000 },
@@ -35,6 +50,7 @@ describe('errorInterceptor', () => {
     httpClient = TestBed.inject(HttpClient);
     httpTestingController = TestBed.inject(HttpTestingController);
     authContext = TestBed.inject(AuthContextService);
+    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
   });
 
   afterEach(() => {
@@ -74,7 +90,41 @@ describe('errorInterceptor', () => {
     expect(capturedError?.errors?.[0].field).toBe('brn');
   });
 
-  it('should clear session and redirect to /auth when receiving HTTP 401 on protected endpoint', () => {
+  it('should refresh session and retry request when receiving HTTP 401 on protected endpoint', () => {
+    let capturedResponse: any;
+
+    httpClient.get('/v1/projects/protected').subscribe({
+      next: (res) => {
+        capturedResponse = res;
+      },
+    });
+
+    const req1 = httpTestingController.expectOne('/v1/projects/protected');
+    req1.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    // Expect CSRF bootstrap and session refresh
+    const csrfReq = httpTestingController.expectOne('/v1/auth/session/csrf');
+    csrfReq.flush({ csrfToken: 'test_csrf' });
+
+    const refreshReq = httpTestingController.expectOne('/v1/auth/session/refresh');
+    refreshReq.flush({
+      accessToken: 'new_rotated_jwt',
+      tokenType: 'Bearer',
+      expiresIn: 900,
+      expiresAt: '2026-11-26T12:00:00Z',
+    });
+
+    // Expect retried request with new token
+    const retryReq = httpTestingController.expectOne('/v1/projects/protected');
+    expect(retryReq.request.headers.get('Authorization')).toBe('Bearer new_rotated_jwt');
+    expect(retryReq.request.headers.get('X-BuildZync-Retried')).toBe('1');
+    retryReq.flush({ id: 'proj-1', title: 'Protected Project' });
+
+    expect(capturedResponse).toEqual({ id: 'proj-1', title: 'Protected Project' });
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should clear session and redirect to /auth when receiving HTTP 401 on protected endpoint and refresh fails', () => {
     expect(authContext.isAuthenticated()).toBe(true);
 
     httpClient.get('/v1/projects/protected').subscribe({
@@ -88,6 +138,14 @@ describe('errorInterceptor', () => {
 
     const req = httpTestingController.expectOne('/v1/projects/protected');
     req.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    // Expect CSRF bootstrap
+    const csrfReq = httpTestingController.expectOne('/v1/auth/session/csrf');
+    csrfReq.flush({ csrfToken: 'test_csrf' });
+
+    // Expect refresh request to fail
+    const refreshReq = httpTestingController.expectOne('/v1/auth/session/refresh');
+    refreshReq.flush('Session Expired', { status: 401, statusText: 'Unauthorized' });
 
     expect(authContext.isAuthenticated()).toBe(false);
     expect(mockRouter.navigate).toHaveBeenCalledWith(['/auth']);

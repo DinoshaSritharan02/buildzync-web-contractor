@@ -256,6 +256,24 @@
   .tab-btn {
     display: inline-flex;
     align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &:hover {
+      color: #0F172A;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      transform: translateY(-1px);
+    }
     gap: 7px;
     padding: 8px 14px;
     background: transparent;
@@ -277,6 +295,12 @@
       background: #FFFFFF;
       color: #EA580C;
       font-weight: 700;
+      border-color: #FDBA74;
+      box-shadow: 0 4px 12px -2px rgba(234, 88, 12, 0.12), 0 1px 3px rgba(0, 0, 0, 0.04);
+
+      app-bz-icon {
+        color: #EA580C;
+      }
       border-color: #FED7AA;
       box-shadow: 0 1px 4px rgba(234, 88, 12, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
 
