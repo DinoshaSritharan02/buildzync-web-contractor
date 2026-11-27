@@ -226,11 +226,11 @@ describe('SupervisorOperationsService', () => {
     });
 
     it('should create new submitted report with version 1 and clear draft', () => {
-      service.saveReportDraft('proj-active-001', '2026-11-26', { workSummary: 'Draft' });
+      service.saveReportDraft('proj-active-001', '2026-12-01', { workSummary: 'Draft' });
 
       const report = service.submitDailyReport('proj-active-001', {
         projectId: 'proj-active-001',
-        reportDate: '2026-11-26',
+        reportDate: '2026-12-01',
         weather: 'Clear',
         delayHours: 0,
         headcount: 14,
@@ -245,7 +245,7 @@ describe('SupervisorOperationsService', () => {
       expect(report.pmReviewStatus).toBe('Submitted');
 
       // Check draft was cleared
-      expect(service.getReportDraft('proj-active-001', '2026-11-26')).toBeNull();
+      expect(service.getReportDraft('proj-active-001', '2026-12-01')).toBeNull();
     });
 
     it('should allow PM to move a submitted report to InReview and record history', () => {

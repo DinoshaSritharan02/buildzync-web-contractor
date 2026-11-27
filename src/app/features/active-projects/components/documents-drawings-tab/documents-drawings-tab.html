@@ -1,17 +1,24 @@
 <div class="documents-drawings-container">
   <!-- Top Document Control Command Header -->
-  <div class="doc-sector-header mb-4">
-    <div class="flex-between flex-wrap mb-3" style="gap: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); padding-bottom: 12px;">
-      <div>
-        <div class="flex-row" style="gap: 8px; align-items: center;">
-          <app-bz-icon name="file" [size]="20" style="color: var(--bz-orange, #ff6b00);" />
-          <h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #ffffff;">
-            Drawings, Revisions &amp; Document Control
-          </h3>
+  <div class="doc-sector-header">
+    <div class="flex-between flex-wrap header-meta-row">
+      <div class="flex-row header-title-group">
+        <div class="doc-icon-circle">
+          <app-bz-icon name="file" [size]="20" style="color: #ff6b00;" />
         </div>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #cbd5e1;">
-          Controlled blueprint register with technical review checks, Owner publishing, superseded version tracking &amp; revision notes.
-        </p>
+        <div>
+          <div class="flex-row" style="gap: 8px; align-items: center;">
+            <h3 class="doc-main-title">
+              Drawings, Revisions &amp; Document Control
+            </h3>
+            <span class="doc-badge-pm">
+              <span class="pulse-dot"></span> Controlled Register
+            </span>
+          </div>
+          <p class="doc-subtitle">
+            Controlled blueprint register with technical review checks, Owner publishing, superseded version tracking &amp; revision notes.
+          </p>
+        </div>
       </div>
 
       @if (isPm()) {
@@ -27,43 +34,43 @@
     </div>
 
     <!-- 4 KPI Metrics -->
-    <div class="bz-grid bz-grid-4" style="gap: 12px;">
+    <div class="doc-kpi-grid">
       <div class="doc-metric-chip">
-        <div class="text-xs" style="color: #94a3b8; margin-bottom: 4px;">CONTROLLED DOC SETS</div>
-        <div class="bz-metric-val" style="font-size: 19px; font-weight: 800; color: #ffffff;">
+        <div class="doc-kpi-label">CONTROLLED DOC SETS</div>
+        <div class="doc-kpi-val">
           {{ totalDocSets() }}
         </div>
-        <div class="text-xs" style="color: #cbd5e1; margin-top: 4px; font-size: 11px;">
+        <div class="doc-kpi-sub">
           {{ totalRevisions() }} total version file(s)
         </div>
       </div>
 
-      <div class="doc-metric-chip" style="background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3);">
-        <div class="text-xs" style="color: #a7f3d0; margin-bottom: 4px;">PUBLISHED TO OWNER</div>
-        <div class="bz-metric-val" style="font-size: 19px; font-weight: 800; color: #34d399;">
+      <div class="doc-metric-chip doc-metric-chip--emerald">
+        <div class="doc-kpi-label" style="color: #a7f3d0;">PUBLISHED TO OWNER</div>
+        <div class="doc-kpi-val" style="color: #34d399;">
           {{ publishedCount() }}
         </div>
-        <div class="text-xs" style="color: #a7f3d0; margin-top: 4px; font-size: 11px;">
+        <div class="doc-kpi-sub" style="color: #a7f3d0;">
           Active client-visible sheets
         </div>
       </div>
 
-      <div class="doc-metric-chip" style="background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3);">
-        <div class="text-xs" style="color: #fde68a; margin-bottom: 4px;">INTERNAL / TECH REVIEW</div>
-        <div class="bz-metric-val" style="font-size: 19px; font-weight: 800; color: #fcd34d;">
+      <div class="doc-metric-chip doc-metric-chip--amber">
+        <div class="doc-kpi-label" style="color: #fde68a;">INTERNAL / TECH REVIEW</div>
+        <div class="doc-kpi-val" style="color: #fcd34d;">
           {{ internalReviewCount() }}
         </div>
-        <div class="text-xs" style="color: #fde68a; margin-top: 4px; font-size: 11px;">
+        <div class="doc-kpi-sub" style="color: #fde68a;">
           Awaiting review or release
         </div>
       </div>
 
-      <div class="doc-metric-chip" style="background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.3);">
-        <div class="text-xs" style="color: #bae6fd; margin-bottom: 4px;">OWNER SIGN-OFFS</div>
-        <div class="bz-metric-val" style="font-size: 19px; font-weight: 800; color: #7dd3fc;">
+      <div class="doc-metric-chip doc-metric-chip--cyan">
+        <div class="doc-kpi-label" style="color: #bae6fd;">OWNER SIGN-OFFS</div>
+        <div class="doc-kpi-val" style="color: #7dd3fc;">
           {{ ownerAckCount() }}
         </div>
-        <div class="text-xs" style="color: #bae6fd; margin-top: 4px; font-size: 11px;">
+        <div class="doc-kpi-sub" style="color: #bae6fd;">
           Confirmed by Project Owner
         </div>
       </div>
@@ -72,22 +79,28 @@
 
   <!-- Feedback Banners -->
   @if (actionSuccess()) {
-    <div class="bz-banner bz-banner--success mb-3 flex-between">
-      <span>{{ actionSuccess() }}</span>
+    <div class="bz-banner bz-banner--success flex-between">
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon name="check" [size]="16" />
+        <span>{{ actionSuccess() }}</span>
+      </div>
       <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionSuccess.set(null)">Dismiss</button>
     </div>
   }
 
   @if (actionError()) {
-    <div class="bz-banner bz-banner--danger mb-3 flex-between">
-      <span>{{ actionError() }}</span>
+    <div class="bz-banner bz-banner--danger flex-between">
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon name="alert" [size]="16" />
+        <span>{{ actionError() }}</span>
+      </div>
       <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionError.set(null)">Dismiss</button>
     </div>
   }
 
   <!-- Collapsible Upload New Document or Next Revision Panel -->
   @if (showUploadPanel() && isPm()) {
-    <div class="bz-card mb-4 upload-card-panel">
+    <div class="bz-card upload-card-panel">
       <div class="flex-between mb-3">
         <div>
           <h4 class="bz-card-title" style="margin: 0;">
@@ -194,59 +207,53 @@
   }
 
   <!-- Discipline Filter Pills & Search Toolbar -->
-  <div class="bz-card mb-4 filter-toolbar-card">
+  <div class="bz-card filter-toolbar-card">
     <div class="flex-between flex-wrap" style="gap: 10px;">
       <div class="flex-row flex-wrap" style="gap: 6px;">
         <button
           type="button"
-          class="bz-btn bz-btn-sm"
-          [class.bz-btn-navy]="filterCategory() === 'ALL'"
-          [class.bz-btn-secondary]="filterCategory() !== 'ALL'"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'ALL'"
           (click)="filterCategory.set('ALL')"
         >
           All ({{ projectDocs().length }})
         </button>
         <button
           type="button"
-          class="bz-btn bz-btn-sm"
-          [class.bz-btn-navy]="filterCategory() === 'Architectural'"
-          [class.bz-btn-secondary]="filterCategory() !== 'Architectural'"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'Architectural'"
           (click)="filterCategory.set('Architectural')"
         >
           Architectural
         </button>
         <button
           type="button"
-          class="bz-btn bz-btn-sm"
-          [class.bz-btn-navy]="filterCategory() === 'Structural'"
-          [class.bz-btn-secondary]="filterCategory() !== 'Structural'"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'Structural'"
           (click)="filterCategory.set('Structural')"
         >
           Structural
         </button>
         <button
           type="button"
-          class="bz-btn bz-btn-sm"
-          [class.bz-btn-navy]="filterCategory() === 'MEP'"
-          [class.bz-btn-secondary]="filterCategory() !== 'MEP'"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'MEP'"
           (click)="filterCategory.set('MEP')"
         >
           MEP
         </button>
         <button
           type="button"
-          class="bz-btn bz-btn-sm"
-          [class.bz-btn-navy]="filterCategory() === 'QS / BOQ'"
-          [class.bz-btn-secondary]="filterCategory() !== 'QS / BOQ'"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'QS / BOQ'"
           (click)="filterCategory.set('QS / BOQ')"
         >
           QS / BOQ
         </button>
         <button
           type="button"
-          class="bz-btn bz-btn-sm"
-          [class.bz-btn-navy]="filterCategory() === 'Contracts'"
-          [class.bz-btn-secondary]="filterCategory() !== 'Contracts'"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'Contracts'"
           (click)="filterCategory.set('Contracts')"
         >
           Contracts &amp; Legal
@@ -286,9 +293,9 @@
             (click)="selectDoc(doc.id)"
           >
             <div class="flex-between" style="width: 100%; gap: 6px;">
-              <span class="doc-pill" style="background: #eff6ff; color: #1d4ed8;">{{ doc.category }}</span>
+              <span class="doc-pill pill-blue">{{ doc.category }}</span>
               @if (latest) {
-                <span class="doc-pill" style="background: #f1f5f9; color: #334155;">{{ latest.revision }}</span>
+                <span class="doc-pill pill-neutral">{{ latest.revision }}</span>
               }
             </div>
             <div class="doc-list-item-title">
@@ -321,7 +328,7 @@
           <div class="flex-between flex-wrap mb-3" style="gap: 10px; border-bottom: 1px solid var(--bz-border, #e2e8f0); padding-bottom: 12px;">
             <div>
               <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
-                <span class="doc-pill" style="background: #eff6ff; color: #1d4ed8;">{{ doc.category }}</span>
+                <span class="doc-pill pill-blue">{{ doc.category }}</span>
                 <h3 class="bz-card-title" style="margin: 0;">{{ doc.title }}</h3>
               </div>
               <div class="text-xs text-muted mt-1">
@@ -462,7 +469,7 @@
                 Revision-linked technical notes shared with Engineers, Site Supervisors &amp; Project Owner.
               </p>
             </div>
-            <span class="doc-pill" style="background: #f1f5f9; color: #334155;">
+            <span class="doc-pill pill-neutral">
               {{ doc.comments.length }} comment(s)
             </span>
           </div>
@@ -475,7 +482,7 @@
                     <strong style="color: var(--bz-navy, #0f172a);">{{ c.authorName }}</strong>
                     <span class="text-muted"> ({{ c.authorRole }})</span>
                   </span>
-                  <span class="doc-pill" style="background: #fff7ed; color: #c2410c;">{{ c.revision }}</span>
+                  <span class="doc-pill pill-orange">{{ c.revision }}</span>
                 </div>
                 <div class="text-xs" style="color: #334155; line-height: 1.45;">{{ c.text }}</div>
                 <div class="text-xs text-muted mt-1" style="font-size: 10.5px;">{{ formatDtTime(c.timestamp) }}</div>
@@ -557,7 +564,7 @@
             </div>
             <div class="summary-line">
               <span class="text-muted">Discipline:</span>
-              <span class="doc-pill" style="background: #eff6ff; color: #1d4ed8;">{{ target.doc.category }}</span>
+              <span class="doc-pill pill-blue">{{ target.doc.category }}</span>
             </div>
             <div class="summary-line">
               <span class="text-muted">Revision Code:</span>
