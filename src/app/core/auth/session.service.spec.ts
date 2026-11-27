@@ -14,7 +14,8 @@ if (!(globalThis as any)[ANGULAR_TESTBED_SETUP]) {
 }
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { API_CONFIG } from '../http/api-config';
-import { AuthContextService, MOCK_CONTRACTOR_PM_USER } from './auth-context.service';
+import { AuthContextService } from './auth-context.service';
+import { TEST_CONTRACTOR_PM_USER } from '../../../testing/test-auth.fixtures';
 import { SessionService, RefreshSessionResponse } from './session.service';
 
 describe('SessionService', () => {
@@ -40,7 +41,7 @@ describe('SessionService', () => {
     service = TestBed.inject(SessionService);
     httpTestingController = TestBed.inject(HttpTestingController);
     authContext = TestBed.inject(AuthContextService);
-    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
+    authContext.setUser(TEST_CONTRACTOR_PM_USER);
   });
 
   afterEach(() => {
@@ -91,7 +92,7 @@ describe('SessionService', () => {
     expect(result).toBeDefined();
     expect(result?.accessToken).toBe('rotated_access_jwt_xyz');
     expect(authContext.accessToken()).toBe('rotated_access_jwt_xyz');
-    expect(authContext.currentUser()?.id).toBe(MOCK_CONTRACTOR_PM_USER.id);
+    expect(authContext.currentUser()?.id).toBe(TEST_CONTRACTOR_PM_USER.id);
   });
 
   it('refreshSession should deduplicate concurrent refresh calls via single-flight observable', () => {

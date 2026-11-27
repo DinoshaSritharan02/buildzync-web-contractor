@@ -99,3 +99,11 @@ export interface Milestone {
   status: 'Pending' | 'InProgress' | 'Completed' | 'QualityAccepted';
   tasks: ProjectTask[];
 }
+
+export interface SupervisorSiteSummary {
+  assignedSitesCount: number;
+  openTasksCount: number;
+  todayAttendanceCheckedIn: number;
+  todayAttendanceTotal: number;
+  gateDeliveriesPending: number;
+}

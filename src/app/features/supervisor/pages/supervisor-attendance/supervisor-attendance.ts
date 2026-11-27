@@ -7,7 +7,7 @@ import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ImageUploadDropzoneComponent } from '../../../../shared/components/image-upload-dropzone/image-upload-dropzone';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
-import { MOCK_PROJECTS_LIST } from '../../../../shared/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Project } from '../../../../shared/models/project.model';
 import { AttendanceStatus, WorkerAttendanceRecord } from '../../models/attendance.model';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
@@ -41,6 +41,7 @@ export const COMMON_CONSTRUCTION_TRADES = [
 export class SupervisorAttendanceComponent implements OnInit {
   public readonly authService = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
+  private readonly projectsService = inject(ContractorProjectsService);
   private readonly route = inject(ActivatedRoute);
 
   public readonly lockedProjectId = input<string | null>(null);
@@ -68,7 +69,7 @@ export class SupervisorAttendanceComponent implements OnInit {
   public readonly availableTrades = COMMON_CONSTRUCTION_TRADES;
 
   public readonly assignedProjects = computed<Project[]>(() => {
-    return MOCK_PROJECTS_LIST.filter((p) => this.authService.hasProjectAccess(p.id));
+    return this.projectsService.projects().filter((p) => this.authService.hasProjectAccess(p.id));
   });
 
   public readonly effectiveProjId = computed<string>(() => {
@@ -82,7 +83,7 @@ export class SupervisorAttendanceComponent implements OnInit {
   public readonly currentProject = computed<Project | null>(() => {
     return (
       this.assignedProjects().find((p) => p.id === this.effectiveProjId()) ||
-      MOCK_PROJECTS_LIST.find((p) => p.id === this.effectiveProjId()) ||
+      this.projectsService.projects().find((p) => p.id === this.effectiveProjId()) ||
       null
     );
   });

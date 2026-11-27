@@ -15,9 +15,9 @@
  * 6. EXACT-VERSION PUBLICATION: Missing required items blocks publication with detailed error messages.
  */
 
+import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthContextService } from '../../core/auth/auth-context.service';
-import { SEEDED_HANDOVER_PACKAGES } from '../fixtures/handover.fixture';
 import {
   HandoverAsBuiltDrawing,
   HandoverChecklistCategory,
@@ -34,12 +34,38 @@ import {
 })
 export class HandoverService {
   private readonly auth = inject(AuthContextService);
+  private readonly http = inject(HttpClient, { optional: true });
 
   // Reactive state
-  readonly packages = signal<HandoverPackage[]>([...SEEDED_HANDOVER_PACKAGES]);
+  readonly packages = signal<HandoverPackage[]>([]);
   readonly selectedProjectId = signal<string>('proj-active-001');
   readonly selectedPackageId = signal<string | null>(null);
   readonly activeCategoryFilter = signal<'ALL' | HandoverChecklistCategory>('ALL');
+
+  loadProjectHandover(projectId: string): void {
+    this.selectedProjectId.set(projectId);
+    if (!this.http || !projectId) return;
+    this.http
+      .get<{ packages: HandoverPackage[] }>(
+        `/v1/contractor/projects/${encodeURIComponent(projectId)}/handover`,
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (res) => {
+          if (res?.packages) this.packages.set(res.packages);
+        },
+        error: () => {
+          /* keep state */
+        },
+      });
+  }
+
+  hydrateForTesting(pkgs: HandoverPackage[], selectedProjectId = 'proj-active-001'): void {
+    this.packages.set([...pkgs]);
+    this.selectedProjectId.set(selectedProjectId);
+    this.selectedPackageId.set(null);
+    this.activeCategoryFilter.set('ALL');
+  }
 
   /**
    * Computed list of packages for the selected project, sorted by creation date / version descending.
@@ -735,10 +761,10 @@ export class HandoverService {
   }
 
   /**
-   * Reset state to initial seed fixtures
+   * Reset state to empty defaults
    */
-  resetToFixtures(): void {
-    this.packages.set([...SEEDED_HANDOVER_PACKAGES]);
+  resetState(): void {
+    this.packages.set([]);
     this.selectedProjectId.set('proj-active-001');
     this.selectedPackageId.set(null);
     this.activeCategoryFilter.set('ALL');

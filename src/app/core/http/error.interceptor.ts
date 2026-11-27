@@ -20,11 +20,26 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     !req.url.startsWith('https://') &&
     !req.url.startsWith('/');
 
-  const normalizedReq = shouldPrependBaseUrl
+  const token = authContext.accessToken();
+  const isAuthPublicEndpoint =
+    req.url.includes('/auth/sign-in') ||
+    req.url.includes('/auth/contractor/register') ||
+    req.url.includes('/auth/google/') ||
+    req.url.includes('/auth/recovery/');
+
+  let normalizedReq = shouldPrependBaseUrl
     ? req.clone({
         url: `${apiConfig.baseUrl.replace(/\/+$/, '')}/${req.url.replace(/^\/+/, '')}`,
       })
     : req;
+
+  if (token && !normalizedReq.headers.has('Authorization') && !isAuthPublicEndpoint) {
+    normalizedReq = normalizedReq.clone({
+      setHeaders: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  }
 
   const stream$ =
     apiConfig.timeoutMs > 0

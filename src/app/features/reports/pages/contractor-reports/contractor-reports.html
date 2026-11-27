@@ -59,16 +59,6 @@
     </div>
   </section>
 
-  <!-- Production Backend Pending Notice -->
-  @if (!auth.isDevEnvironment()) {
-    <div class="bz-banner bz-banner--info mb-4" role="status">
-      <app-bz-icon name="info" [size]="18" />
-      <div>
-        <strong>Backend Integration Pending:</strong> Live organization audit trail endpoint (<code>/v1/contractor/audit-trail</code>) is currently under active implementation by Dev1. Audit records are maintained server-side.
-      </div>
-    </div>
-  }
-
   <!-- Main Audit Trail Section -->
   <section class="bz-card" aria-labelledby="audit-trail-heading">
     <div class="audit-head flex-between mb-4">

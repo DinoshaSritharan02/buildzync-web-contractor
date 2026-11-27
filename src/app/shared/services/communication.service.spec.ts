@@ -1,3 +1,4 @@
+import { SEEDED_CHAT_MESSAGES, SEEDED_NOTIFICATIONS } from '../../../testing/fixtures/communication.fixture';
 /**
  * BuildZync Construction Collaboration Platform
  * Milestone M6-17 — CommunicationService Unit Tests
@@ -44,6 +45,7 @@ describe('CommunicationService', () => {
     });
 
     service = TestBed.inject(CommunicationService);
+    service.hydrateForTesting(SEEDED_CHAT_MESSAGES, SEEDED_NOTIFICATIONS);
   });
 
   it('should be created and initialized with seed data', () => {

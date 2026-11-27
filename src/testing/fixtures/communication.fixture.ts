@@ -6,7 +6,7 @@
  * with trilingual translations (EN, தமிழ், සිංහල) and realistic role-scoped notifications.
  */
 
-import { AppNotification, ChatMessage } from '../models/communication.model';
+import { AppNotification, ChatMessage } from '../../app/shared/models/communication.model';
 
 export const SEEDED_CHAT_MESSAGES: ChatMessage[] = [
   // --- OWNER - CONTRACTOR CHANNEL (Direct dialogue with Project Owner) ---

@@ -1,3 +1,4 @@
+import { MOCK_PROJECT_DOCUMENTS } from '../../../../../testing/fixtures/document.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { AuthUser, UserRole } from '../../../../core/auth/auth.models';
@@ -41,7 +42,7 @@ describe('DocumentsDrawingsTabComponent (M6-06)', () => {
     docService = TestBed.inject(DocumentService);
     authContext = TestBed.inject(AuthContextService);
 
-    docService.resetState();
+    docService.hydrateForTesting(MOCK_PROJECT_DOCUMENTS);
     authContext.setUser(mockPmUser);
     fixture.componentRef.setInput('projectId', 'proj-active-001');
     fixture.detectChanges();

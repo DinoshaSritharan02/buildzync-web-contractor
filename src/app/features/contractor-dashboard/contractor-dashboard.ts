@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { BzIconComponent } from '../../shared/components/bz-icon/bz-icon';
@@ -19,44 +20,16 @@ export interface DashboardProjectSummary {
   coverImage: string;
 }
 
-const DEV_DASHBOARD_PROJECTS: DashboardProjectSummary[] = [
-  {
-    id: 'proj-active-001',
-    title: 'Colombo Horizon Luxury Residence',
-    district: 'Colombo 07',
-    originType: 'OwnerProject',
-    status: 'Active',
-    reportedProgress: 35,
-    acceptedProgress: 28,
-    contractAmount: 'LKR 45.00M',
-    targetDate: '31 Dec 2026',
-    coverImage: '/assets/images/Project 4tos/2058710d-574f-48eb-b61c-d06277e5a9fe.webp',
-  },
-  {
-    id: 'proj-active-002',
-    title: 'Kandy Hillside Modern Villa',
-    district: 'Kandy',
-    originType: 'OwnerProject',
-    status: 'Active',
-    reportedProgress: 60,
-    acceptedProgress: 55,
-    contractAmount: 'LKR 32.50M',
-    targetDate: '15 Oct 2026',
-    coverImage: '/assets/images/Project 4tos/524489aa-fd31-42cd-b7cf-21da04549d66.webp',
-  },
-  {
-    id: 'proj-active-003',
-    title: 'Galle Fort Heritage Residence',
-    district: 'Galle',
-    originType: 'ContractorOriginated',
-    status: 'Active',
-    reportedProgress: 85,
-    acceptedProgress: 80,
-    contractAmount: 'LKR 18.20M',
-    targetDate: '30 Jun 2026',
-    coverImage: '/assets/images/Project 4tos/d7150b31-311b-4bd7-90a2-d58c609403f2.webp',
-  },
-];
+interface DashboardApiResponse {
+  projects: DashboardProjectSummary[];
+  ownerLinkedCount: number;
+  awaitingCount: number;
+  openTendersCount: number;
+  pendingAgreementsCount: number;
+  activeStaffCount: number;
+  openIssuesCount: number;
+  actionQueueCount: number;
+}
 
 @Component({
   selector: 'app-contractor-dashboard',
@@ -71,22 +44,40 @@ const DEV_DASHBOARD_PROJECTS: DashboardProjectSummary[] = [
   templateUrl: './contractor-dashboard.html',
   styleUrl: './contractor-dashboard.scss',
 })
-export class ContractorDashboard {
+export class ContractorDashboard implements OnInit {
   readonly auth = inject(AuthContextService);
+  private readonly http = inject(HttpClient, { optional: true });
 
-  readonly showDevFixtures = computed(
-    () => this.auth.isDevEnvironment() && this.auth.isAuthenticated(),
-  );
+  readonly projects = signal<DashboardProjectSummary[]>([]);
+  readonly ownerLinkedCount = signal<number>(0);
+  readonly awaitingCount = signal<number>(0);
+  readonly openTendersCount = signal<number>(0);
+  readonly pendingAgreementsCount = signal<number>(0);
+  readonly activeStaffCount = signal<number>(0);
+  readonly openIssuesCount = signal<number>(0);
+  readonly actionQueueCount = signal<number>(0);
 
-  readonly projects = computed<DashboardProjectSummary[]>(() =>
-    this.showDevFixtures() ? DEV_DASHBOARD_PROJECTS : [],
-  );
+  ngOnInit(): void {
+    if (!this.http || !this.auth.isAuthenticated()) {
+      return;
+    }
 
-  readonly ownerLinkedCount = computed(() => (this.showDevFixtures() ? 3 : 0));
-  readonly awaitingCount = computed(() => 0);
-  readonly openTendersCount = computed(() => (this.showDevFixtures() ? 2 : 0));
-  readonly pendingAgreementsCount = computed(() => (this.showDevFixtures() ? 1 : 0));
-  readonly activeStaffCount = computed(() => (this.showDevFixtures() ? 5 : 0));
-  readonly openIssuesCount = computed(() => (this.showDevFixtures() ? 1 : 0));
-  readonly actionQueueCount = computed(() => (this.showDevFixtures() ? 3 : 0));
+    this.http
+      .get<DashboardApiResponse>('/v1/contractor/dashboard', { withCredentials: true })
+      .subscribe({
+        next: (res) => {
+          this.projects.set(res?.projects ?? []);
+          this.ownerLinkedCount.set(res?.ownerLinkedCount ?? 0);
+          this.awaitingCount.set(res?.awaitingCount ?? 0);
+          this.openTendersCount.set(res?.openTendersCount ?? 0);
+          this.pendingAgreementsCount.set(res?.pendingAgreementsCount ?? 0);
+          this.activeStaffCount.set(res?.activeStaffCount ?? 0);
+          this.openIssuesCount.set(res?.openIssuesCount ?? 0);
+          this.actionQueueCount.set(res?.actionQueueCount ?? 0);
+        },
+        error: () => {
+          this.projects.set([]);
+        },
+      });
+  }
 }

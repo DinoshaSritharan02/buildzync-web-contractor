@@ -1,3 +1,8 @@
+import { MOCK_ATTENDANCE_RECORDS, MOCK_DAILY_REPORTS, MOCK_MUSTER_RECORDS, MOCK_SITE_WORKERS } from '../../../../../testing/fixtures/supervisor-operations.fixture';
+import { MOCK_MILESTONES, MOCK_PROJECTS_LIST, MOCK_TASKS } from '../../../../../testing/fixtures/active-project.fixture';
+import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { MOCK_EXTERNAL_VENDORS, MOCK_MATERIAL_RECEIPTS, MOCK_MATERIAL_REQUESTS, MOCK_PURCHASE_ORDERS } from '../../../../../testing/fixtures/procurement.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
@@ -51,8 +56,10 @@ describe('SupervisorGateReceiptsComponent (CON-SCR-030 / M6-03)', () => {
     procurementService = TestBed.inject(ProcurementService);
     authContext = TestBed.inject(AuthContextService);
     authContext.setUser(mockSupervisorUser);
-    procurementService.resetToFixtures();
+    procurementService.hydrateForTesting(MOCK_MATERIAL_REQUESTS, MOCK_PURCHASE_ORDERS, MOCK_MATERIAL_RECEIPTS, MOCK_EXTERNAL_VENDORS);
 
+    TestBed.inject(ContractorProjectsService).hydrateForTesting(MOCK_PROJECTS_LIST, MOCK_MILESTONES, MOCK_TASKS);
+    TestBed.inject(SupervisorOperationsService).hydrateForTesting(MOCK_SITE_WORKERS, MOCK_ATTENDANCE_RECORDS, MOCK_MUSTER_RECORDS, MOCK_DAILY_REPORTS, MOCK_TASKS);
     fixture = TestBed.createComponent(SupervisorGateReceiptsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

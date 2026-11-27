@@ -1,4 +1,4 @@
-import { Milestone, Project, ProjectTask } from '../models/project.model';
+import { Milestone, Project, ProjectTask } from '../../app/shared/models/project.model';
 
 export const MOCK_ACTIVE_PROJECT: Project = {
   id: 'proj-active-001',

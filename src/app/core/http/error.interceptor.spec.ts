@@ -4,7 +4,8 @@ import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
-import { AuthContextService, MOCK_CONTRACTOR_PM_USER } from '../auth/auth-context.service';
+import { AuthContextService } from '../auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER } from '../../../testing/test-auth.fixtures';
 import { SessionService } from '../auth/session.service';
 import { API_CONFIG } from './api-config';
 import { errorInterceptor } from './error.interceptor';
@@ -50,7 +51,7 @@ describe('errorInterceptor', () => {
     httpClient = TestBed.inject(HttpClient);
     httpTestingController = TestBed.inject(HttpTestingController);
     authContext = TestBed.inject(AuthContextService);
-    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
+    authContext.setUser(TEST_CONTRACTOR_PM_USER);
   });
 
   afterEach(() => {

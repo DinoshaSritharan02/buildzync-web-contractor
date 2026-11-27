@@ -1,3 +1,7 @@
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
+import { MOCK_MILESTONES, MOCK_PROJECTS_LIST, MOCK_TASKS } from '../../../../../testing/fixtures/active-project.fixture';
+import { MOCK_ATTENDANCE_RECORDS, MOCK_DAILY_REPORTS, MOCK_MUSTER_RECORDS, MOCK_SITE_WORKERS } from '../../../../../testing/fixtures/supervisor-operations.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
@@ -49,6 +53,8 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       ],
     }).compileComponents();
 
+    TestBed.inject(ContractorProjectsService).hydrateForTesting(MOCK_PROJECTS_LIST, MOCK_MILESTONES, MOCK_TASKS);
+    TestBed.inject(SupervisorOperationsService).hydrateForTesting(MOCK_SITE_WORKERS, MOCK_ATTENDANCE_RECORDS, MOCK_MUSTER_RECORDS, MOCK_DAILY_REPORTS, MOCK_TASKS);
     fixture = TestBed.createComponent(SupervisorProjectWorkspaceComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

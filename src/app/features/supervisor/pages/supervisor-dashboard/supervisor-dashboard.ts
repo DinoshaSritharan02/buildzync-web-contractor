@@ -1,18 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
-import {
-  MOCK_PROJECTS_LIST,
-  MOCK_SUPERVISOR_SUMMARY,
-  MOCK_TASKS,
-  SupervisorSiteSummary,
-} from '../../../../shared/fixtures/active-project.fixture';
-import { Project, ProjectTask } from '../../../../shared/models/project.model';
+import { Project, ProjectTask, SupervisorSiteSummary } from '../../../../shared/models/project.model';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
 
 @Component({
   selector: 'app-supervisor-dashboard',
@@ -27,19 +23,42 @@ import { Project, ProjectTask } from '../../../../shared/models/project.model';
   templateUrl: './supervisor-dashboard.html',
   styleUrls: ['./supervisor-dashboard.scss'],
 })
-export class SupervisorDashboardComponent {
+export class SupervisorDashboardComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
+  private readonly projectsService = inject(ContractorProjectsService);
+  private readonly opsService = inject(SupervisorOperationsService);
   private readonly router = inject(Router);
 
-  public readonly summary = signal<SupervisorSiteSummary>(MOCK_SUPERVISOR_SUMMARY);
-  public readonly tasks = signal<ProjectTask[]>(MOCK_TASKS);
-
+  public readonly tasks = this.opsService.tasks;
   public readonly isSupervisor = computed(() => this.auth.isSupervisor());
   public readonly currentUser = computed(() => this.auth.currentUser());
 
   public readonly assignedSites = computed<Project[]>(() => {
-    return MOCK_PROJECTS_LIST.filter((p) => this.auth.hasProjectAccess(p.id));
+    return this.projectsService.projects().filter((p) => this.auth.hasProjectAccess(p.id));
   });
+
+  public readonly summary = computed<SupervisorSiteSummary>(() => {
+    const sites = this.assignedSites();
+    const pids = new Set(sites.map((s) => s.id));
+    const scopedTasks = this.tasks().filter((t) => pids.has(t.projectId));
+    const attendance = this.opsService.attendance();
+    return {
+      assignedSitesCount: sites.length,
+      openTasksCount: scopedTasks.filter((t) => t.status !== 'Completed').length,
+      todayAttendanceCheckedIn: attendance.filter((a) => a.status === 'Present' || a.status === 'HalfDay').length,
+      todayAttendanceTotal: Math.max(attendance.length, this.opsService.workers().length),
+      gateDeliveriesPending: 0,
+    };
+  });
+
+  ngOnInit(): void {
+    this.projectsService.loadProjects().subscribe((list) => {
+      const firstSite = list.find((p) => this.auth.hasProjectAccess(p.id));
+      if (firstSite) {
+        this.opsService.loadProjectOperations(firstSite.id);
+      }
+    });
+  }
 
   public readonly priorityTasks = computed<ProjectTask[]>(() => {
     const siteIds = new Set(this.assignedSites().map((s) => s.id));

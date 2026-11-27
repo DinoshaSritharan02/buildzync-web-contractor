@@ -1,3 +1,4 @@
+import { MOCK_CONTRACTOR_EXPENSES, MOCK_MILESTONE_CLAIMS } from '../../../testing/fixtures/finance.fixture';
 import { TestBed } from '@angular/core/testing';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { AuthUser, UserRole } from '../../core/auth/auth.models';
@@ -43,7 +44,7 @@ describe('FinanceService (M6-10)', () => {
     });
     service = TestBed.inject(FinanceService);
     authContext = TestBed.inject(AuthContextService);
-    service.resetToFixtures();
+    service.hydrateForTesting(MOCK_MILESTONE_CLAIMS, MOCK_CONTRACTOR_EXPENSES);
   });
 
   describe('Financial Queries and KPI Projections', () => {

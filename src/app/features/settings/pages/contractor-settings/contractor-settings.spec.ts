@@ -1,7 +1,8 @@
+import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../../../testing/test-auth.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ContractorSettingsComponent } from './contractor-settings';
-import { AuthContextService, IS_DEV_MODE } from '../../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
 
 describe('ContractorSettingsComponent', () => {
@@ -13,9 +14,7 @@ describe('ContractorSettingsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ContractorSettingsComponent],
       providers: [
-        provideRouter([]),
-        { provide: IS_DEV_MODE, useValue: true },
-        AuthContextService,
+        provideRouter([]),        AuthContextService,
       ],
     }).compileComponents();
 
@@ -36,18 +35,18 @@ describe('ContractorSettingsComponent', () => {
   });
 
   it('should display account summary for ContractorPM', () => {
-    authContext.switchRole(UserRole.ContractorPM);
+    authContext.setUser(TEST_CONTRACTOR_PM_USER);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Kamal Perera (PM)');
-    expect(el.textContent).toContain('pm@buildzync.lk');
+    expect(el.textContent).toContain('kamal@lankacrest.lk');
     expect(el.textContent).toContain('Contractor Project Manager');
-    expect(el.textContent).toContain('PrimeBuild Construction Ltd');
+    expect(el.textContent).toContain('Lanka Crest Builders (Pvt) Ltd');
   });
 
   it('should display account summary for SiteSupervisor', () => {
-    authContext.switchRole(UserRole.SiteSupervisor);
+    authContext.setUser(TEST_SUPERVISOR_USER);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;

@@ -1,3 +1,4 @@
+import { TEST_AGREEMENTS_STORE } from '../../../../testing/fixtures/commercial.fixture';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -21,6 +22,7 @@ describe('AgreementsService (M3-04)', () => {
 
     service = TestBed.inject(AgreementsService);
     httpTesting = TestBed.inject(HttpTestingController);
+    service.hydrateForTesting(TEST_AGREEMENTS_STORE['inv_apex_lakeside']);
   });
 
   afterEach(() => {

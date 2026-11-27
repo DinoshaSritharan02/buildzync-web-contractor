@@ -13,219 +13,6 @@ import {
   TenderFilterMode,
 } from '../models/tenders.model';
 
-export const INITIAL_MOCK_TENDERS: ContractorTenderPackage[] = [
-  {
-    id: 'inv_apex_direct_kandy',
-    projectId: 'proj_kandy_direct',
-    projectTitle: 'Peradeniya Luxury Annex',
-    projectDistrict: 'Kandy, Central Province',
-    projectCategory: 'Residential',
-    contractorOrgId: 'org-cont-001',
-    contractorName: 'Apex Build Contractors (Pvt) Ltd',
-    isDirectRequest: true,
-    scopeVersion: 1,
-    acknowledgedScopeVersion: 1,
-    submissionWindowDays: 7,
-    acceptanceValidityDays: 14,
-    sentAt: '2026-11-16T08:00:00Z',
-    expiresAt: '2026-11-28T23:59:59Z',
-    awardClosesAt: '2026-12-10T23:59:59Z',
-    status: 'PendingResponse',
-    ownerBudgetDisclosedLkr: 11200000,
-    addendumNotes: [],
-    coverImageUrl: 'assets/images/phase1/contractor_cover.png',
-    ownerName: 'Dr. Rohan Wickramasinghe',
-    ownerUserId: 'usr_owner_rohan',
-    scope: {
-      category: 'Residential',
-      district: 'Kandy, Central Province',
-      sizeDescription: '1,850 sq.ft (Single Storey Annex)',
-      requestedStartDate: '2027-01-10',
-      targetCompletionDate: '2027-07-30',
-      scopeSummary:
-        'Architect-designed hillside residential annex with exposed brickwork, timber pergolas and insulated standing seam roof.',
-      isBudgetDisclosed: true,
-      ownerBudgetLkr: 11200000,
-      privateSiteAddress: 'Confidential (Revealed Post-Award)',
-      unlockedSiteAddress: 'No. 42 Peradeniya Circular Road, Kandy',
-      attachments: [
-        { id: 'att_k1', name: 'Kandy-Annex-Architectural-v1.pdf', sizeLabel: '3.4 MB', type: 'application/pdf' },
-        { id: 'att_k2', name: 'Hillside-Soil-Investigation.pdf', sizeLabel: '1.8 MB', type: 'application/pdf' },
-      ],
-    },
-  },
-  {
-    id: 'inv_apex_lakeside',
-    projectId: 'proj_lakeside',
-    projectTitle: 'Lakeside Villa',
-    projectDistrict: 'Kurunegala, North Western Province',
-    projectCategory: 'Eco Villas',
-    contractorOrgId: 'org-cont-001',
-    contractorName: 'Apex Build Contractors (Pvt) Ltd',
-    isDirectRequest: false,
-    scopeVersion: 1,
-    acknowledgedScopeVersion: 1,
-    submissionWindowDays: 5,
-    acceptanceValidityDays: 10,
-    sentAt: '2026-11-10T10:00:00Z',
-    expiresAt: '2026-11-25T18:00:00Z',
-    awardClosesAt: '2026-12-05T18:00:00Z',
-    status: 'Accepted',
-    ownerBudgetDisclosedLkr: null, // Blind tender
-    addendumNotes: [],
-    coverImageUrl: 'assets/images/phase1/contractor_cover.png',
-    ownerName: 'Charan Perera',
-    ownerUserId: 'usr_owner_charan',
-    scope: {
-      category: 'Eco Villas',
-      district: 'Kurunegala, North Western Province',
-      sizeDescription: '2,600 sq.ft (2 Floors)',
-      requestedStartDate: '2026-12-15',
-      targetCompletionDate: '2027-08-30',
-      scopeSummary:
-        'Turnkey residential villa construction with reinforced concrete framework, brick masonry and treated timber rafters.',
-      isBudgetDisclosed: false,
-      ownerBudgetLkr: 18500000,
-      privateSiteAddress: 'Confidential (Revealed Post-Award)',
-      unlockedSiteAddress: 'No. 18 Lakeview Crescent, Kurunegala',
-      attachments: [
-        { id: 'att_l1', name: 'Lakeside-Structural-Draft-v1.pdf', sizeLabel: '5.2 MB', type: 'application/pdf' },
-        { id: 'att_l2', name: 'Survey-Plan-Kurunegala.pdf', sizeLabel: '1.1 MB', type: 'application/pdf' },
-      ],
-    },
-    quotationDraftPreview: {
-      totalAmountLkr: 18250000,
-      lineItems: [
-        { id: 'li_1', title: 'Substructure & Earthwork', description: 'Excavation & Grade 25 concrete footings', amountLkr: 4200000 },
-        { id: 'li_2', title: 'Superstructure Framework', description: 'RCC columns, beams and slab casting', amountLkr: 7850000 },
-        { id: 'li_3', title: 'Roof Framing & Clay Tiles', description: 'Treated timber rafters & Kelani valley tiles', amountLkr: 3900000 },
-        { id: 'li_4', title: 'Plumbing & Concealed Conduits', description: 'PEX water supply and PVC conduits', amountLkr: 2300000 },
-      ],
-    },
-  },
-  {
-    id: 'inv_apex_addendum_pending',
-    projectId: 'proj_colombo_hub',
-    projectTitle: 'Colombo 07 Commercial Hub',
-    projectDistrict: 'Colombo, Western Province',
-    projectCategory: 'Commercial',
-    contractorOrgId: 'org-cont-001',
-    contractorName: 'Apex Build Contractors (Pvt) Ltd',
-    isDirectRequest: false,
-    scopeVersion: 2,
-    acknowledgedScopeVersion: 1, // Pending acknowledgment
-    submissionWindowDays: 10,
-    acceptanceValidityDays: 21,
-    sentAt: '2026-11-12T09:00:00Z',
-    expiresAt: '2026-11-30T17:00:00Z',
-    awardClosesAt: '2026-12-15T17:00:00Z',
-    status: 'PendingResponse',
-    ownerBudgetDisclosedLkr: 45000000,
-    addendumNotes: [
-      {
-        version: 2,
-        note: 'HVAC chilled-water line rerouting added to baseline MEP drawing sheets.',
-        issuedAt: '2026-11-18T14:30:00Z',
-        addendumId: 'ad_col_02',
-      },
-    ],
-    coverImageUrl: 'assets/images/phase1/contractor_cover.png',
-    ownerName: 'Apex City Holdings (Pvt) Ltd',
-    ownerUserId: 'usr_owner_colombo',
-    scope: {
-      category: 'Commercial',
-      district: 'Colombo, Western Province',
-      sizeDescription: '8,400 sq.ft (Ground + 3 Floors)',
-      requestedStartDate: '2027-02-01',
-      targetCompletionDate: '2027-12-15',
-      scopeSummary:
-        'Modern commercial office complex with curtain wall facade, basement retention pile wall and dedicated transformer bay.',
-      isBudgetDisclosed: true,
-      ownerBudgetLkr: 45000000,
-      privateSiteAddress: 'Confidential (Revealed Post-Award)',
-      unlockedSiteAddress: 'No. 88 Horton Place, Colombo 07',
-      attachments: [
-        { id: 'att_c1', name: 'Colombo-MEP-HVAC-v2.pdf', sizeLabel: '6.7 MB', type: 'application/pdf' },
-        { id: 'att_c2', name: 'Facade-Structural-Calculations.pdf', sizeLabel: '4.2 MB', type: 'application/pdf' },
-      ],
-    },
-  },
-  {
-    id: 'inv_apex_expired_sample',
-    projectId: 'proj_galle_fort',
-    projectTitle: 'Galle Fort Heritage Restructure',
-    projectDistrict: 'Galle, Southern Province',
-    projectCategory: 'Heritage / Tourism',
-    contractorOrgId: 'org-cont-001',
-    contractorName: 'Apex Build Contractors (Pvt) Ltd',
-    isDirectRequest: false,
-    scopeVersion: 1,
-    acknowledgedScopeVersion: 1,
-    submissionWindowDays: 5,
-    acceptanceValidityDays: 10,
-    sentAt: '2026-10-01T10:00:00Z',
-    expiresAt: '2026-10-15T18:00:00Z',
-    awardClosesAt: '2026-10-25T18:00:00Z',
-    status: 'Expired',
-    ownerBudgetDisclosedLkr: 28000000,
-    addendumNotes: [],
-    coverImageUrl: 'assets/images/phase1/contractor_cover.png',
-    ownerName: 'Southern Heritage Trusts',
-    ownerUserId: 'usr_owner_galle',
-    scope: {
-      category: 'Heritage / Tourism',
-      district: 'Galle, Southern Province',
-      sizeDescription: '4,100 sq.ft Conservation Area',
-      requestedStartDate: '2026-11-01',
-      targetCompletionDate: '2027-06-30',
-      scopeSummary:
-        'Archaeological Department compliant restoration of 18th-century Dutch colonial facade, coral stone consolidation and lime plastering.',
-      isBudgetDisclosed: true,
-      ownerBudgetLkr: 28000000,
-      privateSiteAddress: 'Confidential (Revealed Post-Award)',
-      attachments: [
-        { id: 'att_g1', name: 'Archaeology-Clearance-Gazette.pdf', sizeLabel: '2.5 MB', type: 'application/pdf' },
-      ],
-    },
-  },
-  // Rival firm invitation for tenant isolation verification (NEVER returned for org-cont-001)
-  {
-    id: 'inv_rival_ceylon_lakeside',
-    projectId: 'proj_lakeside',
-    projectTitle: 'Lakeside Villa',
-    projectDistrict: 'Kurunegala, North Western Province',
-    projectCategory: 'Eco Villas',
-    contractorOrgId: 'org-ceylon-999',
-    contractorName: 'Ceylon Habitat Works (Pvt) Ltd',
-    isDirectRequest: false,
-    scopeVersion: 1,
-    acknowledgedScopeVersion: 1,
-    submissionWindowDays: 5,
-    acceptanceValidityDays: 10,
-    sentAt: '2026-11-10T10:00:00Z',
-    expiresAt: '2026-11-25T18:00:00Z',
-    awardClosesAt: '2026-12-05T18:00:00Z',
-    status: 'Accepted',
-    ownerBudgetDisclosedLkr: null,
-    addendumNotes: [],
-    coverImageUrl: 'assets/images/phase1/contractor_cover.png',
-    ownerName: 'Charan Perera',
-    ownerUserId: 'usr_owner_charan',
-    scope: {
-      category: 'Eco Villas',
-      district: 'Kurunegala, North Western Province',
-      sizeDescription: '2,600 sq.ft (2 Floors)',
-      requestedStartDate: '2026-12-15',
-      targetCompletionDate: '2027-08-30',
-      scopeSummary: 'Rival private scope',
-      isBudgetDisclosed: false,
-      ownerBudgetLkr: 18500000,
-      privateSiteAddress: 'Confidential',
-      attachments: [],
-    },
-  },
-];
-
 @Injectable({
   providedIn: 'root',
 })
@@ -234,12 +21,18 @@ export class TendersService {
   private readonly authContext = inject(AuthContextService);
   private readonly companyService = inject(CompanyProfileService);
 
-  // In-memory reactive state
-  private readonly tenderStore = signal<ContractorTenderPackage[]>(INITIAL_MOCK_TENDERS);
-  readonly selectedTenderId = signal<string | null>('inv_apex_direct_kandy');
+  // In-memory reactive state loaded from /v1/contractor/tenders
+  private readonly tenderStore = signal<ContractorTenderPackage[]>([]);
+  readonly selectedTenderId = signal<string | null>(null);
   readonly filter = signal<TenderFilterMode>('ALL');
   readonly isLoading = signal<boolean>(false);
   readonly errorMsg = signal<string | null>(null);
+
+  /** Test-only hydration hook used by unit specs importing from src/testing/. */
+  hydrateForTesting(items: ContractorTenderPackage[], selectedId: string | null = items[0]?.id ?? null): void {
+    this.tenderStore.set([...items]);
+    this.selectedTenderId.set(selectedId);
+  }
 
   /**
    * Multi-tenant isolated invitations for current contractor organisation
@@ -295,16 +88,40 @@ export class TendersService {
     this.isLoading.set(true);
     this.errorMsg.set(null);
 
-    if (this.authContext.isDevEnvironment()) {
-      this.isLoading.set(false);
-      return of(this.allInvitations());
-    }
-
-    return this.http.get<{ items: ContractorTenderSummary[] }>('/v1/contractor/tenders').pipe(
+    return this.http.get<{ items: any[] }>('/v1/contractor/tenders', { withCredentials: true }).pipe(
       map((res) => {
         this.isLoading.set(false);
-        const orgId = this.authContext.currentUser()?.organisationId || 'org-cont-001';
-        return (res.items || []).filter((i) => i.contractorOrgId === orgId);
+        const orgId = this.authContext.currentUser()?.organisationId;
+        const mapped: ContractorTenderPackage[] = (res.items || []).map((raw) => {
+          const itemOrgId = raw.contractorOrgId || raw.organisationId || raw.orgId || orgId || '';
+          return {
+            id: raw.id || raw.invitationId,
+            projectId: raw.projectId,
+            projectTitle: raw.projectTitle || `Project ${raw.projectId}`,
+            projectDistrict: raw.projectDistrict || raw.district || '',
+            projectCategory: raw.projectCategory || raw.projectType || 'Residential',
+            contractorOrgId: itemOrgId,
+            contractorName: raw.contractorName || this.authContext.currentUser()?.organisationName || '',
+            isDirectRequest: Boolean(raw.isDirectRequest),
+            scopeVersion: raw.scopeVersion ?? 1,
+            acknowledgedScopeVersion: raw.acknowledgedScopeVersion ?? 1,
+            submissionWindowDays: raw.submissionWindowDays ?? 7,
+            acceptanceValidityDays: raw.acceptanceValidityDays ?? 14,
+            sentAt: raw.sentAt || new Date().toISOString(),
+            expiresAt: raw.expiresAt || raw.submissionDeadline || new Date().toISOString(),
+            awardClosesAt: raw.awardClosesAt || raw.submissionDeadline || new Date().toISOString(),
+            status: raw.status === 'Invited' ? 'PendingResponse' : (raw.status || 'PendingResponse'),
+            ownerBudgetDisclosedLkr: raw.ownerBudgetDisclosedLkr ?? null,
+            addendumNotes: raw.addendumNotes || [],
+            coverImageUrl: raw.coverImageUrl || 'assets/images/phase1/contractor_cover.png',
+            ownerName: raw.ownerName || 'Project Owner',
+            ownerUserId: raw.ownerUserId || '',
+            scope: raw.scope ?? null,
+          };
+        });
+        const filtered = orgId ? mapped.filter((i) => i.contractorOrgId === orgId) : mapped;
+        this.tenderStore.set(filtered);
+        return filtered;
       }),
       catchError((err) => {
         this.isLoading.set(false);
@@ -325,17 +142,16 @@ export class TendersService {
       return of({ ok: false, message: 'Mandatory explanation must be at least 5 characters.' });
     }
 
-    if (this.authContext.isDevEnvironment()) {
-      this.applyLocalDecline(tenderId, req);
-      return of({ ok: true, message: 'Invitation formally declined.' });
-    }
-
     return this.http
-      .post<CommandReceipt>(`/v1/contractor/tenders/${tenderId}/decline`, req)
+      .post<CommandReceipt>(
+        `/v1/contractor/tenders/${encodeURIComponent(tenderId)}/decline`,
+        { explanation: req.explanation.trim() },
+        { withCredentials: true },
+      )
       .pipe(
         map((res) => {
           this.applyLocalDecline(tenderId, req);
-          return res;
+          return { ok: true, message: res?.message || 'Invitation declined.' };
         }),
         catchError(() => {
           return of({ ok: false, message: 'Failed to record decline decision on server.' });
@@ -362,11 +178,6 @@ export class TendersService {
    * Acknowledge scope addendum version (POST /v1/contractor/tenders/{id}/acknowledge-addendum)
    */
   acknowledgeAddendum(tenderId: string, req: TenderAddendumAcknowledgeRequest): Observable<CommandReceipt> {
-    if (this.authContext.isDevEnvironment()) {
-      this.applyLocalAddendumAcknowledgment(tenderId, req.version);
-      return of({ ok: true, message: `Scope v${req.version} acknowledged.` });
-    }
-
     return this.http
       .post<CommandReceipt>(`/v1/contractor/tenders/${tenderId}/acknowledge-addendum`, req)
       .pipe(
@@ -403,18 +214,22 @@ export class TendersService {
       return of({ ok: false, message: eligibility.reason });
     }
 
-    if (this.authContext.isDevEnvironment()) {
-      this.tenderStore.update((list) =>
-        list.map((t) => (t.id === tenderId ? { ...t, status: 'Accepted' } : t)),
+    // Approved C1-C10 contract requires empty body on POST /v1/contractor/tenders/{tenderId}/accept
+    return this.http
+      .post<CommandReceipt>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/accept`, null, {
+        withCredentials: true,
+      })
+      .pipe(
+        map((res) => {
+          this.tenderStore.update((list) =>
+            list.map((t) => (t.id === tenderId ? { ...t, status: 'Accepted' } : t)),
+          );
+          return { ok: true, message: res?.message || 'Invitation accepted. Scope locked for BOQ preparation.' };
+        }),
+        catchError(() => {
+          return of({ ok: false, message: 'Failed to accept tender invitation on server.' });
+        }),
       );
-      return of({ ok: true, message: 'Invitation accepted. Scope locked for BOQ preparation.' });
-    }
-
-    // In production, until Dev1 defines explicit accept command endpoint:
-    return of({
-      ok: false,
-      message: 'Accept endpoint pending Dev1 backend confirmation (M2-13 alignment required).',
-    });
   }
 
   /**

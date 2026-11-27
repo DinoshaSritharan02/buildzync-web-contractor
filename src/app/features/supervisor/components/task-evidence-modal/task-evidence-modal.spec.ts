@@ -1,9 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  AuthContextService,
-  MOCK_SUPERVISOR_USER,
-} from '../../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { TEST_SUPERVISOR_USER } from '../../../../../testing/test-auth.fixtures';
 import { AuthUser, UserRole } from '../../../../core/auth/auth.models';
 import { ProjectTask } from '../../../../shared/models/project.model';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
@@ -47,7 +45,7 @@ describe('TaskEvidenceModalComponent (M5-08)', () => {
 
     authService = TestBed.inject(AuthContextService);
     opsService = TestBed.inject(SupervisorOperationsService);
-    authService.setUser(MOCK_SUPERVISOR_USER);
+    authService.setUser(TEST_SUPERVISOR_USER);
 
     // Register testTask in opsService so it can be updated
     opsService.tasks.update((list) => [testTask, ...list.filter((t) => t.id !== testTask.id)]);

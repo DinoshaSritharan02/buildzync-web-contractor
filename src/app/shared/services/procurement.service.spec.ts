@@ -1,3 +1,4 @@
+import { MOCK_EXTERNAL_VENDORS, MOCK_MATERIAL_RECEIPTS, MOCK_MATERIAL_REQUESTS, MOCK_PURCHASE_ORDERS } from '../../../testing/fixtures/procurement.fixture';
 import { TestBed } from '@angular/core/testing';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { AuthUser, UserRole } from '../../core/auth/auth.models';
@@ -43,7 +44,7 @@ describe('ProcurementService (M6-03)', () => {
     });
     service = TestBed.inject(ProcurementService);
     authContext = TestBed.inject(AuthContextService);
-    service.resetToFixtures();
+    service.hydrateForTesting(MOCK_MATERIAL_REQUESTS, MOCK_PURCHASE_ORDERS, MOCK_MATERIAL_RECEIPTS, MOCK_EXTERNAL_VENDORS);
   });
 
   describe('Material Requisitions', () => {

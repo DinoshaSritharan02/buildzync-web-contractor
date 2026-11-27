@@ -1,6 +1,9 @@
+import { MOCK_MILESTONES, MOCK_PROJECTS_LIST, MOCK_TASKS } from '../../../../../testing/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { AuthContextService, MOCK_CONTRACTOR_PM_USER, MOCK_SUPERVISOR_USER } from '../../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../../../testing/test-auth.fixtures';
 import { ProjectWorkspaceComponent } from './project-workspace';
 
 describe('ProjectWorkspaceComponent', () => {
@@ -31,8 +34,9 @@ describe('ProjectWorkspaceComponent', () => {
     }).compileComponents();
 
     authService = TestBed.inject(AuthContextService);
-    authService.setUser(MOCK_CONTRACTOR_PM_USER);
+    authService.setUser(TEST_CONTRACTOR_PM_USER);
 
+    TestBed.inject(ContractorProjectsService).hydrateForTesting(MOCK_PROJECTS_LIST, MOCK_MILESTONES, MOCK_TASKS);
     fixture = TestBed.createComponent(ProjectWorkspaceComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -62,7 +66,7 @@ describe('ProjectWorkspaceComponent', () => {
   });
 
   it('should prevent Site Supervisor from switching to finance or variations tab', () => {
-    authService.setUser(MOCK_SUPERVISOR_USER);
+    authService.setUser(TEST_SUPERVISOR_USER);
     expect(component.isSupervisor()).toBe(true);
 
     // Attempt to navigate to finance
@@ -89,7 +93,7 @@ describe('ProjectWorkspaceComponent', () => {
   });
 
   it('should detect when user has no access to an unassigned project', () => {
-    authService.setUser(MOCK_SUPERVISOR_USER);
+    authService.setUser(TEST_SUPERVISOR_USER);
     component.projectId.set('proj-unassigned-999');
     expect(component.hasAccess()).toBe(false);
   });

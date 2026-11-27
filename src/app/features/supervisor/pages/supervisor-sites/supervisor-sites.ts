@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
@@ -7,7 +7,7 @@ import { formatDateShort } from '../../../../core/formatters';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
-import { MOCK_PROJECTS_LIST } from '../../../../shared/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Project } from '../../../../shared/models/project.model';
 
 @Component({
@@ -23,20 +23,25 @@ import { Project } from '../../../../shared/models/project.model';
   templateUrl: './supervisor-sites.html',
   styleUrls: ['./supervisor-sites.scss'],
 })
-export class SupervisorSitesComponent {
+export class SupervisorSitesComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
+  private readonly projectsService = inject(ContractorProjectsService);
   private readonly router = inject(Router);
 
   public readonly searchQuery = signal<string>('');
   public readonly selectedDistrict = signal<string>('ALL');
-  public readonly isLoading = signal<boolean>(false);
-  public readonly errorMessage = signal<string | null>(null);
+  public readonly isLoading = this.projectsService.isLoading;
+  public readonly errorMessage = this.projectsService.error;
 
   public readonly isSupervisor = computed(() => this.auth.isSupervisor());
 
   public readonly assignedSites = computed<Project[]>(() => {
-    return MOCK_PROJECTS_LIST.filter((p) => this.auth.hasProjectAccess(p.id));
+    return this.projectsService.projects().filter((p) => this.auth.hasProjectAccess(p.id));
   });
+
+  ngOnInit(): void {
+    this.projectsService.loadProjects().subscribe();
+  }
 
   public readonly availableDistricts = computed<string[]>(() => {
     return Array.from(new Set(this.assignedSites().map((s) => s.district))).sort();

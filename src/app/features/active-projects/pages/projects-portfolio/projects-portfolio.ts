@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
@@ -7,7 +7,7 @@ import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/f
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
-import { MOCK_PROJECTS_LIST } from '../../../../shared/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Project } from '../../../../shared/models/project.model';
 
 export type PortfolioFilter = 'ALL' | 'ACTIVE' | 'PRIVATE' | 'HANDOVER';
@@ -26,12 +26,17 @@ export type PortfolioFilter = 'ALL' | 'ACTIVE' | 'PRIVATE' | 'HANDOVER';
   templateUrl: './projects-portfolio.html',
   styleUrls: ['./projects-portfolio.scss'],
 })
-export class ProjectsPortfolioComponent {
+export class ProjectsPortfolioComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
+  private readonly projectsService = inject(ContractorProjectsService);
 
   public readonly searchQuery = signal<string>('');
   public readonly activeFilter = signal<PortfolioFilter>('ALL');
-  public readonly allProjects = signal<Project[]>(MOCK_PROJECTS_LIST);
+  public readonly allProjects = this.projectsService.projects;
+
+  ngOnInit(): void {
+    this.projectsService.loadProjects().subscribe();
+  }
 
   public readonly filteredProjects = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();

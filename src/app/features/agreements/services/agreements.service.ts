@@ -62,84 +62,14 @@ export class AgreementsService {
     );
   });
 
-  // Default seed data for initial commercial flows (Lakeside Villa)
-  private readonly defaultSeedAgreements: Record<string, AgreementDetailResponse> = {
-    inv_apex_lakeside: {
-      agreementId: 'agr_lake_2026_01',
-      agreementNumber: 'AGR-2026-LAKE-01',
-      tenderId: 'inv_apex_lakeside',
-      projectId: 'proj_lake_01',
-      projectTitle: 'Lakeside Villa',
-      contractorOrgId: 'org_primebuild_01',
-      contractorName: 'PrimeBuild Construction Ltd',
-      ownerName: 'Dr. Anura Wickramasinghe',
-      selectedQuotationId: 'quote-lake-v1',
-      selectedQuotationVersion: 1,
-      version: 1,
-      contractSumLkr: 10200000,
-      currency: 'LKR',
-      durationMonths: 8,
-      proposedStartDate: '2026-12-01',
-      proposedEndDate: '2027-07-31',
-      retentionPercentage: 5,
-      defectLiabilityMonths: 12,
-      agreementDocumentName: 'CIDA-Standard-Agreement-Lake-v1.pdf',
-      agreementDocumentUrl: '/assets/contracts/CIDA-Standard-Agreement-Lake-v1.pdf',
-      paymentScheduleSummary: [
-        {
-          milestoneNumber: 1,
-          name: 'Mobilization & Site Possession Advance',
-          percentage: 20,
-          amountLkr: 2040000,
-          description: 'Initial advance for site setup, site office, and materials mobilization.',
-        },
-        {
-          milestoneNumber: 2,
-          name: 'Substructure & Foundation Cast',
-          percentage: 30,
-          amountLkr: 3060000,
-          description: 'Piling, excavation, foundation footing, and ground slab completion.',
-        },
-        {
-          milestoneNumber: 3,
-          name: 'Superstructure & Roof Shell',
-          percentage: 30,
-          amountLkr: 3060000,
-          description: 'RCC columns, brickwork, roof timber structure, and clay tile installation.',
-        },
-        {
-          milestoneNumber: 4,
-          name: 'Architectural Finishes & Final Commissioning',
-          percentage: 15,
-          amountLkr: 1530000,
-          description: 'Plumbing, electrical fittings, titanium flooring, and testing.',
-        },
-        {
-          milestoneNumber: 5,
-          name: 'Retention Release (Post DLP 12 Months)',
-          percentage: 5,
-          amountLkr: 510000,
-          description: 'Retention fund released upon Defect Liability Period clearance by Owner.',
-        },
-      ],
-      contractorConfirmation: {
-        isConfirmed: false,
-      },
-      ownerConfirmation: {
-        isConfirmed: true,
-        confirmedBy: 'Dr. Anura Wickramasinghe (Owner)',
-        confirmedAt: '2026-11-20T14:30:00Z',
-        role: 'ProjectOwner',
-        versionConfirmed: 1,
-      },
-      status: 'OwnerConfirmed',
-      isActivated: false,
-      unlockedSiteAddress: 'No. 42 Lake View Sanctuary, Kurunegala, North Western Province',
-      createdAt: '2026-11-20T10:00:00Z',
-      updatedAt: '2026-11-20T14:30:00Z',
-      amendmentHistory: [],
-    },
-  };
+  hydrateForTesting(agreement: AgreementDetailResponse | null): void {
+    this.activeAgreement.set(agreement ? JSON.parse(JSON.stringify(agreement)) : null);
+    if (agreement) {
+      this.reviewedVersion.set(agreement.version);
+      this.latestServerVersion.set(agreement.version);
+    }
+    this.isLoading.set(false);
+  }
 
   /**
    * Load Agreement for a given Tender Invitation or Project
@@ -148,19 +78,15 @@ export class AgreementsService {
     this.isLoading.set(true);
     this.errorMsg.set(null);
 
-    // If seed exists for tender, return it immediately
-    const seed = this.defaultSeedAgreements[tenderId];
-    if (seed) {
-      this.activeAgreement.set({ ...seed });
-      this.reviewedVersion.set(seed.version);
-      this.latestServerVersion.set(seed.version);
+    const current = this.activeAgreement();
+    if (current && current.tenderId === tenderId) {
       this.isLoading.set(false);
-      return of({ ...seed });
+      return of({ ...current });
     }
 
-    // Try HTTP GET /v1/agreements/{agreementId} or by tender query
+    // Query live backend /v1/agreements/{id}
     const targetId = projectId || tenderId;
-    return this.http.get<AgreementDetailResponse>(`/v1/agreements/${targetId}`).pipe(
+    return this.http.get<AgreementDetailResponse>(`/v1/agreements/${targetId}`, { withCredentials: true }).pipe(
       tap((res) => {
         this.activeAgreement.set(res);
         this.reviewedVersion.set(res.version);
@@ -168,7 +94,7 @@ export class AgreementsService {
         this.isLoading.set(false);
       }),
       catchError(() => {
-        // Fallback for tenders without an awarded agreement yet
+        // No awarded agreement yet
         this.activeAgreement.set(null);
         this.isLoading.set(false);
         return of(null);

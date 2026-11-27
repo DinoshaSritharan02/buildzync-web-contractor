@@ -1,12 +1,7 @@
+import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { UserRole } from '../../core/auth/auth.models';
-import {
-  MOCK_EXTERNAL_VENDORS,
-  MOCK_MATERIAL_RECEIPTS,
-  MOCK_MATERIAL_REQUESTS,
-  MOCK_PURCHASE_ORDERS,
-} from '../fixtures/procurement.fixture';
 import {
   AttestGateReceiptDto,
   CreateMaterialRequestDto,
@@ -24,11 +19,48 @@ import {
 })
 export class ProcurementService {
   private readonly auth = inject(AuthContextService);
+  private readonly http = inject(HttpClient, { optional: true });
 
-  readonly materialRequests = signal<MaterialRequest[]>([...MOCK_MATERIAL_REQUESTS]);
-  readonly purchaseOrders = signal<ExternalPurchaseOrder[]>([...MOCK_PURCHASE_ORDERS]);
-  readonly materialReceipts = signal<MaterialReceipt[]>([...MOCK_MATERIAL_RECEIPTS]);
-  readonly vendors = signal<ExternalVendor[]>([...MOCK_EXTERNAL_VENDORS]);
+  readonly materialRequests = signal<MaterialRequest[]>([]);
+  readonly purchaseOrders = signal<ExternalPurchaseOrder[]>([]);
+  readonly materialReceipts = signal<MaterialReceipt[]>([]);
+  readonly vendors = signal<ExternalVendor[]>([]);
+
+  loadProjectProcurement(projectId: string): void {
+    if (!this.http || !projectId) return;
+    this.http
+      .get<{
+        materialRequests: MaterialRequest[];
+        purchaseOrders: ExternalPurchaseOrder[];
+        materialReceipts: MaterialReceipt[];
+        vendors: ExternalVendor[];
+      }>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/procurement`, {
+        withCredentials: true,
+      })
+      .subscribe({
+        next: (res) => {
+          if (res?.materialRequests) this.materialRequests.set(res.materialRequests);
+          if (res?.purchaseOrders) this.purchaseOrders.set(res.purchaseOrders);
+          if (res?.materialReceipts) this.materialReceipts.set(res.materialReceipts);
+          if (res?.vendors) this.vendors.set(res.vendors);
+        },
+        error: () => {
+          /* keep state */
+        },
+      });
+  }
+
+  hydrateForTesting(
+    materialRequests: MaterialRequest[],
+    purchaseOrders: ExternalPurchaseOrder[],
+    materialReceipts: MaterialReceipt[],
+    vendors: ExternalVendor[],
+  ): void {
+    this.materialRequests.set([...materialRequests]);
+    this.purchaseOrders.set([...purchaseOrders]);
+    this.materialReceipts.set([...materialReceipts]);
+    this.vendors.set([...vendors]);
+  }
 
   // Status and counts helpers
   readonly pendingRequestsCount = computed(
@@ -44,14 +76,11 @@ export class ProcurementService {
       ).length,
   );
 
-  /**
-   * Reset store to baseline fixtures (primarily for testing isolation)
-   */
-  resetToFixtures(): void {
-    this.materialRequests.set([...MOCK_MATERIAL_REQUESTS]);
-    this.purchaseOrders.set([...MOCK_PURCHASE_ORDERS]);
-    this.materialReceipts.set([...MOCK_MATERIAL_RECEIPTS]);
-    this.vendors.set([...MOCK_EXTERNAL_VENDORS]);
+  resetState(): void {
+    this.materialRequests.set([]);
+    this.purchaseOrders.set([]);
+    this.materialReceipts.set([]);
+    this.vendors.set([]);
   }
 
   getRequestsByProject(projectId: string): MaterialRequest[] {

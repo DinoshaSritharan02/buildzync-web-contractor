@@ -11,10 +11,10 @@
  * - Role-Scoped Deep Link Route Resolution with commercial safeguards
  */
 
+import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { UserRole } from '../../core/auth/auth.models';
-import { SEEDED_CHAT_MESSAGES, SEEDED_NOTIFICATIONS } from '../fixtures/communication.fixture';
 import {
   AppNotification,
   ChatMessage,
@@ -30,14 +30,36 @@ import {
 })
 export class CommunicationService {
   private readonly auth = inject(AuthContextService);
+  private readonly http = inject(HttpClient, { optional: true });
 
   // --- Chat State Signals ---
-  public readonly messages = signal<ChatMessage[]>(SEEDED_CHAT_MESSAGES);
+  public readonly messages = signal<ChatMessage[]>([]);
   public readonly activeChannel = signal<ChatChannel>('OwnerContractor');
   public readonly activeReadLang = signal<ChatReadLang>('Original');
 
   // --- Notifications State Signals ---
-  public readonly notifications = signal<AppNotification[]>(SEEDED_NOTIFICATIONS);
+  public readonly notifications = signal<AppNotification[]>([]);
+
+  public loadProjectChat(projectId: string): void {
+    if (!this.http || !projectId) return;
+    this.http
+      .get<{ items: ChatMessage[] }>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/chat`, {
+        withCredentials: true,
+      })
+      .subscribe({
+        next: (res) => {
+          if (res?.items) this.messages.set(res.items);
+        },
+        error: () => {
+          /* keep existing empty/loaded state */
+        },
+      });
+  }
+
+  public hydrateForTesting(messages: ChatMessage[], notifications: AppNotification[] = []): void {
+    this.messages.set([...messages]);
+    this.notifications.set([...notifications]);
+  }
 
   // --- Computed Role Flags ---
   public readonly isPm = computed(() => this.auth.isPM());

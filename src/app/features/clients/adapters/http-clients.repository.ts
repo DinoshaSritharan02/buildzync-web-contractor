@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
 import {
   ClientFilterMode,
   ClientFinancialSummary,
@@ -9,11 +9,6 @@ import {
 } from '../models/clients.model';
 import { IClientsRepository } from '../ports/clients.repository';
 
-/**
- * HttpClientsRepository:
- * Prepared implementation boundary for Dev1/Dev2 real backend APIs.
- * Fails safely and explicitly when backend APIs are not yet deployed.
- */
 @Injectable({
   providedIn: 'root',
 })
@@ -21,38 +16,34 @@ export class HttpClientsRepository implements IClientsRepository {
   private readonly http = inject(HttpClient);
 
   getClients(filter: ClientFilterMode, search?: string): Observable<ClientSummary[]> {
-    return throwError(
-      () =>
-        new Error(
-          'Dev1 backend client relationship directory endpoint (/v1/contractor/clients) is pending integration.',
-        ),
-    );
+    let params = new HttpParams();
+    if (filter && filter !== 'ALL') {
+      params = params.set('filter', filter);
+    }
+    if (search?.trim()) {
+      params = params.set('search', search.trim());
+    }
+    return this.http
+      .get<{ items?: ClientSummary[] }>('/v1/contractor/clients', { params, withCredentials: true })
+      .pipe(map((res) => res?.items ?? []));
   }
 
   getClientDetail(key: string): Observable<ClientSummary | null> {
-    return throwError(
-      () =>
-        new Error(
-          `Dev1 backend client detail endpoint (/v1/contractor/clients/${key}) is pending integration.`,
-        ),
-    );
+    return this.http.get<ClientSummary>(`/v1/contractor/clients/${encodeURIComponent(key)}`, {
+      withCredentials: true,
+    });
   }
 
   getKpis(): Observable<ClientsKpiSummary> {
-    return throwError(
-      () =>
-        new Error(
-          'Dev1 backend client KPI metrics endpoint (/v1/contractor/clients/kpis) is pending integration.',
-        ),
-    );
+    return this.http.get<ClientsKpiSummary>('/v1/contractor/clients/kpis', {
+      withCredentials: true,
+    });
   }
 
   getFinancialSummary(clientKey: string): Observable<ClientFinancialSummary> {
-    return throwError(
-      () =>
-        new Error(
-          `Dev2 backend client financial summary endpoint (/v1/contractor/clients/${clientKey}/finance) is pending integration.`,
-        ),
+    return this.http.get<ClientFinancialSummary>(
+      `/v1/contractor/clients/${encodeURIComponent(clientKey)}/finance`,
+      { withCredentials: true },
     );
   }
 }

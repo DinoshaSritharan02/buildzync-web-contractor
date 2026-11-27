@@ -1,11 +1,7 @@
+import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { UserRole } from '../../core/auth/auth.models';
-import { MOCK_ACTIVE_PROJECT } from '../fixtures/active-project.fixture';
-import {
-  MOCK_CONTRACTOR_EXPENSES,
-  MOCK_MILESTONE_CLAIMS,
-} from '../fixtures/finance.fixture';
 import {
   ClaimCategory,
   ClaimRemittance,
@@ -23,11 +19,36 @@ import {
 })
 export class FinanceService {
   private readonly auth = inject(AuthContextService);
+  private readonly http = inject(HttpClient, { optional: true });
 
-  readonly claims = signal<MilestoneClaim[]>([...MOCK_MILESTONE_CLAIMS]);
-  readonly expenses = signal<ContractorExpense[]>([...MOCK_CONTRACTOR_EXPENSES]);
+  readonly claims = signal<MilestoneClaim[]>([]);
+  readonly expenses = signal<ContractorExpense[]>([]);
 
   private receiptCounter = 3;
+
+  loadProjectFinance(projectId: string): void {
+    if (!this.http || !projectId) return;
+    this.http
+      .get<{ claims: MilestoneClaim[]; expenses: ContractorExpense[] }>(
+        `/v1/contractor/projects/${encodeURIComponent(projectId)}/finance`,
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (res) => {
+          if (res?.claims) this.claims.set(res.claims);
+          if (res?.expenses) this.expenses.set(res.expenses);
+        },
+        error: () => {
+          /* keep current state */
+        },
+      });
+  }
+
+  hydrateForTesting(claims: MilestoneClaim[], expenses: ContractorExpense[] = []): void {
+    this.claims.set([...claims]);
+    this.expenses.set([...expenses]);
+    this.receiptCounter = 3;
+  }
 
   /**
    * Retrieves all claims for a given project.
@@ -420,9 +441,9 @@ export class FinanceService {
     }
   }
 
-  resetToFixtures(): void {
-    this.claims.set([...MOCK_MILESTONE_CLAIMS]);
-    this.expenses.set([...MOCK_CONTRACTOR_EXPENSES]);
+  resetState(): void {
+    this.claims.set([]);
+    this.expenses.set([]);
     this.receiptCounter = 3;
   }
 }

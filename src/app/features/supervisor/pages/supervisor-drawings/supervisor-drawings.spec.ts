@@ -1,3 +1,6 @@
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { MOCK_PROJECTS_LIST } from '../../../../../testing/fixtures/active-project.fixture';
+import { MOCK_PROJECT_DOCUMENTS } from '../../../../../testing/fixtures/document.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
@@ -32,7 +35,8 @@ describe('SupervisorDrawingsComponent (M6-06)', () => {
     docService = TestBed.inject(DocumentService);
     authContext = TestBed.inject(AuthContextService);
 
-    docService.resetState();
+    TestBed.inject(ContractorProjectsService).hydrateForTesting(MOCK_PROJECTS_LIST);
+    docService.hydrateForTesting(MOCK_PROJECT_DOCUMENTS);
     authContext.setUser(mockSupervisorUser);
     fixture.detectChanges();
   });

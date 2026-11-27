@@ -7,7 +7,7 @@ import {
   ExternalVendor,
   MaterialReceipt,
   MaterialRequest,
-} from '../models/procurement.model';
+} from '../../app/shared/models/procurement.model';
 
 export const MOCK_EXTERNAL_VENDORS: ExternalVendor[] = [
   {

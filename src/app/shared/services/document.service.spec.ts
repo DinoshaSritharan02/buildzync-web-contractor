@@ -1,3 +1,4 @@
+import { MOCK_PROJECT_DOCUMENTS } from '../../../testing/fixtures/document.fixture';
 import { TestBed } from '@angular/core/testing';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { AuthUser, UserRole } from '../../core/auth/auth.models';
@@ -43,7 +44,7 @@ describe('DocumentService (M6-06)', () => {
     });
     service = TestBed.inject(DocumentService);
     authContext = TestBed.inject(AuthContextService);
-    service.resetState();
+    service.hydrateForTesting(MOCK_PROJECT_DOCUMENTS);
   });
 
   describe('Document Library Queries and KPI Counters', () => {

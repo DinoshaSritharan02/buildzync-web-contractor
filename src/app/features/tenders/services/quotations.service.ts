@@ -29,7 +29,7 @@ export class QuotationsService {
   private readonly http = inject(HttpClient);
   private readonly authContext = inject(AuthContextService);
 
-  private readonly activeTenderIdSignal = signal<string | null>('inv_apex_lakeside');
+  private readonly activeTenderIdSignal = signal<string | null>(null);
   private readonly isSavingDraftSignal = signal<boolean>(false);
   private readonly isSubmittingSignal = signal<boolean>(false);
   private readonly isCreatingRevisionSignal = signal<boolean>(false);
@@ -37,213 +37,21 @@ export class QuotationsService {
   private readonly successMsgSignal = signal<string | null>(null);
 
   // Tenant-scoped store for active quotations (keyed by tenderId)
-  private readonly quotationsStore = signal<Record<string, QuotationDraft>>({
-    inv_apex_lakeside: {
-      id: 'quote-lake-v1',
-      tenderId: 'inv_apex_lakeside',
-      projectId: 'proj_lakeside',
-      contractorOrgId: 'org-cont-001',
-      version: 1,
-      status: 'Submitted',
-      scopeVersion: 1,
-      durationMonths: 8,
-      proposedStartDate: '2026-12-15',
-      proposedEndDate: '2027-08-15',
-      validityDate: '2026-12-30',
-      totalAmountLkr: 10200000,
-      unpricedLinesCount: 1,
-      submittedAt: '2026-11-18T10:30:00Z',
-      submittedBy: 'Kamal Perera (PM)',
-      ownerFeedback: 'Preliminary budget fits nicely. Please clarify sanitary fixture provisions.',
-      lineItems: [
-        {
-          id: 'li_lake_01',
-          title: 'Substructure & Foundation Works',
-          description: 'Earthworks, anti-termite treatment & Grade 25 reinforced concrete footings',
-          amountLkr: 3800000,
-        },
-        {
-          id: 'li_lake_02',
-          title: 'Superstructure & Masonry Frame',
-          description: 'Grade 25 concrete columns, beams, slab & brick masonry',
-          amountLkr: 6400000,
-        },
-        {
-          id: 'li_lake_03',
-          title: 'Specialized MEP / Unconfirmed Fixture Spec',
-          description: 'Marked Unpriced until final Owner sanitary & electrical fixture schedule is agreed',
-          amountLkr: null,
-        },
-      ],
-      inclusions: [
-        'CIDA CS-1 Qualified Site Supervision',
-        'All Structural Cube Testing & Steel Tensile Certificates',
-      ],
-      exclusions: [
-        'Municipal Building Permit Fees & Statutory Utility Deposits',
-        'Loose Furniture & Solar PV Panels',
-      ],
-      clarifications: [
-        {
-          id: 'clar_01',
-          quotationId: 'quote-lake-v1',
-          scopeVersion: 1,
-          senderRole: 'Owner',
-          senderName: 'Nimal Jayawardena',
-          message: 'Can the foundation schedule accommodate a 2-week early start if municipal permits clear by Dec 1st?',
-          timestamp: '2026-11-19T08:45:00Z',
-        },
-        {
-          id: 'clar_02',
-          quotationId: 'quote-lake-v1',
-          scopeVersion: 1,
-          senderRole: 'ContractorPM',
-          senderName: 'Kamal Perera (PM)',
-          message: 'Yes, PrimeBuild has plant & formwork staged in Kurunegala ready for immediate mobilization.',
-          timestamp: '2026-11-19T11:20:00Z',
-        },
-      ],
-    },
-    inv_apex_direct_kandy: {
-      id: 'quote-pera-v1',
-      tenderId: 'inv_apex_direct_kandy',
-      projectId: 'proj_kandy_direct',
-      contractorOrgId: 'org-cont-001',
-      version: 1,
-      status: 'Draft',
-      scopeVersion: 1,
-      durationMonths: 6,
-      proposedStartDate: '2026-12-01',
-      proposedEndDate: '2027-06-01',
-      validityDate: '2026-12-20',
-      totalAmountLkr: 11200000,
-      unpricedLinesCount: 0,
-      lineItems: [
-        {
-          id: 'li_pera_01',
-          title: 'Direct Request: Turnkey Annex Civil Structure',
-          description: 'Ground floor slab, masonry, lintels & roof terrace',
-          amountLkr: 7200000,
-        },
-        {
-          id: 'li_pera_02',
-          title: 'Finishes, Plumbing & Electrical Distribution',
-          description: 'Vitrified tiles, bathroom fittings & single-phase conduit distribution',
-          amountLkr: 4000000,
-        },
-      ],
-      inclusions: [
-        'Architectural Supervision & Quality Assurance',
-        'CIDA CS-1 Concrete Batch Testing Reports',
-      ],
-      exclusions: ['Statutory Electricity Meter Connection Deposit'],
-      clarifications: [],
-    },
-    inv_direct_peradeniya: {
-      id: 'quote-pera-v1-alias',
-      tenderId: 'inv_direct_peradeniya',
-      projectId: 'proj_peradeniya',
-      contractorOrgId: 'org-cont-001',
-      version: 1,
-      status: 'Draft',
-      scopeVersion: 1,
-      durationMonths: 6,
-      proposedStartDate: '2026-12-01',
-      proposedEndDate: '2027-06-01',
-      validityDate: '2026-12-20',
-      totalAmountLkr: 11200000,
-      unpricedLinesCount: 0,
-      lineItems: [
-        {
-          id: 'li_pera_01',
-          title: 'Direct Request: Turnkey Annex Civil Structure',
-          description: 'Ground floor slab, masonry, lintels & roof terrace',
-          amountLkr: 7200000,
-        },
-        {
-          id: 'li_pera_02',
-          title: 'Finishes, Plumbing & Electrical Distribution',
-          description: 'Vitrified tiles, bathroom fittings & single-phase conduit distribution',
-          amountLkr: 4000000,
-        },
-      ],
-      inclusions: [
-        'Architectural Supervision & Quality Assurance',
-        'CIDA CS-1 Concrete Batch Testing Reports',
-      ],
-      exclusions: ['Statutory Electricity Meter Connection Deposit'],
-      clarifications: [],
-    },
-  });
+  private readonly quotationsStore = signal<Record<string, QuotationDraft>>({});
 
   // Historical immutable revisions store (keyed by tenderId)
-  private readonly revisionHistoryStore = signal<Record<string, QuotationRevisionRecord[]>>({
-    inv_apex_lakeside: [
-      {
-        version: 1,
-        quotationId: 'quote-lake-v1',
-        submittedAt: '2026-11-18T10:30:00Z',
-        submittedBy: 'Kamal Perera (PM)',
-        totalAmountLkr: 10200000,
-        lineItemsCount: 3,
-        unpricedLinesCount: 1,
-        durationMonths: 8,
-        proposedStartDate: '2026-12-15',
-        proposedEndDate: '2027-08-15',
-        validityDate: '2026-12-30',
-        status: 'Submitted',
-        scopeVersion: 1,
-        ownerFeedback: 'Preliminary budget fits nicely. Please clarify sanitary fixture provisions.',
-        snapshot: {
-          id: 'quote-lake-v1',
-          tenderId: 'inv_apex_lakeside',
-          projectId: 'proj_lakeside',
-          contractorOrgId: 'org-cont-001',
-          version: 1,
-          status: 'Submitted',
-          scopeVersion: 1,
-          durationMonths: 8,
-          proposedStartDate: '2026-12-15',
-          proposedEndDate: '2027-08-15',
-          validityDate: '2026-12-30',
-          totalAmountLkr: 10200000,
-          unpricedLinesCount: 1,
-          submittedAt: '2026-11-18T10:30:00Z',
-          submittedBy: 'Kamal Perera (PM)',
-          ownerFeedback: 'Preliminary budget fits nicely. Please clarify sanitary fixture provisions.',
-          lineItems: [
-            {
-              id: 'li_lake_01',
-              title: 'Substructure & Foundation Works',
-              description: 'Earthworks, anti-termite treatment & Grade 25 reinforced concrete footings',
-              amountLkr: 3800000,
-            },
-            {
-              id: 'li_lake_02',
-              title: 'Superstructure & Masonry Frame',
-              description: 'Grade 25 concrete columns, beams, slab & brick masonry',
-              amountLkr: 6400000,
-            },
-            {
-              id: 'li_lake_03',
-              title: 'Specialized MEP / Unconfirmed Fixture Spec',
-              description: 'Marked Unpriced until final Owner sanitary & electrical fixture schedule is agreed',
-              amountLkr: null,
-            },
-          ],
-          inclusions: [
-            'CIDA CS-1 Qualified Site Supervision',
-            'All Structural Cube Testing & Steel Tensile Certificates',
-          ],
-          exclusions: [
-            'Municipal Building Permit Fees & Statutory Utility Deposits',
-            'Loose Furniture & Solar PV Panels',
-          ],
-          clarifications: [],
-        },
-      },
-    ],
-  });
+  private readonly revisionHistoryStore = signal<Record<string, QuotationRevisionRecord[]>>({});
+
+  hydrateForTesting(
+    quotations: Record<string, QuotationDraft>,
+    revisions: Record<string, QuotationRevisionRecord[]> = {},
+    activeTenderId: string | null = null,
+  ): void {
+    this.quotationsStore.set(JSON.parse(JSON.stringify(quotations)));
+    this.revisionHistoryStore.set(JSON.parse(JSON.stringify(revisions)));
+    this.activeTenderIdSignal.set(activeTenderId);
+    this.inspectedRevision.set(null);
+  }
 
   // Selected revision for read-only historical inspection (null = active editable quote)
   readonly inspectedRevision = signal<QuotationRevisionRecord | null>(null);
@@ -287,51 +95,28 @@ export class QuotationsService {
       return { ...existing };
     }
 
-    // Default initial structured quotation draft
-    const initialDraft: QuotationDraft = {
-      id: `quote_${Date.now()}`,
+    const emptyDraft: QuotationDraft = {
+      id: `quote_${tenderId}_${Date.now()}`,
       tenderId,
-      projectId: `proj_${tenderId}`,
-      contractorOrgId: 'org-cont-001',
+      projectId: '',
+      contractorOrgId: this.authContext.currentUser()?.organisationId ?? '',
       version: 1,
       status: 'Draft',
       scopeVersion: 1,
-      durationMonths: 8,
-      proposedStartDate: '2026-12-15',
-      proposedEndDate: '2027-08-15',
-      validityDate: '2026-12-30',
-      totalAmountLkr: 10200000,
-      unpricedLinesCount: 1,
-      lineItems: [
-        {
-          id: `li_${Date.now()}_1`,
-          title: 'Substructure & Foundation Works',
-          description: 'Earthworks, anti-termite treatment & reinforced concrete footings',
-          amountLkr: 3800000,
-        },
-        {
-          id: `li_${Date.now()}_2`,
-          title: 'Superstructure & Masonry Frame',
-          description: 'Grade 25 concrete columns, beams, slab & masonry',
-          amountLkr: 6400000,
-        },
-        {
-          id: `li_${Date.now()}_3`,
-          title: 'Specialized MEP / Unconfirmed Fixture Spec',
-          description: 'Marked Unpriced until final Owner fixture schedule',
-          amountLkr: null,
-        },
-      ],
-      inclusions: [
-        'CIDA CS-1 Qualified Site Supervision',
-        'All Structural Testing & Cube Strength Reports',
-      ],
-      exclusions: ['Municipal Approvals & Statutory Utility Meters'],
+      durationMonths: 6,
+      proposedStartDate: new Date().toISOString().slice(0, 10),
+      proposedEndDate: new Date(Date.now() + 180 * 86400_000).toISOString().slice(0, 10),
+      validityDate: new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10),
+      totalAmountLkr: 0,
+      unpricedLinesCount: 0,
+      lineItems: [],
+      inclusions: [],
+      exclusions: [],
       clarifications: [],
     };
 
-    this.quotationsStore.update((map) => ({ ...map, [tenderId]: initialDraft }));
-    return initialDraft;
+    this.quotationsStore.update((map) => ({ ...map, [tenderId]: emptyDraft }));
+    return emptyDraft;
   }
 
   saveDraft(
