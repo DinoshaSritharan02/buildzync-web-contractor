@@ -6,14 +6,20 @@
         <app-bz-icon name="truck" [size]="22" />
       </div>
       <div>
-        <h3 class="mat-title">Materials Procurement &amp; Physical GRN Pipeline</h3>
+        <div class="flex-row gap-2 items-center flex-wrap">
+          <h3 class="mat-title">Materials Procurement &amp; Physical GRN Pipeline</h3>
+          <span class="mat-header-badge">
+            <span class="pulse-dot"></span>
+            3-Way Match Active
+          </span>
+        </div>
         <p class="mat-subtitle text-xs text-muted">
           Commercial procurement governance, external vendor Purchase Orders, and physical site gate goods receipts.
         </p>
       </div>
     </div>
 
-    <!-- Pipeline Filter Pills -->
+    <!-- Pipeline Filter Pills (Interactive Stepper) -->
     <nav class="mat-pipeline-nav" aria-label="Procurement pipeline stages">
       <button
         type="button"
@@ -21,8 +27,10 @@
         [class.active]="activeFilter() === 'requests'"
         (click)="setFilter('requests')"
       >
+        <span class="pill-step-num">01</span>
         <app-bz-icon name="clipboard" [size]="14" />
-        <span>1. Field Requisitions ({{ matRequests().length }})</span>
+        <span>1. Field Requisitions</span>
+        <span class="pill-count-badge">{{ matRequests().length }}</span>
       </button>
 
       <button
@@ -31,8 +39,10 @@
         [class.active]="activeFilter() === 'decisions'"
         (click)="setFilter('decisions')"
       >
+        <span class="pill-step-num">02</span>
         <app-bz-icon name="spark" [size]="14" />
-        <span>2. Owner Selections (1)</span>
+        <span>2. Owner Selections</span>
+        <span class="pill-count-badge">1</span>
       </button>
 
       <button
@@ -41,8 +51,10 @@
         [class.active]="activeFilter() === 'pos'"
         (click)="setFilter('pos')"
       >
+        <span class="pill-step-num">03</span>
         <app-bz-icon name="file" [size]="14" />
-        <span>3. Vendor POs ({{ purchaseOrders().length }})</span>
+        <span>3. Vendor POs</span>
+        <span class="pill-count-badge">{{ purchaseOrders().length }}</span>
       </button>
 
       <button
@@ -51,8 +63,10 @@
         [class.active]="activeFilter() === 'receipts'"
         (click)="setFilter('receipts')"
       >
+        <span class="pill-step-num">04</span>
         <app-bz-icon name="truck" [size]="14" />
-        <span>4. Gate Receipts ({{ receipts().length }})</span>
+        <span>4. Gate Receipts</span>
+        <span class="pill-count-badge">{{ receipts().length }}</span>
       </button>
     </nav>
   </header>
@@ -74,6 +88,7 @@
           <small>({{ pendingReqs() }} Pending PM)</small>
         </span>
       </div>
+      <div class="kpi-active-indicator"></div>
     </div>
 
     <div
@@ -91,6 +106,7 @@
           <small>(1 Confirmed)</small>
         </span>
       </div>
+      <div class="kpi-active-indicator"></div>
     </div>
 
     <div
@@ -108,6 +124,7 @@
           <small>Active POs</small>
         </span>
       </div>
+      <div class="kpi-active-indicator"></div>
     </div>
 
     <div
@@ -125,6 +142,7 @@
           <small>Gate GRNs</small>
         </span>
       </div>
+      <div class="kpi-active-indicator"></div>
     </div>
 
     @if (disputedReceipts() > 0) {
@@ -136,7 +154,10 @@
           <app-bz-icon name="alert" [size]="18" />
         </div>
         <div class="kpi-content">
-          <span class="kpi-label">Damaged / Disputed</span>
+          <div class="flex-row gap-1 items-center">
+            <span class="kpi-label">Damaged / Disputed</span>
+            <span class="dispute-pulse-badge">Action Required</span>
+          </div>
           <span class="kpi-value val--danger tabular-nums">
             {{ disputedReceipts() }}
             <small>Discrepancies</small>
@@ -153,7 +174,7 @@
         <app-bz-icon name="alert" [size]="16" />
         <span>{{ actionError() }}</span>
       </div>
-      <button type="button" class="bz-btn-icon" (click)="actionError.set(null)">✕</button>
+      <button type="button" class="bz-btn-icon" (click)="actionError.set(null)" aria-label="Dismiss error">✕</button>
     </div>
   }
 
@@ -163,7 +184,7 @@
         <app-bz-icon name="check-circle" [size]="16" />
         <span>{{ actionSuccess() }}</span>
       </div>
-      <button type="button" class="bz-btn-icon" (click)="actionSuccess.set(null)">✕</button>
+      <button type="button" class="bz-btn-icon" (click)="actionSuccess.set(null)" aria-label="Dismiss success">✕</button>
     </div>
   }
 
@@ -180,6 +201,9 @@
           <p class="section-sub text-xs text-muted mt-1">
             Requisitions raised on-site by field supervisors. PM reviews technical spec and issues external vendor purchase orders.
           </p>
+        </div>
+        <div class="section-count-badge">
+          <span>Total: <strong>{{ matRequests().length }}</strong></span>
         </div>
       </div>
 
@@ -200,10 +224,18 @@
                     </span>
                   }
                 </div>
-                <div class="text-xs text-muted mt-1">
-                  Task: <strong>{{ mr.taskTitle || 'Site Work Directive' }}</strong> &middot;
-                  Requested by <strong>{{ mr.requestedByName }}</strong> &middot;
-                  Need by: <strong>{{ formatDate(mr.needByDate) }}</strong>
+                <div class="item-meta-row flex-row gap-2 items-center flex-wrap mt-1 text-xs text-muted">
+                  <span class="meta-item">
+                    <app-bz-icon name="file" [size]="12" /> Task: <strong>{{ mr.taskTitle || 'Site Work Directive' }}</strong>
+                  </span>
+                  <span class="meta-divider">&middot;</span>
+                  <span class="meta-item">
+                    Requested by <strong>{{ mr.requestedByName }}</strong>
+                  </span>
+                  <span class="meta-divider">&middot;</span>
+                  <span class="meta-item meta-deadline">
+                    <app-bz-icon name="clock" [size]="12" /> Need by: <strong>{{ formatDate(mr.needByDate) }}</strong>
+                  </span>
                 </div>
               </div>
               <app-status-badge [status]="mr.status" />
@@ -211,7 +243,7 @@
 
             @if (mr.specification) {
               <div class="spec-note text-xs text-muted mb-2">
-                Spec: <em>{{ mr.specification }}</em>
+                <span class="spec-label">Specification:</span> <em>{{ mr.specification }}</em>
               </div>
             }
 
@@ -221,7 +253,7 @@
                 @if (isPm() && mr.status === 'PendingPM') {
                   <button
                     type="button"
-                    class="bz-btn bz-btn-primary bz-btn-sm"
+                    class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
                     (click)="openPoDrawer(mr)"
                   >
                     <app-bz-icon name="file" [size]="12" />
@@ -229,7 +261,7 @@
                   </button>
                 }
                 @if (mr.status === 'Ordered') {
-                  <span class="text-xs text-emerald-700 font-semibold flex-row gap-1 items-center">
+                  <span class="text-xs text-emerald-700 font-semibold flex-row gap-1 items-center badge-po-issued">
                     <app-bz-icon name="check-circle" [size]="12" /> PO Issued to Vendor
                   </span>
                 }
@@ -260,7 +292,10 @@
             Live decisions submitted to Project Owner. The Project Owner confirms their finish choice before procurement.
           </p>
         </div>
-        <span class="synced-badge">Mobile App Sync Active</span>
+        <span class="synced-badge">
+          <span class="live-pulse"></span>
+          Mobile App Sync Active
+        </span>
       </div>
 
       <div class="governance-notice mb-3 flex-row gap-2 items-center">
@@ -270,7 +305,7 @@
         </span>
       </div>
 
-      <div class="mat-item-card">
+      <div class="mat-item-card mat-item-card--featured">
         <div class="flex-between mb-2">
           <div>
             <span class="trade-pill">Flooring</span>
@@ -285,30 +320,31 @@
         <div class="mat-options-grid mb-3">
           <div class="option-card chosen">
             <div class="flex-between mb-1">
-              <strong class="text-xs font-bold">Option A: Matte Porcelain Tile (Grey Granite)</strong>
-              <span class="bz-badge bz-badge--success text-2xs">Owner Chosen</span>
+              <strong class="text-xs font-bold option-title">Option A: Matte Porcelain Tile (Grey Granite)</strong>
+              <span class="bz-badge bz-badge--success text-2xs">✓ Owner Chosen</span>
             </div>
             <p class="text-xs text-muted mb-2">600x600mm Non-slip, Grade 5 abrasion rating</p>
-            <span class="bz-badge text-2xs bg-slate-100 text-slate-700">Contract Baseline</span>
+            <span class="bz-badge text-2xs bg-slate-100 text-slate-700 font-semibold">Contract Baseline</span>
           </div>
 
           <div class="option-card">
             <div class="flex-between mb-1">
-              <strong class="text-xs font-bold">Option B: Polished Italian Marble</strong>
+              <strong class="text-xs font-bold option-title">Option B: Polished Italian Marble</strong>
             </div>
             <p class="text-xs text-muted mb-2">800x800mm High Gloss, Premium sealant included</p>
-            <span class="bz-badge text-2xs bg-slate-100 text-slate-700">+ LKR 450,000.00</span>
+            <span class="bz-badge text-2xs bg-amber-50 text-amber-700 font-semibold border border-amber-200">+ LKR 450,000.00</span>
           </div>
         </div>
 
         <div class="decision-footer pt-2 border-top flex-between">
-          <span class="text-xs text-emerald-700 font-semibold">
-            ✓ Owner Choice Confirmed: Ready for PO Issuance.
+          <span class="text-xs text-emerald-700 font-semibold flex-row gap-1 items-center">
+            <app-bz-icon name="check-circle" [size]="14" />
+            <span>Owner Choice Confirmed: Ready for PO Issuance.</span>
           </span>
           @if (isPm()) {
             <button
               type="button"
-              class="bz-btn bz-btn-primary bz-btn-sm"
+              class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
               (click)="setFilter('pos')"
             >
               <app-bz-icon name="file" [size]="12" /> Proceed to Step 3 (Issue PO) &rarr;
@@ -335,7 +371,7 @@
         @if (isPm() && !showPoDrawer()) {
           <button
             type="button"
-            class="bz-btn bz-btn-primary bz-btn-sm"
+            class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
             (click)="openPoDrawer()"
           >
             <app-bz-icon name="plus" [size]="12" /> Record Manual Order Placed
@@ -348,10 +384,15 @@
         <div class="po-drawer-card mb-4">
           <div class="flex-between mb-3 pb-2 border-bottom">
             <div class="flex-row gap-2 items-center">
-              <app-bz-icon name="file" [size]="16" class="text-sky-600" />
-              <strong class="text-sm text-sky-900">Record Commercial Purchase Order</strong>
+              <div class="drawer-icon-wrap">
+                <app-bz-icon name="file" [size]="16" class="text-sky-600" />
+              </div>
+              <div>
+                <strong class="text-sm text-sky-950 font-bold d-block">Record Commercial Purchase Order</strong>
+                <span class="text-xs text-sky-700">Formalize procurement with an approved supplier</span>
+              </div>
             </div>
-            <button type="button" class="bz-btn-icon" (click)="closePoDrawer()">✕</button>
+            <button type="button" class="bz-btn-icon" (click)="closePoDrawer()" aria-label="Close PO drawer">✕</button>
           </div>
 
           <div class="bz-grid bz-grid-2 mb-3">
@@ -397,13 +438,16 @@
 
           <div class="total-commitment-box flex-between mb-3 p-3">
             <div>
-              <span class="text-xs text-muted d-block">Total Commercial PO Commitment</span>
+              <span class="text-xs text-muted d-block font-medium">Total Commercial PO Commitment</span>
               <strong class="total-amount tabular-nums">{{ formatMoney(livePoTotalLkr()) }}</strong>
             </div>
-            <span class="text-xs text-muted">Confidential to PM · Redacted from Site Supervisor</span>
+            <div class="commitment-privacy-tag">
+              <app-bz-icon name="shield" [size]="12" />
+              <span>Confidential to PM &middot; Redacted from Site Supervisor</span>
+            </div>
           </div>
 
-          <div class="flex-between">
+          <div class="flex-between flex-wrap gap-2">
             <span class="text-xs text-muted">Visible to Site Supervisor as Expected Delivery schedule.</span>
             <div class="flex-row gap-2">
               <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closePoDrawer()">
@@ -411,7 +455,7 @@
               </button>
               <button
                 type="button"
-                class="bz-btn bz-btn-primary bz-btn-sm"
+                class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
                 [disabled]="poUnitPrice() <= 0 || poQty() <= 0 || !poMaterialName().trim()"
                 (click)="confirmIssuePo()"
               >
@@ -427,11 +471,16 @@
           <div class="mat-po-card">
             <div class="flex-between items-start mb-2">
               <div>
-                <strong class="item-title">{{ po.poNumber }} &middot; {{ po.materialName }}</strong>
-                <div class="text-xs text-muted mt-1">
-                  Vendor: <strong>{{ po.vendorName }}</strong> &middot;
-                  Ordered: <strong>{{ po.orderedQty }} {{ po.unit }}</strong> &middot;
-                  Received: <strong class="text-emerald-700">{{ po.receivedQty }} {{ po.unit }}</strong>
+                <div class="flex-row gap-2 items-center flex-wrap">
+                  <span class="po-number-badge">{{ po.poNumber }}</span>
+                  <strong class="item-title">{{ po.materialName }}</strong>
+                </div>
+                <div class="item-meta-row flex-row gap-2 items-center flex-wrap mt-1 text-xs text-muted">
+                  <span>Vendor: <strong>{{ po.vendorName }}</strong></span>
+                  <span class="meta-divider">&middot;</span>
+                  <span>Ordered: <strong>{{ po.orderedQty }} {{ po.unit }}</strong></span>
+                  <span class="meta-divider">&middot;</span>
+                  <span>Received: <strong class="text-emerald-700">{{ po.receivedQty }} {{ po.unit }}</strong></span>
                 </div>
               </div>
               <app-status-badge [status]="po.status" />
@@ -439,18 +488,32 @@
 
             @if (po.selectedSpecification) {
               <div class="spec-note text-xs text-muted mb-2">
-                Spec: <em>{{ po.selectedSpecification }}</em>
+                <span class="spec-label">Spec:</span> <em>{{ po.selectedSpecification }}</em>
               </div>
             }
 
+            <!-- Delivery Progress Bar -->
+            <div class="po-progress-wrapper mb-2">
+              <div class="po-progress-bar">
+                <div
+                  class="po-progress-fill"
+                  [style.width.%]="po.orderedQty > 0 ? (po.receivedQty / po.orderedQty) * 100 : 0"
+                  [class.is-complete]="po.receivedQty >= po.orderedQty"
+                ></div>
+              </div>
+              <span class="po-progress-text tabular-nums">
+                {{ po.orderedQty > 0 ? ((po.receivedQty / po.orderedQty) * 100 | number:'1.0-0') : 0 }}% Received
+              </span>
+            </div>
+
             <div class="po-footer flex-between pt-2 border-top text-xs">
-              <div>
+              <div class="flex-row gap-2 items-center">
                 <span>ETA Gate: <strong>{{ formatDate(po.expectedDeliveryDate) }}</strong></span>
                 <span class="divider-dot">&middot;</span>
                 @if (isPm()) {
                   <span class="po-price tabular-nums font-bold">Total: {{ formatMoney(po.totalPoLkr) }}</span>
                 } @else {
-                  <span class="text-muted">Pricing Redacted (PM Only)</span>
+                  <span class="text-muted po-redacted">Pricing Redacted (PM Only)</span>
                 }
               </div>
               <div>
@@ -503,9 +566,14 @@
           <div class="mat-receipt-card" [class.is-disputed]="rcp.pmDisputed" [class.is-accepted]="!rcp.pmDisputed">
             <div class="flex-between items-start mb-2">
               <div>
-                <strong class="item-title">{{ rcp.deliveryNoteNo }} &middot; {{ rcp.materialName }}</strong>
-                <div class="text-xs text-muted mt-1">
-                  PO: <strong>{{ rcp.poNumber }}</strong> &middot; Received Date: <strong>{{ formatDate(rcp.receivedDate) }}</strong>
+                <div class="flex-row gap-2 items-center flex-wrap">
+                  <span class="docket-badge">{{ rcp.deliveryNoteNo }}</span>
+                  <strong class="item-title">{{ rcp.materialName }}</strong>
+                </div>
+                <div class="item-meta-row flex-row gap-2 items-center flex-wrap mt-1 text-xs text-muted">
+                  <span>PO Reference: <strong>{{ rcp.poNumber }}</strong></span>
+                  <span class="meta-divider">&middot;</span>
+                  <span>Received Date: <strong>{{ formatDate(rcp.receivedDate) }}</strong></span>
                 </div>
               </div>
               <app-status-badge [status]="rcp.pmDisputed ? 'Disputed' : 'Accepted'" />
@@ -513,11 +581,14 @@
 
             <div class="receipt-body flex-row gap-3 items-center mt-2">
               @if (rcp.photoUrl) {
-                <img
-                  [src]="rcp.photoUrl"
-                  alt="Delivery Note Evidence"
-                  class="receipt-thumb"
-                />
+                <div class="receipt-thumb-wrap">
+                  <img
+                    [src]="rcp.photoUrl"
+                    alt="Delivery Note Evidence"
+                    class="receipt-thumb"
+                  />
+                  <span class="thumb-hint">Gate Photo</span>
+                </div>
               }
               <div class="receipt-meta text-xs">
                 <div class="flex-row gap-2 items-center flex-wrap">
@@ -529,8 +600,9 @@
                     <span class="bz-badge bz-badge--warning text-2xs">✕ Rejected: {{ rcp.rejectedQty }}</span>
                   }
                 </div>
-                <div class="text-muted mt-1">
-                  Attested at gate by <strong>{{ rcp.attestedByName }}</strong> ({{ rcp.attestedRole }})
+                <div class="attestation-tag text-muted mt-1">
+                  <app-bz-icon name="check" [size]="12" class="text-emerald-600" />
+                  <span>Attested at gate by <strong>{{ rcp.attestedByName }}</strong> ({{ rcp.attestedRole }})</span>
                 </div>
                 @if (rcp.notes) {
                   <div class="receipt-notes mt-1 text-slate-600">
@@ -542,12 +614,13 @@
 
             @if (rcp.pmDisputed && isPm()) {
               <div class="dispute-action-bar flex-between pt-2 mt-2 border-top">
-                <span class="text-xs text-danger font-semibold">
-                  ⚠️ Discrepancy flagged: Damaged or short batch reported by Supervisor.
+                <span class="text-xs text-danger font-semibold flex-row gap-1 items-center">
+                  <app-bz-icon name="alert" [size]="14" />
+                  <span>Discrepancy flagged: Damaged or short batch reported by Supervisor.</span>
                 </span>
                 <button
                   type="button"
-                  class="bz-btn bz-btn-secondary bz-btn-sm"
+                  class="bz-btn bz-btn-secondary bz-btn-sm bz-btn-dispute"
                   (click)="openResolveDispute(rcp)"
                 >
                   Resolve Discrepancy
@@ -577,8 +650,11 @@
     <div class="bz-modal-backdrop">
       <div class="bz-modal-card">
         <div class="bz-modal-head flex-between mb-3 pb-2 border-bottom">
-          <strong class="text-base text-navy">Resolve Gate Receipt Discrepancy</strong>
-          <button type="button" class="bz-btn-icon" (click)="closeResolveDispute()">✕</button>
+          <div class="flex-row gap-2 items-center">
+            <app-bz-icon name="alert" [size]="18" class="text-amber-500" />
+            <strong class="text-base text-navy">Resolve Gate Receipt Discrepancy</strong>
+          </div>
+          <button type="button" class="bz-btn-icon" (click)="closeResolveDispute()" aria-label="Close dialog">✕</button>
         </div>
 
         <div class="bz-modal-body mb-4">
@@ -586,10 +662,10 @@
             Record contractor resolution agreement with vendor (e.g. credit note, next delivery replacement, or discounted rate).
           </p>
 
-          <div class="dispute-summary p-2 bg-slate-50 border rounded mb-3 text-xs">
-            <div>Docket: <strong>{{ selectedReceiptForDispute()?.deliveryNoteNo }}</strong></div>
-            <div>Damaged Qty: <strong class="text-danger">{{ selectedReceiptForDispute()?.damagedQty }}</strong></div>
-            <div>Reported Notes: <em>{{ selectedReceiptForDispute()?.notes }}</em></div>
+          <div class="dispute-summary p-3 bg-slate-50 border rounded-lg mb-3 text-xs">
+            <div class="summary-line">Docket: <strong>{{ selectedReceiptForDispute()?.deliveryNoteNo }}</strong></div>
+            <div class="summary-line">Damaged Qty: <strong class="text-danger">{{ selectedReceiptForDispute()?.damagedQty }}</strong></div>
+            <div class="summary-line">Reported Notes: <em>{{ selectedReceiptForDispute()?.notes }}</em></div>
           </div>
 
           <div class="bz-field">
@@ -609,7 +685,7 @@
           </button>
           <button
             type="button"
-            class="bz-btn bz-btn-primary bz-btn-sm"
+            class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
             [disabled]="!disputeResolutionText().trim()"
             (click)="confirmResolveDispute()"
           >

@@ -1,13 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
-import { AuthContextService } from '../../../core/auth/auth-context.service';
+import { AuthContextService } from '../app/core/auth/auth-context.service';
 import {
   ClientFilterMode,
   ClientFinancialSummary,
   ClientsKpiSummary,
   ClientSummary,
-} from '../models/clients.model';
-import { IClientsRepository } from '../ports/clients.repository';
+} from '../app/features/clients/models/clients.model';
+import { IClientsRepository } from '../app/features/clients/ports/clients.repository';
 
 export const MOCK_CLIENT_SUMMARIES: ClientSummary[] = [
   {
@@ -180,10 +180,6 @@ export class MockClientsRepository implements IClientsRepository {
   private clients = [...MOCK_CLIENT_SUMMARIES];
 
   getClients(filter: ClientFilterMode, search?: string): Observable<ClientSummary[]> {
-    if (!this.authContext.isDevEnvironment()) {
-      return of([]);
-    }
-
     const q = (search || '').trim().toLowerCase();
     const result = this.clients.filter((client) => {
       if (filter === 'ACTIVE' && client.activeCount === 0) return false;
@@ -207,22 +203,11 @@ export class MockClientsRepository implements IClientsRepository {
   }
 
   getClientDetail(key: string): Observable<ClientSummary | null> {
-    if (!this.authContext.isDevEnvironment()) {
-      return of(null);
-    }
     const match = this.clients.find((c) => c.key === key) || null;
     return of(match);
   }
 
   getKpis(): Observable<ClientsKpiSummary> {
-    if (!this.authContext.isDevEnvironment()) {
-      return of({
-        verifiedClientsCount: 0,
-        activeSitesCount: 0,
-        completedHandoverCount: 0,
-      });
-    }
-
     const verifiedClientsCount = this.clients.length;
     let activeSitesCount = 0;
     let completedHandoverCount = 0;
@@ -240,17 +225,6 @@ export class MockClientsRepository implements IClientsRepository {
   }
 
   getFinancialSummary(clientKey: string): Observable<ClientFinancialSummary> {
-    if (!this.authContext.isDevEnvironment()) {
-      return of({
-        totalContractPortfolioLkr: 0,
-        verifiedCashReceivedLkr: 0,
-        pendingClaimValueLkr: 0,
-        pendingDecisionsCount: 0,
-        activeProjectsCount: 0,
-        totalProjectsCount: 0,
-      });
-    }
-
     const client = this.clients.find((c) => c.key === clientKey);
     if (!client) {
       return of({

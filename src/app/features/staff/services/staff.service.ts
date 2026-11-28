@@ -17,9 +17,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthContextService } from '../../../core/auth/auth-context.service';
 import { API_CONFIG } from '../../../core/http/api-config';
 import { UserRole } from '../../../core/auth/auth.models';
-import { MOCK_PROJECTS_LIST } from '../../../shared/fixtures/active-project.fixture';
 import { Project, ProjectStatus } from '../../../shared/models/project.model';
-import { SEEDED_STAFF_ASSIGNMENTS, SEEDED_SUPERVISORS } from '../fixtures/staff.fixture';
 import {
   RegisterSupervisorDto,
   RevokeAssignmentDto,
@@ -97,10 +95,10 @@ export class StaffService {
     return !!this.http && !this.useFixturesOnly;
   }
 
-  // Reactive state (start empty in live HTTP mode; resetToFixtures() restores fixtures for unit specs)
-  readonly supervisors = signal<SupervisorAccount[]>(this.http ? [] : [...SEEDED_SUPERVISORS]);
-  readonly assignments = signal<StaffAssignment[]>(this.http ? [] : [...SEEDED_STAFF_ASSIGNMENTS]);
-  readonly assignableProjects = signal<Project[]>([...MOCK_PROJECTS_LIST]);
+  // Reactive state loaded from /v1/contractor/supervisors (or hydrateForTesting in specs)
+  readonly supervisors = signal<SupervisorAccount[]>([]);
+  readonly assignments = signal<StaffAssignment[]>([]);
+  readonly assignableProjects = signal<Project[]>([]);
   readonly loading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
 
@@ -362,13 +360,17 @@ export class StaffService {
   }
 
   /**
-   * Reset state to initial seed fixtures
+   * Test-only hydration hook used by unit specs importing from src/testing/.
    */
-  resetToFixtures(): void {
+  hydrateForTesting(
+    supervisors: SupervisorAccount[],
+    assignments: StaffAssignment[],
+    assignableProjects: Project[],
+  ): void {
     this.useFixturesOnly = true;
-    this.supervisors.set([...SEEDED_SUPERVISORS]);
-    this.assignments.set([...SEEDED_STAFF_ASSIGNMENTS]);
-    this.assignableProjects.set([...MOCK_PROJECTS_LIST]);
+    this.supervisors.set([...supervisors]);
+    this.assignments.set([...assignments]);
+    this.assignableProjects.set([...assignableProjects]);
     this.loading.set(false);
     this.error.set(null);
   }

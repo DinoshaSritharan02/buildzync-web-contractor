@@ -3,7 +3,8 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ContractorShell } from './contractor-shell';
-import { AuthContextService, IS_DEV_MODE, MOCK_CONTRACTOR_PM_USER } from '../../core/auth/auth-context.service';
+import { AuthContextService } from '../../core/auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../testing/test-auth.fixtures';
 import { UserRole } from '../../core/auth/auth.models';
 
 describe('ContractorShell', () => {
@@ -17,16 +18,14 @@ describe('ContractorShell', () => {
       providers: [
         provideRouter([]),
         provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: IS_DEV_MODE, useValue: true },
-        AuthContextService,
+        provideHttpClientTesting(),        AuthContextService,
       ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ContractorShell);
     component = fixture.componentInstance;
     authContext = TestBed.inject(AuthContextService);
-    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
+    authContext.setUser(TEST_CONTRACTOR_PM_USER);
     fixture.detectChanges();
     await fixture.whenStable();
   });
@@ -54,7 +53,7 @@ describe('ContractorShell', () => {
   });
 
   it('should restrict sidebar navigation for SiteSupervisor and hide PM commercial links', () => {
-    authContext.switchRole(UserRole.SiteSupervisor);
+    authContext.setUser(TEST_SUPERVISOR_USER);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
@@ -100,9 +99,7 @@ describe('ContractorShell', () => {
     TestBed.configureTestingModule({
       imports: [ContractorShell],
       providers: [
-        provideRouter([]),
-        { provide: IS_DEV_MODE, useValue: false },
-        AuthContextService,
+        provideRouter([]),        AuthContextService,
       ],
     });
     const prodFixture = TestBed.createComponent(ContractorShell);

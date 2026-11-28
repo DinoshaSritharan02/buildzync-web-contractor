@@ -16,7 +16,7 @@ if (!(globalThis as any)[ANGULAR_TESTBED_SETUP]) {
 }
 
 import { AuthService } from './auth.service';
-import { AuthContextService, IS_DEV_MODE } from './auth-context.service';
+import { AuthContextService } from './auth-context.service';
 import { API_CONFIG } from '../http/api-config';
 import { errorInterceptor } from '../http/error.interceptor';
 import { SessionService } from './session.service';
@@ -41,9 +41,7 @@ describe('AuthService — Production Google Boundary & Cookie Credentials', () =
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([]),
-        { provide: IS_DEV_MODE, useValue: false },
-        {
+        provideRouter([]),        {
           provide: API_CONFIG,
           useValue: { baseUrl: '/v1', timeoutMs: 30000 },
         },
@@ -175,9 +173,7 @@ describe('AuthService — Production Google Boundary & Cookie Credentials', () =
       providers: [
         provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
-        provideRouter([]),
-        { provide: IS_DEV_MODE, useValue: false },
-        {
+        provideRouter([]),        {
           provide: API_CONFIG,
           useValue: { baseUrl: '/v1', timeoutMs: 30000 },
         },

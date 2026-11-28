@@ -7,7 +7,7 @@
  * Draft, Rejected, and Returned for Rework.
  */
 
-import { VariationOrder } from '../models/variation.model';
+import { VariationOrder } from '../../app/shared/models/variation.model';
 
 export const SEEDED_VARIATIONS: VariationOrder[] = [
   {

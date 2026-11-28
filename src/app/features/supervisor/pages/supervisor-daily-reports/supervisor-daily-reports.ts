@@ -7,10 +7,7 @@ import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ImageUploadDropzoneComponent } from '../../../../shared/components/image-upload-dropzone/image-upload-dropzone';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
-import {
-  MOCK_PROJECTS_LIST,
-  MOCK_TASKS,
-} from '../../../../shared/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Project, ProjectTask } from '../../../../shared/models/project.model';
 import {
   DailySiteReportRecord,
@@ -46,6 +43,7 @@ export interface ParsedVoiceDailyLog {
 export class SupervisorDailyReportsComponent implements OnInit {
   public readonly authService = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
+  private readonly projectsService = inject(ContractorProjectsService);
   private readonly route = inject(ActivatedRoute);
 
   public readonly lockedProjectId = input<string | null>(null);
@@ -76,7 +74,7 @@ export class SupervisorDailyReportsComponent implements OnInit {
   public readonly draftSavedMessage = signal<string | null>(null);
 
   public readonly assignedProjects = computed<Project[]>(() => {
-    return MOCK_PROJECTS_LIST.filter((p) => this.authService.hasProjectAccess(p.id));
+    return this.projectsService.projects().filter((p) => this.authService.hasProjectAccess(p.id));
   });
 
   public readonly effectiveProjId = computed<string>(() => {
@@ -88,7 +86,7 @@ export class SupervisorDailyReportsComponent implements OnInit {
   });
 
   public readonly projectTasks = computed<ProjectTask[]>(() => {
-    return MOCK_TASKS.filter((t) => t.projectId === this.effectiveProjId());
+    return this.opsService.tasks().filter((t) => t.projectId === this.effectiveProjId());
   });
 
   public readonly reports = computed<DailySiteReportRecord[]>(() => {

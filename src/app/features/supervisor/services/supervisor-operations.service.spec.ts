@@ -1,3 +1,5 @@
+import { MOCK_TASKS } from '../../../../testing/fixtures/active-project.fixture';
+import { MOCK_ATTENDANCE_RECORDS, MOCK_DAILY_REPORTS, MOCK_MUSTER_RECORDS, MOCK_SITE_WORKERS } from '../../../../testing/fixtures/supervisor-operations.fixture';
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { UserRole } from '../../../core/auth/auth.models';
@@ -11,6 +13,7 @@ describe('SupervisorOperationsService', () => {
       providers: [SupervisorOperationsService],
     });
     service = TestBed.inject(SupervisorOperationsService);
+    service.hydrateForTesting(MOCK_SITE_WORKERS, MOCK_ATTENDANCE_RECORDS, MOCK_MUSTER_RECORDS, MOCK_DAILY_REPORTS, MOCK_TASKS);
   });
 
   it('should be created and load initial mock data', () => {
@@ -226,11 +229,11 @@ describe('SupervisorOperationsService', () => {
     });
 
     it('should create new submitted report with version 1 and clear draft', () => {
-      service.saveReportDraft('proj-active-001', '2026-11-26', { workSummary: 'Draft' });
+      service.saveReportDraft('proj-active-001', '2026-12-01', { workSummary: 'Draft' });
 
       const report = service.submitDailyReport('proj-active-001', {
         projectId: 'proj-active-001',
-        reportDate: '2026-11-26',
+        reportDate: '2026-12-01',
         weather: 'Clear',
         delayHours: 0,
         headcount: 14,
@@ -245,7 +248,7 @@ describe('SupervisorOperationsService', () => {
       expect(report.pmReviewStatus).toBe('Submitted');
 
       // Check draft was cleared
-      expect(service.getReportDraft('proj-active-001', '2026-11-26')).toBeNull();
+      expect(service.getReportDraft('proj-active-001', '2026-12-01')).toBeNull();
     });
 
     it('should allow PM to move a submitted report to InReview and record history', () => {

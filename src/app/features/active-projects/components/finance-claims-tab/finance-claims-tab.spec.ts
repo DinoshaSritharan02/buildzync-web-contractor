@@ -1,3 +1,6 @@
+import { MOCK_MILESTONES, MOCK_PROJECTS_LIST, MOCK_TASKS } from '../../../../../testing/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { MOCK_CONTRACTOR_EXPENSES, MOCK_MILESTONE_CLAIMS } from '../../../../../testing/fixtures/finance.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { AuthUser, UserRole } from '../../../../core/auth/auth.models';
@@ -36,12 +39,13 @@ describe('FinanceClaimsTabComponent (M6-10)', () => {
       providers: [FinanceService, AuthContextService],
     }).compileComponents();
 
+    TestBed.inject(ContractorProjectsService).hydrateForTesting(MOCK_PROJECTS_LIST, MOCK_MILESTONES, MOCK_TASKS);
     fixture = TestBed.createComponent(FinanceClaimsTabComponent);
     component = fixture.componentInstance;
     financeService = TestBed.inject(FinanceService);
     authContext = TestBed.inject(AuthContextService);
 
-    financeService.resetToFixtures();
+    financeService.hydrateForTesting(MOCK_MILESTONE_CLAIMS, MOCK_CONTRACTOR_EXPENSES);
     authContext.setUser(mockPmUser);
     fixture.componentRef.setInput('projectId', 'proj-active-001');
     fixture.detectChanges();
@@ -98,6 +102,12 @@ describe('FinanceClaimsTabComponent (M6-10)', () => {
     });
 
     it('renders accrued salary pool and allows requesting labour draw from selected shifts', () => {
+      component.salaryPoolShifts.set([
+        { id: 'ps-1', date: '2026-11-20', workerName: 'K. G. Sarath Kumara', trade: 'Steel Fixer', milestoneId: 'ms-002', shiftHours: 8, calculatedWageLkr: 5000 },
+        { id: 'ps-2', date: '2026-11-20', workerName: 'N. M. Gamini Bandara', trade: 'Mason', milestoneId: 'ms-002', shiftHours: 8, calculatedWageLkr: 4800 },
+        { id: 'ps-3', date: '2026-11-21', workerName: 'P. Ravindran', trade: 'Carpenter', milestoneId: 'ms-002', shiftHours: 8, calculatedWageLkr: 4900 },
+        { id: 'ps-4', date: '2026-11-21', workerName: 'S. Kumara', trade: 'Helper', milestoneId: 'ms-002', shiftHours: 8, calculatedWageLkr: 3200 },
+      ]);
       const el = fixture.nativeElement as HTMLElement;
       expect(el.textContent).toContain('Accrued Workforce Salary Pool');
 

@@ -1,13 +1,17 @@
+import { TEST_AGREEMENTS_STORE, TEST_COMPANY_AI_PROFILES, TEST_ORGANISATION, TEST_QUOTATIONS_STORE, TEST_REVISION_HISTORY, TEST_SERVICE_CATEGORIES, TEST_VERIFICATION_REQUEST } from '../../../../../testing/fixtures/commercial.fixture';
+import { INITIAL_TEST_TENDERS } from '../../../../../testing/fixtures/commercial.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TendersQuotationsComponent } from './tenders-quotations';
-import { TendersService, INITIAL_MOCK_TENDERS } from '../../services/tenders.service';
+import { TendersService } from '../../services/tenders.service';
+import { AgreementsService } from '../../../agreements/services/agreements.service';
 import { QuotationsService } from '../../services/quotations.service';
 import { CompanyAiService } from '../../services/company-ai.service';
-import { AuthContextService, IS_DEV_MODE, MOCK_CONTRACTOR_PM_USER } from '../../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER } from '../../../../../testing/test-auth.fixtures';
 import { CompanyProfileService } from '../../../company-profile/services/company-profile.service';
 import { ContractorTenderPackage } from '../../models/tenders.model';
 
@@ -27,9 +31,7 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
       providers: [
         TendersService,
         QuotationsService,
-        CompanyAiService,
-        { provide: IS_DEV_MODE, useValue: true },
-        AuthContextService,
+        CompanyAiService,        AuthContextService,
         CompanyProfileService,
         provideRouter([]),
         provideHttpClient(),
@@ -46,11 +48,30 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
     companyService = TestBed.inject(CompanyProfileService);
     httpTesting = TestBed.inject(HttpTestingController);
 
-    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
+    authContext.setUser(TEST_CONTRACTOR_PM_USER);
+    tendersService.hydrateForTesting(INITIAL_TEST_TENDERS, 'inv_apex_direct_kandy');
+    quotationsService.hydrateForTesting(TEST_QUOTATIONS_STORE, TEST_REVISION_HISTORY, 'inv_apex_lakeside');
+    companyService.hydrateForTesting(TEST_ORGANISATION, TEST_VERIFICATION_REQUEST, TEST_SERVICE_CATEGORIES);
+    companyAiService.hydrateProfileForTesting(TEST_COMPANY_AI_PROFILES['org-cont-001']);
 
+    const agreementsService = TestBed.inject(AgreementsService);
+    agreementsService.hydrateForTesting(TEST_AGREEMENTS_STORE['inv_apex_lakeside']);
+
+    fixture.detectChanges();
+    httpTesting.match('/v1/contractor/tenders').forEach((r) => r.flush({ items: INITIAL_TEST_TENDERS }));
+    httpTesting.match((r) => r.url.startsWith('/v1/agreements/')).forEach((r) => {
+      const id = r.request.url.split('/').pop() ?? '';
+      r.flush(TEST_AGREEMENTS_STORE[id] ?? null);
+    });
     fixture.detectChanges();
     await fixture.whenStable();
   });
+
+  const flushAgreements = (tenderId: string) => {
+    const match = TEST_AGREEMENTS_STORE[tenderId] ?? null;
+    httpTesting.match(`/v1/agreements/${tenderId}`).forEach((r) => r.flush(match));
+    fixture.detectChanges();
+  };
 
   it('should create and render page title and subtitle', () => {
     expect(component).toBeTruthy();
@@ -122,7 +143,7 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
   describe('Scope Viewing & Addenda Acknowledgment', () => {
     it('should display missing scope warning when scope is null', () => {
       const missingScopeTender: ContractorTenderPackage = {
-        ...INITIAL_MOCK_TENDERS[0],
+        ...INITIAL_TEST_TENDERS[0],
         id: 'inv_null_scope_sample',
         scope: null,
       };
@@ -156,8 +177,11 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
       component.selectInvitation('inv_apex_addendum_pending');
       fixture.detectChanges();
 
+      flushAgreements('inv_apex_addendum_pending');
       const tender = component.selectedTender()!;
       component.acknowledgeAddendum(tender);
+      const req = httpTesting.expectOne('/v1/contractor/tenders/inv_apex_addendum_pending/acknowledge-addendum');
+      req.flush({ ok: true });
       fixture.detectChanges();
 
       const updated = component.selectedTender();
@@ -178,9 +202,11 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
 
     it('should transition to Accepted state and render BOQ composer workspace', () => {
       component.selectInvitation('inv_apex_direct_kandy');
-      fixture.detectChanges();
+      flushAgreements('inv_apex_direct_kandy');
 
       component.acceptInvitation('inv_apex_direct_kandy');
+      const req = httpTesting.expectOne('/v1/contractor/tenders/inv_apex_direct_kandy/accept');
+      req.flush({ ok: true });
       fixture.detectChanges();
 
       expect(component.selectedTender()?.status).toBe('Accepted');
@@ -223,6 +249,8 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
       component.declineExplanation = 'Firm fully booked for Q1.';
 
       component.submitDecline('inv_apex_direct_kandy');
+      const req = httpTesting.expectOne('/v1/contractor/tenders/inv_apex_direct_kandy/decline');
+      req.flush({ ok: true });
       fixture.detectChanges();
 
       expect(component.selectedTender()?.status).toBe('Declined');
@@ -400,7 +428,7 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
   describe('Agreement Review & Dual Confirmation (M3-04)', () => {
     beforeEach(() => {
       component.selectInvitation('inv_apex_lakeside');
-      fixture.detectChanges();
+      flushAgreements('inv_apex_lakeside');
     });
 
     it('should render Agreement Review Card and set lifecycleStage to 3', () => {

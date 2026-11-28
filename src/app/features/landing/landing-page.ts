@@ -1,13 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { UserRole } from '../../core/auth/auth.models';
 import { BzIconComponent } from '../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge';
-import {
-  DIRECTORY_CONTRACTOR_FIXTURES,
-  DirectoryOrganisation,
-} from './models/directory-contractor.model';
+import { DirectoryOrganisation } from './models/directory-contractor.model';
 
 @Component({
   selector: 'app-landing-page',
@@ -16,9 +14,10 @@ import {
   templateUrl: './landing-page.html',
   styleUrl: './landing-page.scss',
 })
-export class LandingPage {
+export class LandingPage implements OnInit {
   readonly authContext = inject(AuthContextService);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient, { optional: true });
 
   readonly categoryFilters = [
     'All Profiles',
@@ -34,7 +33,15 @@ export class LandingPage {
   readonly selectedConnectOrg = signal<DirectoryOrganisation | null>(null);
   readonly downloadFeedback = signal<string | null>(null);
 
-  readonly organisations = signal<DirectoryOrganisation[]>(DIRECTORY_CONTRACTOR_FIXTURES);
+  readonly organisations = signal<DirectoryOrganisation[]>([]);
+
+  ngOnInit(): void {
+    if (!this.http) return;
+    this.http.get<{ items?: DirectoryOrganisation[] }>('/v1/public/contractors').subscribe({
+      next: (res) => this.organisations.set(res?.items ?? []),
+      error: () => this.organisations.set([]),
+    });
+  }
 
   readonly filteredContractors = computed(() => {
     const cat = this.selectedCat();

@@ -7,9 +7,9 @@ import { formatDateShort } from '../../../../core/formatters';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
-import { MOCK_PROJECTS_LIST } from '../../../../shared/fixtures/active-project.fixture';
 import { DocumentRevision, ProjectDocument } from '../../../../shared/models/document.model';
 import { Project } from '../../../../shared/models/project.model';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { DocumentService } from '../../../../shared/services/document.service';
 
 @Component({
@@ -28,6 +28,7 @@ export class SupervisorDrawingsComponent implements OnInit {
   readonly lockedProjectId = input<string | null>(null);
 
   private readonly docService = inject(DocumentService);
+  private readonly projectsService = inject(ContractorProjectsService);
   private readonly auth = inject(AuthContextService);
   private readonly route = inject(ActivatedRoute);
 
@@ -44,7 +45,7 @@ export class SupervisorDrawingsComponent implements OnInit {
     const user = this.currentUser();
     if (!user) return [];
     const assignedIds = new Set(user.assignedProjectIds);
-    return MOCK_PROJECTS_LIST.filter((p) => assignedIds.has(p.id));
+    return this.projectsService.projects().filter((p) => assignedIds.has(p.id));
   });
 
   readonly effectiveSite = computed(() =>

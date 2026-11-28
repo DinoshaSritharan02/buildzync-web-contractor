@@ -1,10 +1,11 @@
+import { MOCK_MILESTONES, MOCK_PROJECTS_LIST, MOCK_TASKS } from '../../../../../testing/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { StaffService } from '../../../staff/services/staff.service';
+import { SEEDED_STAFF_ASSIGNMENTS, SEEDED_SUPERVISORS } from '../../../../../testing/fixtures/staff.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  AuthContextService,
-  MOCK_CONTRACTOR_PM_USER,
-  MOCK_SUPERVISOR_USER,
-} from '../../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../../../testing/test-auth.fixtures';
 import { WbsPlanningTabComponent } from './wbs-planning-tab';
 
 describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
@@ -18,10 +19,12 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
       providers: [AuthContextService],
     }).compileComponents();
 
+    TestBed.inject(ContractorProjectsService).hydrateForTesting(MOCK_PROJECTS_LIST, MOCK_MILESTONES, MOCK_TASKS);
+    TestBed.inject(StaffService).hydrateForTesting(SEEDED_SUPERVISORS, SEEDED_STAFF_ASSIGNMENTS, MOCK_PROJECTS_LIST);
     fixture = TestBed.createComponent(WbsPlanningTabComponent);
     component = fixture.componentInstance;
     authService = TestBed.inject(AuthContextService);
-    authService.setUser(MOCK_CONTRACTOR_PM_USER);
+    authService.setUser(TEST_CONTRACTOR_PM_USER);
     fixture.detectChanges();
   });
 
@@ -171,7 +174,7 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
   });
 
   it('should restrict PM actions when acting as Site Supervisor', () => {
-    authService.setUser(MOCK_SUPERVISOR_USER);
+    authService.setUser(TEST_SUPERVISOR_USER);
     expect(component.isSupervisor()).toBe(true);
     expect(component.isPm()).toBe(false);
   });

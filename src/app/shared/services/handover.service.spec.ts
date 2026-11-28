@@ -1,3 +1,4 @@
+import { SEEDED_HANDOVER_PACKAGES } from '../../../testing/fixtures/handover.fixture';
 /**
  * BuildZync Construction Collaboration Platform
  * Milestone M8-02 — Contractor Handover Package Service Unit Tests
@@ -60,7 +61,7 @@ describe('HandoverService (M8-02)', () => {
     });
 
     service = TestBed.inject(HandoverService);
-    service.resetToFixtures();
+    service.hydrateForTesting(SEEDED_HANDOVER_PACKAGES);
   });
 
   describe('Initialization & Reactive State', () => {

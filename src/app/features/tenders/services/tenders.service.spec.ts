@@ -1,8 +1,10 @@
+import { INITIAL_TEST_TENDERS, TEST_ORGANISATION, TEST_SERVICE_CATEGORIES, TEST_VERIFICATION_REQUEST } from '../../../../testing/fixtures/commercial.fixture';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TendersService, INITIAL_MOCK_TENDERS } from './tenders.service';
-import { AuthContextService, IS_DEV_MODE, MOCK_CONTRACTOR_PM_USER } from '../../../core/auth/auth-context.service';
+import { TendersService } from './tenders.service';
+import { AuthContextService } from '../../../core/auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../../testing/test-auth.fixtures';
 import { CompanyProfileService } from '../../company-profile/services/company-profile.service';
 import { UserRole } from '../../../core/auth/auth.models';
 import { ContractorTenderPackage } from '../models/tenders.model';
@@ -16,9 +18,7 @@ describe('TendersService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        TendersService,
-        { provide: IS_DEV_MODE, useValue: true },
-        AuthContextService,
+        TendersService,        AuthContextService,
         CompanyProfileService,
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -28,8 +28,10 @@ describe('TendersService', () => {
     service = TestBed.inject(TendersService);
     httpTesting = TestBed.inject(HttpTestingController);
     authContext = TestBed.inject(AuthContextService);
-    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
+    authContext.setUser(TEST_CONTRACTOR_PM_USER);
+    service.hydrateForTesting(INITIAL_TEST_TENDERS, 'inv_apex_direct_kandy');
     companyService = TestBed.inject(CompanyProfileService);
+    companyService.hydrateForTesting(TEST_ORGANISATION, TEST_VERIFICATION_REQUEST, TEST_SERVICE_CATEGORIES);
   });
 
   afterEach(() => {
@@ -66,7 +68,7 @@ describe('TendersService', () => {
   });
 
   it('should decline tender invitation with valid reasonCode and explanation', async () => {
-    const res = await new Promise((resolve) => {
+    const resPromise = new Promise((resolve) => {
       service
         .declineInvitation('inv_apex_direct_kandy', {
           reasonCode: 'CAPACITY_CONSTRAINTS',
@@ -74,6 +76,10 @@ describe('TendersService', () => {
         })
         .subscribe(resolve);
     });
+    const req = httpTesting.expectOne('/v1/contractor/tenders/inv_apex_direct_kandy/decline');
+    expect(req.request.method).toBe('POST');
+    req.flush({ ok: true });
+    const res = await resPromise;
 
     expect(res).toEqual(expect.objectContaining({ ok: true }));
     const updated = service.allInvitations().find((t) => t.id === 'inv_apex_direct_kandy');
@@ -105,7 +111,7 @@ describe('TendersService', () => {
     expect(target?.acknowledgedScopeVersion).toBe(1);
     expect(target?.scopeVersion).toBe(2);
 
-    const res = await new Promise((resolve) => {
+    const resPromise = new Promise((resolve) => {
       service
         .acknowledgeAddendum('inv_apex_addendum_pending', {
           addendumId: 'ad_col_02',
@@ -113,6 +119,10 @@ describe('TendersService', () => {
         })
         .subscribe(resolve);
     });
+    const req = httpTesting.expectOne('/v1/contractor/tenders/inv_apex_addendum_pending/acknowledge-addendum');
+    expect(req.request.method).toBe('POST');
+    req.flush({ ok: true });
+    const res = await resPromise;
 
     expect(res).toEqual(expect.objectContaining({ ok: true }));
     const updated = service.allInvitations().find((t) => t.id === 'inv_apex_addendum_pending');
@@ -176,7 +186,7 @@ describe('TendersService', () => {
     });
 
     it('should restrict bid eligibility when user does not possess ContractorPM role', () => {
-      authContext.switchRole(UserRole.SiteSupervisor);
+      authContext.setUser(TEST_SUPERVISOR_USER);
       const target = service.allInvitations().find((t) => t.id === 'inv_apex_direct_kandy')!;
       const eligibility = service.computeBidEligibility(target);
 

@@ -6,12 +6,7 @@ import { formatDateShort, formatLkr } from '../../../../core/formatters';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
-import {
-  MOCK_ACTIVE_PROJECT,
-  MOCK_MILESTONES,
-  MOCK_PROJECTS_LIST,
-  MOCK_TASKS,
-} from '../../../../shared/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Milestone, Project, ProjectTask } from '../../../../shared/models/project.model';
 import { SiteOpsWorkforceTabComponent } from '../../components/site-ops-workforce-tab/site-ops-workforce-tab';
 import { MaterialsPurchasingTabComponent } from '../../components/materials-purchasing-tab/materials-purchasing-tab';
@@ -56,14 +51,39 @@ export type WorkspaceTab =
 export class ProjectWorkspaceComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
   public readonly comms = inject(CommunicationService);
+  private readonly projectsService = inject(ContractorProjectsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  public readonly projectId = signal<string>('proj-active-001');
+  public readonly projectId = signal<string>('');
   public readonly activeTab = signal<WorkspaceTab>('planning');
-  public readonly project = signal<Project>(MOCK_ACTIVE_PROJECT);
-  public readonly milestones = signal<Milestone[]>(MOCK_MILESTONES);
-  public readonly tasks = signal<ProjectTask[]>(MOCK_TASKS);
+  public readonly project = computed<Project>(() => {
+    const pid = this.projectId();
+    const match = this.projectsService.getProjectById(pid) ?? this.projectsService.projects()[0];
+    return (
+      match ?? {
+        id: pid,
+        name: '',
+        clientName: '',
+        clientContactEmail: '',
+        district: '',
+        location: '',
+        status: 'ACTIVE',
+        contractValueMinorUnits: '0',
+        currency: 'LKR',
+        startDate: '',
+        targetCompletionDate: '',
+        progressPercentage: 0,
+        organisationId: '',
+      }
+    );
+  });
+  public readonly milestones = computed<Milestone[]>(() =>
+    this.projectsService.getMilestonesForProject(this.projectId()),
+  );
+  public readonly tasks = computed<ProjectTask[]>(() =>
+    this.projectsService.getTasksForProject(this.projectId()),
+  );
 
   public readonly showChatDrawer = signal<boolean>(false);
   public readonly projectMessagesCount = computed<number>(() => {
@@ -79,10 +99,8 @@ export class ProjectWorkspaceComponent implements OnInit {
     const idParam = this.route.snapshot.paramMap.get('projectId');
     if (idParam) {
       this.projectId.set(idParam);
-      const found = MOCK_PROJECTS_LIST.find((p) => p.id === idParam);
-      if (found) {
-        this.project.set(found);
-      }
+      this.projectsService.loadProjectWorkspace(idParam).subscribe();
+      this.comms.loadProjectChat(idParam);
     }
 
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as WorkspaceTab;

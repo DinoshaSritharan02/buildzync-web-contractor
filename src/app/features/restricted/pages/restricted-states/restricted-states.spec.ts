@@ -1,7 +1,8 @@
+import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../../../testing/test-auth.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { RestrictedStatesComponent } from './restricted-states';
-import { AuthContextService, IS_DEV_MODE } from '../../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
 
 describe('RestrictedStatesComponent', () => {
@@ -14,9 +15,7 @@ describe('RestrictedStatesComponent', () => {
     await TestBed.configureTestingModule({
       imports: [RestrictedStatesComponent],
       providers: [
-        provideRouter([]),
-        { provide: IS_DEV_MODE, useValue: true },
-        AuthContextService,
+        provideRouter([]),        AuthContextService,
         {
           provide: ActivatedRoute,
           useValue: {
@@ -88,11 +87,11 @@ describe('RestrictedStatesComponent', () => {
     await configureForUrl(['restricted', 'access-denied']);
     const navSpy = vi.spyOn(router, 'navigateByUrl');
 
-    authContext.switchRole(UserRole.ContractorPM);
+    authContext.setUser(TEST_CONTRACTOR_PM_USER);
     component.returnToWorkspace();
     expect(navSpy).toHaveBeenCalledWith('/contractor/dashboard');
 
-    authContext.switchRole(UserRole.SiteSupervisor);
+    authContext.setUser(TEST_SUPERVISOR_USER);
     component.returnToWorkspace();
     expect(navSpy).toHaveBeenCalledWith('/supervisor/dashboard');
   });

@@ -1,9 +1,11 @@
+import { TEST_QUOTATIONS_STORE, TEST_REVISION_HISTORY } from '../../../../testing/fixtures/commercial.fixture';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { QuotationsService } from './quotations.service';
-import { AuthContextService, MOCK_CONTRACTOR_PM_USER } from '../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../core/auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER } from '../../../../testing/test-auth.fixtures';
 
 describe('QuotationsService (M2-10 BOQ & Quotations Engine)', () => {
   let service: QuotationsService;
@@ -22,7 +24,8 @@ describe('QuotationsService (M2-10 BOQ & Quotations Engine)', () => {
     service = TestBed.inject(QuotationsService);
     authContext = TestBed.inject(AuthContextService);
     httpMock = TestBed.inject(HttpTestingController);
-    authContext.setUser(MOCK_CONTRACTOR_PM_USER);
+    authContext.setUser(TEST_CONTRACTOR_PM_USER);
+    service.hydrateForTesting(TEST_QUOTATIONS_STORE, TEST_REVISION_HISTORY, 'inv_apex_lakeside');
   });
 
   afterEach(() => {

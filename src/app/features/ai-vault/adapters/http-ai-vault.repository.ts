@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import {
   CompanyAiVaultDocument,
   CompanyAiVaultProfile,
@@ -11,8 +11,7 @@ import { ICompanyAiVaultRepository } from '../ports/ai-vault.repository';
 
 /**
  * HttpCompanyAiVaultRepository:
- * Pre-configured HTTP adapter boundary for Dev1 authoritative Company AI Vault endpoints.
- * Fails safely and explicitly when backend contracts are pending.
+ * Production HTTP adapter wired to `/v1/contractor/company/ai-vault*`.
  */
 @Injectable({
   providedIn: 'root',
@@ -20,48 +19,69 @@ import { ICompanyAiVaultRepository } from '../ports/ai-vault.repository';
 export class HttpCompanyAiVaultRepository implements ICompanyAiVaultRepository {
   private readonly http = inject(HttpClient);
 
-  getProfile(orgId: string): Observable<CompanyAiVaultProfile> {
-    return throwError(
-      () =>
-        new Error(
-          `Dev1 backend rate card endpoint (/v1/contractor/company/ai-vault?orgId=${orgId}) is pending integration.`,
-        ),
-    );
+  getProfile(_orgId: string): Observable<CompanyAiVaultProfile> {
+    return this.http.get<CompanyAiVaultProfile>('/v1/contractor/company/ai-vault', {
+      withCredentials: true,
+    });
   }
 
   saveProfile(profile: CompanyAiVaultProfile): Observable<{ success: boolean; message: string }> {
-    return throwError(
-      () =>
-        new Error(
-          'Dev1 backend rate card write endpoint (/v1/contractor/company/ai-vault) is pending contract finalisation.',
-        ),
+    return this.http.put<{ success: boolean; message: string }>(
+      '/v1/contractor/company/ai-vault',
+      {
+        pricingStyle: profile.pricingStyle,
+        baseRatePerSqFtLkr: profile.baseRatePerSqFtLkr,
+        targetProfitMarginPct: profile.targetProfitMarginPct,
+        overheadPct: profile.overheadPct,
+        masonDailyRateLkr: profile.masonDailyRateLkr,
+        helperDailyRateLkr: profile.helperDailyRateLkr,
+        preferredFinishBrands: profile.preferredFinishBrands,
+        warrantyMonths: profile.warrantyMonths,
+        standardInclusions: profile.standardInclusions,
+        standardExclusions: profile.standardExclusions,
+        costNotes: profile.costNotes,
+      },
+      { withCredentials: true },
     );
   }
 
   uploadKnowledgeDocument(doc: UploadKnowledgeDocRequest): Observable<CompanyAiVaultDocument> {
-    return throwError(
-      () =>
-        new Error(
-          'Dev1 backend knowledge document ingestion endpoint (/v1/contractor/company/ai-vault/documents) is pending integration.',
-        ),
+    return this.http.post<CompanyAiVaultDocument>(
+      '/v1/contractor/company/ai-vault/documents',
+      {
+        title: doc.title,
+        docType: doc.docType,
+        fileName: doc.fileName,
+        sizeLabel: doc.sizeLabel,
+        customNotes: doc.customNotes,
+      },
+      { withCredentials: true },
     );
   }
 
-  deleteKnowledgeDocument(orgId: string, docId: string): Observable<boolean> {
-    return throwError(
-      () =>
-        new Error(
-          `Dev1 backend knowledge document deletion endpoint (/v1/contractor/company/ai-vault/documents/${docId}) is pending integration.`,
-        ),
-    );
+  deleteKnowledgeDocument(_orgId: string, docId: string): Observable<boolean> {
+    return this.http
+      .delete(`/v1/contractor/company/ai-vault/documents/${encodeURIComponent(docId)}`, {
+        withCredentials: true,
+      })
+      .pipe(map(() => true));
   }
 
   getKpis(orgId: string): Observable<VaultKpiSummary> {
-    return throwError(
-      () =>
-        new Error(
-          'Dev1 backend Company AI Vault KPI metrics endpoint is pending integration.',
-        ),
+    return this.getProfile(orgId).pipe(
+      map((p) => {
+        const docsCount = (p.documents ?? []).filter((d) => d.isIndexed).length;
+        const base = p.baseRatePerSqFtLkr || 7200;
+        const mult = 1 + ((p.overheadPct || 8) + (p.targetProfitMarginPct || 12)) / 100;
+        return {
+          baseRatePerSqFtLkr: base,
+          pricingStyle: p.pricingStyle || 'Balanced',
+          overheadPct: p.overheadPct || 8,
+          targetProfitMarginPct: p.targetProfitMarginPct || 12,
+          indexedDocsCount: docsCount,
+          sampleEstimateLkr: Math.round(2500 * base * mult),
+        };
+      }),
     );
   }
 }

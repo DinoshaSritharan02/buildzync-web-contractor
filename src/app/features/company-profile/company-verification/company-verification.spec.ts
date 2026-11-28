@@ -1,30 +1,55 @@
+import {
+  TEST_ORGANISATION,
+  TEST_SERVICE_CATEGORIES,
+  TEST_VERIFICATION_REQUEST,
+} from '../../../../testing/fixtures/commercial.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { CompanyVerificationComponent } from './company-verification';
 import { CompanyProfileService } from '../services/company-profile.service';
-import { AuthContextService, IS_DEV_MODE } from '../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../core/auth/auth-context.service';
 
 describe('CompanyVerificationComponent (CON-SCR-010)', () => {
   let component: CompanyVerificationComponent;
   let fixture: ComponentFixture<CompanyVerificationComponent>;
   let profileService: CompanyProfileService;
+  let httpTesting: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CompanyVerificationComponent],
       providers: [
         provideHttpClient(),
+        provideHttpClientTesting(),
         CompanyProfileService,
         AuthContextService,
-        { provide: IS_DEV_MODE, useValue: true },
       ],
     }).compileComponents();
 
+    httpTesting = TestBed.inject(HttpTestingController);
+    profileService = TestBed.inject(CompanyProfileService);
+    profileService.hydrateForTesting(
+      TEST_ORGANISATION,
+      TEST_VERIFICATION_REQUEST,
+      TEST_SERVICE_CATEGORIES,
+    );
+
     fixture = TestBed.createComponent(CompanyVerificationComponent);
     component = fixture.componentInstance;
-    profileService = TestBed.inject(CompanyProfileService);
+    fixture.detectChanges();
+
+    const orgReq = httpTesting.expectOne('/v1/contractor/company');
+    orgReq.flush(TEST_ORGANISATION);
+    await new Promise((r) => setTimeout(r, 0));
+    const verReq = httpTesting.expectOne('/v1/contractor/company/verification');
+    verReq.flush(TEST_VERIFICATION_REQUEST);
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    httpTesting.verify();
   });
 
   it('should create the CompanyVerificationComponent', () => {
@@ -74,7 +99,18 @@ describe('CompanyVerificationComponent (CON-SCR-010)', () => {
       component.tradingName = 'Apex Build Contractors (Updated)';
       component.headOfficeAddress = 'No. 200 Colombo Road';
       component.experienceYears = 15;
-      await component.saveProfile();
+      const savePromise = component.saveProfile();
+
+      const req = httpTesting.expectOne('/v1/contractor/company');
+      expect(req.request.method).toBe('PATCH');
+      req.flush({
+        ...TEST_ORGANISATION,
+        tradingName: 'Apex Build Contractors (Updated)',
+        headOfficeAddress: 'No. 200 Colombo Road',
+        experienceYears: 15,
+      });
+
+      await savePromise;
       expect(component.feedbackMessage()?.type).toBe('success');
       expect(profileService.currentOrganisation().tradingName).toBe(
         'Apex Build Contractors (Updated)',
@@ -122,8 +158,16 @@ describe('CompanyVerificationComponent (CON-SCR-010)', () => {
     it('should submit verification evidence and transition verification state to Pending Review', async () => {
       const file = new File(['evidence'], 'CIDA-2026.pdf', { type: 'application/pdf' });
       component.appendEvidenceFiles([file]);
-      await component.submitEvidence();
+      const submitPromise = component.submitEvidence();
 
+      const req = httpTesting.expectOne('/v1/contractor/company/verification-submissions');
+      expect(req.request.method).toBe('POST');
+      req.flush({
+        ...TEST_VERIFICATION_REQUEST,
+        verificationState: 'Pending Review',
+      });
+
+      await submitPromise;
       expect(component.stagedFiles().length).toBe(0);
       expect(component.feedbackMessage()?.type).toBe('success');
       expect(component.org().verificationState).toBe('Pending Review');
@@ -143,8 +187,21 @@ describe('CompanyVerificationComponent (CON-SCR-010)', () => {
       component.pfYear = '2026';
       component.pfSize = '4,000 sq.ft';
       component.pfDesc = 'Custom residential build.';
-      await component.addPortfolio();
+      const addPromise = component.addPortfolio();
 
+      const req = httpTesting.expectOne('/v1/contractor/company/portfolio');
+      expect(req.request.method).toBe('POST');
+      req.flush({
+        id: 'pf_new_01',
+        title: 'Nawala Luxury Residence',
+        category: 'Residential',
+        year: '2026',
+        size: '4,000 sq.ft',
+        description: 'Custom residential build.',
+        imageUrl: '/assets/images/phase1/portfolio_1.png',
+      });
+
+      await addPromise;
       expect(component.feedbackMessage()?.type).toBe('success');
       expect(component.org().portfolio[0].title).toBe('Nawala Luxury Residence');
     });
@@ -152,8 +209,13 @@ describe('CompanyVerificationComponent (CON-SCR-010)', () => {
     it('should remove a portfolio build', async () => {
       const initialCount = component.org().portfolio.length;
       const targetId = component.org().portfolio[0].id;
-      await component.removePortfolio(targetId);
+      const removePromise = component.removePortfolio(targetId);
 
+      const req = httpTesting.expectOne(`/v1/contractor/company/portfolio/${targetId}`);
+      expect(req.request.method).toBe('DELETE');
+      req.flush({ deleted: true });
+
+      await removePromise;
       expect(component.org().portfolio.length).toBe(initialCount - 1);
     });
   });

@@ -19,7 +19,7 @@ import { DigitalHandoverTabComponent } from './digital-handover-tab';
 import { HandoverService } from '../../../../shared/services/handover.service';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
-import { SEEDED_HANDOVER_PACKAGES } from '../../../../shared/fixtures/handover.fixture';
+import { SEEDED_HANDOVER_PACKAGES } from '../../../../../testing/fixtures/handover.fixture';
 
 describe('DigitalHandoverTabComponent (M8-02 / CON-SCR-024)', () => {
   let component: DigitalHandoverTabComponent;
@@ -69,7 +69,7 @@ describe('DigitalHandoverTabComponent (M8-02 / CON-SCR-024)', () => {
     }).compileComponents();
 
     handoverService = TestBed.inject(HandoverService);
-    handoverService.resetToFixtures();
+    handoverService.hydrateForTesting(SEEDED_HANDOVER_PACKAGES);
 
     fixture = TestBed.createComponent(DigitalHandoverTabComponent);
     component = fixture.componentInstance;

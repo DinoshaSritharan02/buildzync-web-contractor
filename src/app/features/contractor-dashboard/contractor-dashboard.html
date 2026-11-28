@@ -129,47 +129,12 @@
         <span class="bz-badge bz-badge--orange">{{ actionQueueCount() }}</span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 10px;">
-        @if (showDevFixtures()) {
-          <div class="bz-action-item info">
-            <span class="bz-kpi-icon blue" style="width: 34px; height: 34px;">
-              <app-bz-icon name="clipboard" [size]="16" />
-            </span>
-            <div style="flex: 1;">
-              <div class="font-bold text-sm bz-action-title">Agreement Pending: LKR 32,500,000</div>
-              <div class="text-xs text-muted">Owner confirmed. Confirm to activate project.</div>
-              <a routerLink="/contractor/tenders" class="text-xs font-bold bz-action-link">Review Agreement &rarr;</a>
-            </div>
-          </div>
-
-          <div class="bz-action-item warning">
-            <span class="bz-kpi-icon orange" style="width: 34px; height: 34px;">
-              <app-bz-icon name="wallet" [size]="16" />
-            </span>
-            <div style="flex: 1;">
-              <div class="font-bold text-sm bz-action-title">Payment Awaiting Confirmation</div>
-              <div class="text-xs text-muted bz-money">Owner sent LKR 4,500,000 (Ref #BZ-PAY-8821)</div>
-              <a routerLink="/contractor/projects" class="text-xs font-bold bz-action-link">Verify &amp; Acknowledge &rarr;</a>
-            </div>
-          </div>
-
-          <div class="bz-action-item success">
-            <span class="bz-kpi-icon emerald" style="width: 34px; height: 34px;">
-              <app-bz-icon name="tender" [size]="16" />
-            </span>
-            <div style="flex: 1;">
-              <div class="font-bold text-sm bz-action-title">Tender Invite: Colombo Horizon Residencies</div>
-              <div class="text-xs text-muted">Scope v2 &middot; Closes 30 Nov 2026</div>
-              <a routerLink="/contractor/tenders" class="text-xs font-bold bz-action-link">Respond Now &rarr;</a>
-            </div>
-          </div>
-        } @else {
-          <app-state-feedback
-            state="empty"
-            title="All caught up"
-            message="No pending commercial or payment actions."
-            emptyIcon="check"
-          />
-        }
+        <app-state-feedback
+          state="empty"
+          title="Live Queue Synchronized"
+          message="Action items reflect active tender invitations and milestone reviews."
+          emptyIcon="check"
+        />
       </div>
     </div>
   </div>

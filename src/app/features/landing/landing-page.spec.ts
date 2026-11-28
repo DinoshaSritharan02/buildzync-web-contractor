@@ -1,24 +1,97 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LandingPage } from './landing-page';
 import { AuthContextService } from '../../core/auth/auth-context.service';
+import { DirectoryOrganisation } from './models/directory-contractor.model';
+
+const SAMPLE_PUBLIC_ORGS: DirectoryOrganisation[] = [
+  {
+    id: 'org-1',
+    legalName: 'Lanka Crest Builders (Pvt) Ltd',
+    tradingName: 'Lanka Crest Builders',
+    businessRegNo: 'PV-00214590',
+    cidaGrade: 'CIDA CS-1',
+    locationSummary: 'Colombo & Western Province',
+    serviceCategories: ['Residential', 'Eco Villas', 'Commercial'],
+    serviceDistricts: ['Colombo', 'Gampaha'],
+    experienceYears: 14,
+    onTimeRatePct: 96,
+    ratingAvg: 4.8,
+    reviewCount: 28,
+    bio: 'Architectural residential and boutique commercial builder.',
+    coverImageUrl: '/assets/images/phase1/contractor_cover.png',
+    verificationState: 'Verified',
+    verifiedScopeLabel: 'Verified CIDA CS-1 Builder',
+    portfolio: [],
+  },
+  {
+    id: 'org-2',
+    legalName: 'Kandy Eco Sanctuary Builders (Pvt) Ltd',
+    tradingName: 'Kandy Eco Sanctuary',
+    businessRegNo: 'PV-00388110',
+    cidaGrade: 'CIDA C2',
+    locationSummary: 'Kandy & Central Province',
+    serviceCategories: ['Eco Villas', 'Commercial'],
+    serviceDistricts: ['Kandy', 'Matale'],
+    experienceYears: 10,
+    onTimeRatePct: 94,
+    ratingAvg: 4.7,
+    reviewCount: 19,
+    bio: 'Sustainable hillside eco villas and boutique retreats.',
+    coverImageUrl: '/assets/images/phase1/contractor_cover.png',
+    verificationState: 'Verified',
+    verifiedScopeLabel: 'Verified CIDA C2 Builder',
+    portfolio: [],
+  },
+  {
+    id: 'org-3',
+    legalName: 'Galle Southern Heritage Construction (Pvt) Ltd',
+    tradingName: 'Galle Heritage Construction',
+    businessRegNo: 'PV-00419022',
+    cidaGrade: 'CIDA C3',
+    locationSummary: 'Galle & Southern Coast',
+    serviceCategories: ['Residential', 'Renovations'],
+    serviceDistricts: ['Galle', 'Matara'],
+    experienceYears: 9,
+    onTimeRatePct: 92,
+    ratingAvg: 4.6,
+    reviewCount: 14,
+    bio: 'Coastal villas and heritage restoration specialists.',
+    coverImageUrl: '/assets/images/phase1/contractor_cover.png',
+    verificationState: 'Verified',
+    verifiedScopeLabel: 'Verified CIDA C3 Builder',
+    portfolio: [],
+  },
+];
 
 describe('LandingPage', () => {
   let component: LandingPage;
   let fixture: ComponentFixture<LandingPage>;
   let authContext: AuthContextService;
+  let httpTesting: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [LandingPage],
-      providers: [provideRouter([]), AuthContextService],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), AuthContextService],
     }).compileComponents();
 
     fixture = TestBed.createComponent(LandingPage);
     component = fixture.componentInstance;
     authContext = TestBed.inject(AuthContextService);
+    httpTesting = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+
+    const req = httpTesting.expectOne('/v1/public/contractors');
+    req.flush({ items: SAMPLE_PUBLIC_ORGS });
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    httpTesting.verify();
   });
 
   it('should create', () => {

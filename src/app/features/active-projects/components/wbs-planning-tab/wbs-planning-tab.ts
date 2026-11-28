@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
@@ -7,7 +7,7 @@ import { StaffService } from '../../../staff/services/staff.service';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
-import { MOCK_MILESTONES, MOCK_TASKS } from '../../../../shared/fixtures/active-project.fixture';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Milestone, ProjectTask } from '../../../../shared/models/project.model';
 
 export interface VisualCheckItem {
@@ -40,12 +40,22 @@ export interface AiVisualAssessment {
 export class WbsPlanningTabComponent {
   public readonly auth = inject(AuthContextService);
   private readonly staffService = inject(StaffService);
+  private readonly projectsService = inject(ContractorProjectsService);
 
   public readonly projectId = input<string>('proj-active-001');
 
-  public readonly milestones = signal<Milestone[]>(MOCK_MILESTONES);
-  public readonly tasks = signal<ProjectTask[]>(MOCK_TASKS);
-  public readonly selectedMilestoneId = signal<string>(MOCK_MILESTONES[0]?.id || 'ms-001');
+  public readonly milestones = this.projectsService.milestones;
+  public readonly tasks = this.projectsService.tasks;
+  public readonly selectedMilestoneId = signal<string>('');
+
+  constructor() {
+    effect(() => {
+      const list = this.milestones();
+      if (!this.selectedMilestoneId() && list.length > 0) {
+        this.selectedMilestoneId.set(list[0].id);
+      }
+    });
+  }
 
   public readonly showAddMilestone = signal<boolean>(false);
   public readonly showAddTask = signal<boolean>(false);
@@ -55,13 +65,6 @@ export class WbsPlanningTabComponent {
   // Available staff supervisors for task assignment
   public readonly availableSupervisors = computed(() => {
     const list = this.staffService.supervisors();
-    if (!list || list.length === 0) {
-      return [
-        { id: 'usr-sup-001', name: 'Sunil Silva (Site Supervisor)' },
-        { id: 'usr-sup-002', name: 'K. Ruwan Kumara (Site Supervisor)' },
-        { id: 'usr-sup-003', name: 'Tharindu Silva (Site Supervisor)' },
-      ];
-    }
     return list.map((s) => ({
       id: s.id,
       name: `${s.fullName} (Site Supervisor)`,
@@ -77,7 +80,7 @@ export class WbsPlanningTabComponent {
 
   public newTaskTitle = '';
   public newTaskDesc = '';
-  public newTaskAssignee = 'Sunil Silva (Site Supervisor)';
+  public newTaskAssignee = '';
   public newTaskDueDate = '';
   public newTaskInstruction = '';
 

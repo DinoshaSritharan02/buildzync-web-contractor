@@ -18,17 +18,6 @@
   </a>
 </div>
 
-<!-- Non-Dev Backend Pending Banner -->
-@if (!authContext.isDevEnvironment()) {
-  <div class="bz-banner bz-banner--info mb-4" role="status">
-    <app-bz-icon name="info" [size]="18" />
-    <div class="text-xs">
-      <strong>Dev1 Backend Integration Pending:</strong> Authoritative live Company AI Vault APIs
-      (<code>/v1/contractor/company/ai-vault</code>) are currently in development by Dev1. Live rate card persistence and document indexing will be enabled upon backend contract release.
-    </div>
-  </div>
-}
-
 <!-- Isolation & Non-Sharing Guarantee Banner -->
 <div class="bz-banner mb-4" style="background: #EEF2FF; border: 1px solid #C7D2FE; color: #1E1B4B;">
   <app-bz-icon name="shield" [size]="18" />

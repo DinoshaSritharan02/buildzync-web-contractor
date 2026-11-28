@@ -2,8 +2,8 @@ import {
   MorningMusterRecord,
   SiteWorker,
   WorkerAttendanceRecord,
-} from '../models/attendance.model';
-import { DailySiteReportRecord } from '../models/daily-report.model';
+} from '../../app/features/supervisor/models/attendance.model';
+import { DailySiteReportRecord } from '../../app/features/supervisor/models/daily-report.model';
 
 export const MOCK_SITE_WORKERS: SiteWorker[] = [
   {

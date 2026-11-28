@@ -3,7 +3,7 @@
  * Milestone M8-02 — Handover Package Seed Fixtures
  */
 
-import { HandoverPackage } from '../models/handover.model';
+import { HandoverPackage } from '../../app/shared/models/handover.model';
 
 export const SEEDED_HANDOVER_PACKAGES: HandoverPackage[] = [
   // --- PROJ-ACTIVE-001: Historical Returned Version v1.0 ---

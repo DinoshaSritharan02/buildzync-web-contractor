@@ -1,10 +1,9 @@
+import { MOCK_TASKS } from '../../../../../testing/fixtures/active-project.fixture';
+import { MOCK_ATTENDANCE_RECORDS, MOCK_DAILY_REPORTS, MOCK_MUSTER_RECORDS, MOCK_SITE_WORKERS } from '../../../../../testing/fixtures/supervisor-operations.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  AuthContextService,
-  MOCK_CONTRACTOR_PM_USER,
-  MOCK_SUPERVISOR_USER,
-} from '../../../../core/auth/auth-context.service';
+import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../../../testing/test-auth.fixtures';
 import { SupervisorOperationsService } from '../../../supervisor/services/supervisor-operations.service';
 import { SiteOpsWorkforceTabComponent } from './site-ops-workforce-tab';
 
@@ -22,7 +21,8 @@ describe('SiteOpsWorkforceTabComponent (CON-SCR-019 / M5-07)', () => {
 
     authService = TestBed.inject(AuthContextService);
     opsService = TestBed.inject(SupervisorOperationsService);
-    authService.setUser(MOCK_CONTRACTOR_PM_USER);
+    opsService.hydrateForTesting(MOCK_SITE_WORKERS, MOCK_ATTENDANCE_RECORDS, MOCK_MUSTER_RECORDS, MOCK_DAILY_REPORTS, MOCK_TASKS);
+    authService.setUser(TEST_CONTRACTOR_PM_USER);
 
     fixture = TestBed.createComponent(SiteOpsWorkforceTabComponent);
     component = fixture.componentInstance;
@@ -62,7 +62,7 @@ describe('SiteOpsWorkforceTabComponent (CON-SCR-019 / M5-07)', () => {
       expect(pmWages).toBeGreaterThan(0);
 
       // Switch to supervisor - commercial wages must be strictly zero (redacted)
-      authService.setUser(MOCK_SUPERVISOR_USER);
+      authService.setUser(TEST_SUPERVISOR_USER);
       expect(component.isPm()).toBe(false);
       expect(component.estDayWagesLkr()).toBe(0);
     });
@@ -115,7 +115,7 @@ describe('SiteOpsWorkforceTabComponent (CON-SCR-019 / M5-07)', () => {
     });
 
     it('should reject startReview if user is not PM', () => {
-      authService.setUser(MOCK_SUPERVISOR_USER);
+      authService.setUser(TEST_SUPERVISOR_USER);
       const submittedReport = component.allReports().find((r) => r.pmReviewStatus === 'Submitted');
       if (submittedReport) {
         component.startReview(submittedReport);
@@ -207,7 +207,7 @@ describe('SiteOpsWorkforceTabComponent (CON-SCR-019 / M5-07)', () => {
       const targetReport = component.allReports()[0];
       component.openPublishModal(targetReport);
 
-      authService.setUser(MOCK_SUPERVISOR_USER);
+      authService.setUser(TEST_SUPERVISOR_USER);
       component.confirmPublishToOwner();
 
       expect(component.actionError()).toContain('Only an authorized Contractor PM');
