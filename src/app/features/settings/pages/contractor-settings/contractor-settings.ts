@@ -17,6 +17,17 @@ export interface GovernancePolicy {
   keyPoints: string[];
 }
 
+function readStoredLocale(): LocaleCode {
+  try {
+    if (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function') {
+      return (localStorage.getItem('bz_preferred_locale') as LocaleCode) || 'en';
+    }
+  } catch {
+    // Storage unavailable in restricted runtime
+  }
+  return 'en';
+}
+
 @Component({
   selector: 'app-contractor-settings',
   standalone: true,
@@ -27,9 +38,7 @@ export interface GovernancePolicy {
 export class ContractorSettingsComponent {
   readonly auth = inject(AuthContextService);
 
-  readonly selectedLocale = signal<LocaleCode>(
-    (localStorage.getItem('bz_preferred_locale') as LocaleCode) || 'en'
-  );
+  readonly selectedLocale = signal<LocaleCode>(readStoredLocale());
 
   readonly localeSaveSuccess = signal<string | null>(null);
 
@@ -93,7 +102,9 @@ export class ContractorSettingsComponent {
   changeLocale(newLocale: LocaleCode): void {
     this.selectedLocale.set(newLocale);
     try {
-      localStorage.setItem('bz_preferred_locale', newLocale);
+      if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+        localStorage.setItem('bz_preferred_locale', newLocale);
+      }
     } catch {
       // LocalStorage access handling
     }

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
@@ -21,11 +21,15 @@ export type MaterialsPipelineStage = 'requests' | 'decisions' | 'pos' | 'receipt
   templateUrl: './materials-purchasing-tab.html',
   styleUrls: ['./materials-purchasing-tab.scss'],
 })
-export class MaterialsPurchasingTabComponent {
+export class MaterialsPurchasingTabComponent implements OnInit {
   readonly projectId = input.required<string>();
 
   private readonly procurementService = inject(ProcurementService);
   private readonly auth = inject(AuthContextService);
+
+  ngOnInit(): void {
+    this.procurementService.loadProjectProcurement(this.projectId());
+  }
 
   readonly activeFilter = signal<MaterialsPipelineStage>('requests');
   readonly showPoDrawer = signal<boolean>(false);

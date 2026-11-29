@@ -203,17 +203,30 @@ export class TendersQuotationsComponent implements OnInit {
   ngOnInit(): void {
     const paramId = this.route.snapshot.paramMap.get('tenderId');
     const targetId = paramId || this.selectedTenderId();
+    const orgId = this.authContext.currentUser()?.organisationId;
+    if (orgId) {
+      this.companyAiService.loadProfileForOrg(orgId);
+    }
     if (targetId) {
       this.tendersService.selectTender(targetId);
       this.quotationsService.setActiveTenderId(targetId);
+      this.quotationsService.loadQuotationFromServer(targetId);
       this.agreementsService.loadAgreementForTender(targetId).subscribe();
     }
-    this.tendersService.fetchTenders().subscribe();
+    this.tendersService.fetchTenders().subscribe((list) => {
+      const nextId = this.selectedTenderId() || list[0]?.id;
+      if (nextId && !targetId) {
+        this.quotationsService.setActiveTenderId(nextId);
+        this.quotationsService.loadQuotationFromServer(nextId);
+        this.agreementsService.loadAgreementForTender(nextId).subscribe();
+      }
+    });
   }
 
   selectInvitation(id: string): void {
     this.tendersService.selectTender(id);
     this.quotationsService.setActiveTenderId(id);
+    this.quotationsService.loadQuotationFromServer(id);
     this.agreementsService.loadAgreementForTender(id).subscribe();
     this.decliningInv.set(false);
     this.declineExplanation = '';

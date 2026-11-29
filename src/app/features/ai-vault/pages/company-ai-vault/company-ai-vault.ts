@@ -20,6 +20,7 @@ import {
 } from '../../models/ai-vault.model';
 import { COMPANY_AI_VAULT_REPOSITORY } from '../../ports/ai-vault.repository';
 import { HttpCompanyAiVaultRepository } from '../../adapters/http-ai-vault.repository';
+import { FileStorageService } from '../../../../shared/services/file-storage.service';
 
 @Component({
   selector: 'app-company-ai-vault',
@@ -43,6 +44,7 @@ import { HttpCompanyAiVaultRepository } from '../../adapters/http-ai-vault.repos
 })
 export class CompanyAiVaultComponent implements OnInit {
   private readonly vaultRepo = inject(COMPANY_AI_VAULT_REPOSITORY);
+  private readonly fileStorage = inject(FileStorageService, { optional: true });
   readonly authContext = inject(AuthContextService);
 
   readonly formatMoney = formatLkr;
@@ -75,6 +77,7 @@ export class CompanyAiVaultComponent implements OnInit {
   readonly docCustomNotes = signal<string>('');
   readonly selectedFileName = signal<string>('');
   readonly selectedFileSize = signal<string>('');
+  readonly selectedFile = signal<File | null>(null);
   readonly isUploading = signal<boolean>(false);
   readonly uploadSuccessMsg = signal<string>('');
   readonly uploadErrorMsg = signal<string>('');
@@ -213,6 +216,7 @@ export class CompanyAiVaultComponent implements OnInit {
     const file = input.files?.[0];
     if (!file) return;
 
+    this.selectedFile.set(file);
     this.selectedFileName.set(file.name);
     const kb = Math.max(12, Math.round(file.size / 1024));
     this.selectedFileSize.set(kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`);
@@ -268,7 +272,7 @@ export class CompanyAiVaultComponent implements OnInit {
       error: (err: Error) => {
         this.isSaving.set(false);
         this.saveErrorMsg.set(
-          err.message || 'Authoritative server write is disabled pending Dev1 API contract release.',
+          err.message || 'Unable to save Company AI Vault calibration right now.',
         );
       },
     });
@@ -285,6 +289,36 @@ export class CompanyAiVaultComponent implements OnInit {
     this.uploadSuccessMsg.set('');
     this.uploadErrorMsg.set('');
 
+    const rawFile = this.selectedFile();
+    const shouldPresignUpload =
+      !!rawFile &&
+      this.vaultRepo instanceof HttpCompanyAiVaultRepository &&
+      !!this.fileStorage?.canUploadOverHttp();
+
+    if (shouldPresignUpload && rawFile && this.fileStorage) {
+      void this.fileStorage
+        .uploadFile(rawFile, {
+          category: 'AiVault',
+          accessClass: 'ContractorPrivate',
+        })
+        .then(
+          (completed) => this.commitTrainingDocUpload(title, completed.fileAssetId),
+          (err: unknown) => {
+            this.isUploading.set(false);
+            this.uploadErrorMsg.set(
+              err instanceof Error
+                ? err.message
+                : 'Failed to upload document to Cloudflare R2 object storage.',
+            );
+          },
+        );
+      return;
+    }
+
+    this.commitTrainingDocUpload(title);
+  }
+
+  private commitTrainingDocUpload(title: string, fileAssetId?: string | null): void {
     const fileName =
       this.selectedFileName().trim() ||
       `${title.replace(/\s+/g, '_')}.pdf`;
@@ -297,6 +331,7 @@ export class CompanyAiVaultComponent implements OnInit {
         fileName,
         sizeLabel: this.selectedFileSize() || '1.4 MB',
         customNotes: this.docCustomNotes().trim() || undefined,
+        fileAssetId: fileAssetId ?? null,
       })
       .subscribe({
         next: (doc) => {
@@ -312,6 +347,7 @@ export class CompanyAiVaultComponent implements OnInit {
           }
           this.docTitle.set('');
           this.docCustomNotes.set('');
+          this.selectedFile.set(null);
           this.selectedFileName.set('');
           this.selectedFileSize.set('');
           setTimeout(() => this.uploadSuccessMsg.set(''), 4000);
@@ -320,7 +356,7 @@ export class CompanyAiVaultComponent implements OnInit {
           this.isUploading.set(false);
           this.uploadErrorMsg.set(
             err.message ||
-              'Dev1 backend document indexing is pending contract finalisation.',
+              'Unable to index document into Company AI Vault right now.',
           );
         },
       });

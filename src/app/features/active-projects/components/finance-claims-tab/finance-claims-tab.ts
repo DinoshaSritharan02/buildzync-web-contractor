@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort, formatDateTime, formatLkr } from '../../../../core/formatters';
@@ -42,12 +42,16 @@ export interface AccruedPoolShift {
   templateUrl: './finance-claims-tab.html',
   styleUrls: ['./finance-claims-tab.scss'],
 })
-export class FinanceClaimsTabComponent {
+export class FinanceClaimsTabComponent implements OnInit {
   readonly projectId = input.required<string>();
 
   private readonly financeService = inject(FinanceService);
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly auth = inject(AuthContextService);
+
+  ngOnInit(): void {
+    this.financeService.loadProjectFinance(this.projectId());
+  }
 
   readonly formatMoney = formatLkr;
   readonly formatDt = formatDateShort;
@@ -186,7 +190,7 @@ export class FinanceClaimsTabComponent {
   readonly totalActualAndAccruedCost = computed(() => {
     const directExpenses = this.financeService.getTotalActualSpent(this.projectId());
     const accruedSalaries = this.totalSalaryPoolAccrued();
-    const openPos = 1450000; // Lanwa Rebar open PO
+    const openPos = this.financeService.serverOpenPosCommitmentLkr() ?? 1450000;
     return directExpenses + accruedSalaries + openPos;
   });
 
@@ -212,13 +216,13 @@ export class FinanceClaimsTabComponent {
 
     return msList.map((ms) => {
       const weightPct = ms.id === 'ms-001' ? 30 : ms.id === 'ms-002' ? 40 : 30;
-      const agreedPriceLkr = Math.round(14100000 * (weightPct / 100));
+      const agreedPriceLkr = Math.round(this.quotationBaselineTotal() * (weightPct / 100));
       const percentComplete = ms.percentComplete ?? (ms.status === 'Completed' ? 100 : ms.status === 'InProgress' ? 65 : 0);
       const msExpenses = expenses.filter((e) => e.milestoneId === ms.id);
       const materialsDisbursedLkr = msExpenses
         .filter((e) => e.category === 'Materials' || e.category === 'VendorInvoice')
         .reduce((sum, e) => sum + e.amountLkr, 0);
-      const materialsCommittedPoLkr = ms.id === 'ms-002' ? 1450000 : 0;
+      const materialsCommittedPoLkr = ms.id === 'ms-002' ? (this.financeService.serverOpenPosCommitmentLkr() ?? 1450000) : 0;
       const materialsTotalLkr = materialsDisbursedLkr + materialsCommittedPoLkr;
       const salariesPaidLkr = msExpenses
         .filter((e) => e.category === 'Labor')

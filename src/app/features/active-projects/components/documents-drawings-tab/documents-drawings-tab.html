@@ -198,9 +198,20 @@
           </label>
         </div>
 
-        <button type="button" class="bz-btn bz-btn-navy bz-btn-sm" (click)="submitUpload()">
+        <button
+          type="button"
+          class="bz-btn bz-btn-navy bz-btn-sm"
+          [disabled]="isUploadingFile()"
+          (click)="submitUpload()"
+        >
           <app-bz-icon name="upload" [size]="14" />
-          {{ uploadTargetDocId() ? 'Save New Revision' : 'Create Document Set' }}
+          {{
+            isUploadingFile()
+              ? 'Uploading to R2...'
+              : uploadTargetDocId()
+                ? 'Save New Revision'
+                : 'Create Document Set'
+          }}
         </button>
       </div>
     </div>
@@ -539,6 +550,8 @@
     <app-document-preview-modal
       [title]="previewItem()!.title"
       [fileName]="previewItem()!.file"
+      [fileAssetId]="previewItem()!.fileAssetId ?? ''"
+      [downloadUrl]="previewItem()!.url ?? ''"
       (close)="closePreview()"
     />
   }

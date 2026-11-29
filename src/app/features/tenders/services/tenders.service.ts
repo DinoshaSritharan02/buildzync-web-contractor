@@ -88,7 +88,7 @@ export class TendersService {
     this.isLoading.set(true);
     this.errorMsg.set(null);
 
-    return this.http.get<{ items: any[] }>('/v1/contractor/tenders', { withCredentials: true }).pipe(
+    return this.http.get<{ items: any[] }>('/v1/contractor/tenders/inbox', { withCredentials: true }).pipe(
       map((res) => {
         this.isLoading.set(false);
         const orgId = this.authContext.currentUser()?.organisationId;

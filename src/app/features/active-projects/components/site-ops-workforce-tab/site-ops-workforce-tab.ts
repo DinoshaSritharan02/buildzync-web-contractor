@@ -153,6 +153,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.opsService.loadProjectOperations(this.projectId());
     // If today has no reports, default selected date to the latest report's date if available
     const latest = this.allReports()[0];
     if (latest && !this.allReports().some((r) => r.reportDate === this.selectedDate())) {

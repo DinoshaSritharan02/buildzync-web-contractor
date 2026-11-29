@@ -14,6 +14,7 @@ describe('SupervisorSitesComponent (CON-SCR-026)', () => {
   let router: Router;
 
   beforeEach(async () => {
+    TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [SupervisorSitesComponent],
       providers: [provideRouter([]), AuthContextService],

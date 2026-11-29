@@ -33,9 +33,40 @@ export class CompanyAiService implements ICompanyAiEstimatorPort {
   private readonly authContext = inject(AuthContextService);
 
   private readonly profilesByOrg = new Map<string, CompanyAiProfile>();
+  private useFixturesOnly = false;
 
   hydrateProfileForTesting(profile: CompanyAiProfile): void {
+    this.useFixturesOnly = true;
     this.profilesByOrg.set(profile.orgId, { ...profile });
+  }
+
+  loadProfileForOrg(orgId: string): void {
+    if (this.useFixturesOnly || !orgId || !this.authContext.isAuthenticated()) return;
+    this.http
+      .get<Record<string, any>>('/v1/contractor/company/ai-vault', { withCredentials: true })
+      .subscribe({
+        next: (res) => {
+          if (!res) return;
+          this.profilesByOrg.set(orgId, {
+            orgId: res['orgId'] || orgId,
+            isConfigured: Boolean(res['isConfigured']),
+            pricingStyle: res['pricingStyle'] || 'Balanced',
+            baseRatePerSqFtLkr: Number(res['baseRatePerSqFtLkr'] ?? 7000),
+            targetProfitMarginPct: Number(res['targetProfitMarginPct'] ?? 10),
+            overheadPct: Number(res['overheadPct'] ?? 8),
+            masonDailyRateLkr: Number(res['masonDailyRateLkr'] ?? 4200),
+            helperDailyRateLkr: Number(res['helperDailyRateLkr'] ?? 2800),
+            preferredFinishBrands: res['preferredFinishBrands'] || 'Standard SLS Approved Materials',
+            standardInclusions: Array.isArray(res['standardInclusions']) ? res['standardInclusions'] : [],
+            standardExclusions: Array.isArray(res['standardExclusions']) ? res['standardExclusions'] : [],
+            warrantyMonths: Number(res['warrantyMonths'] ?? 12),
+            costNotes: res['costNotes'] || '',
+            documents: Array.isArray(res['documents']) ? res['documents'] : [],
+            lastTrainedAt: res['lastTrainedAt'] || new Date().toISOString(),
+          });
+        },
+        error: () => undefined,
+      });
   }
 
   getProfileForOrg(orgId: string): CompanyAiProfile {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { SessionService } from '../../core/auth/session.service';
@@ -26,11 +26,17 @@ export type AppShellNotification = AppNotification;
   templateUrl: './contractor-shell.html',
   styleUrl: './contractor-shell.scss',
 })
-export class ContractorShell {
+export class ContractorShell implements OnInit {
   readonly authContext = inject(AuthContextService);
   private readonly sessionService = inject(SessionService);
   readonly comms = inject(CommunicationService);
   private readonly router = inject(Router);
+
+  ngOnInit(): void {
+    if (this.authContext.isAuthenticated()) {
+      this.comms.loadNotifications();
+    }
+  }
 
   readonly mobileMenuOpen = signal(false);
   readonly notifOpen = signal(false);

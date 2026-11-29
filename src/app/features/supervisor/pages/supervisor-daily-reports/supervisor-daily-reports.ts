@@ -105,11 +105,32 @@ export class SupervisorDailyReportsComponent implements OnInit {
       this.selectedProjId.set(this.assignedProjects()[0].id);
     }
 
+    const initialProj = this.lockedProjectId() || this.selectedProjId();
+    if (initialProj) {
+      this.opsService.loadProjectOperations(initialProj);
+    }
+
+    this.projectsService.loadProjects().subscribe((list) => {
+      const user = this.authService.currentUser();
+      const assignedIds = new Set(user?.assignedProjectIds || []);
+      const accessible = list.filter((p) => assignedIds.size === 0 || assignedIds.has(p.id));
+      const pid = this.lockedProjectId() || this.selectedProjId() || accessible[0]?.id;
+      if (pid && !this.selectedProjId()) {
+        this.selectedProjId.set(pid);
+      }
+      if (pid) {
+        this.opsService.loadProjectOperations(pid);
+      }
+    });
+
     this.checkAndRestoreDraft();
   }
 
   onProjectChange(projectId: string): void {
     this.selectedProjId.set(projectId);
+    if (projectId) {
+      this.opsService.loadProjectOperations(projectId);
+    }
     this.errorMessage.set(null);
     this.successMessage.set(null);
     this.checkAndRestoreDraft();
