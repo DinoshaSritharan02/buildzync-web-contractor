@@ -95,6 +95,7 @@ export class StaffService {
     return !!this.http && !this.useFixturesOnly;
   }
 
+  // Reactive state loaded from /v1/contractor/staff
   // Reactive state loaded from /v1/contractor/supervisors (or hydrateForTesting in specs)
   readonly supervisors = signal<SupervisorAccount[]>([]);
   readonly assignments = signal<StaffAssignment[]>([]);

@@ -18,7 +18,10 @@ describe('TendersService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        TendersService,        AuthContextService,
+        TendersService,
+        AuthContextService,
+        TendersService,
+        AuthContextService,
         CompanyProfileService,
         provideHttpClient(),
         provideHttpClientTesting(),
