@@ -1,11 +1,12 @@
 import { Component, EventEmitter, HostListener, Input, Output } from '@angular/core';
 import { formatDateShort, formatLkr } from '../../../../core/formatters';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 
 @Component({
   selector: 'app-quotation-submit-modal',
   standalone: true,
-  imports: [BzIconComponent],
+  imports: [BzIconComponent, TranslatePipe],
   templateUrl: './quotation-submit-modal.html',
   styleUrl: './quotation-submit-modal.scss',
 })

@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/formatters';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
@@ -22,6 +24,8 @@ export type PortfolioFilter = 'ALL' | 'ACTIVE' | 'PRIVATE' | 'HANDOVER';
     BzIconComponent,
     StatusBadgeComponent,
     DualProgressBarComponent,
+    StateFeedbackComponent,
+    TranslatePipe,
   ],
   templateUrl: './projects-portfolio.html',
   styleUrls: ['./projects-portfolio.scss'],
@@ -33,9 +37,24 @@ export class ProjectsPortfolioComponent implements OnInit {
   public readonly searchQuery = signal<string>('');
   public readonly activeFilter = signal<PortfolioFilter>('ALL');
   public readonly allProjects = this.projectsService.projects;
+  public readonly isLoading = this.projectsService.isLoading;
+  public readonly loadError = this.projectsService.error;
+  public readonly skeletonSlots = [1, 2, 3] as const;
 
   ngOnInit(): void {
+    this.retryLoad();
+  }
+
+  public retryLoad(): void {
     this.projectsService.loadProjects().subscribe();
+  }
+
+  public onCoverError(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    const fallback = '/assets/images/phase1/portfolio_1.png';
+    if (img && !img.src.endsWith(fallback)) {
+      img.src = fallback;
+    }
   }
 
   public readonly filteredProjects = computed(() => {

@@ -3,6 +3,8 @@ import { Component, computed, inject, input, OnInit, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ImageUploadDropzoneComponent } from '../../../../shared/components/image-upload-dropzone/image-upload-dropzone';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
@@ -34,6 +36,7 @@ export const COMMON_CONSTRUCTION_TRADES = [
     StatusBadgeComponent,
     StateFeedbackComponent,
     ImageUploadDropzoneComponent,
+    TranslatePipe,
   ],
   templateUrl: './supervisor-attendance.html',
   styleUrls: ['./supervisor-attendance.scss'],
@@ -43,6 +46,7 @@ export class SupervisorAttendanceComponent implements OnInit {
   public readonly opsService = inject(SupervisorOperationsService);
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly route = inject(ActivatedRoute);
+  private readonly i18n = inject(I18nService);
 
   public readonly lockedProjectId = input<string | null>(null);
 
@@ -163,9 +167,7 @@ export class SupervisorAttendanceComponent implements OnInit {
     this.actionMessage.set(null);
 
     if (this.isDayLocked()) {
-      this.actionError.set(
-        'Daily roll call is locked and verified by Contractor PM. Modifications are disabled.',
-      );
+      this.actionError.set(this.i18n.t('supAtt.errLocked'));
       return;
     }
 
@@ -177,7 +179,11 @@ export class SupervisorAttendanceComponent implements OnInit {
 
     if (existing && existing.status !== status && !reason) {
       this.actionError.set(
-        `Audit note reason is required to correct attendance for ${worker.fullName} from ${existing.status} to ${status}.`,
+        this.i18n.t('supAtt.errCorrectionReason', {
+          name: worker.fullName,
+          from: existing.status,
+          to: status,
+        }),
       );
       return;
     }
@@ -203,9 +209,11 @@ export class SupervisorAttendanceComponent implements OnInit {
         this.correctionReasons.set(copy);
       }
 
-      this.actionMessage.set(`Attendance updated for ${worker.fullName}: ${status}`);
+      this.actionMessage.set(
+        this.i18n.t('supAtt.msgUpdated', { name: worker.fullName, status }),
+      );
     } catch (err: any) {
-      this.actionError.set(err.message || 'Failed to update attendance.');
+      this.actionError.set(err.message || this.i18n.t('supAtt.errUpdateFailed'));
     }
   }
 
@@ -214,7 +222,7 @@ export class SupervisorAttendanceComponent implements OnInit {
     this.actionMessage.set(null);
 
     if (this.isDayLocked()) {
-      this.actionError.set('Daily roll call is verified and locked by Contractor PM.');
+      this.actionError.set(this.i18n.t('supAtt.errLockedAll'));
       return;
     }
 
@@ -225,13 +233,16 @@ export class SupervisorAttendanceComponent implements OnInit {
         this.effectiveProjId(),
         this.selectedDate(),
         supervisorName,
-        'Full morning shift muster marked present by supervisor',
+        this.i18n.t('supAtt.defaultAllPresentNote'),
       );
       this.actionMessage.set(
-        `All ${this.workers().length} crew workers marked Present (8h) for ${this.selectedDate()}.`,
+        this.i18n.t('supAtt.msgAllPresent', {
+          count: this.workers().length,
+          date: this.selectedDate(),
+        }),
       );
     } catch (err: any) {
-      this.actionError.set(err.message || 'Failed to mark all crew present.');
+      this.actionError.set(err.message || this.i18n.t('supAtt.errAllPresentFailed'));
     }
   }
 
@@ -244,12 +255,12 @@ export class SupervisorAttendanceComponent implements OnInit {
     this.actionMessage.set(null);
 
     if (!this.musterPhotoUrl()) {
-      this.actionError.set('Please select or drag a morning crew muster photo before submitting.');
+      this.actionError.set(this.i18n.t('supAtt.errNoMusterPhoto'));
       return;
     }
 
     if (this.isDayLocked()) {
-      this.actionError.set('Muster is already verified and locked by Contractor PM.');
+      this.actionError.set(this.i18n.t('supAtt.errMusterLocked'));
       return;
     }
 
@@ -259,11 +270,11 @@ export class SupervisorAttendanceComponent implements OnInit {
         this.selectedDate(),
         this.musterPhotoUrl(),
         'morning-muster.jpg',
-        this.musterNotes() || 'Morning toolbox talk completed; crew ready for execution.',
+        this.musterNotes() || this.i18n.t('supAtt.defaultMusterNote'),
       );
-      this.actionMessage.set('Morning crew muster proof successfully submitted to Contractor PM.');
+      this.actionMessage.set(this.i18n.t('supAtt.msgMusterSuccess'));
     } catch (err: any) {
-      this.actionError.set(err.message || 'Failed to submit morning muster.');
+      this.actionError.set(err.message || this.i18n.t('supAtt.errMusterFailed'));
     }
   }
 
@@ -298,7 +309,7 @@ export class SupervisorAttendanceComponent implements OnInit {
     const phone = this.newWorkerPhone().trim();
 
     if (!name) {
-      this.registrationError.set('Worker full name is required.');
+      this.registrationError.set(this.i18n.t('supAtt.errWorkerNameRequired'));
       return;
     }
 
@@ -309,7 +320,9 @@ export class SupervisorAttendanceComponent implements OnInit {
         phone: phone || undefined,
       });
 
-      this.registrationSuccess.set(`Worker "${created.fullName}" registered successfully.`);
+      this.registrationSuccess.set(
+        this.i18n.t('supAtt.msgWorkerCreated', { name: created.fullName }),
+      );
       this.newWorkerName.set('');
       this.newWorkerPhone.set('');
 
@@ -317,7 +330,7 @@ export class SupervisorAttendanceComponent implements OnInit {
         this.closeWorkerDrawer();
       }, 1000);
     } catch (err: any) {
-      this.registrationError.set(err.message || 'Failed to register worker.');
+      this.registrationError.set(err.message || this.i18n.t('supAtt.errWorkerFailed'));
     }
   }
 }

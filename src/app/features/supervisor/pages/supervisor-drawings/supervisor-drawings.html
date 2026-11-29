@@ -5,10 +5,10 @@
       <div>
         <div class="flex-row" style="gap: 8px; align-items: center;">
           <app-bz-icon name="file" [size]="22" style="color: var(--bz-orange, #ff6b00);" />
-          <h1 class="bz-page-title" style="margin: 0;">Site Drawings &amp; Technical Sheets (Read-Only)</h1>
+          <h1 class="bz-page-title" style="margin: 0;">{{ 'supDrawings.title' | t }}</h1>
         </div>
         <p class="bz-page-sub" style="margin: 4px 0 0;">
-          Inspect active architectural, structural, and MEP site drawings. Only Contractor PM can upload, revise, or publish project documents.
+          {{ 'supDrawings.subtitle' | t }}
         </p>
       </div>
 
@@ -19,7 +19,7 @@
           [ngModel]="siteFilter()"
           (ngModelChange)="siteFilter.set($event)"
         >
-          <option value="ALL">All Assigned Sites</option>
+          <option value="ALL">{{ 'supDrawings.allAssignedSites' | t }}</option>
           @for (p of assignedProjects(); track p.id) {
             <option [value]="p.id">{{ p.name }}</option>
           }
@@ -33,10 +33,10 @@
     <div class="flex-row" style="gap: 8px; align-items: center;">
       <app-bz-icon name="shield" [size]="16" style="color: #0284c7;" />
       <span class="text-xs">
-        <strong>Field Execution Restriction:</strong> Read-only technical drawing repository. Commercial BOQs, owner budgets, and legal contracts are strictly redacted from Site Supervisor workspace.
+        <strong>{{ 'supDrawings.restrictionTitle' | t }}</strong> {{ 'supDrawings.restrictionBody' | t }}
       </span>
     </div>
-    <span class="redaction-badge">Rates &amp; Commercials Redacted</span>
+    <span class="redaction-badge">{{ 'supDrawings.redactionBadge' | t }}</span>
   </div>
 
   <!-- Metric Filter Strip & Search Toolbar -->
@@ -50,7 +50,7 @@
           [class.bz-btn-secondary]="disciplineFilter() !== 'ALL'"
           (click)="disciplineFilter.set('ALL')"
         >
-          All Drawings ({{ drawingsList().length }})
+          {{ 'supDrawings.filterAll' | t: { count: drawingsList().length } }}
         </button>
         <button
           type="button"
@@ -59,7 +59,7 @@
           [class.bz-btn-secondary]="disciplineFilter() !== 'Architectural'"
           (click)="disciplineFilter.set('Architectural')"
         >
-          Architectural ({{ archCount() }})
+          {{ 'supDrawings.filterArch' | t: { count: archCount() } }}
         </button>
         <button
           type="button"
@@ -68,7 +68,7 @@
           [class.bz-btn-secondary]="disciplineFilter() !== 'Structural'"
           (click)="disciplineFilter.set('Structural')"
         >
-          Structural ({{ structCount() }})
+          {{ 'supDrawings.filterStruct' | t: { count: structCount() } }}
         </button>
         <button
           type="button"
@@ -77,7 +77,7 @@
           [class.bz-btn-secondary]="disciplineFilter() !== 'MEP'"
           (click)="disciplineFilter.set('MEP')"
         >
-          MEP ({{ mepCount() }})
+          {{ 'supDrawings.filterMep' | t: { count: mepCount() } }}
         </button>
       </div>
 
@@ -87,19 +87,39 @@
           style="font-size: 12.5px;"
           [ngModel]="searchTerm()"
           (ngModelChange)="searchTerm.set($event)"
-          placeholder="Search drawing sheet title or file..."
+          [placeholder]="'supDrawings.searchPlaceholder' | t"
         />
       </div>
     </div>
   </div>
 
   <!-- Drawings Cards List -->
-  @if (filteredDrawings().length === 0) {
+  @if (isLoading() && filteredDrawings().length === 0) {
+    <div class="drawings-cards-list" aria-busy="true">
+      @for (slot of skeletonSlots; track slot) {
+        <div class="bz-skeleton-card mb-3">
+          <div class="flex-between">
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+            <div class="bz-skeleton bz-skeleton-pill"></div>
+          </div>
+          <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+        </div>
+      }
+    </div>
+  } @else if (loadError() && filteredDrawings().length === 0) {
+    <app-state-feedback
+      state="error"
+      [title]="'shared.serverUnavailableTitle' | t"
+      [message]="loadError()!"
+      [retryable]="true"
+      (retry)="retryLoad()"
+    />
+  } @else if (filteredDrawings().length === 0) {
     <div class="bz-card text-center p-5">
       <app-bz-icon name="file" [size]="32" style="color: #94a3b8;" />
-      <h3 class="text-sm font-bold mt-2" style="color: var(--bz-navy, #0f172a);">No Technical Drawings Found</h3>
+      <h3 class="text-sm font-bold mt-2" style="color: var(--bz-navy, #0f172a);">{{ 'supDrawings.emptyTitle' | t }}</h3>
       <p class="text-xs text-muted mt-1">
-        Your Contractor PM has not released active published site construction sheets matching this criteria yet.
+        {{ 'supDrawings.emptyDesc' | t }}
       </p>
     </div>
   } @else {
@@ -125,13 +145,13 @@
                   <span class="rev-tag-badge">{{ rev.revision }}</span>
                   <span class="text-xs" style="color: #334155; font-weight: 600;">{{ rev.fileName }}</span>
                   <span class="text-xs text-muted">
-                    &middot; Released {{ formatDt(rev.publishedAt || rev.uploadedAt) }} by {{ rev.publishedByName || rev.uploadedByName }}
+                    &middot; {{ 'supDrawings.releasedByMeta' | t: { date: formatDt(rev.publishedAt || rev.uploadedAt), name: rev.publishedByName || rev.uploadedByName } }}
                   </span>
                 </div>
 
                 <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
                   <span class="approved-badge">
-                    &#10003; APPROVED FOR CONSTRUCTION
+                    {{ 'supDrawings.approvedBadge' | t }}
                   </span>
 
                   <button
@@ -139,7 +159,7 @@
                     class="bz-btn bz-btn-secondary bz-btn-sm view-sheet-btn"
                     (click)="previewSheet(doc.title, rev)"
                   >
-                    <app-bz-icon name="eye" [size]="14" /> View Sheet
+                    <app-bz-icon name="eye" [size]="14" /> {{ 'supDrawings.viewSheetBtn' | t }}
                   </button>
                 </div>
               </div>

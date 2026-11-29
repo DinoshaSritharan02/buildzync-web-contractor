@@ -3,7 +3,9 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort, formatLkr } from '../../../../core/formatters';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
@@ -44,6 +46,8 @@ export type WorkspaceTab =
     VariationsDecisionsTabComponent,
     DigitalHandoverTabComponent,
     ProjectChatDrawerComponent,
+    StateFeedbackComponent,
+    TranslatePipe,
   ],
   templateUrl: './project-workspace.html',
   styleUrls: ['./project-workspace.scss'],
@@ -57,6 +61,12 @@ export class ProjectWorkspaceComponent implements OnInit {
 
   public readonly projectId = signal<string>('');
   public readonly activeTab = signal<WorkspaceTab>('planning');
+  public readonly isLoading = this.projectsService.isLoading;
+  public readonly loadError = this.projectsService.error;
+  public readonly hasLoadedProject = computed<boolean>(() => {
+    const pid = this.projectId();
+    return Boolean(this.projectsService.getProjectById(pid) ?? this.projectsService.projects()[0]);
+  });
   public readonly project = computed<Project>(() => {
     const pid = this.projectId();
     const match = this.projectsService.getProjectById(pid) ?? this.projectsService.projects()[0];
@@ -99,14 +109,20 @@ export class ProjectWorkspaceComponent implements OnInit {
     const idParam = this.route.snapshot.paramMap.get('projectId');
     if (idParam) {
       this.projectId.set(idParam);
-      this.projectsService.loadProjectWorkspace(idParam).subscribe();
-      this.comms.loadProjectChat(idParam);
+      this.retryLoad();
     }
 
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as WorkspaceTab;
     if (tabParam && this.isValidTabForRole(tabParam)) {
       this.activeTab.set(tabParam);
     }
+  }
+
+  public retryLoad(): void {
+    const pid = this.projectId();
+    if (!pid) return;
+    this.projectsService.loadProjectWorkspace(pid).subscribe();
+    this.comms.loadProjectChat(pid);
   }
 
   public setTab(tab: WorkspaceTab): void {

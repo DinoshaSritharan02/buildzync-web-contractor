@@ -2,10 +2,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { LocaleCode } from '../../../../core/i18n/i18n.types';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 
-export type LocaleCode = 'en' | 'ta' | 'si';
+export type { LocaleCode };
 
 export interface GovernancePolicy {
   id: string;
@@ -26,12 +28,12 @@ export interface GovernancePolicy {
 })
 export class ContractorSettingsComponent {
   readonly auth = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
 
-  readonly selectedLocale = signal<LocaleCode>(
-    (localStorage.getItem('bz_preferred_locale') as LocaleCode) || 'en'
-  );
+  readonly selectedLocale = this.i18n.locale;
 
   readonly localeSaveSuccess = signal<string | null>(null);
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly tokenVersion = computed(() => {
     return '1';
@@ -39,72 +41,68 @@ export class ContractorSettingsComponent {
 
   readonly userRoleLabel = computed(() => {
     const role = this.auth.currentRole();
-    if (role === UserRole.ContractorPM) return 'Contractor Project Manager';
-    if (role === UserRole.SiteSupervisor) return 'Site Supervisor';
-    if (role === UserRole.SiteEngineer) return 'Site Engineer';
-    return 'Authenticated Staff';
+    if (role === UserRole.ContractorPM) return this.i18n.t('settings.roleContractorPm');
+    if (role === UserRole.SiteSupervisor) return this.i18n.t('settings.roleSiteSupervisor');
+    if (role === UserRole.SiteEngineer) return this.i18n.t('settings.roleSiteEngineer');
+    return this.i18n.t('settings.roleAuthenticatedStaff');
   });
 
-  readonly policies: GovernancePolicy[] = [
+  readonly policies = computed<GovernancePolicy[]>(() => [
     {
       id: 'pol-data-retention',
-      title: 'Data Retention & Audit Policy',
+      title: this.i18n.t('settings.policyDataRetentionTitle'),
       version: 'v2.4',
-      docType: 'Platform Governance',
-      effectiveDate: 'November 2026',
-      summary:
-        'Immutable chronological event logs are retained permanently for all commercial contracts, tender quotations, and financial allocations.',
+      docType: this.i18n.t('settings.policyDataRetentionDocType'),
+      effectiveDate: this.i18n.t('settings.policyDataRetentionEffective'),
+      summary: this.i18n.t('settings.policyDataRetentionSummary'),
       keyPoints: [
-        'Tamper-evident audit trails record actor, UTC timestamp, and document version for every state transition.',
-        'Morning worker muster group photos are automatically purged from storage upon PM attendance verification for privacy protection.',
-        'Audit records are strictly tenant-isolated and cannot be modified or deleted via frontend or API mutations.',
+        this.i18n.t('settings.policyDataRetentionPoint1'),
+        this.i18n.t('settings.policyDataRetentionPoint2'),
+        this.i18n.t('settings.policyDataRetentionPoint3'),
       ],
     },
     {
       id: 'pol-commercial-redaction',
-      title: 'Multi-Role Commercial Redaction Policy',
+      title: this.i18n.t('settings.policyRedactionTitle'),
       version: 'v2.4',
-      docType: 'Access Control & Security',
-      effectiveDate: 'November 2026',
-      summary:
-        'Strict role separation is enforced server-side. Commercial contract sums, profit margins, and daily wage rates are strictly redacted from field staff.',
+      docType: this.i18n.t('settings.policyRedactionDocType'),
+      effectiveDate: this.i18n.t('settings.policyRedactionEffective'),
+      summary: this.i18n.t('settings.policyRedactionSummary'),
       keyPoints: [
-        'Site Supervisors and Site Engineers cannot view contract financial totals, BOQ item markups, or claim payment reconciliations.',
-        'Purchase order unit prices and supplier rates are hidden from gate receipt logging views.',
-        'Worker wage rates and cumulative payroll liabilities are accessible exclusively to authorized Contractor PMs.',
+        this.i18n.t('settings.policyRedactionPoint1'),
+        this.i18n.t('settings.policyRedactionPoint2'),
+        this.i18n.t('settings.policyRedactionPoint3'),
       ],
     },
     {
       id: 'pol-dual-confirmation',
-      title: 'Dual-Confirmation Commercial Rule',
+      title: this.i18n.t('settings.policyDualConfirmTitle'),
       version: 'v2.4',
-      docType: 'Contract Invariant',
-      effectiveDate: 'November 2026',
-      summary:
-        'No construction contract, scope variation, or final handover becomes active without independent two-party confirmation.',
+      docType: this.i18n.t('settings.policyDualConfirmDocType'),
+      effectiveDate: this.i18n.t('settings.policyDualConfirmEffective'),
+      summary: this.i18n.t('settings.policyDualConfirmSummary'),
       keyPoints: [
-        'Both the Project Owner (via Owner App) and Contractor PM (via Contractor Web) must confirm the exact identical document version.',
-        'One-sided approvals or unverified client assertions never trigger financial movements or contract activation.',
-        'Any concurrent document amendment resets prior approvals, requiring re-inspection by both parties.',
+        this.i18n.t('settings.policyDualConfirmPoint1'),
+        this.i18n.t('settings.policyDualConfirmPoint2'),
+        this.i18n.t('settings.policyDualConfirmPoint3'),
       ],
     },
-  ];
+  ]);
 
   changeLocale(newLocale: LocaleCode): void {
-    this.selectedLocale.set(newLocale);
-    try {
-      localStorage.setItem('bz_preferred_locale', newLocale);
-    } catch {
-      // LocalStorage access handling
-    }
+    this.i18n.setLocale(newLocale);
     const labelMap: Record<LocaleCode, string> = {
-      en: 'English (International)',
-      ta: 'தமிழ் (Tamil)',
-      si: 'සිංහල (Sinhala)',
+      en: this.i18n.t('settings.languageEnOption'),
+      ta: this.i18n.t('settings.languageTaOption'),
+      si: this.i18n.t('settings.languageSiOption'),
     };
-    this.localeSaveSuccess.set(`Language updated to ${labelMap[newLocale]}. Syncing preferences across your BuildZync session.`);
-    setTimeout(() => {
+    this.localeSaveSuccess.set(
+      this.i18n.t('settings.languageSavedBanner', { language: labelMap[this.i18n.locale()] }),
+    );
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => {
       this.localeSaveSuccess.set(null);
+      this.saveTimer = null;
     }, 4000);
   }
 }

@@ -1,61 +1,61 @@
 <div class="reports-container">
   <!-- Command Header -->
   <header class="bz-cmd-banner mb-4">
-    <div class="bz-cmd-kicker">Governance &amp; Corporate Oversight</div>
+    <div class="bz-cmd-kicker">{{ i18n.t('reports.bannerKicker') }}</div>
     <div class="flex-between">
       <div>
-        <h1 class="bz-page-title">Organization Reports &amp; Audit Trail</h1>
+        <h1 class="bz-page-title">{{ i18n.t('reports.bannerTitle') }}</h1>
         <p class="bz-page-sub">
-          Immutable corporate audit log tracking contracts, financial claims, site authorizations, and compliance milestones.
+          {{ i18n.t('reports.bannerSubtitle') }}
         </p>
       </div>
     </div>
   </header>
 
   <!-- 4 KPI Stat Strip -->
-  <section class="bz-grid bz-grid-4 mb-4" aria-label="Organization Metrics">
+  <section class="bz-grid bz-grid-4 mb-4" [attr.aria-label]="i18n.t('reports.metricsAria')">
     <div class="bz-kpi-card">
       <div class="flex-between">
-        <span class="bz-kpi-label">Projects Tracked</span>
+        <span class="bz-kpi-label">{{ i18n.t('reports.kpiProjectsTracked') }}</span>
         <div class="bz-kpi-icon navy">
           <app-bz-icon name="building" [size]="18" />
         </div>
       </div>
       <div class="bz-kpi-val">{{ stats().projectsTracked }}</div>
-      <div class="bz-kpi-foot">Active &amp; completed sites</div>
+      <div class="bz-kpi-foot">{{ i18n.t('reports.kpiProjectsFoot') }}</div>
     </div>
 
     <div class="bz-kpi-card">
       <div class="flex-between">
-        <span class="bz-kpi-label">Signed Agreements</span>
+        <span class="bz-kpi-label">{{ i18n.t('reports.kpiSignedAgreements') }}</span>
         <div class="bz-kpi-icon navy">
           <app-bz-icon name="check-circle" [size]="18" />
         </div>
       </div>
       <div class="bz-kpi-val">{{ stats().signedAgreements }}</div>
-      <div class="bz-kpi-foot">Dual-confirmed contracts</div>
+      <div class="bz-kpi-foot">{{ i18n.t('reports.kpiSignedFoot') }}</div>
     </div>
 
     <div class="bz-kpi-card">
       <div class="flex-between">
-        <span class="bz-kpi-label">Compliance Audit Events</span>
+        <span class="bz-kpi-label">{{ i18n.t('reports.kpiAuditEvents') }}</span>
         <div class="bz-kpi-icon navy">
           <app-bz-icon name="shield" [size]="18" />
         </div>
       </div>
       <div class="bz-kpi-val">{{ stats().auditEventsCount }}</div>
-      <div class="bz-kpi-foot">Logged state transitions</div>
+      <div class="bz-kpi-foot">{{ i18n.t('reports.kpiAuditFoot') }}</div>
     </div>
 
     <div class="bz-kpi-card">
       <div class="flex-between">
-        <span class="bz-kpi-label">Logged System Alerts</span>
+        <span class="bz-kpi-label">{{ i18n.t('reports.kpiSystemAlerts') }}</span>
         <div class="bz-kpi-icon navy">
           <app-bz-icon name="bell" [size]="18" />
         </div>
       </div>
       <div class="bz-kpi-val">{{ stats().notificationsCount }}</div>
-      <div class="bz-kpi-foot">Notifications dispatched</div>
+      <div class="bz-kpi-foot">{{ i18n.t('reports.kpiAlertsFoot') }}</div>
     </div>
   </section>
 
@@ -63,8 +63,8 @@
   <section class="bz-card" aria-labelledby="audit-trail-heading">
     <div class="audit-head flex-between mb-4">
       <div>
-        <h2 id="audit-trail-heading" class="bz-card-title">Chronological Audit Log</h2>
-        <p class="bz-card-sub">Tamper-evident record of corporate mutations, digital signatures, and milestone reviews.</p>
+        <h2 id="audit-trail-heading" class="bz-card-title">{{ i18n.t('reports.auditHeading') }}</h2>
+        <p class="bz-card-sub">{{ i18n.t('reports.auditSub') }}</p>
       </div>
 
       <!-- Filter & Search Controls -->
@@ -74,12 +74,12 @@
           <input
             type="text"
             class="bz-input search-input"
-            placeholder="Search events, actors, projects..."
+            [placeholder]="i18n.t('reports.searchPlaceholder')"
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
           />
           @if (searchQuery()) {
-            <button type="button" class="clear-search-btn" (click)="searchQuery.set('')" aria-label="Clear Search">
+            <button type="button" class="clear-search-btn" (click)="searchQuery.set('')" [attr.aria-label]="i18n.t('reports.clearSearchAria')">
               &times;
             </button>
           }
@@ -89,52 +89,65 @@
           class="bz-select category-select"
           [ngModel]="selectedCategory()"
           (ngModelChange)="selectedCategory.set($event)"
-          aria-label="Filter Event Category"
+          [attr.aria-label]="i18n.t('reports.filterCategoryAria')"
         >
-          <option value="ALL">All Event Categories</option>
-          <option value="Contract">Contracts &amp; Agreements</option>
-          <option value="Finance">Commercial &amp; Finance</option>
-          <option value="Milestone">Milestones &amp; Progress</option>
-          <option value="Security">Security &amp; Access</option>
+          <option value="ALL">{{ i18n.t('reports.catAll') }}</option>
+          <option value="Contract">{{ i18n.t('reports.catContract') }}</option>
+          <option value="Finance">{{ i18n.t('reports.catFinance') }}</option>
+          <option value="Milestone">{{ i18n.t('reports.catMilestone') }}</option>
+          <option value="Security">{{ i18n.t('reports.catSecurity') }}</option>
         </select>
       </div>
     </div>
 
     <!-- Audit Events List -->
     @if (isLoading()) {
-      <div class="loading-state">
-        <div class="text-sm text-muted">Loading organization audit records...</div>
+      <div style="display: grid; gap: 10px;" aria-busy="true">
+        @for (slot of skeletonSlots; track slot) {
+          <div class="bz-skeleton-row">
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+            <div class="bz-skeleton bz-skeleton-pill"></div>
+          </div>
+        }
       </div>
+    } @else if (loadError()) {
+      <app-state-feedback
+        state="error"
+        [title]="i18n.t('shared.serverUnavailableTitle')"
+        [message]="loadError()!"
+        [retryable]="true"
+        (retry)="loadAuditLogs()"
+      />
     } @else if (filteredEvents().length === 0) {
       <div class="empty-state">
         <div class="empty-icon">
           <app-bz-icon name="shield" [size]="32" />
         </div>
-        <h3 class="empty-title">No Audit Events Found</h3>
+        <h3 class="empty-title">{{ i18n.t('reports.emptyTitle') }}</h3>
         <p class="empty-desc text-muted text-xs">
           @if (searchQuery() || selectedCategory() !== 'ALL') {
-            No records matched your search query. Try clearing your filters.
+            {{ i18n.t('reports.emptyFilteredDesc') }}
           } @else {
-            No audit records are currently registered for your contracting organization.
+            {{ i18n.t('reports.emptyUnfilteredDesc') }}
           }
         </p>
         @if (searchQuery() || selectedCategory() !== 'ALL') {
           <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm mt-2" (click)="clearSearch()">
-            Clear Filters
+            {{ i18n.t('reports.clearFilters') }}
           </button>
         }
       </div>
     } @else {
       <div class="audit-table-wrap">
-        <table class="audit-table" aria-label="Organization Audit Trail">
+        <table class="audit-table" [attr.aria-label]="i18n.t('reports.tableAria')">
           <thead>
             <tr>
-              <th scope="col">Timestamp</th>
-              <th scope="col">Event Type</th>
-              <th scope="col">Actor</th>
-              <th scope="col">Related Project / Scope</th>
-              <th scope="col">Event Summary</th>
-              <th scope="col">Audit Status</th>
+              <th scope="col">{{ i18n.t('reports.colTimestamp') }}</th>
+              <th scope="col">{{ i18n.t('reports.colEventType') }}</th>
+              <th scope="col">{{ i18n.t('reports.colActor') }}</th>
+              <th scope="col">{{ i18n.t('reports.colProjectScope') }}</th>
+              <th scope="col">{{ i18n.t('reports.colSummary') }}</th>
+              <th scope="col">{{ i18n.t('reports.colAuditStatus') }}</th>
             </tr>
           </thead>
           <tbody>

@@ -5,14 +5,14 @@
   <!-- Centered Body Brand Bar + Split Container (No Top Navbar) -->
   <main class="lp-container" style="position: relative; z-index: 1;">
     <div class="bz-auth-brandbar">
-      <a routerLink="/" class="lp-brand" title="BuildZync Home">
+      <a routerLink="/" class="lp-brand" [title]="i18n.t('auth.brandHomeTitle')">
         <span class="lp-logo-pill">
-          <img src="/assets/brand/buildzync_logo.png" alt="BuildZync Logo" class="lp-logo-img" />
+          <img src="/assets/brand/buildzync_logo.png" [alt]="i18n.t('auth.brandLogoAlt')" class="lp-logo-img" />
         </span>
       </a>
       <a routerLink="/" class="bz-back-pill">
         <span>&larr;</span>
-        <span>Back to Home</span>
+        <span>{{ i18n.t('auth.backToHome') }}</span>
       </a>
     </div>
 
@@ -21,38 +21,38 @@
       <div>
         <span class="lp-eyebrow">
           <app-bz-icon name="shield" [size]="14" />
-          Contractor &amp; Site Execution Portal
+          {{ i18n.t('auth.portalEyebrow') }}
         </span>
 
         @if (inviteToken()) {
           <h1 class="lp-h1">
-            Join Your Team on <span class="lp-accent">BuildZync</span>.
+            {{ i18n.t('auth.inviteHeadlineBefore') }} <span class="lp-accent">{{ i18n.t('auth.inviteHeadlineAccent') }}</span>.
           </h1>
           <p class="lp-lead">
-            Activate your Site Supervisor workspace to access site attendance, daily logs, drawings, and gate delivery receipts.
+            {{ i18n.t('auth.inviteLead') }}
           </p>
         } @else {
           <h1 class="lp-h1">
-            Build With <span class="lp-accent">Confidence</span> Across Every Sri Lankan Site.
+            {{ i18n.t('auth.mainHeadlineBefore') }} <span class="lp-accent">{{ i18n.t('auth.mainHeadlineAccent') }}</span> {{ i18n.t('auth.mainHeadlineAfter') }}
           </h1>
           <p class="lp-lead">
-            Sign in or create your firm account to manage tenders, collaborate with Site Teams, and track milestone claims.
+            {{ i18n.t('auth.mainLead') }}
           </p>
         }
 
         <div class="bz-auth-visual">
-          <img src="/assets/images/phase1/hero_villa.png" alt="Sri Lankan Construction Project" />
+          <img src="/assets/images/phase1/hero_villa.png" [alt]="i18n.t('auth.visualAlt')" />
           <div class="bz-auth-visual-badge">
             <div class="flex-row" style="gap: 8px;">
               <span style="width: 24px; height: 24px; border-radius: 7px; background: rgba(16, 185, 129, 0.22); color: #34D399; display: inline-flex; align-items: center; justify-content: center;">
                 <app-bz-icon name="check" [size]="13" />
               </span>
               <div>
-                <div style="font-weight: 800; font-size: 12.5px; color: #fff;">BuildZync Verified Portal</div>
-                <div style="font-size: 11px; color: rgba(255, 255, 255, 0.78);">Enterprise Construction Execution</div>
+                <div style="font-weight: 800; font-size: 12.5px; color: #fff;">{{ i18n.t('auth.visualBadgeTitle') }}</div>
+                <div style="font-size: 11px; color: rgba(255, 255, 255, 0.78);">{{ i18n.t('auth.visualBadgeSub') }}</div>
               </div>
             </div>
-            <span class="bz-badge bz-badge--orange" style="font-size: 10.5px;">Secure</span>
+            <span class="bz-badge bz-badge--orange" style="font-size: 10.5px;">{{ i18n.t('auth.secureBadge') }}</span>
           </div>
         </div>
       </div>
@@ -62,8 +62,8 @@
         @if (inviteToken()) {
           <div class="flex-between mb-3">
             <div>
-              <h2 style="margin: 0; font-size: 20px; color: var(--bz-navy);">Staff Invitation Onboarding</h2>
-              <p class="text-xs text-muted" style="margin: 4px 0 0;">Verify your invite details and create a workspace password.</p>
+              <h2 style="margin: 0; font-size: 20px; color: var(--bz-navy);">{{ i18n.t('auth.inviteHeading') }}</h2>
+              <p class="text-xs text-muted" style="margin: 4px 0 0;">{{ i18n.t('auth.inviteSub') }}</p>
             </div>
             @if (loadedInvite()) {
               <app-status-badge [status]="loadedInvite()!.status" />
@@ -73,79 +73,80 @@
           @if (inviteLoading()) {
             <div class="bz-banner bz-banner--info mb-3">
               <app-bz-icon name="shield" [size]="18" />
-              <div>Verifying invitation token...</div>
+              <div>{{ i18n.t('auth.inviteVerifying') }}</div>
             </div>
           } @else if (!loadedInvite()) {
             <div class="bz-banner bz-banner--danger mb-3">
               <app-bz-icon name="alert" [size]="18" />
               <div>
-                Invitation token <code>{{ inviteToken() }}</code> was not found, has expired, or could not be validated by the server.
+                {{ i18n.t('auth.inviteNotFound', { token: inviteToken() ?? '' }) }}
               </div>
             </div>
-            <a routerLink="/auth" class="bz-btn bz-btn-secondary w-full">Return to Sign In</a>
+            <a routerLink="/auth" class="bz-btn bz-btn-secondary w-full">{{ i18n.t('auth.returnToSignIn') }}</a>
           } @else if (loadedInvite()!.status === 'Expired') {
             <div class="bz-banner bz-banner--warning mb-3">
               <app-bz-icon name="alert" [size]="18" />
               <div>
-                This invitation for <strong>{{ loadedInvite()!.inviteeName }}</strong> has <strong>Expired</strong> and can no longer be activated. Please request a new invitation from your Contractor PM.
+                {{ i18n.t('auth.inviteExpired', { name: loadedInvite()!.inviteeName }) }}
               </div>
             </div>
-            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">Go to Sign In</a>
+            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">{{ i18n.t('auth.goToSignIn') }}</a>
           } @else if (loadedInvite()!.status === 'Revoked') {
             <div class="bz-banner bz-banner--danger mb-3">
               <app-bz-icon name="alert" [size]="18" />
               <div>
-                This invitation for <strong>{{ loadedInvite()!.inviteeName }}</strong> was <strong>Revoked</strong> by the Contractor Project Manager.
+                {{ i18n.t('auth.inviteRevoked', { name: loadedInvite()!.inviteeName }) }}
               </div>
             </div>
-            <a routerLink="/auth" class="bz-btn bz-btn-secondary w-full">Return to Sign In</a>
+            <a routerLink="/auth" class="bz-btn bz-btn-secondary w-full">{{ i18n.t('auth.returnToSignIn') }}</a>
           } @else if (loadedInvite()!.status === 'Accepted') {
             <div class="bz-banner bz-banner--info mb-3">
               <app-bz-icon name="check" [size]="18" />
               <div>
-                This invitation for <strong>{{ loadedInvite()!.inviteeName }}</strong> has <strong>Already Been Accepted</strong>. Please sign in with your permanent credentials.
+                {{ i18n.t('auth.inviteAccepted', { name: loadedInvite()!.inviteeName }) }}
               </div>
             </div>
-            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">Go to Sign In</a>
+            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">{{ i18n.t('auth.goToSignIn') }}</a>
           } @else if (loadedInvite()!.status !== 'PendingInvite') {
             <div class="bz-banner bz-banner--warning mb-3">
               <app-bz-icon name="alert" [size]="18" />
               <div>
-                This invitation for <strong>{{ loadedInvite()!.inviteeName }}</strong> is currently
-                <strong>{{ loadedInvite()!.status }}</strong> and cannot be activated again.
+                {{ i18n.t('auth.inviteOtherStatus', { name: loadedInvite()!.inviteeName, status: loadedInvite()!.status }) }}
               </div>
             </div>
-            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">Go to Sign In</a>
+            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">{{ i18n.t('auth.goToSignIn') }}</a>
           } @else {
             <div class="bz-banner bz-banner--info mb-3">
               <app-bz-icon name="users" [size]="18" />
               <div class="text-xs">
-                <strong>{{ loadedInvite()!.orgName }}</strong> invited you as
-                <strong>{{ loadedInvite()!.role === 'SiteEngineer' ? 'Site Engineer' : 'Site Supervisor' }}</strong>
-                across {{ loadedInvite()!.assignedProjectIds.length }} assigned project(s).
+                {{ i18n.t('auth.inviteBannerDetail', {
+                  org: loadedInvite()!.orgName,
+                  role: loadedInvite()!.role === 'SiteEngineer' ? i18n.t('auth.roleSiteEngineer') : i18n.t('auth.roleSiteSupervisor'),
+                  count: loadedInvite()!.assignedProjectIds.length
+                }) }}
               </div>
             </div>
 
             <div class="bz-field">
-              <label class="bz-label">Full Name <span class="req">*</span></label>
+              <label class="bz-label">{{ i18n.t('auth.fullNameLabel') }} <span class="req">*</span></label>
               <input class="bz-input" [(ngModel)]="inviteFullName" name="inviteFullName" />
             </div>
             <div class="bz-grid bz-grid-2">
               <div class="bz-field">
-                <label class="bz-label">Assigned Work Email</label>
+                <label class="bz-label">{{ i18n.t('auth.assignedWorkEmail') }}</label>
                 <input class="bz-input" [value]="loadedInvite()!.inviteeEmail" disabled />
               </div>
               <div class="bz-field">
-                <label class="bz-label">Mobile Number</label>
+                <label class="bz-label">{{ i18n.t('auth.mobileNumberLabel') }}</label>
                 <input class="bz-input" [(ngModel)]="invitePhone" name="invitePhone" />
               </div>
             </div>
             <div class="bz-field">
-              <label class="bz-label">Create Password <span class="req">*</span></label>
+              <label class="bz-label">{{ i18n.t('auth.createPasswordLabel') }} <span class="req">*</span></label>
               <div class="bz-pw-wrap">
-                <input [type]="showInvitePw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="invitePassword" name="invitePassword" placeholder="Minimum 6 characters" />
+                <input [type]="showInvitePw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="invitePassword" name="invitePassword" [placeholder]="i18n.t('auth.min6CharsPlaceholder')" />
                 <button type="button" class="bz-pw-toggle" (click)="showInvitePw.set(!showInvitePw())">
-                  {{ showInvitePw() ? 'Hide' : 'Show' }}
+                  {{ showInvitePw() ? i18n.t('auth.hide') : i18n.t('auth.show') }}
                 </button>
               </div>
             </div>
@@ -158,7 +159,7 @@
               [disabled]="isSubmitting()"
               (click)="acceptInvite()"
             >
-              {{ isSubmitting() ? 'Activating Account...' : 'Activate My Staff Account' }}
+              {{ isSubmitting() ? i18n.t('auth.activatingAccount') : i18n.t('auth.activateStaffAccount') }}
             </button>
           }
         } @else {
@@ -178,41 +179,41 @@
           <!-- SIGN IN VIEW (CON-SCR-002) -->
           @if (mode() === 'signin') {
             <div class="mb-4">
-              <h2 style="margin: 0 0 4px; font-size: 21px; color: var(--bz-navy);">Sign In to Your Workspace</h2>
-              <p class="text-xs text-muted" style="margin: 0;">Access your company tenders, active builds, and site reports.</p>
+              <h2 style="margin: 0 0 4px; font-size: 21px; color: var(--bz-navy);">{{ i18n.t('auth.signInHeading') }}</h2>
+              <p class="text-xs text-muted" style="margin: 0;">{{ i18n.t('auth.signInSub') }}</p>
             </div>
 
             <form (ngSubmit)="submitSignIn()">
               <div class="bz-field">
-                <label class="bz-label">Work Email <span class="req">*</span></label>
-                <input type="email" class="bz-input" [(ngModel)]="loginEmail" name="loginEmail" placeholder="name@company.lk" />
+                <label class="bz-label">{{ i18n.t('auth.workEmailLabel') }} <span class="req">*</span></label>
+                <input type="email" class="bz-input" [(ngModel)]="loginEmail" name="loginEmail" [placeholder]="i18n.t('auth.emailPlaceholder')" />
               </div>
               <div class="bz-field">
                 <div class="flex-between">
-                  <label class="bz-label">Password <span class="req">*</span></label>
+                  <label class="bz-label">{{ i18n.t('auth.passwordLabel') }} <span class="req">*</span></label>
                   <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="padding: 0; min-height: auto; color: var(--bz-orange-hover);" (click)="goToReset()">
-                    Forgot Password?
+                    {{ i18n.t('auth.forgotPassword') }}
                   </button>
                 </div>
                 <div class="bz-pw-wrap">
-                  <input [type]="showLoginPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="loginPassword" name="loginPassword" placeholder="Enter your password" />
+                  <input [type]="showLoginPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="loginPassword" name="loginPassword" [placeholder]="i18n.t('auth.passwordPlaceholder')" />
                   <button type="button" class="bz-pw-toggle" (click)="showLoginPw.set(!showLoginPw())">
-                    {{ showLoginPw() ? 'Hide' : 'Show' }}
+                    {{ showLoginPw() ? i18n.t('auth.hide') : i18n.t('auth.show') }}
                   </button>
                 </div>
               </div>
 
               <label class="flex-row text-xs mb-4" style="cursor: pointer; gap: 8px;">
                 <input type="checkbox" [(ngModel)]="rememberDevice" name="rememberDevice" />
-                <span>Keep me signed in on this browser</span>
+                <span>{{ i18n.t('auth.keepSignedIn') }}</span>
               </label>
 
               <button type="submit" class="bz-btn bz-btn-primary bz-btn-touch w-full" [disabled]="isSubmitting()">
-                {{ isSubmitting() ? 'Signing in...' : 'Sign In to Workspace' }}
+                {{ isSubmitting() ? i18n.t('auth.signingIn') : i18n.t('auth.signInBtn') }}
               </button>
             </form>
 
-            <div class="bz-divider">OR CONTINUE WITH</div>
+            <div class="bz-divider">{{ i18n.t('auth.orContinueWith') }}</div>
 
             <div class="bz-google-wrap">
               <button type="button" class="bz-google-btn" [disabled]="isGoogleLoading()" (click)="startGoogleSignIn()">
@@ -222,15 +223,15 @@
                   <path fill="#FBBC05" d="M5.03 14.04A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14Z"/>
                   <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.81 1.03 6.82l4 3.14C6.01 6.94 8.76 4.75 12 4.75Z"/>
                 </svg>
-                <span>{{ isGoogleLoading() ? 'Connecting with Google...' : 'Continue with Google' }}</span>
+                <span>{{ isGoogleLoading() ? i18n.t('auth.connectingGoogle') : i18n.t('auth.continueGoogle') }}</span>
               </button>
               <div #googleGsiOverlay class="bz-google-overlay" [class.is-busy]="isGoogleLoading()" aria-hidden="true"></div>
             </div>
 
             <div class="text-xs text-muted mt-4" style="text-align: center;">
-              New to BuildZync?
+              {{ i18n.t('auth.newToBuildZync') }}
               <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="padding: 0 4px; color: var(--bz-orange-hover);" (click)="switchMode('register')">
-                Create Contractor Account &rarr;
+                {{ i18n.t('auth.createContractorAccount') }}
               </button>
             </div>
           }
@@ -238,38 +239,38 @@
           <!-- SIGN UP VIEW (CON-SCR-003) -->
           @else if (mode() === 'register') {
             <div class="mb-4">
-              <h2 style="margin: 0 0 4px; font-size: 21px; color: var(--bz-navy);">Register Your Contracting Firm</h2>
-              <p class="text-xs text-muted" style="margin: 0;">Set up your company account and verify via OTP in under a minute.</p>
+              <h2 style="margin: 0 0 4px; font-size: 21px; color: var(--bz-navy);">{{ i18n.t('auth.registerHeading') }}</h2>
+              <p class="text-xs text-muted" style="margin: 0;">{{ i18n.t('auth.registerSub') }}</p>
             </div>
 
             <form (ngSubmit)="submitRegister()">
               <div class="bz-grid bz-grid-2">
                 <div class="bz-field">
-                  <label class="bz-label">Full Name <span class="req">*</span></label>
-                  <input class="bz-input" [(ngModel)]="regName" name="regName" placeholder="Eng. Chamara Fernando" />
+                  <label class="bz-label">{{ i18n.t('auth.fullNameLabel') }} <span class="req">*</span></label>
+                  <input class="bz-input" [(ngModel)]="regName" name="regName" [placeholder]="i18n.t('auth.sampleNamePlaceholder')" />
                 </div>
                 <div class="bz-field">
-                  <label class="bz-label">Work Email <span class="req">*</span></label>
-                  <input type="email" class="bz-input" [(ngModel)]="regEmail" name="regEmail" placeholder="chamara@lankabuild.lk" />
-                </div>
-              </div>
-              <div class="bz-grid bz-grid-2">
-                <div class="bz-field">
-                  <label class="bz-label">Legal Company Name <span class="req">*</span></label>
-                  <input class="bz-input" [(ngModel)]="regLegalName" name="regLegalName" placeholder="Lanka Precision Builders (Pvt) Ltd" />
-                </div>
-                <div class="bz-field">
-                  <label class="bz-label">Mobile Phone <span class="req">*</span></label>
-                  <input class="bz-input" [(ngModel)]="regPhone" name="regPhone" placeholder="+94 77 500 1000" />
+                  <label class="bz-label">{{ i18n.t('auth.workEmailLabel') }} <span class="req">*</span></label>
+                  <input type="email" class="bz-input" [(ngModel)]="regEmail" name="regEmail" [placeholder]="i18n.t('auth.sampleEmailPlaceholder')" />
                 </div>
               </div>
               <div class="bz-grid bz-grid-2">
                 <div class="bz-field">
-                  <label class="bz-label">Business Reg. No. (BRN) <span class="req">*</span></label>
-                  <input class="bz-input" [(ngModel)]="regBusinessRegNo" name="regBusinessRegNo" placeholder="PV-12345" />
+                  <label class="bz-label">{{ i18n.t('auth.legalCompanyLabel') }} <span class="req">*</span></label>
+                  <input class="bz-input" [(ngModel)]="regLegalName" name="regLegalName" [placeholder]="i18n.t('auth.sampleLegalPlaceholder')" />
                 </div>
                 <div class="bz-field">
-                  <label class="bz-label">CIDA Grade <span class="req">*</span></label>
+                  <label class="bz-label">{{ i18n.t('auth.mobilePhoneLabel') }} <span class="req">*</span></label>
+                  <input class="bz-input" [(ngModel)]="regPhone" name="regPhone" [placeholder]="i18n.t('auth.samplePhonePlaceholder')" />
+                </div>
+              </div>
+              <div class="bz-grid bz-grid-2">
+                <div class="bz-field">
+                  <label class="bz-label">{{ i18n.t('auth.brnLabel') }} <span class="req">*</span></label>
+                  <input class="bz-input" [(ngModel)]="regBusinessRegNo" name="regBusinessRegNo" [placeholder]="i18n.t('auth.sampleBrnPlaceholder')" />
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label">{{ i18n.t('auth.cidaGradeLabel') }} <span class="req">*</span></label>
                   <select class="bz-select" [(ngModel)]="regCidaGrade" name="regCidaGrade">
                     <option value="CS2">CS2</option>
                     <option value="CS1">CS1</option>
@@ -279,49 +280,49 @@
                     <option value="C4">C4</option>
                     <option value="C5">C5</option>
                     <option value="C6">C6</option>
-                    <option value="Pending">Pending / Applying</option>
+                    <option value="Pending">{{ i18n.t('auth.cidaPendingOption') }}</option>
                   </select>
                 </div>
               </div>
               <div class="bz-grid bz-grid-2">
                 <div class="bz-field">
-                  <label class="bz-label">Primary District <span class="req">*</span></label>
+                  <label class="bz-label">{{ i18n.t('auth.primaryDistrictLabel') }} <span class="req">*</span></label>
                   <select class="bz-select" [(ngModel)]="regDistrict" name="regDistrict">
-                    <option value="Colombo">Colombo</option>
-                    <option value="Kandy">Kandy</option>
-                    <option value="Kurunegala">Kurunegala</option>
-                    <option value="Galle">Galle</option>
-                    <option value="Gampaha">Gampaha</option>
-                    <option value="Jaffna">Jaffna</option>
+                    <option value="Colombo">{{ i18n.t('auth.districtColombo') }}</option>
+                    <option value="Kandy">{{ i18n.t('auth.districtKandy') }}</option>
+                    <option value="Kurunegala">{{ i18n.t('auth.districtKurunegala') }}</option>
+                    <option value="Galle">{{ i18n.t('auth.districtGalle') }}</option>
+                    <option value="Gampaha">{{ i18n.t('auth.districtGampaha') }}</option>
+                    <option value="Jaffna">{{ i18n.t('auth.districtJaffna') }}</option>
                   </select>
                 </div>
                 <div class="bz-field">
-                  <label class="bz-label">Head Office Address</label>
-                  <input class="bz-input" [(ngModel)]="regHeadOfficeAddress" name="regHeadOfficeAddress" placeholder="Street & city" />
+                  <label class="bz-label">{{ i18n.t('auth.headOfficeAddressLabel') }}</label>
+                  <input class="bz-input" [(ngModel)]="regHeadOfficeAddress" name="regHeadOfficeAddress" [placeholder]="i18n.t('auth.headOfficePlaceholder')" />
                 </div>
               </div>
               <div class="bz-grid bz-grid-2">
                 <div class="bz-field">
-                  <label class="bz-label">Password <span class="req">*</span></label>
+                  <label class="bz-label">{{ i18n.t('auth.passwordLabel') }} <span class="req">*</span></label>
                   <div class="bz-pw-wrap">
-                    <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="regPassword" name="regPassword" placeholder="Minimum 8 chars" />
+                    <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="regPassword" name="regPassword" [placeholder]="i18n.t('auth.min8CharsPlaceholder')" />
                     <button type="button" class="bz-pw-toggle" (click)="showRegPw.set(!showRegPw())">
-                      {{ showRegPw() ? 'Hide' : 'Show' }}
+                      {{ showRegPw() ? i18n.t('auth.hide') : i18n.t('auth.show') }}
                     </button>
                   </div>
                 </div>
                 <div class="bz-field">
-                  <label class="bz-label">Confirm Password <span class="req">*</span></label>
-                  <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="regConfirmPassword" name="regConfirmPassword" placeholder="Repeat password" />
+                  <label class="bz-label">{{ i18n.t('auth.confirmPasswordLabel') }} <span class="req">*</span></label>
+                  <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="regConfirmPassword" name="regConfirmPassword" [placeholder]="i18n.t('auth.repeatPasswordPlaceholder')" />
                 </div>
               </div>
 
               <button type="submit" class="bz-btn bz-btn-primary bz-btn-touch w-full" [disabled]="isSubmitting()">
-                {{ isSubmitting() ? 'Submitting registration...' : 'Create Account & Send OTP Code' }}
+                {{ isSubmitting() ? i18n.t('auth.submittingRegistration') : i18n.t('auth.submitRegistrationBtn') }}
               </button>
             </form>
 
-            <div class="bz-divider">OR CONTINUE WITH</div>
+            <div class="bz-divider">{{ i18n.t('auth.orContinueWith') }}</div>
 
             <div class="bz-google-wrap">
               <button type="button" class="bz-google-btn" [disabled]="isGoogleLoading()" (click)="startGoogleSignIn()">
@@ -331,15 +332,15 @@
                   <path fill="#FBBC05" d="M5.03 14.04A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14Z"/>
                   <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.81 1.03 6.82l4 3.14C6.01 6.94 8.76 4.75 12 4.75Z"/>
                 </svg>
-                <span>{{ isGoogleLoading() ? 'Connecting with Google...' : 'Continue with Google' }}</span>
+                <span>{{ isGoogleLoading() ? i18n.t('auth.connectingGoogle') : i18n.t('auth.continueGoogle') }}</span>
               </button>
               <div #googleGsiOverlay class="bz-google-overlay" [class.is-busy]="isGoogleLoading()" aria-hidden="true"></div>
             </div>
 
             <div class="text-xs text-muted mt-4" style="text-align: center;">
-              Already registered?
+              {{ i18n.t('auth.alreadyRegistered') }}
               <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="padding: 0 4px; color: var(--bz-navy);" (click)="switchMode('signin')">
-                Sign In Instead &rarr;
+                {{ i18n.t('auth.signInInstead') }}
               </button>
             </div>
           }
@@ -350,23 +351,23 @@
               <span class="bz-otp-shield">
                 <app-bz-icon name="shield" [size]="22" />
               </span>
-              <h2 style="margin: 0 0 4px; font-size: 21px; color: var(--bz-navy);">Verify Your Email Address</h2>
+              <h2 style="margin: 0 0 4px; font-size: 21px; color: var(--bz-navy);">{{ i18n.t('auth.otpHeading') }}</h2>
               <p class="text-xs text-muted" style="margin: 0;">
-                Enter the 6-digit security verification code sent to
+                {{ i18n.t('auth.otpSub') }}
               </p>
 
               <div class="bz-otp-email-pill">
-                <span>{{ otpEmail || 'Enter your work email' }}</span>
+                <span>{{ otpEmail || i18n.t('auth.otpEmailFallback') }}</span>
                 <button type="button" class="bz-otp-change-btn" (click)="editingOtpEmail.set(!editingOtpEmail())">
-                  {{ editingOtpEmail() ? 'Done' : 'Change' }}
+                  {{ editingOtpEmail() ? i18n.t('auth.done') : i18n.t('auth.change') }}
                 </button>
               </div>
             </div>
 
             @if (editingOtpEmail()) {
               <div class="bz-field">
-                <label class="bz-label">Verification Email Address</label>
-                <input type="email" class="bz-input" [(ngModel)]="otpEmail" placeholder="name@company.lk" />
+                <label class="bz-label">{{ i18n.t('auth.verificationEmailLabel') }}</label>
+                <input type="email" class="bz-input" [(ngModel)]="otpEmail" [placeholder]="i18n.t('auth.emailPlaceholder')" />
               </div>
             }
 
@@ -387,7 +388,7 @@
                     (ngModelChange)="onOtpDigitInput(i, $event, otpInput)"
                     (keydown)="onOtpKeyDown(i, $event)"
                     #otpInput
-                    [attr.aria-label]="'OTP digit ' + (i + 1)"
+                    [attr.aria-label]="i18n.t('auth.otpDigitAria', { index: i + 1 })"
                   />
                 }
               </div>
@@ -395,11 +396,11 @@
               <div class="bz-otp-meta">
                 @if (otpCooldown() > 0) {
                   <span class="text-xs text-muted">
-                    Resend code in <strong>0:{{ otpCooldown() < 10 ? '0' + otpCooldown() : otpCooldown() }}</strong>
+                    {{ i18n.t('auth.resendInPrefix') }} <strong>0:{{ otpCooldown() < 10 ? '0' + otpCooldown() : otpCooldown() }}</strong>
                   </span>
                 } @else {
                   <button type="button" class="bz-otp-change-btn" (click)="resendOtp()">
-                    Resend Verification Code
+                    {{ i18n.t('auth.resendVerificationCode') }}
                   </button>
                 }
               </div>
@@ -411,18 +412,18 @@
               [disabled]="isSubmitting()"
               (click)="submitOtp()"
             >
-              {{ isSubmitting() ? 'Verifying...' : 'Verify & Activate Workspace' }}
+              {{ isSubmitting() ? i18n.t('auth.verifyingBtn') : i18n.t('auth.verifyActivateBtn') }}
             </button>
 
             <div style="text-align: center;">
               <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: var(--bz-text-secondary);" (click)="switchMode('signin')">
-                &larr; Return to Sign In
+                &larr; {{ i18n.t('auth.returnToSignIn') }}
               </button>
             </div>
 
             <div class="bz-otp-trust">
               <app-bz-icon name="lock" [size]="12" />
-              <span>Encrypted 6-digit verification &middot; Code valid for 10 minutes</span>
+              <span>{{ i18n.t('auth.otpTrustNote') }}</span>
             </div>
           }
 
@@ -432,34 +433,34 @@
               <span class="bz-otp-shield">
                 <app-bz-icon name="lock" [size]="22" />
               </span>
-              <h2 style="margin: 0 0 4px; font-size: 20px; color: var(--bz-navy);">Activate Account &amp; Change Password</h2>
+              <h2 style="margin: 0 0 4px; font-size: 20px; color: var(--bz-navy);">{{ i18n.t('auth.forcePwHeading') }}</h2>
               <p class="text-xs text-muted" style="margin: 0;">
-                First-time sign-in detected for <strong>{{ pendingForceChangeEmail() || loginEmail }}</strong>. Set a personal password to unlock your Site Supervisor workspace.
+                {{ i18n.t('auth.forcePwSub', { email: pendingForceChangeEmail() || loginEmail }) }}
               </p>
             </div>
 
             <div class="bz-field mt-3">
-              <label class="bz-label">New Personal Password <span class="req">*</span></label>
+              <label class="bz-label">{{ i18n.t('auth.newPersonalPwLabel') }} <span class="req">*</span></label>
               <div class="bz-pw-wrap">
                 <input
                   [type]="showForcePw() ? 'text' : 'password'"
                   class="bz-input"
                   [(ngModel)]="forceNewPw"
-                  placeholder="Minimum 8 characters"
+                  [placeholder]="i18n.t('auth.min8CharactersPlaceholder')"
                 />
                 <button type="button" class="bz-pw-toggle" (click)="showForcePw.set(!showForcePw())">
-                  {{ showForcePw() ? 'Hide' : 'Show' }}
+                  {{ showForcePw() ? i18n.t('auth.hide') : i18n.t('auth.show') }}
                 </button>
               </div>
             </div>
 
             <div class="bz-field">
-              <label class="bz-label">Confirm New Password <span class="req">*</span></label>
+              <label class="bz-label">{{ i18n.t('auth.confirmNewPwLabel') }} <span class="req">*</span></label>
               <input
                 [type]="showForcePw() ? 'text' : 'password'"
                 class="bz-input"
                 [(ngModel)]="forceConfirmPw"
-                placeholder="Re-enter your new password"
+                [placeholder]="i18n.t('auth.reenterNewPwPlaceholder')"
               />
             </div>
 
@@ -469,48 +470,48 @@
               [disabled]="isSubmitting()"
               (click)="submitForcePasswordChange()"
             >
-              {{ isSubmitting() ? 'Updating...' : 'Update Password & Activate Account' }}
+              {{ isSubmitting() ? i18n.t('auth.updatingBtn') : i18n.t('auth.updatePwActivateBtn') }}
             </button>
 
             <button type="button" class="bz-btn bz-btn-secondary w-full" (click)="switchMode('signin')">
-              &larr; Return to Sign In
+              &larr; {{ i18n.t('auth.returnToSignIn') }}
             </button>
           }
 
           <!-- GOOGLE CONTRACTOR ONBOARDING VIEW -->
           @else if (mode() === 'googleOnboarding') {
             <div class="mb-3">
-              <h2 style="margin: 0 0 4px; font-size: 20px; color: var(--bz-navy);">Complete Contractor Profile</h2>
-              <p class="text-xs text-muted" style="margin: 0;">Your Google identity is verified. Add your contracting firm details to launch your workspace.</p>
+              <h2 style="margin: 0 0 4px; font-size: 20px; color: var(--bz-navy);">{{ i18n.t('auth.googleOnboardHeading') }}</h2>
+              <p class="text-xs text-muted" style="margin: 0;">{{ i18n.t('auth.googleOnboardSub') }}</p>
             </div>
 
             <div class="bz-grid bz-grid-2">
               <div class="bz-field">
-                <label class="bz-label">Full Name <span class="req">*</span></label>
-                <input class="bz-input" [(ngModel)]="googleFullName" name="googleFullName" placeholder="Eng. Chamara Fernando" />
+                <label class="bz-label">{{ i18n.t('auth.fullNameLabel') }} <span class="req">*</span></label>
+                <input class="bz-input" [(ngModel)]="googleFullName" name="googleFullName" [placeholder]="i18n.t('auth.sampleNamePlaceholder')" />
               </div>
               <div class="bz-field">
-                <label class="bz-label">Google Email</label>
+                <label class="bz-label">{{ i18n.t('auth.googleEmailLabel') }}</label>
                 <input class="bz-input" [value]="googleEmail" disabled />
               </div>
             </div>
             <div class="bz-grid bz-grid-2">
               <div class="bz-field">
-                <label class="bz-label">Legal Company Name <span class="req">*</span></label>
-                <input class="bz-input" [(ngModel)]="googleLegalName" name="googleLegalName" placeholder="Lanka Precision Builders (Pvt) Ltd" />
+                <label class="bz-label">{{ i18n.t('auth.legalCompanyLabel') }} <span class="req">*</span></label>
+                <input class="bz-input" [(ngModel)]="googleLegalName" name="googleLegalName" [placeholder]="i18n.t('auth.sampleLegalPlaceholder')" />
               </div>
               <div class="bz-field">
-                <label class="bz-label">Mobile Phone</label>
-                <input class="bz-input" [(ngModel)]="googlePhone" name="googlePhone" placeholder="+94 77 500 1000" />
+                <label class="bz-label">{{ i18n.t('auth.mobilePhoneLabel') }}</label>
+                <input class="bz-input" [(ngModel)]="googlePhone" name="googlePhone" [placeholder]="i18n.t('auth.samplePhonePlaceholder')" />
               </div>
             </div>
             <div class="bz-grid bz-grid-2">
               <div class="bz-field">
-                <label class="bz-label">Business Reg. No. (BRN)</label>
-                <input class="bz-input" [(ngModel)]="googleBusinessRegNo" name="googleBusinessRegNo" placeholder="PV-12345" />
+                <label class="bz-label">{{ i18n.t('auth.brnLabel') }}</label>
+                <input class="bz-input" [(ngModel)]="googleBusinessRegNo" name="googleBusinessRegNo" [placeholder]="i18n.t('auth.sampleBrnPlaceholder')" />
               </div>
               <div class="bz-field">
-                <label class="bz-label">CIDA Grade</label>
+                <label class="bz-label">{{ i18n.t('auth.cidaGradeLabel') }}</label>
                 <select class="bz-select" [(ngModel)]="googleCidaGrade" name="googleCidaGrade">
                   <option value="CS2">CS2</option>
                   <option value="CS1">CS1</option>
@@ -520,25 +521,25 @@
                   <option value="C4">C4</option>
                   <option value="C5">C5</option>
                   <option value="C6">C6</option>
-                  <option value="Pending">Pending / Applying</option>
+                  <option value="Pending">{{ i18n.t('auth.cidaPendingOption') }}</option>
                 </select>
               </div>
             </div>
             <div class="bz-grid bz-grid-2">
               <div class="bz-field">
-                <label class="bz-label">Primary District <span class="req">*</span></label>
+                <label class="bz-label">{{ i18n.t('auth.primaryDistrictLabel') }} <span class="req">*</span></label>
                 <select class="bz-select" [(ngModel)]="googleDistrict" name="googleDistrict">
-                  <option value="Colombo">Colombo</option>
-                  <option value="Kandy">Kandy</option>
-                  <option value="Kurunegala">Kurunegala</option>
-                  <option value="Galle">Galle</option>
-                  <option value="Gampaha">Gampaha</option>
-                  <option value="Jaffna">Jaffna</option>
+                  <option value="Colombo">{{ i18n.t('auth.districtColombo') }}</option>
+                  <option value="Kandy">{{ i18n.t('auth.districtKandy') }}</option>
+                  <option value="Kurunegala">{{ i18n.t('auth.districtKurunegala') }}</option>
+                  <option value="Galle">{{ i18n.t('auth.districtGalle') }}</option>
+                  <option value="Gampaha">{{ i18n.t('auth.districtGampaha') }}</option>
+                  <option value="Jaffna">{{ i18n.t('auth.districtJaffna') }}</option>
                 </select>
               </div>
               <div class="bz-field">
-                <label class="bz-label">Head Office Address</label>
-                <input class="bz-input" [(ngModel)]="googleHeadOfficeAddress" name="googleHeadOfficeAddress" placeholder="Street & city" />
+                <label class="bz-label">{{ i18n.t('auth.headOfficeAddressLabel') }}</label>
+                <input class="bz-input" [(ngModel)]="googleHeadOfficeAddress" name="googleHeadOfficeAddress" [placeholder]="i18n.t('auth.headOfficePlaceholder')" />
               </div>
             </div>
             <button
@@ -547,43 +548,43 @@
               [disabled]="isSubmitting()"
               (click)="submitGoogleOnboarding()"
             >
-              {{ isSubmitting() ? 'Creating Workspace...' : 'Complete Onboarding & Continue' }}
+              {{ isSubmitting() ? i18n.t('auth.creatingWorkspaceBtn') : i18n.t('auth.completeOnboardingBtn') }}
             </button>
             <button type="button" class="bz-btn bz-btn-secondary w-full" (click)="switchMode('signin')">
-              Cancel &amp; Return to Sign In
+              {{ i18n.t('auth.cancelReturnSignIn') }}
             </button>
           }
 
           <!-- FORGOT PASSWORD RECOVERY VIEW (CON-SCR-005) -->
           @else {
             <div class="mb-3">
-              <h2 style="margin: 0 0 4px; font-size: 20px; color: var(--bz-navy);">Reset Your Password</h2>
-              <p class="text-xs text-muted" style="margin: 0;">Request a 6-digit recovery code and set a fresh workspace password.</p>
+              <h2 style="margin: 0 0 4px; font-size: 20px; color: var(--bz-navy);">{{ i18n.t('auth.resetHeading') }}</h2>
+              <p class="text-xs text-muted" style="margin: 0;">{{ i18n.t('auth.resetSub') }}</p>
             </div>
 
             <div class="bz-field">
-              <label class="bz-label">Registered Work Email <span class="req">*</span></label>
+              <label class="bz-label">{{ i18n.t('auth.registeredWorkEmailLabel') }} <span class="req">*</span></label>
               <div class="flex-row" style="gap: 8px;">
-                <input class="bz-input" style="flex: 1;" [(ngModel)]="resetEmail" placeholder="name@company.lk" />
+                <input class="bz-input" style="flex: 1;" [(ngModel)]="resetEmail" [placeholder]="i18n.t('auth.emailPlaceholder')" />
                 <button type="button" class="bz-btn bz-btn-navy bz-btn-sm" [disabled]="isSubmitting()" (click)="sendResetCode()">
-                  {{ resetCodeSent() ? 'Resend Code' : 'Send Code' }}
+                  {{ resetCodeSent() ? i18n.t('auth.resendCodeBtn') : i18n.t('auth.sendCodeBtn') }}
                 </button>
               </div>
             </div>
 
             @if (resetCodeSent()) {
               <div class="bz-field">
-                <label class="bz-label">6-Digit Reset Code <span class="req">*</span></label>
-                <input class="bz-input" [(ngModel)]="resetOtp" maxlength="6" placeholder="6-digit code" />
+                <label class="bz-label">{{ i18n.t('auth.resetCodeLabel') }} <span class="req">*</span></label>
+                <input class="bz-input" [(ngModel)]="resetOtp" maxlength="6" [placeholder]="i18n.t('auth.resetCodePlaceholder')" />
               </div>
               <div class="bz-grid bz-grid-2">
                 <div class="bz-field">
-                  <label class="bz-label">New Password <span class="req">*</span></label>
-                  <input [type]="showResetPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="resetNewPw" placeholder="Min 6 characters" />
+                  <label class="bz-label">{{ i18n.t('auth.newPasswordLabel') }} <span class="req">*</span></label>
+                  <input [type]="showResetPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="resetNewPw" [placeholder]="i18n.t('auth.min6CharsShort')" />
                 </div>
                 <div class="bz-field">
-                  <label class="bz-label">Confirm Password <span class="req">*</span></label>
-                  <input [type]="showResetPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="resetConfirmPw" placeholder="Repeat password" />
+                  <label class="bz-label">{{ i18n.t('auth.confirmPasswordLabel') }} <span class="req">*</span></label>
+                  <input [type]="showResetPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="resetConfirmPw" [placeholder]="i18n.t('auth.repeatPasswordPlaceholder')" />
                 </div>
               </div>
               <button
@@ -592,12 +593,12 @@
                 [disabled]="isSubmitting()"
                 (click)="completeReset()"
               >
-                {{ isSubmitting() ? 'Updating...' : 'Update Password & Sign In' }}
+                {{ isSubmitting() ? i18n.t('auth.updatingBtn') : i18n.t('auth.updatePwSignInBtn') }}
               </button>
             }
 
             <button type="button" class="bz-btn bz-btn-secondary w-full mt-2" (click)="switchMode('signin')">
-              Back to Sign In
+              {{ i18n.t('auth.backToSignInBtn') }}
             </button>
           }
         }

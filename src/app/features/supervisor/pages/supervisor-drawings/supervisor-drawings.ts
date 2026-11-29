@@ -4,8 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
+import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DocumentRevision, ProjectDocument } from '../../../../shared/models/document.model';
 import { Project } from '../../../../shared/models/project.model';
@@ -20,6 +23,8 @@ import { DocumentService } from '../../../../shared/services/document.service';
     FormsModule,
     BzIconComponent,
     DocumentPreviewModalComponent,
+    StateFeedbackComponent,
+    TranslatePipe,
   ],
   templateUrl: './supervisor-drawings.html',
   styleUrls: ['./supervisor-drawings.scss'],
@@ -31,6 +36,7 @@ export class SupervisorDrawingsComponent implements OnInit {
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly auth = inject(AuthContextService);
   private readonly route = inject(ActivatedRoute);
+  private readonly i18n = inject(I18nService);
 
   readonly formatDt = formatDateShort;
 
@@ -38,6 +44,13 @@ export class SupervisorDrawingsComponent implements OnInit {
   readonly disciplineFilter = signal<string>('ALL');
   readonly searchTerm = signal<string>('');
   readonly previewItem = signal<{ title: string; file: string; url?: string } | null>(null);
+  readonly isLoading = this.projectsService.isLoading;
+  readonly loadError = this.projectsService.error;
+  readonly skeletonSlots = [1, 2] as const;
+
+  retryLoad(): void {
+    this.projectsService.loadProjects().subscribe();
+  }
 
   readonly currentUser = computed(() => this.auth.currentUser());
 
@@ -119,7 +132,7 @@ export class SupervisorDrawingsComponent implements OnInit {
   getProjectName(projectId: string): string {
     return (
       this.assignedProjects().find((p) => p.id === projectId)?.name ||
-      'Assigned Project'
+      this.i18n.t('supDrawings.fallbackProjectName')
     );
   }
 

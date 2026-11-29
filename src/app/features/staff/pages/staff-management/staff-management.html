@@ -8,18 +8,18 @@
   <!-- 403 Access Denied for Non-PM Roles (Site Supervisor, Site Engineer, Client) -->
   <div class="bz-card p-5 text-center my-4">
     <app-bz-icon name="shield" [size]="48" class="text-danger mb-3" />
-    <h2 class="font-bold text-lg text-danger mb-2">403 — Contractor PM Access Required</h2>
+    <h2 class="font-bold text-lg text-danger mb-2">{{ 'staff.accessDeniedTitle' | t }}</h2>
     <p class="text-sm text-muted" style="max-width: 500px; margin: 0 auto;">
-      Site staff administration and project access governance are restricted to authorized Contractor Project Managers.
+      {{ 'staff.accessDeniedDesc' | t }}
     </p>
   </div>
 } @else {
   <!-- Page Header (Prototype Fidelity CON-SCR-013) -->
   <div class="bz-page-head flex-between mb-4">
     <div>
-      <h1 class="bz-page-title">Site Staff &amp; Team Access</h1>
+      <h1 class="bz-page-title">{{ 'staff.pageTitle' | t }}</h1>
       <p class="bz-page-sub text-sm text-muted">
-        Register site supervisors, generate login credentials, and control which construction sites they can access.
+        {{ 'staff.pageSub' | t }}
       </p>
     </div>
     <div class="flex-row">
@@ -29,7 +29,7 @@
         (click)="openRegisterDrawer()"
       >
         <app-bz-icon name="plus" [size]="16" />
-        <span>Register Site Supervisor</span>
+        <span>{{ 'staff.registerSupervisorBtn' | t }}</span>
       </button>
     </div>
   </div>
@@ -38,13 +38,13 @@
   @if (successMessage()) {
     <div class="bz-banner bz-banner--success text-xs mb-3 flex-between">
       <span>{{ successMessage() }}</span>
-      <button type="button" class="bz-btn-link text-xs" (click)="clearAlerts()">Dismiss</button>
+      <button type="button" class="bz-btn-link text-xs" (click)="clearAlerts()">{{ 'staff.dismiss' | t }}</button>
     </div>
   }
   @if (errorMessage()) {
     <div class="bz-banner bz-banner--danger text-xs mb-3 flex-between">
       <span>{{ errorMessage() }}</span>
-      <button type="button" class="bz-btn-link text-xs" (click)="clearAlerts()">Dismiss</button>
+      <button type="button" class="bz-btn-link text-xs" (click)="clearAlerts()">{{ 'staff.dismiss' | t }}</button>
     </div>
   }
 
@@ -56,18 +56,18 @@
           <div class="flex-row" style="gap: 8px; align-items: center;">
             <app-bz-icon name="check-circle" [size]="18" class="text-success" />
             <strong class="dispatched-title">
-              Login Invitation Emailed to {{ cred.fullName }} ({{ cred.email }})
+              {{ 'staff.invitedBannerTitle' | t: { name: cred.fullName, email: cred.email } }}
             </strong>
           </div>
           <p class="text-xs mt-1 dispatched-summary mb-2">
             {{ cred.message }}
           </p>
           <div class="flex-row flex-wrap dispatched-meta" style="gap: 14px; font-size: 12.5px;">
-            <span>Login Email: <strong>{{ cred.email }}</strong></span>
-            <span>Assigned Sites: <strong>{{ cred.assignedProjectCount }} project(s)</strong></span>
-            <span>Delivery: <strong class="text-success">{{ cred.deliveryStatus }}</strong></span>
+            <span>{{ 'staff.loginEmailLabel' | t }} <strong>{{ cred.email }}</strong></span>
+            <span>{{ 'staff.assignedSitesLabel' | t }} <strong>{{ 'staff.projectCountUnit' | t: { count: cred.assignedProjectCount } }}</strong></span>
+            <span>{{ 'staff.deliveryLabel' | t }} <strong class="text-success">{{ cred.deliveryStatus }}</strong></span>
             <span class="badge-pwd-note">
-              Password setup required on first login
+              {{ 'staff.passwordSetupNote' | t }}
             </span>
           </div>
         </div>
@@ -77,7 +77,7 @@
             class="bz-btn bz-btn-secondary bz-btn-sm"
             (click)="dispatchedNotice.set(null)"
           >
-            Dismiss
+            {{ 'staff.dismiss' | t }}
           </button>
         </div>
       </div>
@@ -85,12 +85,36 @@
   }
 
   <!-- Table 1: Registered Site Supervisors & Credential Activation Status -->
+  @if (isLoading() && supervisors().length === 0) {
+    <div class="bz-card mb-4" aria-busy="true">
+      <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg mb-3"></div>
+      <div style="display: grid; gap: 10px;">
+        @for (slot of skeletonSlots; track slot) {
+          <div class="bz-skeleton-row">
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+            <div class="bz-skeleton bz-skeleton-pill"></div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (directoryError() && supervisors().length === 0) {
+    <div class="mb-4">
+      <app-state-feedback
+        state="error"
+        [title]="'shared.serverUnavailableTitle' | t"
+        [message]="directoryError()!"
+        [retryable]="true"
+        (retry)="retryDirectory()"
+      />
+    </div>
+  }
+
   <div class="bz-card mb-4">
     <div class="bz-card-header mb-3">
       <div>
-        <h2 class="bz-card-title">Registered Site Supervisors ({{ supervisors().length }})</h2>
+        <h2 class="bz-card-title">{{ 'staff.registeredSupervisorsTitle' | t: { count: supervisors().length } }}</h2>
         <p class="bz-card-subtitle text-xs text-muted">
-          Each supervisor receives a secure single-use invitation link via email and sets a personal password on first login.
+          {{ 'staff.registeredSupervisorsSub' | t }}
         </p>
       </div>
     </div>
@@ -99,12 +123,12 @@
       <table class="bz-table">
         <thead>
           <tr>
-            <th>Site Supervisor</th>
-            <th>Role</th>
-            <th>Assigned Projects</th>
-            <th>Login &amp; Activation Status</th>
-            <th>Last Login</th>
-            <th style="text-align: right;">Credential Action</th>
+            <th>{{ 'staff.colSupervisor' | t }}</th>
+            <th>{{ 'staff.colRole' | t }}</th>
+            <th>{{ 'staff.colAssignedProjects' | t }}</th>
+            <th>{{ 'staff.colLoginStatus' | t }}</th>
+            <th>{{ 'staff.colLastLogin' | t }}</th>
+            <th style="text-align: right;">{{ 'staff.colCredentialAction' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -125,7 +149,7 @@
 
               <!-- Role Badge -->
               <td>
-                <span class="badge-role-supervisor">Site Supervisor</span>
+                <span class="badge-role-supervisor">{{ 'staff.roleSupervisorBadge' | t }}</span>
               </td>
 
               <!-- Assigned Construction Projects (Styled Pills) -->
@@ -136,7 +160,7 @@
                       {{ getProjectTitle(pId) }}
                     </span>
                   } @empty {
-                    <span class="text-xs text-muted italic">No active projects assigned</span>
+                    <span class="text-xs text-muted italic">{{ 'staff.noActiveProjectsAssigned' | t }}</span>
                   }
                 </div>
               </td>
@@ -144,13 +168,13 @@
               <!-- Login & Activation Status -->
               <td>
                 @if (sup.accountStatus === 'Active') {
-                  <span class="bz-badge bz-badge--success">Active &amp; Password Set</span>
+                  <span class="bz-badge bz-badge--success">{{ 'staff.statusActivePwdSet' | t }}</span>
                 } @else if (sup.accountStatus === 'InvitationPending') {
-                  <span class="bz-badge bz-badge--warning">Pending First Login (Invite)</span>
+                  <span class="bz-badge bz-badge--warning">{{ 'staff.statusPendingFirstLogin' | t }}</span>
                 } @else if (sup.accountStatus === 'Expired') {
-                  <span class="bz-badge bz-badge--danger">Invitation Expired</span>
+                  <span class="bz-badge bz-badge--danger">{{ 'staff.statusInviteExpired' | t }}</span>
                 } @else if (sup.accountStatus === 'Revoked') {
-                  <span class="bz-badge bz-badge--neutral">Access Revoked</span>
+                  <span class="bz-badge bz-badge--neutral">{{ 'staff.statusAccessRevoked' | t }}</span>
                 } @else {
                   <span class="bz-badge bz-badge--neutral">{{ sup.accountStatus }}</span>
                 }
@@ -158,7 +182,7 @@
 
               <!-- Last Login -->
               <td class="text-xs text-muted">
-                {{ sup.lastLoginAt ? formatDt(sup.lastLoginAt) : 'Awaiting activation' }}
+                {{ sup.lastLoginAt ? formatDt(sup.lastLoginAt) : ('staff.awaitingActivation' | t) }}
               </td>
 
               <!-- Actions -->
@@ -168,21 +192,21 @@
                     type="button"
                     class="bz-btn bz-btn-secondary bz-btn-xs"
                     (click)="resendInvitation(sup.id, sup.fullName, sup.email)"
-                    title="Resend secure activation link"
+                    [title]="'staff.resendInviteTitle' | t"
                   >
-                    Resend Invitation
+                    {{ 'staff.resendInviteBtn' | t }}
                   </button>
                 } @else if (sup.accountStatus === 'Active') {
-                  <span class="text-xs text-muted font-medium">Activated</span>
+                  <span class="text-xs text-muted font-medium">{{ 'staff.activatedText' | t }}</span>
                 } @else {
-                  <span class="text-xs text-muted font-medium">Revoked</span>
+                  <span class="text-xs text-muted font-medium">{{ 'staff.revokedText' | t }}</span>
                 }
               </td>
             </tr>
           } @empty {
             <tr>
               <td colspan="6" class="text-xs text-muted text-center py-4">
-                No Site Supervisors registered yet. Click "Register Site Supervisor" to create an account.
+                {{ 'staff.emptySupervisors' | t }}
               </td>
             </tr>
           }
@@ -195,9 +219,9 @@
   <div class="bz-card mb-4">
     <div class="bz-card-header mb-3">
       <div>
-        <h2 class="bz-card-title">Project &amp; Gate Access Matrix</h2>
+        <h2 class="bz-card-title">{{ 'staff.matrixTitle' | t }}</h2>
         <p class="bz-card-subtitle text-xs text-muted">
-          Revoking an assignment removes supervisor access to that project workspace immediately while preserving other site assignments.
+          {{ 'staff.matrixSub' | t }}
         </p>
       </div>
     </div>
@@ -206,12 +230,12 @@
       <table class="bz-table">
         <thead>
           <tr>
-            <th>Site Supervisor</th>
-            <th>Assigned Project</th>
-            <th>Package Scope</th>
-            <th>Gate Receipt Access</th>
-            <th>Status</th>
-            <th style="text-align: right;">Action</th>
+            <th>{{ 'staff.colSupervisor' | t }}</th>
+            <th>{{ 'staff.colAssignedProject' | t }}</th>
+            <th>{{ 'staff.colPackageScope' | t }}</th>
+            <th>{{ 'staff.colGateReceiptAccess' | t }}</th>
+            <th>{{ 'staff.colStatus' | t }}</th>
+            <th style="text-align: right;">{{ 'staff.colAction' | t }}</th>
           </tr>
         </thead>
         <tbody>
@@ -245,7 +269,7 @@
                   class="badge-gate-access"
                   [class.authorized]="a.canAttestReceipt"
                 >
-                  {{ a.canAttestReceipt ? 'Attest Authorized' : 'Read Only' }}
+                  {{ a.canAttestReceipt ? ('staff.gateAttestAuthorized' | t) : ('staff.gateReadOnly' | t) }}
                 </span>
               </td>
 
@@ -261,13 +285,13 @@
                     type="button"
                     class="bz-btn bz-btn-danger-outline bz-btn-xs"
                     (click)="openRevokeModal(a.id)"
-                    title="Revoke access to this project"
+                    [title]="'staff.revokeAccessTitle' | t"
                   >
-                    Revoke Access
+                    {{ 'staff.revokeAccessBtn' | t }}
                   </button>
                 } @else {
                   <span class="text-xs text-muted" [title]="a.revokedReason ?? ''">
-                    {{ a.revokedReason ? 'Revoked: ' + a.revokedReason : 'Revoked' }}
+                    {{ a.revokedReason ? ('staff.revokedWithReason' | t: { reason: a.revokedReason }) : ('staff.revokedText' | t) }}
                   </span>
                 }
               </td>
@@ -275,7 +299,7 @@
           } @empty {
             <tr>
               <td colspan="6" class="text-xs text-muted text-center py-4">
-                No project assignments found for Site Supervisors.
+                {{ 'staff.emptyAssignments' | t }}
               </td>
             </tr>
           }
@@ -291,12 +315,12 @@
     <div class="bz-drawer" (click)="$event.stopPropagation()">
       <!-- Drawer Head -->
       <div class="bz-drawer-head flex-between">
-        <strong class="drawer-title">Register Site Supervisor &amp; Create Login</strong>
+        <strong class="drawer-title">{{ 'staff.drawerTitle' | t }}</strong>
         <button
           type="button"
           class="bz-btn-close-drawer"
           (click)="closeRegisterDrawer()"
-          aria-label="Close drawer"
+          [attr.aria-label]="'staff.closeDrawerAria' | t"
         >
           <app-bz-icon name="x" [size]="18" />
         </button>
@@ -309,48 +333,48 @@
         }
 
         <div class="bz-banner bz-banner--info mb-3 text-xs">
-          Role: <strong>Site Supervisor</strong> &middot; Field execution permissions: Attendance, Daily Reports, Task Verification &amp; Gate Material Receipts. Zero Commercial Data exposed.
+          {{ 'staff.drawerRoleBannerPrefix' | t }} <strong>{{ 'staff.roleSupervisorBadge' | t }}</strong> &middot; {{ 'staff.drawerRoleBannerText' | t }}
         </div>
 
         <!-- Full Name -->
         <div class="form-group mb-3">
-          <label class="form-label text-xs">Supervisor Full Name <span class="req">*</span></label>
+          <label class="form-label text-xs">{{ 'staff.fullNameLabel' | t }} <span class="req">*</span></label>
           <input
             type="text"
             class="bz-input"
             [ngModel]="supName()"
             (ngModelChange)="supName.set($event)"
-            placeholder="e.g. K. Ruwan Kumara"
+            [placeholder]="'staff.fullNamePlaceholder' | t"
           />
         </div>
 
         <!-- Email & Phone Grid -->
         <div class="grid-2-col mb-3">
           <div class="form-group">
-            <label class="form-label text-xs">Work / Login Email <span class="req">*</span></label>
+            <label class="form-label text-xs">{{ 'staff.workEmailLabel' | t }} <span class="req">*</span></label>
             <input
               type="email"
               class="bz-input"
               [ngModel]="supEmail()"
               (ngModelChange)="supEmail.set($event)"
-              placeholder="ruwan.sup@apexbuild.lk"
+              [placeholder]="'staff.workEmailPlaceholder' | t"
             />
           </div>
           <div class="form-group">
-            <label class="form-label text-xs">Mobile Number (Optional)</label>
+            <label class="form-label text-xs">{{ 'staff.mobileLabel' | t }}</label>
             <input
               type="tel"
               class="bz-input"
               [ngModel]="supPhone()"
               (ngModelChange)="supPhone.set($event)"
-              placeholder="+94 77 450 9901"
+              [placeholder]="'staff.mobilePlaceholder' | t"
             />
           </div>
         </div>
 
         <!-- Operational Scope Presets -->
         <div class="form-group mb-3">
-          <label class="form-label text-xs">Operational Scope Preset</label>
+          <label class="form-label text-xs">{{ 'staff.scopePresetLabel' | t }}</label>
           <select
             class="bz-select"
             [ngModel]="selectedScopePreset()"
@@ -358,7 +382,7 @@
           >
             @for (preset of operationalScopePresets; track preset.id) {
               <option [value]="preset.id">
-                {{ preset.name }} — {{ preset.description }}
+                {{ presetDisplayText(preset) }}
               </option>
             }
           </select>
@@ -367,7 +391,7 @@
         <!-- Assign to Construction Projects Checkboxes -->
         <div class="form-group mb-3">
           <label class="form-label text-xs">
-            Assign To Construction Projects <span class="req">*</span> (At least 1 required)
+            {{ 'staff.assignProjectsLabel' | t }} <span class="req">*</span> {{ 'staff.atLeastOneRequired' | t }}
           </label>
           <div class="project-checkbox-list">
             @for (p of assignableProjects(); track p.id) {
@@ -391,7 +415,7 @@
         <div class="security-notice text-xs text-muted mt-2">
           <app-bz-icon name="shield" [size]="14" class="text-primary mr-1" />
           <span>
-            A secure, one-time activation link will be dispatched to the supervisor's email. Passwords are never sent in plaintext.
+            {{ 'staff.securityNotice' | t }}
           </span>
         </div>
       </div>
@@ -403,7 +427,7 @@
           class="bz-btn bz-btn-secondary bz-btn-sm"
           (click)="closeRegisterDrawer()"
         >
-          Cancel
+          {{ 'staff.cancel' | t }}
         </button>
         <button
           type="button"
@@ -412,7 +436,7 @@
           (click)="submitRegisterSupervisor()"
         >
           <app-bz-icon name="send" [size]="14" />
-          <span>{{ isSubmitting() ? 'Dispatching...' : 'Create & Send Secure Invitation' }}</span>
+          <span>{{ isSubmitting() ? ('staff.dispatching' | t) : ('staff.createAndSendInvite' | t) }}</span>
         </button>
       </div>
     </div>
@@ -422,13 +446,13 @@
 <!-- ================= REVOKE ACCESS CONFIRMATION MODAL ================= -->
 @if (revokeTargetAssignmentId()) {
   <app-confirm-modal
-    title="Revoke Site Access"
-    [message]="'You are about to revoke site access for ' + (selectedAssignmentForRevoke()?.userName ?? 'this supervisor') + ' on ' + (selectedAssignmentForRevoke()?.projectTitle ?? 'this project') + '. This immediately removes the supervisor from the project workspace.'"
-    confirmLabel="Revoke Project Access"
+    [title]="'staff.revokeModalTitle' | t"
+    [message]="'staff.revokeModalMessage' | t: { user: selectedAssignmentForRevoke()?.userName ?? ('staff.thisSupervisor' | t), project: selectedAssignmentForRevoke()?.projectTitle ?? ('staff.thisProject' | t) }"
+    [confirmLabel]="'staff.revokeModalConfirm' | t"
     tone="danger"
     [requireReason]="true"
-    reasonLabel="Mandatory Governance / Audit Reason"
-    reasonPlaceholder="Enter explanation for immutable audit log (minimum 5 characters)..."
+    [reasonLabel]="'staff.revokeModalReasonLabel' | t"
+    [reasonPlaceholder]="'staff.revokeModalReasonPlaceholder' | t"
     [minReasonLength]="5"
     (confirm)="confirmRevoke($event)"
     (cancel)="closeRevokeModal()"

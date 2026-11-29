@@ -13,13 +13,13 @@
           <div>
             <h3 id="evidence-modal-title" class="font-bold text-base m-0 text-white">
               @if (isRework()) {
-                Resubmit Corrected Task Evidence (Revision v{{ nextVersion() }})
+                {{ 'taskEvidence.resubmitTitle' | t: { version: nextVersion() } }}
               } @else {
-                Submit Field Task Evidence &amp; Completion (v{{ nextVersion() }})
+                {{ 'taskEvidence.submitTitle' | t: { version: nextVersion() } }}
               }
             </h3>
             <span class="text-xs text-slate-300">
-              Task {{ task()?.id }} &middot; {{ siteName() || task()?.projectId }}
+              {{ 'taskEvidence.taskMeta' | t: { id: task()?.id || '', site: siteName() || task()?.projectId || '' } }}
             </span>
           </div>
         </div>
@@ -27,7 +27,7 @@
           type="button"
           class="bz-btn-ghost text-white"
           (click)="handleClose()"
-          aria-label="Close dialog"
+          [attr.aria-label]="'taskEvidence.closeAria' | t"
         >
           <app-bz-icon name="x" [size]="18"></app-bz-icon>
         </button>
@@ -44,15 +44,15 @@
           <p class="text-xs text-muted m-0 mb-2">{{ task()?.description }}</p>
 
           <div class="flex-row gap-3 text-xs text-slate-600 mb-2">
-            <span><strong>Target Due Date:</strong> {{ formatDate(task()?.dueDate) }}</span>
+            <span><strong>{{ 'taskEvidence.targetDueLbl' | t }}</strong> {{ formatDate(task()?.dueDate) }}</span>
             @if (task()?.assigneeName) {
-              <span><strong>Assignee:</strong> {{ task()?.assigneeName }}</span>
+              <span><strong>{{ 'taskEvidence.assigneeLbl' | t }}</strong> {{ task()?.assigneeName }}</span>
             }
           </div>
 
           @if (task()?.instructionText) {
             <div class="bz-directive-box">
-              <strong class="directive-label">PM Directive:</strong>
+              <strong class="directive-label">{{ 'taskEvidence.pmDirectiveLbl' | t }}</strong>
               <span class="directive-text">{{ task()?.instructionText }}</span>
             </div>
           }
@@ -63,13 +63,13 @@
           <div class="bz-alert bz-alert-danger mb-3" role="alert">
             <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
             <div class="alert-content">
-              <strong>PM Rework Required (Returned for Correction):</strong>
+              <strong>{{ 'taskEvidence.reworkBannerTitle' | t }}</strong>
               <p class="m-0 mt-1 font-semibold text-rose-900">
                 "{{ task()?.pmReturnReason }}"
               </p>
               @if (task()?.pmReturnedAt) {
                 <span class="text-xs text-rose-700 block mt-1">
-                  Returned on {{ formatDate(task()?.pmReturnedAt) }}
+                  {{ 'taskEvidence.returnedOnLbl' | t: { date: formatDate(task()?.pmReturnedAt) } }}
                 </span>
               }
             </div>
@@ -81,8 +81,8 @@
           <div class="bz-alert bz-alert-warning mb-3">
             <app-bz-icon name="shield" class="alert-icon"></app-bz-icon>
             <div class="alert-content">
-              <strong>Site Engineer Read-Only Mode:</strong>
-              <span> Task evidence submission is feature-gated to Site Supervisors. Write actions are disabled for your role.</span>
+              <strong>{{ 'taskEvidence.engineerTitle' | t }}</strong>
+              <span> {{ 'taskEvidence.engineerBody' | t }}</span>
             </div>
           </div>
         }
@@ -98,7 +98,7 @@
         <!-- VERIFICATION PHOTO DROPZONE -->
         <div class="mb-3">
           <app-image-upload-dropzone
-            [label]="'Field Verification Photos * (1 to 4 photos, max 5 MB each)'"
+            [label]="'taskEvidence.dropzoneLabel' | t"
             [required]="true"
             [multiple]="true"
             [maxPhotos]="4"
@@ -109,21 +109,21 @@
             (uploadError)="onUploadError($event)"
           ></app-image-upload-dropzone>
           <div class="flex-between text-xs text-muted mt-1">
-            <span>Supported: JPEG, PNG, WEBP</span>
-            <span>Attached: {{ stagedPhotos().length }} / 4</span>
+            <span>{{ 'taskEvidence.supportedFormats' | t }}</span>
+            <span>{{ 'taskEvidence.attachedCount' | t: { count: stagedPhotos().length } }}</span>
           </div>
         </div>
 
         <!-- COMPLETION NOTES -->
         <div class="bz-field mb-3">
           <label class="bz-label" for="task-completion-notes">
-            Supervisor Completion Notes (Optional)
+            {{ 'taskEvidence.notesLabel' | t }}
           </label>
           <textarea
             id="task-completion-notes"
             class="bz-textarea"
             rows="3"
-            placeholder="Detail physical works completed, quality observations, slump/cube test numbers, or subcontractor sign-offs..."
+            [placeholder]="'taskEvidence.notesPlaceholder' | t"
             [ngModel]="completionNotes()"
             (ngModelChange)="completionNotes.set($event)"
             [disabled]="isSubmitting() || isSiteEngineer()"
@@ -141,7 +141,7 @@
             >
               <div class="flex-row items-center gap-2">
                 <app-bz-icon name="clock" [size]="14"></app-bz-icon>
-                <span>Task Evidence History ({{ task()?.evidenceHistory?.length }} events)</span>
+                <span>{{ 'taskEvidence.historyToggle' | t: { count: task()?.evidenceHistory?.length || 0 } }}</span>
               </div>
               <app-bz-icon [name]="showHistoryAccordion() ? 'chevron-up' : 'chevron-down'" [size]="14"></app-bz-icon>
             </button>
@@ -163,7 +163,7 @@
                         <span class="text-muted">{{ formatDate(ev.timestamp) }}</span>
                       </div>
                       <span class="text-xs text-slate-700 block mb-1">
-                        By {{ ev.actorName }} ({{ ev.actorRole }})
+                        {{ 'taskEvidence.byActorMeta' | t: { name: ev.actorName, role: ev.actorRole } }}
                       </span>
                       @if (ev.notes) {
                         <p class="text-xs text-slate-600 fst-italic m-0 mb-1">"{{ ev.notes }}"</p>
@@ -189,8 +189,8 @@
         <div class="bz-governance-notice">
           <app-bz-icon name="info" [size]="16" class="text-blue-600"></app-bz-icon>
           <div class="text-xs text-slate-600">
-            <strong>Internal Verification Gate:</strong>
-            <span> Submitting completion evidence reports 100% field progress internally and places the task into <em>Awaiting PM Review</em>. Evidence becomes visible to the Client Owner mobile application only after explicit Contractor PM verification and publication.</span>
+            <strong>{{ 'taskEvidence.gateNoticeTitle' | t }}</strong>
+            <span> {{ 'taskEvidence.gateNoticeBody' | t }}</span>
           </div>
         </div>
       </div>
@@ -203,7 +203,7 @@
           (click)="handleClose()"
           [disabled]="isSubmitting()"
         >
-          Cancel
+          {{ 'taskEvidence.cancelBtn' | t }}
         </button>
         <button
           type="button"
@@ -212,13 +212,13 @@
           [disabled]="isSubmitting() || stagedPhotos().length === 0 || isSiteEngineer()"
         >
           @if (isSubmitting()) {
-            <span>Submitting Evidence...</span>
+            <span>{{ 'taskEvidence.submittingBtn' | t }}</span>
           } @else if (isRework()) {
             <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
-            <span>Resubmit Corrected Evidence (v{{ nextVersion() }})</span>
+            <span>{{ 'taskEvidence.resubmitBtn' | t: { version: nextVersion() } }}</span>
           } @else {
             <app-bz-icon name="check" [size]="14"></app-bz-icon>
-            <span>Complete &amp; Attach Photos</span>
+            <span>{{ 'taskEvidence.completeBtn' | t }}</span>
           }
         </button>
       </div>
@@ -235,7 +235,12 @@
           <app-bz-icon name="camera" [size]="16"></app-bz-icon>
           <span class="font-semibold text-xs">{{ lightboxCaption() }}</span>
         </div>
-        <button type="button" class="bz-lightbox-close" (click)="closeLightbox()" aria-label="Close">
+        <button
+          type="button"
+          class="bz-lightbox-close"
+          (click)="closeLightbox()"
+          [attr.aria-label]="'taskEvidence.closeLightboxAria' | t"
+        >
           <app-bz-icon name="x" [size]="18"></app-bz-icon>
         </button>
       </div>

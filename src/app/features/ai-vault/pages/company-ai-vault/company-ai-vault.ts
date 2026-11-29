@@ -10,6 +10,8 @@ import {
 import { RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal';
 import {
@@ -31,6 +33,7 @@ import { HttpCompanyAiVaultRepository } from '../../adapters/http-ai-vault.repos
     RouterLink,
     BzIconComponent,
     ConfirmModalComponent,
+    TranslatePipe,
   ],
   providers: [
     {
@@ -44,6 +47,7 @@ import { HttpCompanyAiVaultRepository } from '../../adapters/http-ai-vault.repos
 export class CompanyAiVaultComponent implements OnInit {
   private readonly vaultRepo = inject(COMPANY_AI_VAULT_REPOSITORY);
   readonly authContext = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
 
   readonly formatMoney = formatLkr;
   readonly formatCompact = formatLkrCompact;
@@ -122,9 +126,9 @@ export class CompanyAiVaultComponent implements OnInit {
 
   readonly pricingStyleLabel = computed(() => {
     const style = this.currentPricingStyle();
-    if (style === 'ValueFocused') return 'Value-Focused Tier';
-    if (style === 'LuxuryTurnkey') return 'Luxury Custom Tier';
-    return 'Balanced Turnkey Tier';
+    if (style === 'ValueFocused') return this.i18n.t('aiVault.styleValueLabel');
+    if (style === 'LuxuryTurnkey') return this.i18n.t('aiVault.styleLuxuryLabel');
+    return this.i18n.t('aiVault.styleBalancedLabel');
   });
 
   readonly sampleQuotePreviewLkr = computed(() => {
@@ -178,7 +182,7 @@ export class CompanyAiVaultComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err: Error) => {
-        this.error.set(err.message || 'Unable to retrieve Company AI Vault profile.');
+        this.error.set(err.message || this.i18n.t('aiVault.errLoadDefault'));
         this.loading.set(false);
       },
     });
@@ -257,7 +261,7 @@ export class CompanyAiVaultComponent implements OnInit {
         this.isSaving.set(false);
         if (res.success) {
           this.saveSuccessMsg.set(
-            res.message || 'Company AI Vault calibrated successfully.',
+            res.message || this.i18n.t('aiVault.saveSuccessDefault'),
           );
           this.profile.set(updatedProfile);
           setTimeout(() => this.saveSuccessMsg.set(''), 4500);
@@ -268,7 +272,7 @@ export class CompanyAiVaultComponent implements OnInit {
       error: (err: Error) => {
         this.isSaving.set(false);
         this.saveErrorMsg.set(
-          err.message || 'Authoritative server write is disabled pending Dev1 API contract release.',
+          err.message || this.i18n.t('aiVault.saveErrDefault'),
         );
       },
     });
@@ -277,7 +281,7 @@ export class CompanyAiVaultComponent implements OnInit {
   uploadTrainingDoc(): void {
     const title = this.docTitle().trim();
     if (!title) {
-      this.uploadErrorMsg.set('Please provide a document title before uploading.');
+      this.uploadErrorMsg.set(this.i18n.t('aiVault.uploadTitleRequired'));
       return;
     }
 
@@ -301,7 +305,9 @@ export class CompanyAiVaultComponent implements OnInit {
       .subscribe({
         next: (doc) => {
           this.isUploading.set(false);
-          this.uploadSuccessMsg.set(`Indexed "${doc.title}" into Company AI Vault.`);
+          this.uploadSuccessMsg.set(
+            this.i18n.t('aiVault.uploadSuccessMsg', { title: doc.title }),
+          );
           const current = this.profile();
           if (current) {
             this.profile.set({
@@ -319,8 +325,7 @@ export class CompanyAiVaultComponent implements OnInit {
         error: (err: Error) => {
           this.isUploading.set(false);
           this.uploadErrorMsg.set(
-            err.message ||
-              'Dev1 backend document indexing is pending contract finalisation.',
+            err.message || this.i18n.t('aiVault.uploadErrDefault'),
           );
         },
       });
@@ -357,7 +362,7 @@ export class CompanyAiVaultComponent implements OnInit {
         this.isDeleting.set(false);
         this.pendingDeleteDoc.set(null);
         this.uploadErrorMsg.set(
-          err.message || 'Unable to delete knowledge document in production mode.',
+          err.message || this.i18n.t('aiVault.deleteErrDefault'),
         );
       },
     });

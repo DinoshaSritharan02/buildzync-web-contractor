@@ -1,7 +1,7 @@
 @if (state() === 'loading') {
   <div class="bz-state-box bz-state-box--loading" role="status" aria-live="polite">
     <span class="bz-spinner" aria-hidden="true"></span>
-    <span class="bz-state-title">{{ title() || 'Loading data...' }}</span>
+    <span class="bz-state-title">{{ title() || i18n.t('shared.loadingData') }}</span>
     @if (message()) {
       <p class="bz-state-desc">{{ message() }}</p>
     }
@@ -10,23 +10,23 @@
   <div class="bz-state-box bz-state-box--error" role="alert">
     <app-bz-icon name="alert" [size]="22" />
     <div class="bz-state-content">
-      <div class="bz-state-title">{{ error()?.title || title() || 'Something went wrong' }}</div>
+      <div class="bz-state-title">{{ error()?.title || title() || i18n.t('shared.somethingWentWrong') }}</div>
       @if (error()?.detail || message()) {
         <p class="bz-state-desc">{{ error()?.detail || message() }}</p>
       }
       @if (error()?.traceId || error()?.code) {
         <div class="bz-state-meta">
           @if (error()?.code) {
-            <span>Code: {{ error()?.code }}</span>
+            <span>{{ i18n.t('shared.codeLabel', { code: error()?.code ?? '' }) }}</span>
           }
           @if (error()?.traceId) {
-            <span>Trace ID: {{ error()?.traceId }}</span>
+            <span>{{ i18n.t('shared.traceIdLabel', { traceId: error()?.traceId ?? '' }) }}</span>
           }
         </div>
       }
       @if (retryable()) {
         <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm mt-2" (click)="retry.emit()">
-          Try Again
+          {{ i18n.t('shared.tryAgain') }}
         </button>
       }
     </div>
@@ -34,7 +34,7 @@
 } @else if (state() === 'empty') {
   <div class="bz-state-box bz-state-box--empty">
     <app-bz-icon [name]="emptyIcon()" [size]="24" />
-    <div class="bz-state-title">{{ title() || 'No items available' }}</div>
+    <div class="bz-state-title">{{ title() || i18n.t('shared.noItemsAvailable') }}</div>
     @if (message()) {
       <p class="bz-state-desc">{{ message() }}</p>
     }

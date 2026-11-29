@@ -8,6 +8,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateTime } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import {
   AppNotification,
@@ -27,6 +28,7 @@ export type NotificationFilter = 'ALL' | NotificationCategory;
 export class ContractorNotificationsComponent {
   public readonly comms = inject(CommunicationService);
   public readonly auth = inject(AuthContextService);
+  public readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
 
   public readonly selectedCategory = signal<NotificationFilter>('ALL');
@@ -86,6 +88,29 @@ export class ContractorNotificationsComponent {
 
   public formatTimestamp(iso: string): string {
     return formatDateTime(iso);
+  }
+
+  public categoryLabel(cat: NotificationFilter): string {
+    switch (cat) {
+      case 'ALL':
+        return this.i18n.t('notifications.catAll');
+      case 'Finance':
+        return this.i18n.t('notifications.catFinance');
+      case 'Variations':
+        return this.i18n.t('notifications.catVariations');
+      case 'Tenders':
+        return this.i18n.t('notifications.catTenders');
+      case 'SiteOperations':
+        return this.i18n.t('notifications.catSiteOperations');
+      case 'Drawings':
+        return this.i18n.t('notifications.catDrawings');
+      case 'Chat':
+        return this.i18n.t('notifications.catChat');
+      case 'System':
+        return this.i18n.t('notifications.catSystem');
+      default:
+        return cat;
+    }
   }
 
   public trackById(_index: number, n: AppNotification): string {

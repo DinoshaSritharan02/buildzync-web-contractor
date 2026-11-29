@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
 import { formatDateShort } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ImageUploadDropzoneComponent } from '../../../../shared/components/image-upload-dropzone/image-upload-dropzone';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
@@ -19,6 +21,7 @@ import { SupervisorOperationsService } from '../../services/supervisor-operation
     BzIconComponent,
     StatusBadgeComponent,
     ImageUploadDropzoneComponent,
+    TranslatePipe,
   ],
   templateUrl: './task-evidence-modal.html',
   styleUrls: ['./task-evidence-modal.scss'],
@@ -26,6 +29,7 @@ import { SupervisorOperationsService } from '../../services/supervisor-operation
 export class TaskEvidenceModalComponent {
   public readonly auth = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
+  readonly i18n = inject(I18nService);
 
   public readonly task = input<ProjectTask | null>(null);
   public readonly isOpen = input<boolean>(false);
@@ -96,26 +100,24 @@ export class TaskEvidenceModalComponent {
 
     const taskData = this.task();
     if (!taskData) {
-      this.errorMessage.set('No task selected.');
+      this.errorMessage.set(this.i18n.t('taskEvidence.errNoTask'));
       return;
     }
 
     // 1. Role-Based Security: Site Engineer write access is feature-gated
     if (this.isSiteEngineer()) {
-      this.errorMessage.set(
-        'Task evidence submission is restricted to Site Supervisors. Site Engineer write access is feature-gated.',
-      );
+      this.errorMessage.set(this.i18n.t('taskEvidence.errEngineerGated'));
       return;
     }
 
     // 2. Photo Validation: Minimum 1 photo required, maximum 4 photos
     const photos = this.stagedPhotos();
     if (!photos || photos.length === 0) {
-      this.errorMessage.set('At least 1 verification photo is required to mark task complete.');
+      this.errorMessage.set(this.i18n.t('taskEvidence.errMinPhoto'));
       return;
     }
     if (photos.length > 4) {
-      this.errorMessage.set('Cannot upload more than 4 verification photos.');
+      this.errorMessage.set(this.i18n.t('taskEvidence.errMaxPhotos'));
       return;
     }
 
@@ -132,13 +134,13 @@ export class TaskEvidenceModalComponent {
       });
 
       this.successMessage.set(
-        `Task "${taskData.id}" submitted with ${photos.length} verification photo(s). Status: Awaiting PM Review.`,
+        this.i18n.t('taskEvidence.msgSubmitted', { id: taskData.id, count: photos.length }),
       );
 
       this.submitted.emit(updated);
       this.handleClose();
     } catch (err: any) {
-      this.errorMessage.set(err.message || 'Failed to submit task evidence.');
+      this.errorMessage.set(err.message || this.i18n.t('taskEvidence.errSubmitFailed'));
     } finally {
       this.isSubmitting.set(false);
     }
@@ -150,7 +152,7 @@ export class TaskEvidenceModalComponent {
 
   public openLightbox(url: string, caption?: string): void {
     this.lightboxPhotoUrl.set(url);
-    this.lightboxCaption.set(caption || 'Verification Photo Evidence');
+    this.lightboxCaption.set(caption || this.i18n.t('taskEvidence.defaultLightboxCaption'));
   }
 
   public closeLightbox(): void {

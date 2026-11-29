@@ -2,6 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import {
@@ -17,7 +19,7 @@ export type MaterialsPipelineStage = 'requests' | 'decisions' | 'pos' | 'receipt
 @Component({
   selector: 'app-materials-purchasing-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, BzIconComponent, StatusBadgeComponent],
+  imports: [CommonModule, FormsModule, BzIconComponent, StatusBadgeComponent, TranslatePipe],
   templateUrl: './materials-purchasing-tab.html',
   styleUrls: ['./materials-purchasing-tab.scss'],
 })
@@ -26,6 +28,7 @@ export class MaterialsPurchasingTabComponent {
 
   private readonly procurementService = inject(ProcurementService);
   private readonly auth = inject(AuthContextService);
+  private readonly i18n = inject(I18nService);
 
   readonly activeFilter = signal<MaterialsPipelineStage>('requests');
   readonly showPoDrawer = signal<boolean>(false);
@@ -124,7 +127,7 @@ export class MaterialsPurchasingTabComponent {
 
     const vendor = this.selectedVendor();
     if (!vendor) {
-      this.actionError.set('Please select an approved external vendor.');
+      this.actionError.set(this.i18n.t('materials.errSelectVendor'));
       return;
     }
 
@@ -143,12 +146,15 @@ export class MaterialsPurchasingTabComponent {
 
     if (res.ok && res.data) {
       this.actionSuccess.set(
-        `Purchase Order ${res.data.poNumber} issued successfully to ${res.data.vendorName}.`,
+        this.i18n.t('materials.msgPoIssued', {
+          po: res.data.poNumber,
+          vendor: res.data.vendorName,
+        }),
       );
       this.showPoDrawer.set(false);
       this.activeFilter.set('pos');
     } else {
-      this.actionError.set(res.error || 'Failed to issue Purchase Order.');
+      this.actionError.set(res.error || this.i18n.t('materials.errIssuePo'));
     }
   }
 
@@ -158,7 +164,7 @@ export class MaterialsPurchasingTabComponent {
     this.selectedReceiptForDispute.set(receipt);
     this.disputeResolutionText.set(
       receipt.disputeResolutionNotes ||
-        `Vendor agreed to replace damaged ${receipt.damagedQty} units on next delivery run.`,
+        this.i18n.t('materials.defaultDisputeRes', { qty: receipt.damagedQty }),
     );
     this.showResolveModal.set(true);
   }
@@ -178,10 +184,12 @@ export class MaterialsPurchasingTabComponent {
     });
 
     if (res.ok) {
-      this.actionSuccess.set(`Discrepancy for ${receipt.deliveryNoteNo} marked resolved.`);
+      this.actionSuccess.set(
+        this.i18n.t('materials.msgDiscrepancyResolved', { docket: receipt.deliveryNoteNo }),
+      );
       this.closeResolveDispute();
     } else {
-      this.actionError.set(res.error || 'Failed to resolve discrepancy.');
+      this.actionError.set(res.error || this.i18n.t('materials.errResolveDiscrepancy'));
     }
   }
 

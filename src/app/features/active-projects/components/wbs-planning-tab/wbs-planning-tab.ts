@@ -3,6 +3,8 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { StaffService } from '../../../staff/services/staff.service';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
@@ -33,6 +35,7 @@ export interface AiVisualAssessment {
     BzIconComponent,
     StatusBadgeComponent,
     DualProgressBarComponent,
+    TranslatePipe,
   ],
   templateUrl: './wbs-planning-tab.html',
   styleUrls: ['./wbs-planning-tab.scss'],
@@ -41,6 +44,7 @@ export class WbsPlanningTabComponent {
   public readonly auth = inject(AuthContextService);
   private readonly staffService = inject(StaffService);
   private readonly projectsService = inject(ContractorProjectsService);
+  private readonly i18n = inject(I18nService);
 
   public readonly projectId = input<string>('proj-active-001');
 
@@ -201,8 +205,8 @@ export class WbsPlanningTabComponent {
 
   public openRectification(task: ProjectTask): void {
     this.activeRectificationTask.set(task);
-    this.rectTaskTitle = `Rectification: Fix ${task.title}`;
-    this.rectTaskInstruction = task.ownerIssueNote || 'Remedy alignment according to structural specs.';
+    this.rectTaskTitle = this.i18n.t('wbs.rectTitlePrefix', { title: task.title });
+    this.rectTaskInstruction = task.ownerIssueNote || this.i18n.t('wbs.rectDefaultInstruction');
     this.showRectificationModal.set(true);
   }
 
@@ -215,7 +219,7 @@ export class WbsPlanningTabComponent {
       projectId: this.projectId(),
       milestoneId: parent.milestoneId,
       title: this.rectTaskTitle,
-      description: `Dispatched to Site Supervisor to resolve Owner issue: ${parent.ownerIssueNote}`,
+      description: this.i18n.t('wbs.rectDescPrefix', { issue: parent.ownerIssueNote ?? '' }),
       reportedPercentage: 0,
       publishedPercentage: 0,
       acceptedPercentage: 0,
@@ -242,15 +246,15 @@ export class WbsPlanningTabComponent {
   public runAiVisualCheck(taskId: string): void {
     const assessment: AiVisualAssessment = {
       readinessScore: 88,
-      stageMatch: 'Aligned with Superstructure Specs',
+      stageMatch: this.i18n.t('wbs.aiStageMatchText'),
       checks: [
-        { label: 'Structural Dimensions', pass: true, detail: 'Column verticality and lintel levels verified within ±3mm.' },
-        { label: 'Material Finish & Mortar', pass: true, detail: 'Uniform 1:4 cement-sand mortar jointing observed.' },
-        { label: 'MEP Conduits Clearance', pass: true, detail: 'PVC conduits embedded without cutting main structural rebar.' },
-        { label: 'Safety & Debris Cleared', pass: false, detail: 'Scaffolding toe-boards missing on north elevation edge.' },
+        { label: this.i18n.t('wbs.aiCheck1Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck1Detail') },
+        { label: this.i18n.t('wbs.aiCheck2Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck2Detail') },
+        { label: this.i18n.t('wbs.aiCheck3Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck3Detail') },
+        { label: this.i18n.t('wbs.aiCheck4Lbl'), pass: false, detail: this.i18n.t('wbs.aiCheck4Detail') },
       ],
-      suggestedNote: 'Remedy scaffolding toe-boards on north elevation before casting slab.',
-      disclaimer: 'Advisory AI Visual Pre-Check only. Does not replace statutory engineering inspection or PM sign-off.',
+      suggestedNote: this.i18n.t('wbs.aiSuggestedNote'),
+      disclaimer: this.i18n.t('wbs.aiDisclaimer'),
     };
 
     this.aiAssessments.update((current) => ({
