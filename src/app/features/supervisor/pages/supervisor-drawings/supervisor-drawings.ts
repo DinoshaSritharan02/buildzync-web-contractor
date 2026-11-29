@@ -43,7 +43,12 @@ export class SupervisorDrawingsComponent implements OnInit {
   readonly siteFilter = signal<string>('ALL');
   readonly disciplineFilter = signal<string>('ALL');
   readonly searchTerm = signal<string>('');
-  readonly previewItem = signal<{ title: string; file: string; url?: string } | null>(null);
+  readonly previewItem = signal<{
+    title: string;
+    file: string;
+    url?: string;
+    fileAssetId?: string | null;
+  } | null>(null);
   readonly isLoading = this.projectsService.isLoading;
   readonly loadError = this.projectsService.error;
   readonly skeletonSlots = [1, 2] as const;
@@ -127,6 +132,17 @@ export class SupervisorDrawingsComponent implements OnInit {
     if (siteParam) {
       this.siteFilter.set(siteParam);
     }
+    const targetId = this.lockedProjectId() || (siteParam && siteParam !== 'ALL' ? siteParam : '');
+    if (targetId) {
+      this.docService.loadProjectDocuments(targetId);
+    }
+    this.projectsService.loadProjects().subscribe((list) => {
+      const accessible = list.filter((p) => this.auth.hasProjectAccess(p.id));
+      const pid = targetId || (this.siteFilter() !== 'ALL' ? this.siteFilter() : accessible[0]?.id);
+      if (pid) {
+        this.docService.loadProjectDocuments(pid);
+      }
+    });
   }
 
   getProjectName(projectId: string): string {
@@ -141,6 +157,7 @@ export class SupervisorDrawingsComponent implements OnInit {
       title: `${docTitle} (${rev.revision})`,
       file: rev.fileName,
       url: rev.fileUrl,
+      fileAssetId: rev.fileAssetId ?? null,
     });
   }
 

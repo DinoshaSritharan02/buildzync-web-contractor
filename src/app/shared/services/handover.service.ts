@@ -41,10 +41,11 @@ export class HandoverService {
   readonly selectedProjectId = signal<string>('proj-active-001');
   readonly selectedPackageId = signal<string | null>(null);
   readonly activeCategoryFilter = signal<'ALL' | HandoverChecklistCategory>('ALL');
+  private useFixturesOnly = false;
 
   loadProjectHandover(projectId: string): void {
     this.selectedProjectId.set(projectId);
-    if (!this.http || !projectId) return;
+    if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
     this.http
       .get<{ packages: HandoverPackage[] }>(
         `/v1/contractor/projects/${encodeURIComponent(projectId)}/handover`,
@@ -61,10 +62,27 @@ export class HandoverService {
   }
 
   hydrateForTesting(pkgs: HandoverPackage[], selectedProjectId = 'proj-active-001'): void {
+    this.useFixturesOnly = true;
     this.packages.set([...pkgs]);
     this.selectedProjectId.set(selectedProjectId);
     this.selectedPackageId.set(null);
     this.activeCategoryFilter.set('ALL');
+  }
+
+  private syncHandoverAction(projectId: string, body: Record<string, unknown>): void {
+    if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
+    this.http
+      .post<{ packages?: HandoverPackage[] }>(
+        `/v1/contractor/projects/${encodeURIComponent(projectId)}/handover/package`,
+        body,
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (res) => {
+          if (res?.packages) this.packages.set(res.packages);
+        },
+        error: () => undefined,
+      });
   }
 
   /**
@@ -333,6 +351,7 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
+    this.syncHandoverAction(pkg.projectId, { action: 'toggleChecklist', checklistItemId: itemId });
 
     return { ok: true, data: updatedItem };
   }
@@ -373,6 +392,7 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
+    this.syncHandoverAction(pkg.projectId, { action: 'addChecklistItem', title: newItem.title, category: newItem.category, isRequired: newItem.isRequired });
 
     return { ok: true, data: newItem };
   }
@@ -421,6 +441,7 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
+    this.syncHandoverAction(pkg.projectId, { action: 'addWarranty', title: newWarranty.title, provider: newWarranty.provider, durationYears: newWarranty.durationYears, issueDate: newWarranty.issueDate, expiryDate: newWarranty.expiryDate });
 
     return { ok: true, data: newWarranty };
   }
@@ -453,6 +474,7 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
+    this.syncHandoverAction(pkg.projectId, { action: 'removeWarranty', warrantyId });
 
     return { ok: true };
   }
@@ -501,6 +523,7 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
+    this.syncHandoverAction(pkg.projectId, { action: 'addDrawing', drawingNumber: newDrawing.drawingNumber, title: newDrawing.title, discipline: newDrawing.discipline, revision: newDrawing.revision, fileName: newDrawing.fileName });
 
     return { ok: true, data: newDrawing };
   }
@@ -533,6 +556,7 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
+    this.syncHandoverAction(pkg.projectId, { action: 'removeDrawing', drawingId });
 
     return { ok: true };
   }
@@ -605,6 +629,7 @@ export class HandoverService {
 
     this.packages.set(updatedList);
     this.selectedPackageId.set(newPackage.id);
+    this.syncHandoverAction(pkg.projectId, { action: 'startCorrection' });
 
     return { ok: true, data: newPackage };
   }
@@ -702,6 +727,7 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = publishedPackage;
     this.packages.set(newPackages);
+    this.syncHandoverAction(pkg.projectId, { action: 'publish', notes: dto.notes ?? pkg.notes });
 
     return { ok: true, data: publishedPackage };
   }

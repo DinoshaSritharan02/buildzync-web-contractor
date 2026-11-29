@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
@@ -41,12 +41,21 @@ export type TaskFilterStatus =
   templateUrl: './supervisor-tasks.html',
   styleUrls: ['./supervisor-tasks.scss'],
 })
-export class SupervisorTasksComponent {
+export class SupervisorTasksComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
+
+  ngOnInit(): void {
+    this.projectsService.loadProjects().subscribe((list) => {
+      const firstSite = list.find((p) => this.auth.hasProjectAccess(p.id));
+      if (firstSite) {
+        this.opsService.loadProjectOperations(firstSite.id);
+      }
+    });
+  }
 
   public readonly tasks = computed(() => this.opsService.tasks());
   public readonly isLoading = computed(

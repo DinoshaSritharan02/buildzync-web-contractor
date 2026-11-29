@@ -79,6 +79,23 @@ export class CompanyProfileService {
   }
 
   /**
+   * GET /v1/contractor/company/service-categories
+   */
+  async loadServiceCategories(): Promise<ServiceCategory[]> {
+    const res = await firstValueFrom(
+      this.http.get<ServiceCategory[] | { items?: ServiceCategory[] }>(
+        `${this.apiConfig.baseUrl}/contractor/company/service-categories`,
+        { withCredentials: true },
+      ),
+    );
+    const list = Array.isArray(res) ? res : (res?.items ?? []);
+    if (list.length > 0) {
+      this.categories.set(list);
+    }
+    return list;
+  }
+
+  /**
    * PATCH /v1/contractor/company
    */
   async updateCompanyProfile(data: CompanyProfileUpdateRequest): Promise<Organisation> {

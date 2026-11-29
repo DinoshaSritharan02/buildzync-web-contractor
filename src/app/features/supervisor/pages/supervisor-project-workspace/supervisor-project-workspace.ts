@@ -19,6 +19,8 @@ import { SupervisorGateReceiptsComponent } from '../supervisor-gate-receipts/sup
 import { SupervisorDrawingsComponent } from '../supervisor-drawings/supervisor-drawings';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
 import { CommunicationService } from '../../../../shared/services/communication.service';
+import { DocumentService } from '../../../../shared/services/document.service';
+import { ProcurementService } from '../../../../shared/services/procurement.service';
 
 export type SupervisorWorkspaceTab =
   | 'tasks'
@@ -91,6 +93,8 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
   public readonly commsService = inject(CommunicationService);
+  private readonly docService = inject(DocumentService);
+  private readonly procurementService = inject(ProcurementService);
   public readonly i18n = inject(I18nService);
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly route = inject(ActivatedRoute);
@@ -179,6 +183,8 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
     });
     this.opsService.loadProjectOperations(idParam);
     this.commsService.loadProjectChat(idParam);
+    this.docService.loadProjectDocuments(idParam);
+    this.procurementService.loadProjectProcurement(idParam);
   }
 
   public setTab(tab: SupervisorWorkspaceTab): void {
