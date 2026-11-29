@@ -20,6 +20,8 @@ describe('TendersService', () => {
       providers: [
         TendersService,
         AuthContextService,
+        TendersService,
+        AuthContextService,
         CompanyProfileService,
         provideHttpClient(),
         provideHttpClientTesting(),
