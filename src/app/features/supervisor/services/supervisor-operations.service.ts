@@ -42,6 +42,8 @@ export class SupervisorOperationsService {
   readonly musterRecords = signal<MorningMusterRecord[]>([]);
   readonly dailyReports = signal<DailySiteReportRecord[]>([]);
   readonly tasks = signal<ProjectTask[]>([]);
+  readonly isLoading = signal<boolean>(false);
+  readonly loadError = signal<string | null>(null);
 
   private canSyncWithServer(): boolean {
     return !this.useFixturesOnly && !!this.http && (this.auth?.isAuthenticated?.() ?? false);
@@ -49,6 +51,8 @@ export class SupervisorOperationsService {
 
   loadProjectOperations(projectId: string): void {
     if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
+    this.isLoading.set(true);
+    this.loadError.set(null);
     this.http
       .get<{
         workers: SiteWorker[];
@@ -66,9 +70,11 @@ export class SupervisorOperationsService {
           if (res?.musterRecords) this.musterRecords.set(res.musterRecords);
           if (res?.dailyReports) this.dailyReports.set(res.dailyReports);
           if (res?.tasks) this.tasks.set(res.tasks);
+          this.isLoading.set(false);
         },
         error: () => {
-          /* keep current state */
+          this.isLoading.set(false);
+          this.loadError.set('Unable to load site operations from server.');
         },
       });
   }

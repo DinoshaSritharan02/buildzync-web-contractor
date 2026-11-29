@@ -22,7 +22,7 @@
           </button>
         }
         <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="toggleZoom()">
-          {{ zoomed() ? '100% Fit' : 'Zoom 135%' }}
+          {{ zoomed() ? i18n.t('shared.zoom100Fit') : i18n.t('shared.zoom135') }}
         </button>
         <button
           type="button"
@@ -30,18 +30,18 @@
           [disabled]="busyAction()"
           (click)="triggerDownload()"
         >
-          <app-bz-icon name="download" [size]="15" /> {{ busyAction() ? 'Fetching URL...' : 'Download Copy' }}
+          <app-bz-icon name="download" [size]="15" /> {{ busyAction() ? 'Fetching URL...' : i18n.t('shared.downloadCopy') }}
         </button>
-        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm text-white" aria-label="Close" (click)="close.emit()">
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm text-white" [attr.aria-label]="i18n.t('shared.close')" (click)="close.emit()">
           <app-bz-icon name="x" [size]="18" />
         </button>
       </div>
     </div>
     <div class="bz-modal-body modal-body-bg">
-      @if (disclaimer()) {
+      @if (resolvedDisclaimer()) {
         <div class="bz-banner bz-banner--warning mb-3">
           <app-bz-icon name="shield" [size]="18" />
-          <div class="text-xs">{{ disclaimer() }}</div>
+          <div class="text-xs">{{ resolvedDisclaimer() }}</div>
         </div>
       }
       <div class="preview-canvas">
@@ -55,13 +55,12 @@
         } @else {
           <div class="stream-placeholder">
             <div class="flex-between mb-3">
-              <span class="bz-badge bz-badge--info">Pre-signed Prototype Document Stream (TTL 300s)</span>
+              <span class="bz-badge bz-badge--info">{{ i18n.t('shared.presignedPrototypeStream') }}</span>
               <span class="text-xs text-muted">{{ fileName() }}</span>
             </div>
             <h4 class="doc-title">{{ title() }}</h4>
             <p class="text-sm text-muted mb-0">
-              Simulated PDF / Engineering Drawing document sheet generated in-browser for prototype verification.
-              No external statutory certification, third-party escrow, or title guarantee is implied.
+              {{ i18n.t('shared.simulatedDocumentBody') }}
             </p>
           </div>
         }

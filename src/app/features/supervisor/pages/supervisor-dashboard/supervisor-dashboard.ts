@@ -3,7 +3,9 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { Project, ProjectTask, SupervisorSiteSummary } from '../../../../shared/models/project.model';
@@ -19,6 +21,8 @@ import { SupervisorOperationsService } from '../../services/supervisor-operation
     BzIconComponent,
     StatusBadgeComponent,
     DualProgressBarComponent,
+    StateFeedbackComponent,
+    TranslatePipe,
   ],
   templateUrl: './supervisor-dashboard.html',
   styleUrls: ['./supervisor-dashboard.scss'],
@@ -32,6 +36,13 @@ export class SupervisorDashboardComponent implements OnInit {
   public readonly tasks = this.opsService.tasks;
   public readonly isSupervisor = computed(() => this.auth.isSupervisor());
   public readonly currentUser = computed(() => this.auth.currentUser());
+  public readonly isLoading = computed(
+    () => this.projectsService.isLoading() || this.opsService.isLoading(),
+  );
+  public readonly loadError = computed(
+    () => this.projectsService.error() || this.opsService.loadError(),
+  );
+  public readonly skeletonSlots = [1, 2] as const;
 
   public readonly assignedSites = computed<Project[]>(() => {
     return this.projectsService.projects().filter((p) => this.auth.hasProjectAccess(p.id));
@@ -52,6 +63,10 @@ export class SupervisorDashboardComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.retryLoad();
+  }
+
+  public retryLoad(): void {
     this.projectsService.loadProjects().subscribe((list) => {
       const firstSite = list.find((p) => this.auth.hasProjectAccess(p.id));
       if (firstSite) {

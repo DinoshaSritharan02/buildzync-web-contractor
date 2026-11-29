@@ -9,10 +9,10 @@
       <a
         [routerLink]="authContext.isSupervisor() ? '/supervisor/dashboard' : '/contractor'"
         class="bz-brand-lockup"
-        title="BuildZync Contractor Portal"
+        [title]="i18n.t('shell.brandPortalTitle')"
       >
         <span class="bz-brand-mark">
-          <img src="/assets/brand/buildzync_logo.png" alt="BuildZync Logo" class="brand-logo" />
+          <img src="/assets/brand/buildzync_logo.png" [alt]="i18n.t('shell.brandLogoAlt')" class="brand-logo" />
         </span>
         <div style="min-width: 0;">
           <div class="brand-text">BuildZync</div>
@@ -22,10 +22,10 @@
     </div>
 
     <div class="bz-nav-section-label">
-      {{ authContext.isSupervisor() ? 'Site Operations' : 'Workspace Navigation' }}
+      {{ authContext.isSupervisor() ? i18n.t('shell.navSectionSiteOps') : i18n.t('shell.navSectionWorkspace') }}
     </div>
 
-    <nav class="bz-nav" aria-label="Primary Workspace Navigation">
+    <nav class="bz-nav" [attr.aria-label]="i18n.t('shell.navAriaLabel')">
       @for (item of navItems(); track item.route) {
         <a
           [routerLink]="item.route"
@@ -66,7 +66,7 @@
         <button
           type="button"
           class="bz-btn bz-btn-secondary bz-btn-sm bz-mobile-menu-btn"
-          aria-label="Toggle Menu"
+          [attr.aria-label]="i18n.t('shell.toggleMenuAria')"
           (click)="mobileMenuOpen.set(!mobileMenuOpen())"
         >
           <app-bz-icon name="menu" [size]="18" />
@@ -83,8 +83,8 @@
           type="button"
           class="bz-icon-notif-btn"
           (click)="notifOpen.set(!notifOpen()); profileMenuOpen.set(false)"
-          aria-label="Open Notifications"
-          title="Notifications"
+          [attr.aria-label]="i18n.t('shell.notificationsAria')"
+          [title]="i18n.t('shell.notificationsTitle')"
         >
           <app-bz-icon name="bell" [size]="18" />
           @if (unreadNotificationsCount() > 0) {
@@ -99,11 +99,11 @@
           type="button"
           class="bz-icon-profile-btn"
           (click)="profileMenuOpen.set(!profileMenuOpen()); notifOpen.set(false)"
-          aria-label="Open Profile Menu"
-          title="Account Profile"
+          [attr.aria-label]="i18n.t('shell.profileMenuAria')"
+          [title]="i18n.t('shell.profileTitle')"
         >
           <span class="bz-avatar-chip orange" style="width: 32px; height: 32px; font-size: 11px;">{{ userInitials() }}</span>
-          <span class="bz-profile-name">{{ authContext.currentUser()?.fullName || 'Sign In' }}</span>
+          <span class="bz-profile-name">{{ authContext.currentUser()?.fullName || i18n.t('shell.signInFallback') }}</span>
         </button>
 
         <!-- Profile Dropdown Menu -->
@@ -113,7 +113,7 @@
               <span class="bz-avatar-chip orange">{{ userInitials() }}</span>
               <div style="min-width: 0;">
                 <div style="font-weight: 700; font-size: 13px; color: var(--bz-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                  {{ authContext.currentUser()?.fullName || 'Guest' }}
+                  {{ authContext.currentUser()?.fullName || i18n.t('shell.guestFallback') }}
                 </div>
                 <div class="text-xs text-muted">{{ roleBadgeLabel() }}</div>
               </div>
@@ -121,17 +121,17 @@
             <div style="display: grid; gap: 4px; padding-top: 8px;">
               @if (authContext.isPM()) {
                 <a routerLink="/contractor/profile" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
-                  <app-bz-icon name="shield" [size]="15" /> Company Profile
+                  <app-bz-icon name="shield" [size]="15" /> {{ i18n.t('shell.menuCompanyProfile') }}
                 </a>
                 <a routerLink="/contractor/reports" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
-                  <app-bz-icon name="clipboard" [size]="15" /> Organization Audit
+                  <app-bz-icon name="clipboard" [size]="15" /> {{ i18n.t('shell.menuOrgAudit') }}
                 </a>
               }
               <a routerLink="/contractor/settings" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
-                <app-bz-icon name="settings" [size]="15" /> Settings &amp; Language
+                <app-bz-icon name="settings" [size]="15" /> {{ i18n.t('shell.menuSettingsLanguage') }}
               </a>
               <button type="button" class="bz-profile-item danger" (click)="signOut()">
-                <app-bz-icon name="logout" [size]="15" /> Sign Out
+                <app-bz-icon name="logout" [size]="15" /> {{ i18n.t('shell.menuSignOut') }}
               </button>
             </div>
           </div>
@@ -153,18 +153,18 @@
       <div class="bz-drawer-head">
         <div class="flex-row" style="gap: 8px; align-items: center;">
           <app-bz-icon name="bell" [size]="18" />
-          <strong>Notifications Inbox ({{ unreadNotificationsCount() }} unread)</strong>
+          <strong>{{ i18n.t('shell.notificationsInboxTitle', { count: unreadNotificationsCount() }) }}</strong>
         </div>
-        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: #fff;" (click)="notifOpen.set(false)" aria-label="Close Notifications">
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: #fff;" (click)="notifOpen.set(false)" [attr.aria-label]="i18n.t('shell.closeNotificationsAria')">
           <app-bz-icon name="x" [size]="18" />
         </button>
       </div>
       <div class="bz-drawer-body">
         <div class="flex-between mb-3" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <span class="text-xs text-muted">Role-filtered operational updates</span>
+          <span class="text-xs text-muted">{{ i18n.t('shell.roleFilteredUpdates') }}</span>
           @if (notifications().length > 0) {
             <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="markAllNotificationsRead()">
-              Mark All Read
+              {{ i18n.t('shell.markAllRead') }}
             </button>
           }
         </div>
@@ -182,12 +182,12 @@
             <div class="font-bold" style="font-size: 13px; color: var(--bz-navy); margin-top: 4px;">{{ n.title }}</div>
             <div class="text-xs text-muted" style="margin-top: 2px;">{{ n.message }}</div>
             <div class="text-xs font-bold" style="color: var(--bz-orange-hover); text-align: right; margin-top: 6px;">
-              Open Related Screen &rarr;
+              {{ i18n.t('shell.openRelatedScreen') }}
             </div>
           </div>
         } @empty {
           <div class="text-xs text-muted" style="text-align: center; padding: 24px 12px;">
-            No notifications available.
+            {{ i18n.t('shell.noNotifications') }}
           </div>
         }
 
@@ -198,7 +198,7 @@
             (click)="notifOpen.set(false)"
             style="font-size: 12px; color: var(--bz-orange); text-decoration: none;"
           >
-            Open Full Notifications Center &rarr;
+            {{ i18n.t('shell.openFullNotifications') }}
           </a>
         </div>
       </div>

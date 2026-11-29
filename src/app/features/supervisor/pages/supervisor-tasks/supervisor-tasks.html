@@ -3,15 +3,15 @@
   <header class="bz-page-header">
     <div class="bz-header-content">
       <div class="bz-title-group">
-        <h1 class="bz-page-title">Field Work Tasks &amp; Directives</h1>
+        <h1 class="bz-page-title">{{ 'supTasks.title' | t }}</h1>
         <p class="bz-page-sub">
-          Daily instructions, trade execution, photo evidence completion &amp; site blocker escalation.
+          {{ 'supTasks.subtitle' | t }}
         </p>
       </div>
       <div class="bz-header-badges">
         <span class="bz-field-badge">
           <app-bz-icon name="shield" [size]="14"></app-bz-icon>
-          <span>ZERO COMMERCIAL DATA &middot; STRICT FIELD ACCESS</span>
+          <span>{{ 'supTasks.zeroCommercialBadge' | t }}</span>
         </span>
       </div>
     </div>
@@ -19,27 +19,27 @@
     <!-- SUMMARY METRICS ROW -->
     <div class="bz-metrics-row">
       <div class="bz-metric-card" (click)="setStatusFilter('ALL')">
-        <span class="bz-metric-label">Total Assigned Tasks</span>
+        <span class="bz-metric-label">{{ 'supTasks.metricTotal' | t }}</span>
         <span class="bz-metric-val">{{ totalTasksCount() }}</span>
       </div>
       <div class="bz-metric-card bz-card-emerald" (click)="setStatusFilter('IN_PROGRESS')">
-        <span class="bz-metric-label">In Progress</span>
+        <span class="bz-metric-label">{{ 'supTasks.metricInProgress' | t }}</span>
         <span class="bz-metric-val">{{ inProgressCount() }}</span>
       </div>
       <div class="bz-metric-card bz-card-amber" (click)="setStatusFilter('AWAITING_REVIEW')">
-        <span class="bz-metric-label">Awaiting PM Review</span>
+        <span class="bz-metric-label">{{ 'supTasks.metricAwaitingReview' | t }}</span>
         <span class="bz-metric-val">{{ awaitingReviewCount() }}</span>
       </div>
       <div class="bz-metric-card bz-card-rose" (click)="setStatusFilter('RETURNED')">
-        <span class="bz-metric-label">Returned for Rework</span>
+        <span class="bz-metric-label">{{ 'supTasks.metricReturned' | t }}</span>
         <span class="bz-metric-val">{{ returnedCount() }}</span>
       </div>
       <div class="bz-metric-card bz-card-blue" (click)="setStatusFilter('PUBLISHED')">
-        <span class="bz-metric-label">Published to Owner</span>
+        <span class="bz-metric-label">{{ 'supTasks.metricPublished' | t }}</span>
         <span class="bz-metric-val">{{ publishedCount() }}</span>
       </div>
       <div class="bz-metric-card bz-card-slate" (click)="setStatusFilter('BLOCKED')">
-        <span class="bz-metric-label">Blocked Impediments</span>
+        <span class="bz-metric-label">{{ 'supTasks.metricBlocked' | t }}</span>
         <span class="bz-metric-val">{{ blockedCount() }}</span>
       </div>
     </div>
@@ -60,14 +60,14 @@
   <section class="bz-filter-bar">
     <div class="bz-filter-row">
       <div class="bz-control-group">
-        <label for="siteFilter" class="bz-control-label">Assigned Construction Site</label>
+        <label for="siteFilter" class="bz-control-label">{{ 'supTasks.siteLabel' | t }}</label>
         <select
           id="siteFilter"
           class="bz-select"
           [ngModel]="selectedSiteId()"
           (ngModelChange)="selectedSiteId.set($event)"
         >
-          <option value="ALL">All Assigned Sites ({{ assignedSites().length }})</option>
+          <option value="ALL">{{ 'supTasks.allSitesOption' | t: { count: assignedSites().length } }}</option>
           @for (site of assignedSites(); track site.id) {
             <option [value]="site.id">{{ site.name }} ({{ site.district }})</option>
           }
@@ -75,14 +75,14 @@
       </div>
 
       <div class="bz-search-group">
-        <label for="taskSearch" class="bz-control-label">Search Tasks</label>
+        <label for="taskSearch" class="bz-control-label">{{ 'supTasks.searchLabel' | t }}</label>
         <div class="bz-input-icon-wrap">
           <app-bz-icon name="search" [size]="16" class="bz-search-icon"></app-bz-icon>
           <input
             id="taskSearch"
             type="text"
             class="bz-search-input"
-            placeholder="Search by title, code or blocker reason..."
+            [placeholder]="'supTasks.searchPlaceholder' | t"
             [ngModel]="searchQuery()"
             (ngModelChange)="searchQuery.set($event)"
           />
@@ -91,7 +91,7 @@
     </div>
 
     <div class="bz-pills-row">
-      <span class="bz-pills-label">Status Filter:</span>
+      <span class="bz-pills-label">{{ 'supTasks.statusFilterLabel' | t }}</span>
       <div class="bz-pills-group">
         <button
           type="button"
@@ -99,7 +99,7 @@
           [class.active]="selectedStatusFilter() === 'ALL'"
           (click)="setStatusFilter('ALL')"
         >
-          All ({{ siteScopedTasks().length }})
+          {{ 'supTasks.pillAll' | t: { count: siteScopedTasks().length } }}
         </button>
         <button
           type="button"
@@ -107,7 +107,7 @@
           [class.active]="selectedStatusFilter() === 'NOT_STARTED'"
           (click)="setStatusFilter('NOT_STARTED')"
         >
-          Pending
+          {{ 'supTasks.pillPending' | t }}
         </button>
         <button
           type="button"
@@ -115,7 +115,7 @@
           [class.active]="selectedStatusFilter() === 'IN_PROGRESS'"
           (click)="setStatusFilter('IN_PROGRESS')"
         >
-          In Progress ({{ inProgressCount() }})
+          {{ 'supTasks.pillInProgress' | t: { count: inProgressCount() } }}
         </button>
         <button
           type="button"
@@ -123,7 +123,7 @@
           [class.active]="selectedStatusFilter() === 'AWAITING_REVIEW'"
           (click)="setStatusFilter('AWAITING_REVIEW')"
         >
-          Awaiting PM Review ({{ awaitingReviewCount() }})
+          {{ 'supTasks.pillAwaiting' | t: { count: awaitingReviewCount() } }}
         </button>
         <button
           type="button"
@@ -131,7 +131,7 @@
           [class.active]="selectedStatusFilter() === 'RETURNED'"
           (click)="setStatusFilter('RETURNED')"
         >
-          Returned for Rework ({{ returnedCount() }})
+          {{ 'supTasks.pillReturned' | t: { count: returnedCount() } }}
         </button>
         <button
           type="button"
@@ -139,7 +139,7 @@
           [class.active]="selectedStatusFilter() === 'PUBLISHED'"
           (click)="setStatusFilter('PUBLISHED')"
         >
-          Published to Owner ({{ publishedCount() }})
+          {{ 'supTasks.pillPublished' | t: { count: publishedCount() } }}
         </button>
         <button
           type="button"
@@ -147,7 +147,7 @@
           [class.active]="selectedStatusFilter() === 'BLOCKED'"
           (click)="setStatusFilter('BLOCKED')"
         >
-          Blocked ({{ blockedCount() }})
+          {{ 'supTasks.pillBlocked' | t: { count: blockedCount() } }}
         </button>
       </div>
     </div>
@@ -155,17 +155,39 @@
 
   <!-- TASK CARDS LIST -->
   <main class="bz-tasks-content">
-    @if (filteredTasks().length === 0) {
+    @if (isLoading() && filteredTasks().length === 0) {
+      <div class="bz-tasks-grid" aria-busy="true">
+        @for (slot of skeletonSlots; track slot) {
+          <div class="bz-skeleton-card">
+            <div class="flex-between">
+              <div class="bz-skeleton bz-skeleton-pill"></div>
+              <div class="bz-skeleton bz-skeleton-pill"></div>
+            </div>
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+            <div class="bz-skeleton bz-skeleton-metric-box"></div>
+          </div>
+        }
+      </div>
+    } @else if (loadError() && filteredTasks().length === 0) {
+      <app-state-feedback
+        state="error"
+        [title]="'shared.serverUnavailableTitle' | t"
+        [message]="loadError()!"
+        [retryable]="true"
+        (retry)="retryLoad()"
+      />
+    } @else if (filteredTasks().length === 0) {
       <div class="bz-empty-state">
         <div class="bz-empty-icon">
           <app-bz-icon name="tasks" [size]="48" color="var(--bz-text-muted)"></app-bz-icon>
         </div>
-        <h3 class="bz-empty-title">No matching field tasks</h3>
+        <h3 class="bz-empty-title">{{ 'supTasks.emptyTitle' | t }}</h3>
         <p class="bz-empty-desc">
-          No tasks match your selected site or status filter. Try clearing filters or selecting another site.
+          {{ 'supTasks.emptyDesc' | t }}
         </p>
         <button type="button" class="bz-btn-secondary" (click)="clearFilters()">
-          <span>Clear All Filters</span>
+          <span>{{ 'supTasks.clearFiltersBtn' | t }}</span>
         </button>
       </div>
     } @else {
@@ -196,17 +218,17 @@
                 @if (task.pmReviewStatus === 'Returned') {
                   <span class="bz-tag bz-tag-returned">
                     <app-bz-icon name="undo" [size]="12"></app-bz-icon>
-                    Returned for Rework
+                    {{ 'supTasks.returnedTag' | t }}
                   </span>
                 } @else if (task.pmReviewStatus === 'AwaitingReview' || task.status === 'ReportedComplete') {
                   <span class="bz-tag bz-tag-awaiting">
                     <app-bz-icon name="clock" [size]="12"></app-bz-icon>
-                    Awaiting PM Review
+                    {{ 'supTasks.awaitingTag' | t }}
                   </span>
                 } @else if (task.publishedToOwner || task.status === 'Published') {
                   <span class="bz-tag bz-tag-published">
                     <app-bz-icon name="shield" [size]="12"></app-bz-icon>
-                    Published to Owner
+                    {{ 'supTasks.publishedTag' | t }}
                   </span>
                 } @else {
                   <app-status-badge [status]="task.status"></app-status-badge>
@@ -220,20 +242,20 @@
             <div class="bz-task-meta-row">
               <span class="bz-meta-pill">
                 <app-bz-icon name="calendar" [size]="13"></app-bz-icon>
-                <span>Target: {{ formatDate(task.dueDate) }}</span>
+                <span>{{ 'supTasks.targetLbl' | t }} {{ formatDate(task.dueDate) }}</span>
               </span>
 
               @if (task.acknowledgedAt) {
                 <span class="bz-meta-pill bz-ack-pill">
                   <app-bz-icon name="check" [size]="13"></app-bz-icon>
-                  <span>Instruction Acknowledged</span>
+                  <span>{{ 'supTasks.ackTag' | t }}</span>
                 </span>
               }
 
               @if (task.evidencePhotos && task.evidencePhotos.length > 0) {
                 <span class="bz-meta-pill bz-photos-pill">
                   <app-bz-icon name="camera" [size]="13"></app-bz-icon>
-                  <span>{{ task.evidencePhotos.length }} Photo(s) Attached</span>
+                  <span>{{ 'supTasks.photosAttached' | t: { count: task.evidencePhotos.length } }}</span>
                 </span>
               }
             </div>
@@ -241,7 +263,7 @@
             <!-- PM INSTRUCTION DIRECTIVE -->
             @if (task.instructionText) {
               <div class="bz-directive-line">
-                <strong class="directive-lbl">PM Directive:</strong>
+                <strong class="directive-lbl">{{ 'supTasks.pmDirective' | t }}</strong>
                 <span>{{ task.instructionText }}</span>
               </div>
             }
@@ -251,11 +273,11 @@
               <div class="bz-rework-banner">
                 <div class="bz-rework-head">
                   <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
-                  <strong>CORRECTION REQUIRED BY PM:</strong>
+                  <strong>{{ 'supTasks.correctionRequired' | t }}</strong>
                 </div>
                 <p class="bz-rework-msg">"{{ task.pmReturnReason }}"</p>
                 <div class="bz-rework-foot text-xs text-rose-800">
-                  Resubmit with requested photographic evidence or corrected quantities to resume PM review.
+                  {{ 'supTasks.correctionHint' | t }}
                 </div>
               </div>
             }
@@ -265,8 +287,14 @@
               <div class="bz-awaiting-banner">
                 <app-bz-icon name="clock" [size]="14" class="text-amber-600"></app-bz-icon>
                 <div class="text-xs text-amber-900">
-                  <strong>Completed &amp; Awaiting PM Verification:</strong>
-                  <span> Field completion evidence submitted{{ task.completedAt ? ' on ' + formatDate(task.completedAt) : '' }}. Under internal PM inspection before publication to client owner.</span>
+                  <strong>{{ 'supTasks.awaitingTitle' | t }}</strong>
+                  <span>
+                    {{ 'supTasks.awaitingBodyPrefix' | t }}
+                    @if (task.completedAt) {
+                      {{ 'supTasks.awaitingBodyOn' | t: { date: formatDate(task.completedAt) } }}
+                    }
+                    {{ 'supTasks.awaitingBodySuffix' | t }}
+                  </span>
                 </div>
               </div>
             }
@@ -276,8 +304,8 @@
               <div class="bz-published-banner">
                 <app-bz-icon name="shield" [size]="14" class="text-emerald-600"></app-bz-icon>
                 <div class="text-xs text-emerald-900">
-                  <strong>Visible to Client Owner:</strong>
-                  <span> Verified by Contractor PM and published to Project Owner Mobile Application.</span>
+                  <strong>{{ 'supTasks.publishedTitle' | t }}</strong>
+                  <span> {{ 'supTasks.publishedBody' | t }}</span>
                 </div>
               </div>
             }
@@ -287,7 +315,7 @@
               <div class="bz-blocker-box">
                 <div class="bz-blocker-head">
                   <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
-                  <span>BLOCKER ESCALATED: {{ task.blockerCategory || 'Field Delay' }}</span>
+                  <span>{{ 'supTasks.blockerEscalated' | t: { category: task.blockerCategory || ('supTasks.fieldDelayFallback' | t) } }}</span>
                 </div>
                 <p class="bz-blocker-msg">{{ task.blockerReason }}</p>
               </div>
@@ -296,24 +324,24 @@
             <!-- EVIDENCE PHOTO THUMBNAILS GALLERY -->
             @if (task.evidencePhotos && task.evidencePhotos.length > 0) {
               <div class="bz-task-photos-gallery">
-                <span class="gallery-lbl">Verification Evidence:</span>
+                <span class="gallery-lbl">{{ 'supTasks.verificationEvidenceLbl' | t }}</span>
                 <div class="gallery-thumbs-row">
                   @for (photo of task.evidencePhotos; track photo) {
                     <div
                       class="task-thumb-item"
-                      (click)="openLightbox(photo, task.title + ' Evidence')"
+                      (click)="openLightbox(photo, task.title)"
                       role="button"
                       tabindex="0"
                     >
                       <img [src]="photo" alt="Task evidence photo" />
-                      <span class="zoom-pill">Zoom</span>
+                      <span class="zoom-pill">{{ 'supTasks.zoomPill' | t }}</span>
                     </div>
                   }
                 </div>
               </div>
             }
 
-            <!-- ACTIONS (SUPERVISOR PERMITTED ONLY - NO PM CONTROLS) -->
+            <!-- ACTIONS -->
             <div class="bz-task-item-actions">
               @if (task.status === 'NotStarted') {
                 <button
@@ -322,7 +350,7 @@
                   (click)="acknowledgeTask(task.id)"
                 >
                   <app-bz-icon name="check" [size]="14"></app-bz-icon>
-                  <span>Acknowledge Instruction</span>
+                  <span>{{ 'supTasks.ackBtn' | t }}</span>
                 </button>
               }
 
@@ -333,7 +361,7 @@
                   (click)="openEvidenceModal(task)"
                 >
                   <app-bz-icon name="camera" [size]="14"></app-bz-icon>
-                  <span>Complete &amp; Attach Photos</span>
+                  <span>{{ 'supTasks.completeAttachBtn' | t }}</span>
                 </button>
                 <button
                   type="button"
@@ -341,7 +369,7 @@
                   (click)="openBlockerModal(task.id)"
                 >
                   <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
-                  <span>Flag Field Blocker</span>
+                  <span>{{ 'supTasks.flagBlockerBtn' | t }}</span>
                 </button>
               }
 
@@ -352,7 +380,7 @@
                   (click)="openEvidenceModal(task)"
                 >
                   <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
-                  <span>Resubmit Corrected Evidence</span>
+                  <span>{{ 'supTasks.resubmitBtn' | t }}</span>
                 </button>
                 <button
                   type="button"
@@ -360,7 +388,7 @@
                   (click)="openBlockerModal(task.id)"
                 >
                   <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
-                  <span>Flag Field Blocker</span>
+                  <span>{{ 'supTasks.flagBlockerBtn' | t }}</span>
                 </button>
               }
 
@@ -371,7 +399,7 @@
                   (click)="resolveBlocker(task.id)"
                 >
                   <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
-                  <span>Resolve &amp; Resume</span>
+                  <span>{{ 'supTasks.resolveResumeBtn' | t }}</span>
                 </button>
               }
 
@@ -382,7 +410,7 @@
                   (click)="openEvidenceModal(task)"
                 >
                   <app-bz-icon name="eye" [size]="14"></app-bz-icon>
-                  <span>View Submitted Evidence</span>
+                  <span>{{ 'supTasks.viewEvidenceBtn' | t }}</span>
                 </button>
               }
 
@@ -391,7 +419,7 @@
                 [queryParams]="{ tab: 'tasks' }"
                 class="bz-btn-action bz-btn-workspace"
               >
-                <span>Open Project Workspace</span>
+                <span>{{ 'supTasks.openWorkspaceBtn' | t }}</span>
                 <app-bz-icon name="arrow-right" [size]="13"></app-bz-icon>
               </a>
             </div>
@@ -417,41 +445,46 @@
         <div class="bz-modal-header">
           <div class="bz-modal-title-group">
             <app-bz-icon name="alert-triangle" [size]="20" color="var(--bz-warning)"></app-bz-icon>
-            <h3 class="bz-modal-title">Flag Field Work Blocker</h3>
+            <h3 class="bz-modal-title">{{ 'supTasks.blockerModalTitle' | t }}</h3>
           </div>
-          <button type="button" class="bz-close-btn" (click)="closeBlockerModal()" aria-label="Close dialog">
+          <button
+            type="button"
+            class="bz-close-btn"
+            (click)="closeBlockerModal()"
+            [attr.aria-label]="'supTasks.closeAria' | t"
+          >
             ✕
           </button>
         </div>
 
         <div class="bz-modal-body">
           <p class="bz-modal-info">
-            Flagging a blocker immediately escalates this item to the Project Manager's active project dashboard.
+            {{ 'supTasks.blockerModalInfo' | t }}
           </p>
 
           <div class="bz-form-group">
-            <label class="bz-form-label" for="taskBlockerCategory">Blocker Category</label>
+            <label class="bz-form-label" for="taskBlockerCategory">{{ 'supTasks.blockerCategoryLbl' | t }}</label>
             <select
               id="taskBlockerCategory"
               class="bz-form-select"
               [ngModel]="selectedBlockerCategory()"
               (ngModelChange)="selectedBlockerCategory.set($event)"
             >
-              <option value="Material Delay">Material Delay / Supply Shortage</option>
-              <option value="Weather Interruption">Severe Weather Interruption</option>
-              <option value="Drawing Clarification">Drawing / Engineering Clarification Required</option>
-              <option value="Labour Shortage">Subcontractor / Labour Gang Shortage</option>
-              <option value="Safety Concern">Site Safety / Structural Hazard</option>
+              <option value="Material Delay">{{ 'supWs.catMaterialDelay' | t }}</option>
+              <option value="Weather Interruption">{{ 'supWs.catWeather' | t }}</option>
+              <option value="Drawing Clarification">{{ 'supWs.catDrawing' | t }}</option>
+              <option value="Labour Shortage">{{ 'supWs.catLabour' | t }}</option>
+              <option value="Safety Concern">{{ 'supWs.catSafety' | t }}</option>
             </select>
           </div>
 
           <div class="bz-form-group">
-            <label class="bz-form-label" for="taskBlockerReason">Blocker Description / Impediment *</label>
+            <label class="bz-form-label" for="taskBlockerReason">{{ 'supTasks.blockerReasonLbl' | t }}</label>
             <textarea
               id="taskBlockerReason"
               class="bz-form-textarea"
               rows="4"
-              placeholder="Describe exact field bottleneck, zone location, and estimated delay..."
+              [placeholder]="'supTasks.blockerReasonPlaceholder' | t"
               [ngModel]="blockerReasonText()"
               (ngModelChange)="blockerReasonText.set($event)"
             ></textarea>
@@ -460,7 +493,7 @@
 
         <div class="bz-modal-footer">
           <button type="button" class="bz-btn-secondary" (click)="closeBlockerModal()">
-            Cancel
+            {{ 'supTasks.cancelBtn' | t }}
           </button>
           <button
             type="button"
@@ -469,7 +502,7 @@
             (click)="submitBlocker()"
           >
             <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
-            <span>Confirm &amp; Escalate Blocker</span>
+            <span>{{ 'supTasks.confirmBlockerBtn' | t }}</span>
           </button>
         </div>
       </div>
@@ -485,7 +518,12 @@
             <app-bz-icon name="camera" [size]="16"></app-bz-icon>
             <span class="font-semibold text-xs">{{ lightboxCaption() }}</span>
           </div>
-          <button type="button" class="bz-lightbox-close" (click)="closeLightbox()" aria-label="Close">
+          <button
+            type="button"
+            class="bz-lightbox-close"
+            (click)="closeLightbox()"
+            [attr.aria-label]="'supTasks.closeAria' | t"
+          >
             ✕
           </button>
         </div>

@@ -4,8 +4,8 @@
     <div class="bz-alert bz-alert-warning mb-3" role="status">
       <app-bz-icon name="wifi-off" class="alert-icon"></app-bz-icon>
       <div class="alert-content">
-        <strong>Offline Mode Active:</strong>
-        <span> Reports and review actions will synchronize once network connectivity resumes.</span>
+        <strong>{{ 'siteOps.offlineActiveTitle' | t }}</strong>
+        <span> {{ 'siteOps.offlineActiveBody' | t }}</span>
       </div>
     </div>
   }
@@ -14,9 +14,9 @@
     <div class="bz-alert bz-alert-danger mb-3" role="alert">
       <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
       <div class="alert-content">
-        <strong>Attention:</strong> <span>{{ actionError() }}</span>
+        <strong>{{ 'siteOps.attentionTitle' | t }}</strong> <span>{{ actionError() }}</span>
       </div>
-      <button type="button" class="bz-alert-close" (click)="actionError.set(null)" aria-label="Dismiss">
+      <button type="button" class="bz-alert-close" (click)="actionError.set(null)" [attr.aria-label]="'siteOps.dismissAria' | t">
         <app-bz-icon name="x" [size]="14"></app-bz-icon>
       </button>
     </div>
@@ -28,7 +28,7 @@
       <div class="alert-content">
         <span>{{ actionMessage() }}</span>
       </div>
-      <button type="button" class="bz-alert-close" (click)="actionMessage.set(null)" aria-label="Dismiss">
+      <button type="button" class="bz-alert-close" (click)="actionMessage.set(null)" [attr.aria-label]="'siteOps.dismissAria' | t">
         <app-bz-icon name="x" [size]="14"></app-bz-icon>
       </button>
     </div>
@@ -38,17 +38,17 @@
   <div class="bz-tab-header-row mb-3">
     <div>
       <div class="bz-badge-row mb-1">
-        <span class="bz-tag-pill bz-tag-pm" *ngIf="isPm()">PM Execution Gate</span>
+        <span class="bz-tag-pill bz-tag-pm" *ngIf="isPm()">{{ 'siteOps.pmGateBadge' | t }}</span>
       </div>
-      <h2 class="bz-tab-title">Daily Workforce &amp; Site Execution Reports</h2>
+      <h2 class="bz-tab-title">{{ 'siteOps.pageTitle' | t }}</h2>
       <p class="bz-tab-subtitle">
-        Review daily site labour attendance rolls, verify morning muster photos, and inspect &amp; publish daily logs to the Project Owner.
+        {{ 'siteOps.pageSub' | t }}
       </p>
     </div>
 
     <div class="bz-date-picker-wrap">
       <app-bz-icon name="calendar" [size]="14" style="color: #64748B;"></app-bz-icon>
-      <label class="bz-date-label" for="ops-date">Site Date:</label>
+      <label class="bz-date-label" for="ops-date">{{ 'siteOps.siteDateLbl' | t }}</label>
       <input
         id="ops-date"
         type="date"
@@ -63,58 +63,58 @@
   <div class="bz-kpi-grid mb-4" [class.is-pm]="isPm()">
     <div class="bz-kpi-card">
       <div class="bz-kpi-top flex-between mb-1">
-        <span class="bz-kpi-label">Today's Attendance</span>
+        <span class="bz-kpi-label">{{ 'siteOps.kpiTodayAttendance' | t }}</span>
         <app-bz-icon name="user" [size]="14" style="color: #64748B;"></app-bz-icon>
       </div>
       <div class="bz-kpi-val">{{ presentWorkersCount() }} <small>/ {{ workers().length }}</small></div>
-      <div class="bz-kpi-foot">On-site labour headcount</div>
+      <div class="bz-kpi-foot">{{ 'siteOps.kpiHeadcountFoot' | t }}</div>
     </div>
 
     <div class="bz-kpi-card">
       <div class="bz-kpi-top flex-between mb-1">
-        <span class="bz-kpi-label">Morning Muster Roll</span>
+        <span class="bz-kpi-label">{{ 'siteOps.kpiMorningMuster' | t }}</span>
         <app-bz-icon name="camera" [size]="14" style="color: #64748B;"></app-bz-icon>
       </div>
       <div class="bz-kpi-val">
         @if (dayMuster(); as m) {
           <span [class.text-success]="m.status === 'VerifiedLocked'" [class.text-warning]="m.status === 'PendingVerification'">
-            {{ m.status === 'VerifiedLocked' ? 'Verified' : (m.status === 'PendingVerification' ? 'Pending PM' : m.status) }}
+            {{ m.status === 'VerifiedLocked' ? ('siteOps.musterVerified' | t) : (m.status === 'PendingVerification' ? ('siteOps.musterPendingPm' | t) : i18n.statusLabel(m.status)) }}
           </span>
         } @else {
-          <span class="text-muted">Not Submitted</span>
+          <span class="text-muted">{{ 'siteOps.musterNotSubmitted' | t }}</span>
         }
       </div>
-      <div class="bz-kpi-foot">24h auto-purge compliance</div>
+      <div class="bz-kpi-foot">{{ 'siteOps.kpiAutoPurgeFoot' | t }}</div>
     </div>
 
     <div class="bz-kpi-card">
       <div class="bz-kpi-top flex-between mb-1">
-        <span class="bz-kpi-label">Daily Reports for Review</span>
+        <span class="bz-kpi-label">{{ 'siteOps.kpiReportsReview' | t }}</span>
         <app-bz-icon name="clipboard" [size]="14" style="color: #64748B;"></app-bz-icon>
       </div>
       <div class="bz-kpi-val" [class.text-warning]="awaitingReviewCount() > 0">
-        {{ awaitingReviewCount() }} <small>Pending</small>
+        {{ awaitingReviewCount() }} <small>{{ 'siteOps.pendingLabel' | t }}</small>
       </div>
-      <div class="bz-kpi-foot">{{ allReports().length }} total logs recorded</div>
+      <div class="bz-kpi-foot">{{ 'siteOps.totalLogsRecorded' | t: { count: allReports().length } }}</div>
     </div>
 
     <div class="bz-kpi-card">
       <div class="bz-kpi-top flex-between mb-1">
-        <span class="bz-kpi-label">Half Day / Absent</span>
+        <span class="bz-kpi-label">{{ 'siteOps.kpiHalfAbsent' | t }}</span>
         <app-bz-icon name="clock" [size]="14" style="color: #64748B;"></app-bz-icon>
       </div>
       <div class="bz-kpi-val">{{ halfDayCount() }} <small>/ {{ absentCount() }}</small></div>
-      <div class="bz-kpi-foot">{{ totalManHours() }} total man-hours</div>
+      <div class="bz-kpi-foot">{{ 'siteOps.totalManHours' | t: { hours: totalManHours() } }}</div>
     </div>
 
     @if (isPm()) {
       <div class="bz-kpi-card bz-kpi-commercial">
         <div class="bz-kpi-top flex-between mb-1">
-          <span class="bz-kpi-label">Est. Day Wages (PM Only)</span>
+          <span class="bz-kpi-label">{{ 'siteOps.kpiDayWages' | t }}</span>
           <app-bz-icon name="wallet" [size]="14" style="color: #2563EB;"></app-bz-icon>
         </div>
         <div class="bz-kpi-val text-primary">{{ formatMoney(estDayWagesLkr()) }}</div>
-        <div class="bz-kpi-foot">Accrued site payroll estimate</div>
+        <div class="bz-kpi-foot">{{ 'siteOps.accruedPayrollFoot' | t }}</div>
       </div>
     }
   </div>
@@ -125,8 +125,8 @@
     <section class="bz-card bz-workforce-col" aria-labelledby="muster-roll-heading">
       <div class="bz-col-header mb-3">
         <div>
-          <h3 id="muster-roll-heading" class="bz-col-title">Site Labour Muster Roll</h3>
-          <p class="bz-col-sub">Roster attendance records for {{ selectedDate() }}.</p>
+          <h3 id="muster-roll-heading" class="bz-col-title">{{ 'siteOps.musterRollHeading' | t }}</h3>
+          <p class="bz-col-sub">{{ 'siteOps.musterRosterSub' | t: { date: selectedDate() } }}</p>
         </div>
         <div class="bz-col-actions">
           <button
@@ -135,16 +135,16 @@
             (click)="showAddWorkerDrawer.set(!showAddWorkerDrawer())"
           >
             <app-bz-icon [name]="showAddWorkerDrawer() ? 'x' : 'plus'" [size]="13"></app-bz-icon>
-            <span>{{ showAddWorkerDrawer() ? 'Cancel' : 'Register Labour' }}</span>
+            <span>{{ showAddWorkerDrawer() ? ('siteOps.cancel' | t) : ('siteOps.registerLabourBtn' | t) }}</span>
           </button>
           <button
             type="button"
             class="bz-btn bz-btn-sm bz-btn-secondary"
             (click)="markAllRemainingPresent()"
-            title="Mark all workers present"
+            [title]="'siteOps.allPresentTitle' | t"
           >
             <app-bz-icon name="check" [size]="13"></app-bz-icon>
-            <span>All Present</span>
+            <span>{{ 'siteOps.allPresentBtn' | t }}</span>
           </button>
         </div>
       </div>
@@ -156,26 +156,26 @@
             <div class="bz-verify-header">
               <div class="bz-verify-title">
                 <app-bz-icon name="camera" [size]="15"></app-bz-icon>
-                <strong>Morning Muster Photo — Pending PM Verification</strong>
+                <strong>{{ 'siteOps.musterPendingTitle' | t }}</strong>
               </div>
-              <span class="bz-badge bz-badge-warning">Awaiting PM</span>
+              <span class="bz-badge bz-badge-warning">{{ 'siteOps.awaitingPmBadge' | t }}</span>
             </div>
 
             <div class="bz-verify-content mt-2">
               @if (m.photoUrl) {
                 <div
                   class="bz-muster-thumb"
-                  (click)="openLightbox(m.photoUrl, 'Morning Muster Photo (' + selectedDate() + ')')"
-                  title="Click to zoom and inspect crew"
+                  (click)="openLightbox(m.photoUrl, i18n.t('siteOps.musterPhotoCaption', { date: selectedDate() }))"
+                  [title]="'siteOps.musterZoomTitle' | t"
                   tabindex="0"
                   role="button"
                 >
-                  <img [src]="m.photoUrl" alt="Morning muster inspection" />
-                  <span class="zoom-tag">Inspect</span>
+                  <img [src]="m.photoUrl" [alt]="'siteOps.musterAlt' | t" />
+                  <span class="zoom-tag">{{ 'siteOps.inspectTag' | t }}</span>
                 </div>
               }
               <div class="bz-verify-desc">
-                <span>Verify that the crew headcount in the photo matches the marked attendance rows below.</span>
+                <span>{{ 'siteOps.verifyMusterDesc' | t }}</span>
                 @if (isPm()) {
                   <div class="bz-verify-actions mt-2">
                     <button
@@ -184,14 +184,14 @@
                       (click)="verifyMuster(true)"
                     >
                       <app-bz-icon name="check" [size]="13"></app-bz-icon>
-                      <span>Verify &amp; Lock Attendance (Auto-Purge Photo)</span>
+                      <span>{{ 'siteOps.verifyLockBtn' | t }}</span>
                     </button>
                     <button
                       type="button"
                       class="bz-btn bz-btn-sm bz-btn-outline-danger"
                       (click)="showFlagInput.set(!showFlagInput())"
                     >
-                      <span>Flag Discrepancy</span>
+                      <span>{{ 'siteOps.flagDiscrepancyBtn' | t }}</span>
                     </button>
                   </div>
                 }
@@ -203,12 +203,12 @@
                 <input
                   type="text"
                   class="bz-input bz-input-sm"
-                  placeholder="Explain mismatch (e.g. Photo shows 12 workers, but 16 marked present)..."
+                  [placeholder]="'siteOps.flagPlaceholder' | t"
                   [ngModel]="flagReasonText()"
                   (ngModelChange)="flagReasonText.set($event)"
                 />
                 <button type="button" class="bz-btn bz-btn-sm bz-btn-danger" (click)="verifyMuster(false)">
-                  Send Flag to Supervisor
+                  {{ 'siteOps.sendFlagBtn' | t }}
                 </button>
               </div>
             }
@@ -217,16 +217,16 @@
           <div class="bz-alert bz-alert-success mb-3">
             <app-bz-icon name="check-circle" class="alert-icon"></app-bz-icon>
             <div class="alert-content">
-              <strong>Attendance Verified &amp; Locked:</strong>
-              <span> Confirmed by {{ m.verifiedByPmName || 'Contractor PM' }}. Morning muster photo was auto-purged from storage per privacy policy.</span>
+              <strong>{{ 'siteOps.verifiedLockedTitle' | t }}</strong>
+              <span> {{ 'siteOps.verifiedLockedBody' | t: { pm: m.verifiedByPmName || 'Contractor PM' } }}</span>
             </div>
           </div>
         } @else if (m.status === 'FlaggedDiscrepancy') {
           <div class="bz-alert bz-alert-danger mb-3">
             <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
             <div class="alert-content">
-              <strong>Muster Discrepancy Flagged by PM:</strong>
-              <span> "{{ m.pmNotes || 'Recount crew and submit fresh wide-angle muster photo.' }}"</span>
+              <strong>{{ 'siteOps.musterDiscrepancyTitle' | t }}</strong>
+              <span> "{{ m.pmNotes || ('siteOps.musterDefaultFlagNote' | t) }}"</span>
             </div>
           </div>
         }
@@ -235,21 +235,21 @@
       <!-- Collapsible Register Labourer Drawer -->
       @if (showAddWorkerDrawer()) {
         <div class="bz-register-box mb-3">
-          <h4 class="register-box-title">Register Non-Login Site Labourer</h4>
+          <h4 class="register-box-title">{{ 'siteOps.registerBoxTitle' | t }}</h4>
           <div class="register-form-grid">
             <div class="bz-field">
-              <label class="bz-label" for="labour-name">Full Name *</label>
+              <label class="bz-label" for="labour-name">{{ 'siteOps.fullNameLbl' | t }}</label>
               <input
                 id="labour-name"
                 type="text"
                 class="bz-input bz-input-sm"
-                placeholder="e.g. Sunil Gunaratne"
+                [placeholder]="'siteOps.fullNamePlaceholder' | t"
                 [ngModel]="newWorkerName()"
                 (ngModelChange)="newWorkerName.set($event)"
               />
             </div>
             <div class="bz-field">
-              <label class="bz-label" for="labour-trade">Trade / Skill</label>
+              <label class="bz-label" for="labour-trade">{{ 'siteOps.tradeSkillLbl' | t }}</label>
               <select
                 id="labour-trade"
                 class="bz-select bz-select-sm"
@@ -272,7 +272,7 @@
               [disabled]="!newWorkerName().trim()"
               (click)="addLabourer()"
             >
-              Add to Site Muster
+              {{ 'siteOps.addToMusterBtn' | t }}
             </button>
           </div>
         </div>
@@ -289,7 +289,7 @@
                 <div class="worker-trade-line">
                   <span class="trade-chip">{{ w.trade }}</span>
                   @if (isPm()) {
-                    <span class="wage-rate">Rate: LKR {{ (w.dailyRateLkr || 4800).toLocaleString() }}/day</span>
+                    <span class="wage-rate">{{ 'siteOps.wageRateMeta' | t: { rate: (w.dailyRateLkr || 4800).toLocaleString() } }}</span>
                   }
                 </div>
               </div>
@@ -303,7 +303,7 @@
                   [class.active]="recordFor(w.id)?.status === 'Present'"
                   (click)="markAttendance(w.id, 'Present')"
                 >
-                  Present (8h)
+                  {{ 'siteOps.present8h' | t }}
                 </button>
                 <button
                   type="button"
@@ -311,7 +311,7 @@
                   [class.active]="recordFor(w.id)?.status === 'HalfDay'"
                   (click)="markAttendance(w.id, 'HalfDay')"
                 >
-                  Half Day (4h)
+                  {{ 'siteOps.halfDay4h' | t }}
                 </button>
                 <button
                   type="button"
@@ -319,7 +319,7 @@
                   [class.active]="recordFor(w.id)?.status === 'Absent'"
                   (click)="markAttendance(w.id, 'Absent')"
                 >
-                  Absent
+                  {{ 'siteOps.absent' | t }}
                 </button>
               </div>
             </div>
@@ -333,10 +333,10 @@
       <div class="bz-col-header mb-3">
         <div>
           <div class="bz-badge-row mb-1">
-            <span class="bz-tag-pill">Daily Logs Queue</span>
+            <span class="bz-tag-pill">{{ 'siteOps.dailyLogsPill' | t }}</span>
           </div>
-          <h3 id="reports-review-heading" class="bz-col-title">Daily Site Reports &amp; Evidence Inspector</h3>
-          <p class="bz-col-sub">Inspect supervisor daily progress, review photo evidence, and publish to Client Owner.</p>
+          <h3 id="reports-review-heading" class="bz-col-title">{{ 'siteOps.reportsReviewHeading' | t }}</h3>
+          <p class="bz-col-sub">{{ 'siteOps.reportsReviewSub' | t }}</p>
         </div>
       </div>
 
@@ -348,7 +348,7 @@
           [class.active]="statusFilter() === 'ALL'"
           (click)="statusFilter.set('ALL')"
         >
-          All ({{ allReports().length }})
+          {{ 'siteOps.filterAll' | t: { count: allReports().length } }}
         </button>
         <button
           type="button"
@@ -356,7 +356,7 @@
           [class.active]="statusFilter() === 'Submitted'"
           (click)="statusFilter.set('Submitted')"
         >
-          Awaiting Review ({{ awaitingReviewCount() }})
+          {{ 'siteOps.filterAwaiting' | t: { count: awaitingReviewCount() } }}
         </button>
         <button
           type="button"
@@ -364,7 +364,7 @@
           [class.active]="statusFilter() === 'InReview'"
           (click)="statusFilter.set('InReview')"
         >
-          In Review ({{ inReviewCount() }})
+          {{ 'siteOps.filterInReview' | t: { count: inReviewCount() } }}
         </button>
         <button
           type="button"
@@ -372,7 +372,7 @@
           [class.active]="statusFilter() === 'Returned'"
           (click)="statusFilter.set('Returned')"
         >
-          Returned ({{ returnedCount() }})
+          {{ 'siteOps.filterReturned' | t: { count: returnedCount() } }}
         </button>
         <button
           type="button"
@@ -380,7 +380,7 @@
           [class.active]="statusFilter() === 'Published'"
           (click)="statusFilter.set('Published')"
         >
-          Published to Owner ({{ publishedCount() }})
+          {{ 'siteOps.filterPublished' | t: { count: publishedCount() } }}
         </button>
       </div>
 
@@ -389,8 +389,8 @@
         <app-state-feedback
           state="empty"
           emptyIcon="clipboard"
-          title="No Daily Reports in this View"
-          message="There are no daily reports matching the selected status filter."
+          [title]="'siteOps.emptyReportsTitle' | t"
+          [message]="'siteOps.emptyReportsMsg' | t"
         ></app-state-feedback>
       } @else {
         <div class="bz-reports-feed">
@@ -401,17 +401,17 @@
                   <app-bz-icon name="calendar" [size]="14"></app-bz-icon>
                   <strong class="report-date">{{ report.reportDate }}</strong>
                   <span class="report-version-badge">v{{ report.version }}</span>
-                  <span class="report-stage-tag">{{ report.constructionStage || 'General Site Execution' }}</span>
+                  <span class="report-stage-tag">{{ report.constructionStage || ('siteOps.generalSiteExec' | t) }}</span>
                 </div>
                 <app-status-badge [status]="report.pmReviewStatus"></app-status-badge>
               </div>
 
               <div class="bz-report-author-meta mb-2">
-                <span>Author: <strong>{{ report.submittedByName }}</strong></span>
+                <span>{{ 'siteOps.authorLbl' | t }} <strong>{{ report.submittedByName }}</strong></span>
                 <span>&middot;</span>
-                <span>Weather: <strong>{{ report.weather }}</strong> (Delay: {{ report.delayHours }}h)</span>
+                <span>{{ 'siteOps.weatherLbl' | t }} <strong>{{ report.weather }}</strong> {{ 'siteOps.delayHoursMeta' | t: { hours: report.delayHours } }}</span>
                 <span>&middot;</span>
-                <span>Headcount: <strong>{{ report.headcount }} Crew</strong></span>
+                <span>{{ 'siteOps.headcountLbl' | t }} <strong>{{ 'siteOps.crewCount' | t: { count: report.headcount } }}</strong></span>
               </div>
 
               <!-- Work Executed Summary -->
@@ -419,21 +419,21 @@
 
               @if (report.quantitiesCompleted) {
                 <div class="bz-report-quantities mb-2">
-                  <strong>Quantities Completed:</strong> <span>{{ report.quantitiesCompleted }}</span>
+                  <strong>{{ 'siteOps.quantitiesCompletedLbl' | t }}</strong> <span>{{ report.quantitiesCompleted }}</span>
                 </div>
               }
 
               @if (report.blockerNotes) {
                 <div class="bz-report-alert blocker mb-2">
                   <app-bz-icon name="alert-circle" [size]="12"></app-bz-icon>
-                  <span>Blocker Note: {{ report.blockerNotes }}</span>
+                  <span>{{ 'siteOps.blockerNoteMeta' | t: { note: report.blockerNotes } }}</span>
                 </div>
               }
 
               @if (report.safetyNotes) {
                 <div class="bz-report-alert safety mb-2">
                   <app-bz-icon name="shield" [size]="12"></app-bz-icon>
-                  <span>Toolbox &amp; Safety: {{ report.safetyNotes }}</span>
+                  <span>{{ 'siteOps.safetyNoteMeta' | t: { note: report.safetyNotes } }}</span>
                 </div>
               }
 
@@ -442,19 +442,19 @@
                 <div class="bz-evidence-gallery mb-3">
                   <div class="gallery-heading">
                     <app-bz-icon name="camera" [size]="12"></app-bz-icon>
-                    <span>Site Photo Evidence ({{ report.photos.length }} Photos)</span>
+                    <span>{{ 'siteOps.sitePhotoEvidenceCount' | t: { count: report.photos.length } }}</span>
                   </div>
                   <div class="gallery-thumbs">
                     @for (photo of report.photos; track $index) {
                       <div
                         class="gallery-thumb-card"
-                        (click)="openLightbox(photo, 'Site Evidence: ' + report.reportDate + ' (' + ($index + 1) + '/' + report.photos.length + ')')"
-                        title="Click to view full-size photo evidence"
+                        (click)="openLightbox(photo, i18n.t('siteOps.siteEvidenceCaption', { date: report.reportDate, idx: $index + 1, total: report.photos!.length }))"
+                        [title]="'siteOps.photoZoomTitle' | t"
                         tabindex="0"
                         role="button"
                       >
                         <img [src]="photo" alt="Daily progress evidence" />
-                        <span class="zoom-pill">Zoom</span>
+                        <span class="zoom-pill">{{ 'siteOps.zoomTag' | t }}</span>
                       </div>
                     }
                   </div>
@@ -466,10 +466,10 @@
                 <div class="bz-pm-return-box mb-3">
                   <div class="return-box-title">
                     <app-bz-icon name="alert-circle" [size]="13"></app-bz-icon>
-                    <strong>PM Correction Notice:</strong>
+                    <strong>{{ 'siteOps.pmCorrectionNotice' | t }}</strong>
                   </div>
                   <p class="return-box-reason">"{{ report.pmComment }}"</p>
-                  <span class="return-box-foot">Waiting for Site Supervisor to edit and submit corrected revision.</span>
+                  <span class="return-box-foot">{{ 'siteOps.waitingSupEdit' | t }}</span>
                 </div>
               }
 
@@ -478,8 +478,8 @@
                 <div class="bz-published-banner mb-3">
                   <app-bz-icon name="check-circle" class="banner-icon"></app-bz-icon>
                   <div class="banner-text">
-                    <strong>Published to Client Owner:</strong>
-                    <span> Verified by {{ report.publishedByName || 'Contractor PM' }} on {{ report.publishedAt || 'today' }}. Visible in Owner Mobile App.</span>
+                    <strong>{{ 'siteOps.publishedToOwnerTitle' | t }}</strong>
+                    <span> {{ 'siteOps.publishedToOwnerBody' | t: { pm: report.publishedByName || 'Contractor PM', date: report.publishedAt || ('siteOps.todayFallback' | t) } }}</span>
                   </div>
                 </div>
               }
@@ -494,7 +494,7 @@
                       (click)="startReview(report)"
                     >
                       <app-bz-icon name="eye" [size]="13"></app-bz-icon>
-                      <span>Start PM Review</span>
+                      <span>{{ 'siteOps.startReviewBtn' | t }}</span>
                     </button>
                     <button
                       type="button"
@@ -502,7 +502,7 @@
                       (click)="openReturnModal(report)"
                     >
                       <app-bz-icon name="undo" [size]="13"></app-bz-icon>
-                      <span>Return for Correction</span>
+                      <span>{{ 'siteOps.returnCorrectionBtn' | t }}</span>
                     </button>
                   }
 
@@ -513,7 +513,7 @@
                       (click)="openPublishModal(report)"
                     >
                       <app-bz-icon name="send" [size]="13"></app-bz-icon>
-                      <span>Publish to Owner</span>
+                      <span>{{ 'siteOps.publishToOwnerBtn' | t }}</span>
                     </button>
                     <button
                       type="button"
@@ -521,7 +521,7 @@
                       (click)="openReturnModal(report)"
                     >
                       <app-bz-icon name="undo" [size]="13"></app-bz-icon>
-                      <span>Return for Correction</span>
+                      <span>{{ 'siteOps.returnCorrectionBtn' | t }}</span>
                     </button>
                   }
 
@@ -532,7 +532,7 @@
                     (click)="toggleHistory(report.id)"
                   >
                     <app-bz-icon name="clock" [size]="12"></app-bz-icon>
-                    <span>{{ isHistoryExpanded(report.id) ? 'Hide History' : 'Version History (' + (report.history?.length || 1) + ')' }}</span>
+                    <span>{{ isHistoryExpanded(report.id) ? ('siteOps.hideHistoryBtn' | t) : ('siteOps.versionHistoryBtn' | t: { count: report.history?.length || 1 }) }}</span>
                   </button>
                 </div>
               }
@@ -542,7 +542,7 @@
                 <div class="bz-history-timeline-box mt-3">
                   <div class="timeline-title">
                     <app-bz-icon name="clock" [size]="12"></app-bz-icon>
-                    <strong>Revision &amp; Decision Audit History (Report #{{ report.id }})</strong>
+                    <strong>{{ 'siteOps.auditTimelineTitle' | t: { id: report.id } }}</strong>
                   </div>
 
                   <div class="timeline-events">
@@ -559,7 +559,7 @@
                             <div class="event-notes">"{{ event.notes }}"</div>
                           }
                           @if (event.photoCount !== undefined && event.photoCount > 0) {
-                            <span class="event-photos-tag">📸 {{ event.photoCount }} Photos Snapshot</span>
+                            <span class="event-photos-tag">{{ 'siteOps.photosSnapshot' | t: { count: event.photoCount } }}</span>
                           }
                         </div>
                       </div>
@@ -581,21 +581,21 @@
         <div class="bz-modal-head">
           <div class="flex-row items-center gap-2">
             <app-bz-icon name="undo" class="text-danger" [size]="18"></app-bz-icon>
-            <h3 id="return-modal-title" class="font-bold text-base m-0 text-white">Return Daily Report for Correction</h3>
+            <h3 id="return-modal-title" class="font-bold text-base m-0 text-white">{{ 'siteOps.returnModalTitle' | t }}</h3>
           </div>
-          <button type="button" class="bz-btn-ghost text-white" (click)="closeReturnModal()" aria-label="Close">
+          <button type="button" class="bz-btn-ghost text-white" (click)="closeReturnModal()" [attr.aria-label]="'shared.close' | t">
             <app-bz-icon name="x" [size]="18"></app-bz-icon>
           </button>
         </div>
 
         <div class="bz-modal-body">
           <p class="text-sm text-muted mb-2">
-            Returning this report will notify the Site Supervisor to rectify the noted discrepancies and resubmit a corrected revision (v{{ (activeReportForAction()?.version || 1) + 1 }}).
+            {{ 'siteOps.returnModalDesc' | t: { nextVer: (activeReportForAction()?.version || 1) + 1 } }}
           </p>
 
           <div class="bz-badge mb-3">
-            <strong>Report Date:</strong> {{ activeReportForAction()?.reportDate }} &middot;
-            <strong>Current Revision:</strong> v{{ activeReportForAction()?.version }}
+            <strong>{{ 'siteOps.reportDateLbl' | t }}</strong> {{ activeReportForAction()?.reportDate }} &middot;
+            <strong>{{ 'siteOps.currentRevLbl' | t }}</strong> v{{ activeReportForAction()?.version }}
           </div>
 
           @if (returnReasonError()) {
@@ -605,12 +605,12 @@
           }
 
           <div class="bz-field">
-            <label class="bz-label" for="return-reason">Correction Reason * (Mandatory)</label>
+            <label class="bz-label" for="return-reason">{{ 'siteOps.returnReasonLbl' | t }}</label>
             <textarea
               id="return-reason"
               class="bz-textarea"
               rows="4"
-              placeholder="Explain required corrections (e.g., attach missing beam junction photo, revise plastering quantities)..."
+              [placeholder]="'siteOps.returnReasonPlaceholder' | t"
               [ngModel]="returnReasonText()"
               (ngModelChange)="returnReasonText.set($event)"
             ></textarea>
@@ -619,7 +619,7 @@
 
         <div class="bz-modal-foot">
           <button type="button" class="bz-btn bz-btn-ghost" (click)="closeReturnModal()" [disabled]="actionInProgress()">
-            Cancel
+            {{ 'siteOps.cancel' | t }}
           </button>
           <button
             type="button"
@@ -628,7 +628,7 @@
             (click)="submitReturnForCorrection()"
             [disabled]="actionInProgress() || !returnReasonText().trim()"
           >
-            Confirm Return to Supervisor
+            {{ 'siteOps.confirmReturnBtn' | t }}
           </button>
         </div>
       </div>
@@ -642,9 +642,9 @@
         <div class="bz-modal-head">
           <div class="flex-row items-center gap-2">
             <app-bz-icon name="send" class="text-success" [size]="18"></app-bz-icon>
-            <h3 id="publish-modal-title" class="font-bold text-base m-0 text-white">Publish Daily Report to Project Owner</h3>
+            <h3 id="publish-modal-title" class="font-bold text-base m-0 text-white">{{ 'siteOps.publishModalTitle' | t }}</h3>
           </div>
-          <button type="button" class="bz-btn-ghost text-white" (click)="closePublishModal()" aria-label="Close">
+          <button type="button" class="bz-btn-ghost text-white" (click)="closePublishModal()" [attr.aria-label]="'shared.close' | t">
             <app-bz-icon name="x" [size]="18"></app-bz-icon>
           </button>
         </div>
@@ -653,38 +653,38 @@
           <div class="bz-alert bz-alert-success mb-3">
             <app-bz-icon name="shield"></app-bz-icon>
             <div>
-              <strong>Explicit Publication Gate:</strong>
-              <span> Only upon PM confirmation does this daily report, progress summary, and approved photos become visible to the Client Owner in their mobile application.</span>
+              <strong>{{ 'siteOps.explicitPubGateTitle' | t }}</strong>
+              <span> {{ 'siteOps.explicitPubGateBody' | t }}</span>
             </div>
           </div>
 
           <div class="bz-card p-3 mb-3" style="background:#f8fafc">
             <div class="flex-between text-xs mb-1">
-              <span class="text-muted">Report Date:</span>
+              <span class="text-muted">{{ 'siteOps.reportDateLbl' | t }}</span>
               <strong>{{ activeReportForAction()?.reportDate }}</strong>
             </div>
             <div class="flex-between text-xs mb-1">
-              <span class="text-muted">Revision:</span>
+              <span class="text-muted">{{ 'siteOps.currentRevLbl' | t }}</span>
               <strong>v{{ activeReportForAction()?.version }}</strong>
             </div>
             <div class="flex-between text-xs mb-1">
-              <span class="text-muted">Quantities:</span>
+              <span class="text-muted">{{ 'siteOps.quantitiesMeta' | t }}</span>
               <strong>{{ activeReportForAction()?.quantitiesCompleted }}</strong>
             </div>
             <div class="flex-between text-xs">
-              <span class="text-muted">Evidence:</span>
-              <strong>{{ activeReportForAction()?.photos?.length || 0 }} Verified Photos</strong>
+              <span class="text-muted">{{ 'siteOps.evidenceMeta' | t }}</span>
+              <strong>{{ 'siteOps.verifiedPhotosCount' | t: { count: activeReportForAction()?.photos?.length || 0 } }}</strong>
             </div>
           </div>
 
           <p class="text-xs text-muted fst-italic m-0">
-            Note: PM publication shares site progress evidence but does not constitute statutory milestone sign-off or financial claim approval.
+            {{ 'siteOps.pubModalDisclaimer' | t }}
           </p>
         </div>
 
         <div class="bz-modal-foot">
           <button type="button" class="bz-btn bz-btn-ghost" (click)="closePublishModal()" [disabled]="actionInProgress()">
-            Cancel
+            {{ 'siteOps.cancel' | t }}
           </button>
           <button
             type="button"
@@ -693,7 +693,7 @@
             (click)="confirmPublishToOwner()"
             [disabled]="actionInProgress()"
           >
-            Confirm &amp; Publish to Owner
+            {{ 'siteOps.confirmPublishOwnerBtn' | t }}
           </button>
         </div>
       </div>
@@ -707,9 +707,9 @@
         <div class="bz-lightbox-header">
           <div class="lightbox-title-row">
             <app-bz-icon name="camera" [size]="16"></app-bz-icon>
-            <strong>{{ lightboxCaption() || 'Field Photo Evidence' }}</strong>
+            <strong>{{ lightboxCaption() || ('siteOps.lightboxDefaultCaption' | t) }}</strong>
           </div>
-          <button type="button" class="bz-lightbox-close" (click)="closeLightbox()" aria-label="Close">
+          <button type="button" class="bz-lightbox-close" (click)="closeLightbox()" [attr.aria-label]="'shared.close' | t">
             <app-bz-icon name="x" [size]="18"></app-bz-icon>
           </button>
         </div>

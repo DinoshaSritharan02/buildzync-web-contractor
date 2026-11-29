@@ -4,20 +4,19 @@
     <header class="bz-page-header">
       <div>
         <div class="bz-breadcrumb">
-          <span>Supervisor</span>
+          <span>{{ 'supAtt.breadcrumbParent' | t }}</span>
           <span class="separator">/</span>
-          <span class="active">Workforce & Muster</span>
+          <span class="active">{{ 'supAtt.breadcrumbCurrent' | t }}</span>
         </div>
-        <h1 class="bz-page-title">Workforce Roll Call &amp; Morning Muster</h1>
+        <h1 class="bz-page-title">{{ 'supAtt.title' | t }}</h1>
         <p class="bz-page-subtitle">
-          Record daily site attendance by trade crew and submit morning muster proof to Contractor PM.
-          Wage rates and commercial payroll remain strictly confidential to Contractor PM.
+          {{ 'supAtt.subtitle' | t }}
         </p>
       </div>
       <div class="bz-header-actions">
         <button type="button" class="bz-btn bz-btn-outline" (click)="openWorkerDrawer()">
           <app-bz-icon name="plus" [size]="16"></app-bz-icon>
-          <span>Register Site Worker</span>
+          <span>{{ 'supAtt.registerSiteWorkerBtn' | t }}</span>
         </button>
       </div>
     </header>
@@ -28,8 +27,8 @@
     <div class="bz-alert bz-alert-warning" role="status">
       <app-bz-icon name="wifi-off" class="alert-icon"></app-bz-icon>
       <div class="alert-content">
-        <strong>Offline Mode Active:</strong>
-        <span> Attendance and muster entries are cached in memory/local storage and will sync once site connectivity resumes.</span>
+        <strong>{{ 'supAtt.offlineTitle' | t }}</strong>
+        <span> {{ 'supAtt.offlineBody' | t }}</span>
       </div>
     </div>
   }
@@ -39,9 +38,14 @@
     <div class="bz-alert bz-alert-danger" role="alert">
       <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
       <div class="alert-content">
-        <strong>Attention:</strong> <span>{{ actionError() }}</span>
+        <strong>{{ 'supAtt.attentionPrefix' | t }}</strong> <span>{{ actionError() }}</span>
       </div>
-      <button type="button" class="bz-alert-close" (click)="actionError.set(null)" aria-label="Dismiss">
+      <button
+        type="button"
+        class="bz-alert-close"
+        (click)="actionError.set(null)"
+        [attr.aria-label]="'supAtt.dismissAria' | t"
+      >
         <app-bz-icon name="x" [size]="14"></app-bz-icon>
       </button>
     </div>
@@ -53,7 +57,12 @@
       <div class="alert-content">
         <span>{{ actionMessage() }}</span>
       </div>
-      <button type="button" class="bz-alert-close" (click)="actionMessage.set(null)" aria-label="Dismiss">
+      <button
+        type="button"
+        class="bz-alert-close"
+        (click)="actionMessage.set(null)"
+        [attr.aria-label]="'supAtt.dismissAria' | t"
+      >
         <app-bz-icon name="x" [size]="14"></app-bz-icon>
       </button>
     </div>
@@ -64,7 +73,7 @@
     <div class="bz-controls-grid" [class.no-site-picker]="!!lockedProjectId()">
       @if (!lockedProjectId()) {
         <div class="bz-field">
-          <label class="bz-label" for="site-picker">Assigned Project Site</label>
+          <label class="bz-label" for="site-picker">{{ 'supAtt.siteLabel' | t }}</label>
           <select
             id="site-picker"
             class="bz-select"
@@ -79,7 +88,7 @@
       }
 
       <div class="bz-field">
-        <label class="bz-label" for="attendance-date">Attendance Date</label>
+        <label class="bz-label" for="attendance-date">{{ 'supAtt.dateLabel' | t }}</label>
         <input
           id="attendance-date"
           type="date"
@@ -90,18 +99,18 @@
       </div>
 
       <div class="bz-field">
-        <label class="bz-label" for="work-stage">Active Work Stage</label>
+        <label class="bz-label" for="work-stage">{{ 'supAtt.stageLabel' | t }}</label>
         <select
           id="work-stage"
           class="bz-select"
           [ngModel]="selectedStage()"
           (ngModelChange)="selectedStage.set($event)"
         >
-          <option value="Auto-detect Active Stage">Auto-detect Active Stage</option>
-          <option value="Substructure & Foundations">1. Substructure & Foundations</option>
-          <option value="Ground Floor Structure">2. Ground Floor Structure</option>
-          <option value="First Floor Slab & Columns">3. First Floor Slab & Columns</option>
-          <option value="Finishes & MEP Rough-in">4. Finishes & MEP Rough-in</option>
+          <option value="Auto-detect Active Stage">{{ 'supAtt.stageAuto' | t }}</option>
+          <option value="Substructure & Foundations">{{ 'supAtt.stageSubstructure' | t }}</option>
+          <option value="Ground Floor Structure">{{ 'supAtt.stageGroundFloor' | t }}</option>
+          <option value="First Floor Slab & Columns">{{ 'supAtt.stageFirstFloor' | t }}</option>
+          <option value="Finishes & MEP Rough-in">{{ 'supAtt.stageFinishes' | t }}</option>
         </select>
       </div>
     </div>
@@ -111,19 +120,19 @@
   <div class="bz-summary-bar">
     <div class="bz-stat-group">
       <div class="bz-stat-chip">
-        <span class="stat-label">Total Crew</span>
+        <span class="stat-label">{{ 'supAtt.statTotalCrew' | t }}</span>
         <span class="stat-value">{{ workers().length }}</span>
       </div>
       <div class="bz-stat-chip chip-present">
-        <span class="stat-label">Present (8h)</span>
+        <span class="stat-label">{{ 'supAtt.statPresent' | t }}</span>
         <span class="stat-value">{{ totalPresentCount() }}</span>
       </div>
       <div class="bz-stat-chip chip-half">
-        <span class="stat-label">Half Day (4h)</span>
+        <span class="stat-label">{{ 'supAtt.statHalfDay' | t }}</span>
         <span class="stat-value">{{ totalHalfDayCount() }}</span>
       </div>
       <div class="bz-stat-chip chip-absent">
-        <span class="stat-label">Absent</span>
+        <span class="stat-label">{{ 'supAtt.statAbsent' | t }}</span>
         <span class="stat-value">{{ totalAbsentCount() }}</span>
       </div>
     </div>
@@ -132,7 +141,7 @@
       @if (lockedProjectId()) {
         <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="openWorkerDrawer()">
           <app-bz-icon name="plus" [size]="14"></app-bz-icon>
-          <span>Register Worker</span>
+          <span>{{ 'supAtt.registerWorkerBtn' | t }}</span>
         </button>
       }
       <button
@@ -142,7 +151,7 @@
         (click)="markAllPresent()"
       >
         <app-bz-icon name="check" [size]="14"></app-bz-icon>
-        <span>Mark All Present</span>
+        <span>{{ 'supAtt.markAllPresentBtn' | t }}</span>
       </button>
     </div>
   </div>
@@ -152,11 +161,11 @@
     <div class="bz-muster-header">
       <div>
         <div class="bz-badge-row">
-          <span class="bz-privacy-pill">24h Privacy Auto-Purge</span>
+          <span class="bz-privacy-pill">{{ 'supAtt.privacyPill' | t }}</span>
         </div>
-        <h2 class="bz-card-title">Morning Crew Muster Proof ({{ selectedDate() }})</h2>
+        <h2 class="bz-card-title">{{ 'supAtt.musterTitle' | t: { date: selectedDate() } }}</h2>
         <p class="bz-card-subtitle">
-          Contractor PM verifies this site photo before approving roll call for payroll. Muster photo is auto-purged post-verification; zero photo exposure to Owner portal.
+          {{ 'supAtt.musterSubtitle' | t }}
         </p>
       </div>
 
@@ -164,7 +173,7 @@
         @if (dayMuster(); as dm) {
           <app-status-badge [status]="dm.status"></app-status-badge>
         } @else {
-          <span class="bz-badge bz-badge-neutral">Not Submitted Yet</span>
+          <span class="bz-badge bz-badge-neutral">{{ 'supAtt.notSubmittedYet' | t }}</span>
         }
       </div>
     </div>
@@ -173,8 +182,8 @@
       <div class="bz-locked-banner">
         <app-bz-icon name="lock" class="lock-icon"></app-bz-icon>
         <div>
-          <strong>Verified and Locked by Contractor PM:</strong>
-          <span> {{ dayMuster()?.verifiedByPmName || 'Contractor PM' }} locked attendance on {{ dayMuster()?.verifiedAt || 'today' }}. Muster photo auto-purged; rows are read-only.</span>
+          <strong>{{ 'supAtt.lockedTitle' | t }}</strong>
+          <span> {{ 'supAtt.lockedBody' | t: { name: dayMuster()?.verifiedByPmName || 'Contractor PM', date: dayMuster()?.verifiedAt || ('supAtt.todayFallback' | t) } }}</span>
         </div>
       </div>
     } @else {
@@ -182,15 +191,15 @@
         <div class="bz-discrepancy-banner">
           <app-bz-icon name="alert-circle" class="discrepancy-icon"></app-bz-icon>
           <div>
-            <strong>PM Discrepancy Flag:</strong>
-            <span> {{ dayMuster()?.notes || 'Please recount site workforce and re-upload a clear wide-angle muster photo.' }}</span>
+            <strong>{{ 'supAtt.discrepancyTitle' | t }}</strong>
+            <span> {{ dayMuster()?.notes || ('supAtt.discrepancyFallback' | t) }}</span>
           </div>
         </div>
       }
 
       <div class="bz-muster-upload-area">
         <app-image-upload-dropzone
-          label="Morning Crew Muster Photo (Single Image)"
+          [label]="'supAtt.musterDropzoneLabel' | t"
           [required]="true"
           [multiple]="false"
           [maxPhotos]="1"
@@ -202,7 +211,7 @@
           <input
             type="text"
             class="bz-input"
-            placeholder="Muster brief notes (e.g. 07:30 AM toolbox meeting completed, 14 workers present)..."
+            [placeholder]="'supAtt.musterNotesPlaceholder' | t"
             [ngModel]="musterNotes()"
             (ngModelChange)="musterNotes.set($event)"
           />
@@ -213,7 +222,7 @@
             [disabled]="!musterPhotoUrl()"
           >
             <app-bz-icon name="camera" [size]="16"></app-bz-icon>
-            <span>Submit Crew Muster to PM</span>
+            <span>{{ 'supAtt.submitMusterBtn' | t }}</span>
           </button>
         </div>
       </div>
@@ -223,19 +232,33 @@
   <!-- SECTION: Crew Attendance Grid -->
   <section class="bz-attendance-list-section">
     <div class="bz-section-heading-row">
-      <h2 class="bz-section-heading">Active Site Workforce ({{ workers().length }} Workers)</h2>
+      <h2 class="bz-section-heading">{{ 'supAtt.workforceHeading' | t: { count: workers().length } }}</h2>
       <span class="bz-confidential-notice">
         <app-bz-icon name="shield" [size]="13"></app-bz-icon>
-        <span>Wage rates strictly confidential</span>
+        <span>{{ 'supAtt.wageConfidentialNotice' | t }}</span>
       </span>
     </div>
 
-    @if (workers().length === 0) {
+    @if (opsService.isLoading() && workers().length === 0) {
+      <div class="bz-skeleton-card" aria-busy="true">
+        <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+        <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+        <div class="bz-skeleton bz-skeleton-metric-box"></div>
+      </div>
+    } @else if (opsService.loadError() && workers().length === 0) {
+      <app-state-feedback
+        state="error"
+        [title]="'shared.serverUnavailableTitle' | t"
+        [message]="opsService.loadError()!"
+        [retryable]="true"
+        (retry)="opsService.loadProjectOperations(effectiveProjId())"
+      />
+    } @else if (workers().length === 0) {
       <app-state-feedback
         state="empty"
         emptyIcon="users"
-        title="No Site Crew Registered"
-        message="Register site workers using the button above to begin logging daily roll call."
+        [title]="'supAtt.emptyCrewTitle' | t"
+        [message]="'supAtt.emptyCrewMsg' | t"
       ></app-state-feedback>
     } @else {
       <div class="bz-worker-grid">
@@ -258,14 +281,14 @@
                     <span class="bz-status-indicator" [class]="'status-' + rec.status.toLowerCase()">
                       <strong>{{ rec.status }}</strong> ({{ rec.hoursWorked }}h)
                     </span>
-                    <span class="bz-logged-by">&middot; Logged by {{ rec.recordedByName }}</span>
+                    <span class="bz-logged-by">&middot; {{ 'supAtt.loggedByPrefix' | t: { name: rec.recordedByName } }}</span>
                     @if (rec.auditNote) {
                       <span class="bz-audit-pill" [title]="rec.auditNote">
-                        <app-bz-icon name="info" [size]="11"></app-bz-icon> Note: {{ rec.auditNote }}
+                        <app-bz-icon name="info" [size]="11"></app-bz-icon> {{ 'supAtt.notePrefix' | t: { note: rec.auditNote } }}
                       </span>
                     }
                   } @else {
-                    <span class="bz-not-marked">Not marked yet for {{ selectedDate() }}</span>
+                    <span class="bz-not-marked">{{ 'supAtt.notMarkedYet' | t: { date: selectedDate() } }}</span>
                   }
                 </div>
               </div>
@@ -278,11 +301,11 @@
                   <input
                     type="text"
                     class="bz-input bz-input-sm"
-                    placeholder="Reason required if changing..."
+                    [placeholder]="'supAtt.correctionPlaceholder' | t"
                     [value]="correctionReasons()[worker.id] || ''"
                     (input)="setCorrectionReason(worker.id, $any($event.target).value)"
                     [disabled]="isDayLocked()"
-                    aria-label="Correction audit note reason"
+                    [attr.aria-label]="'supAtt.correctionAria' | t"
                   />
                 </div>
               }
@@ -296,7 +319,7 @@
                   [disabled]="isDayLocked()"
                   (click)="mark(worker.id, 'Present')"
                 >
-                  Present (8h)
+                  {{ 'supAtt.presentBtn' | t }}
                 </button>
 
                 <button
@@ -307,7 +330,7 @@
                   [disabled]="isDayLocked()"
                   (click)="mark(worker.id, 'HalfDay')"
                 >
-                  Half Day (4h)
+                  {{ 'supAtt.halfDayBtn' | t }}
                 </button>
 
                 <button
@@ -318,7 +341,7 @@
                   [disabled]="isDayLocked()"
                   (click)="mark(worker.id, 'Absent')"
                 >
-                  Absent
+                  {{ 'supAtt.absentBtn' | t }}
                 </button>
               </div>
             </div>
@@ -333,8 +356,13 @@
     <div class="bz-drawer-overlay" (click)="closeWorkerDrawer()">
       <div class="bz-drawer" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="drawer-title">
         <div class="bz-drawer-header">
-          <h3 id="drawer-title" class="bz-drawer-title">Register Non-Login Site Worker</h3>
-          <button type="button" class="bz-drawer-close" (click)="closeWorkerDrawer()" aria-label="Close">
+          <h3 id="drawer-title" class="bz-drawer-title">{{ 'supAtt.drawerTitle' | t }}</h3>
+          <button
+            type="button"
+            class="bz-drawer-close"
+            (click)="closeWorkerDrawer()"
+            [attr.aria-label]="'supAtt.closeAria' | t"
+          >
             <app-bz-icon name="x" [size]="18"></app-bz-icon>
           </button>
         </div>
@@ -343,7 +371,7 @@
           <div class="bz-drawer-notice">
             <app-bz-icon name="info" [size]="15"></app-bz-icon>
             <span>
-              Workers registered here are site roster entries for attendance tracking only. No login credentials or wage rates are stored.
+              {{ 'supAtt.drawerNotice' | t }}
             </span>
           </div>
 
@@ -360,19 +388,19 @@
           }
 
           <div class="bz-field">
-            <label class="bz-label" for="worker-name">Full Name <span class="required">*</span></label>
+            <label class="bz-label" for="worker-name">{{ 'supAtt.fullNameLbl' | t }} <span class="required">*</span></label>
             <input
               id="worker-name"
               type="text"
               class="bz-input"
-              placeholder="e.g. S. M. Sunil Gunaratne"
+              [placeholder]="'supAtt.fullNamePlaceholder' | t"
               [ngModel]="newWorkerName()"
               (ngModelChange)="newWorkerName.set($event)"
             />
           </div>
 
           <div class="bz-field">
-            <label class="bz-label" for="worker-trade">Trade / Skill Category <span class="required">*</span></label>
+            <label class="bz-label" for="worker-trade">{{ 'supAtt.tradeLbl' | t }} <span class="required">*</span></label>
             <select
               id="worker-trade"
               class="bz-select"
@@ -386,12 +414,12 @@
           </div>
 
           <div class="bz-field">
-            <label class="bz-label" for="worker-phone">Contact Phone (Optional)</label>
+            <label class="bz-label" for="worker-phone">{{ 'supAtt.phoneLbl' | t }}</label>
             <input
               id="worker-phone"
               type="tel"
               class="bz-input"
-              placeholder="e.g. +94 77 123 4567"
+              [placeholder]="'supAtt.phonePlaceholder' | t"
               [ngModel]="newWorkerPhone()"
               (ngModelChange)="newWorkerPhone.set($event)"
             />
@@ -400,10 +428,10 @@
 
         <div class="bz-drawer-footer">
           <button type="button" class="bz-btn bz-btn-outline" (click)="closeWorkerDrawer()">
-            Cancel
+            {{ 'supAtt.cancelBtn' | t }}
           </button>
           <button type="button" class="bz-btn bz-btn-primary" (click)="saveWorker()">
-            Save Worker
+            {{ 'supAtt.saveWorkerBtn' | t }}
           </button>
         </div>
       </div>

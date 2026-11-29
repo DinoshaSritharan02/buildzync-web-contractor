@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
 import { formatDateShort, formatDateTime } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
@@ -26,6 +28,7 @@ import { FileStorageService } from '../../../../shared/services/file-storage.ser
     BzIconComponent,
     StatusBadgeComponent,
     DocumentPreviewModalComponent,
+    TranslatePipe,
   ],
   templateUrl: './documents-drawings-tab.html',
   styleUrls: ['./documents-drawings-tab.scss'],
@@ -36,6 +39,7 @@ export class DocumentsDrawingsTabComponent implements OnInit {
   private readonly docService = inject(DocumentService);
   private readonly fileStorage = inject(FileStorageService, { optional: true });
   private readonly auth = inject(AuthContextService);
+  private readonly i18n = inject(I18nService);
 
   ngOnInit(): void {
     this.docService.loadProjectDocuments(this.projectId());
@@ -222,7 +226,7 @@ export class DocumentsDrawingsTabComponent implements OnInit {
 
     if (!ALLOWED_DOCUMENT_EXTENSIONS.includes(ext)) {
       this.uploadError.set(
-        `Unsupported file type '${ext || 'unknown'}'. Please upload a PDF, CAD drawing (.dwg, .dxf) or blueprint image.`,
+        this.i18n.t('documents.errUnsupportedExt', { ext: ext || 'unknown' }),
       );
       this.formFileName.set('');
       this.selectedFile.set(null);
@@ -230,7 +234,7 @@ export class DocumentsDrawingsTabComponent implements OnInit {
     }
 
     if (file.size > MAX_DOCUMENT_SIZE_BYTES) {
-      this.uploadError.set('Attachment exceeds the 25 MB limit. Please optimize the file before uploading.');
+      this.uploadError.set(this.i18n.t('documents.errFileSize'));
       this.formFileName.set('');
       this.selectedFile.set(null);
       return;
@@ -253,17 +257,17 @@ export class DocumentsDrawingsTabComponent implements OnInit {
     const targetDocId = this.uploadTargetDocId();
 
     if (!targetDocId && !title) {
-      this.uploadError.set('Document / Drawing Title is required.');
+      this.uploadError.set(this.i18n.t('documents.errTitleReq'));
       return;
     }
 
     if (!revision) {
-      this.uploadError.set('Revision Tag is required (e.g., v1.0, Rev-A).');
+      this.uploadError.set(this.i18n.t('documents.errRevReq'));
       return;
     }
 
     if (!fileName) {
-      this.uploadError.set('Please select a valid document or drawing file to upload.');
+      this.uploadError.set(this.i18n.t('documents.errFileReq'));
       return;
     }
 
@@ -309,14 +313,14 @@ export class DocumentsDrawingsTabComponent implements OnInit {
     });
 
     if (!res.ok) {
-      this.uploadError.set(res.error || 'Failed to upload document revision.');
+      this.uploadError.set(res.error || this.i18n.t('documents.errUploadFailed'));
       return;
     }
 
     this.actionSuccess.set(
       targetDocId
-        ? `Revision ${revision} uploaded successfully.`
-        : `New drawing set "${title}" registered successfully.`,
+        ? this.i18n.t('documents.msgRevUploaded', { rev: revision })
+        : this.i18n.t('documents.msgDocRegistered', { title }),
     );
 
     if (res.data) {
@@ -332,15 +336,17 @@ export class DocumentsDrawingsTabComponent implements OnInit {
     const res = this.docService.technicalCheckRevision({
       docId,
       revisionId,
-      outcome: 'Technical Verification Confirmed by Contractor Lead',
+      outcome: this.i18n.t('documents.techOutcomeDefault'),
     });
 
     if (!res.ok) {
-      this.actionError.set(res.error || 'Failed to execute technical verification.');
+      this.actionError.set(res.error || this.i18n.t('documents.errTechCheckFailed'));
       return;
     }
 
-    this.actionSuccess.set(`Technical check signed off for revision ${res.data?.revision}.`);
+    this.actionSuccess.set(
+      this.i18n.t('documents.msgTechCheckDone', { rev: res.data?.revision ?? '' }),
+    );
   }
 
   initiatePublish(doc: ProjectDocument, rev: DocumentRevision): void {
@@ -362,12 +368,15 @@ export class DocumentsDrawingsTabComponent implements OnInit {
     this.targetPublish.set(null);
 
     if (!res.ok) {
-      this.actionError.set(res.error || 'Failed to publish revision to Owner.');
+      this.actionError.set(res.error || this.i18n.t('documents.errPublishFailed'));
       return;
     }
 
     this.actionSuccess.set(
-      `Revision ${res.data?.revision} of "${target.doc.title}" published to Owner app.`,
+      this.i18n.t('documents.msgPublishedOwner', {
+        rev: res.data?.revision ?? '',
+        title: target.doc.title,
+      }),
     );
   }
 
@@ -389,7 +398,7 @@ export class DocumentsDrawingsTabComponent implements OnInit {
 
     const reason = this.withdrawReason().trim();
     if (!reason) {
-      this.actionError.set('A valid withdrawal reason must be specified for audit tracking.');
+      this.actionError.set(this.i18n.t('documents.errWithdrawReasonReq'));
       return;
     }
 
@@ -404,12 +413,12 @@ export class DocumentsDrawingsTabComponent implements OnInit {
     this.withdrawReason.set('');
 
     if (!res.ok) {
-      this.actionError.set(res.error || 'Failed to withdraw revision.');
+      this.actionError.set(res.error || this.i18n.t('documents.errWithdrawFailed'));
       return;
     }
 
     this.actionSuccess.set(
-      `Revision ${res.data?.revision} withdrawn from active circulation.`,
+      this.i18n.t('documents.msgWithdrawn', { rev: res.data?.revision ?? '' }),
     );
   }
 
@@ -446,15 +455,15 @@ export class DocumentsDrawingsTabComponent implements OnInit {
     });
 
     if (!res.ok) {
-      this.actionError.set(res.error || 'Failed to post clarification note.');
+      this.actionError.set(res.error || this.i18n.t('documents.errPostNoteFailed'));
       return;
     }
 
     this.commentText.set('');
-    this.actionSuccess.set('Clarification note posted to revision log.');
+    this.actionSuccess.set(this.i18n.t('documents.msgNotePosted'));
   }
 
   getDocTitleById(id: string): string {
-    return this.projectDocs().find((d) => d.id === id)?.title || 'Controlled Document';
+    return this.projectDocs().find((d) => d.id === id)?.title || this.i18n.t('documents.docTitleFallback');
   }
 }

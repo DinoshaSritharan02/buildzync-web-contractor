@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { BzIconComponent } from '../bz-icon/bz-icon';
 import { FileStorageService } from '../../services/file-storage.service';
 
@@ -11,6 +12,7 @@ import { FileStorageService } from '../../services/file-storage.service';
 })
 export class DocumentPreviewModalComponent {
   private readonly fileStorage = inject(FileStorageService, { optional: true });
+  readonly i18n = inject(I18nService);
 
   readonly title = input.required<string>();
   readonly subtitle = input<string>('');
@@ -18,9 +20,7 @@ export class DocumentPreviewModalComponent {
   readonly previewImageUrl = input<string>('');
   readonly fileAssetId = input<string>('');
   readonly downloadUrl = input<string>('');
-  readonly disclaimer = input<string>(
-    'BuildZync Business Verification & Document Preview confirms uploaded documentation only — not structural certification, title guarantee, or workmanship warranty.',
-  );
+  readonly disclaimer = input<string | null>(null);
   readonly close = output<void>();
 
   readonly zoomed = signal(false);
@@ -37,6 +37,12 @@ export class DocumentPreviewModalComponent {
   readonly hasLiveObjectStorage = computed(
     () => !!this.effectiveFileAssetId() || /^https?:\/\//i.test(this.downloadUrl()),
   );
+
+  readonly resolvedDisclaimer = computed(() => {
+    const raw = this.disclaimer();
+    if (raw === '') return '';
+    return raw ?? this.i18n.t('shared.documentPreviewDisclaimer');
+  });
 
   toggleZoom(): void {
     this.zoomed.update((z) => !z);
@@ -63,7 +69,7 @@ export class DocumentPreviewModalComponent {
       return;
     }
 
-    const content = `BuildZync Prototype Export\nTitle: ${this.title()}\nFile: ${this.fileName()}\nGenerated: ${new Date().toISOString()}\nNotice: ${this.disclaimer()}`;
+    const content = `BuildZync Prototype Export\nTitle: ${this.title()}\nFile: ${this.fileName()}\nGenerated: ${new Date().toISOString()}\nNotice: ${this.resolvedDisclaimer()}`;
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

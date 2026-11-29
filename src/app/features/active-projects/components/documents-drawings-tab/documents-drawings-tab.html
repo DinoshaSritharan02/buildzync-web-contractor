@@ -9,14 +9,14 @@
         <div>
           <div class="flex-row" style="gap: 8px; align-items: center;">
             <h3 class="doc-main-title">
-              Drawings, Revisions &amp; Document Control
+              {{ 'documents.mainTitle' | t }}
             </h3>
             <span class="doc-badge-pm">
-              <span class="pulse-dot"></span> Controlled Register
+              <span class="pulse-dot"></span> {{ 'documents.controlledRegBadge' | t }}
             </span>
           </div>
           <p class="doc-subtitle">
-            Controlled blueprint register with technical review checks, Owner publishing, superseded version tracking &amp; revision notes.
+            {{ 'documents.subtitle' | t }}
           </p>
         </div>
       </div>
@@ -28,7 +28,7 @@
           (click)="openNewDocumentForm()"
         >
           <app-bz-icon [name]="showUploadPanel() && !uploadTargetDocId() ? 'x' : 'plus'" [size]="14" />
-          {{ showUploadPanel() && !uploadTargetDocId() ? 'Close Upload Form' : 'Upload New Document' }}
+          {{ showUploadPanel() && !uploadTargetDocId() ? ('documents.closeUploadBtn' | t) : ('documents.uploadNewBtn' | t) }}
         </button>
       }
     </div>
@@ -36,42 +36,42 @@
     <!-- 4 KPI Metrics -->
     <div class="doc-kpi-grid">
       <div class="doc-metric-chip">
-        <div class="doc-kpi-label">CONTROLLED DOC SETS</div>
+        <div class="doc-kpi-label">{{ 'documents.kpiDocSets' | t }}</div>
         <div class="doc-kpi-val">
           {{ totalDocSets() }}
         </div>
         <div class="doc-kpi-sub">
-          {{ totalRevisions() }} total version file(s)
+          {{ 'documents.kpiTotalRevs' | t: { count: totalRevisions() } }}
         </div>
       </div>
 
       <div class="doc-metric-chip doc-metric-chip--emerald">
-        <div class="doc-kpi-label" style="color: #a7f3d0;">PUBLISHED TO OWNER</div>
+        <div class="doc-kpi-label" style="color: #a7f3d0;">{{ 'documents.kpiPublishedOwner' | t }}</div>
         <div class="doc-kpi-val" style="color: #34d399;">
           {{ publishedCount() }}
         </div>
         <div class="doc-kpi-sub" style="color: #a7f3d0;">
-          Active client-visible sheets
+          {{ 'documents.kpiActiveSheets' | t }}
         </div>
       </div>
 
       <div class="doc-metric-chip doc-metric-chip--amber">
-        <div class="doc-kpi-label" style="color: #fde68a;">INTERNAL / TECH REVIEW</div>
+        <div class="doc-kpi-label" style="color: #fde68a;">{{ 'documents.kpiTechReview' | t }}</div>
         <div class="doc-kpi-val" style="color: #fcd34d;">
           {{ internalReviewCount() }}
         </div>
         <div class="doc-kpi-sub" style="color: #fde68a;">
-          Awaiting review or release
+          {{ 'documents.kpiAwaitingReview' | t }}
         </div>
       </div>
 
       <div class="doc-metric-chip doc-metric-chip--cyan">
-        <div class="doc-kpi-label" style="color: #bae6fd;">OWNER SIGN-OFFS</div>
+        <div class="doc-kpi-label" style="color: #bae6fd;">{{ 'documents.kpiOwnerSignoffs' | t }}</div>
         <div class="doc-kpi-val" style="color: #7dd3fc;">
           {{ ownerAckCount() }}
         </div>
         <div class="doc-kpi-sub" style="color: #bae6fd;">
-          Confirmed by Project Owner
+          {{ 'documents.kpiConfirmedOwner' | t }}
         </div>
       </div>
     </div>
@@ -84,7 +84,7 @@
         <app-bz-icon name="check" [size]="16" />
         <span>{{ actionSuccess() }}</span>
       </div>
-      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionSuccess.set(null)">Dismiss</button>
+      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionSuccess.set(null)">{{ 'documents.dismiss' | t }}</button>
     </div>
   }
 
@@ -94,7 +94,7 @@
         <app-bz-icon name="alert" [size]="16" />
         <span>{{ actionError() }}</span>
       </div>
-      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionError.set(null)">Dismiss</button>
+      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionError.set(null)">{{ 'documents.dismiss' | t }}</button>
     </div>
   }
 
@@ -105,20 +105,20 @@
         <div>
           <h4 class="bz-card-title" style="margin: 0;">
             @if (uploadTargetDocId()) {
-              Upload Next Revision for "{{ getDocTitleById(uploadTargetDocId()!) }}"
+              {{ 'documents.uploadNextTitle' | t: { title: getDocTitleById(uploadTargetDocId()!) } }}
             } @else {
-              Upload New Drawing Set or Controlled Document
+              {{ 'documents.uploadSetTitle' | t }}
             }
           </h4>
           <p class="text-xs text-muted" style="margin: 2px 0 0;">
             @if (uploadTargetDocId()) {
-              Previous active revision will automatically be marked as Superseded to keep site crews on the latest version.
+              {{ 'documents.uploadNextSub' | t }}
             } @else {
-              Assign the engineering discipline, revision tag, and optional immediate publish to Owner.
+              {{ 'documents.uploadSetSub' | t }}
             }
           </p>
         </div>
-        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeUploadPanel()">Cancel</button>
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeUploadPanel()">{{ 'documents.cancel' | t }}</button>
       </div>
 
       @if (uploadError()) {
@@ -128,42 +128,42 @@
       <div class="bz-grid bz-grid-4 mb-3" style="gap: 10px;">
         @if (!uploadTargetDocId()) {
           <div class="bz-field" style="margin: 0;">
-            <label class="bz-label text-xs">Document / Drawing Title <span class="req text-danger">*</span></label>
+            <label class="bz-label text-xs">{{ 'documents.docTitleLbl' | t }} <span class="req text-danger">*</span></label>
             <input
               class="bz-input"
               [ngModel]="formTitle()"
               (ngModelChange)="formTitle.set($event)"
-              placeholder="e.g. Ground Floor Electrical Layout"
+              [placeholder]="'documents.docTitlePlaceholder' | t"
             />
           </div>
           <div class="bz-field" style="margin: 0;">
-            <label class="bz-label text-xs">Discipline</label>
+            <label class="bz-label text-xs">{{ 'documents.disciplineLbl' | t }}</label>
             <select
               class="bz-select"
               [ngModel]="formCategory()"
               (ngModelChange)="formCategory.set($event)"
             >
-              <option value="Architectural">Architectural</option>
-              <option value="Structural">Structural</option>
-              <option value="MEP">MEP (Electrical / Plumbing)</option>
-              <option value="QS / BOQ">QS / BOQ</option>
-              <option value="Contracts">Contracts &amp; Legal</option>
+              <option value="Architectural">{{ 'documents.catArch' | t }}</option>
+              <option value="Structural">{{ 'documents.catStruct' | t }}</option>
+              <option value="MEP">{{ 'documents.catMep' | t }}</option>
+              <option value="QS / BOQ">{{ 'documents.catQs' | t }}</option>
+              <option value="Contracts">{{ 'documents.catContracts' | t }}</option>
             </select>
           </div>
         }
 
         <div class="bz-field" style="margin: 0;">
-          <label class="bz-label text-xs">Revision Tag <span class="req text-danger">*</span></label>
+          <label class="bz-label text-xs">{{ 'documents.revTagLbl' | t }} <span class="req text-danger">*</span></label>
           <input
             class="bz-input"
             [ngModel]="formRevision()"
             (ngModelChange)="formRevision.set($event)"
-            placeholder="e.g. v2.0 or Rev-A"
+            [placeholder]="'documents.revTagPlaceholder' | t"
           />
         </div>
 
         <div class="bz-field" style="margin: 0;">
-          <label class="bz-label text-xs">Upload File (PDF, CAD, Image &le; 25 MB) <span class="req text-danger">*</span></label>
+          <label class="bz-label text-xs">{{ 'documents.uploadFileLbl' | t }} <span class="req text-danger">*</span></label>
           <input
             type="file"
             class="bz-input file-input-control"
@@ -172,7 +172,7 @@
           />
           @if (formFileName()) {
             <div class="text-xs mt-1" style="color: var(--bz-navy, #0f172a); font-weight: 600;">
-              Selected: {{ formFileName() }}
+              {{ 'documents.selectedFileMeta' | t: { name: formFileName() } }}
             </div>
           }
         </div>
@@ -186,7 +186,7 @@
               [ngModel]="formRequiresAck()"
               (ngModelChange)="formRequiresAck.set($event)"
             />
-            <span>Require Owner Sign-Off Acknowledgement</span>
+            <span>{{ 'documents.reqAckCheckbox' | t }}</span>
           </label>
           <label class="flex-row text-xs" style="gap: 6px; align-items: center; cursor: pointer;">
             <input
@@ -194,7 +194,7 @@
               [ngModel]="formPublishNow()"
               (ngModelChange)="formPublishNow.set($event)"
             />
-            <span>Publish Immediately to Owner App</span>
+            <span>{{ 'documents.pubNowCheckbox' | t }}</span>
           </label>
         </div>
 
@@ -209,8 +209,8 @@
             isUploadingFile()
               ? 'Uploading to R2...'
               : uploadTargetDocId()
-                ? 'Save New Revision'
-                : 'Create Document Set'
+                ? ('documents.saveNewRevBtn' | t)
+                : ('documents.createDocSetBtn' | t)
           }}
         </button>
       </div>
@@ -227,7 +227,7 @@
           [class.active]="filterCategory() === 'ALL'"
           (click)="filterCategory.set('ALL')"
         >
-          All ({{ projectDocs().length }})
+          {{ 'documents.filterAll' | t: { count: projectDocs().length } }}
         </button>
         <button
           type="button"
@@ -235,7 +235,7 @@
           [class.active]="filterCategory() === 'Architectural'"
           (click)="filterCategory.set('Architectural')"
         >
-          Architectural
+          {{ 'documents.catArch' | t }}
         </button>
         <button
           type="button"
@@ -243,7 +243,7 @@
           [class.active]="filterCategory() === 'Structural'"
           (click)="filterCategory.set('Structural')"
         >
-          Structural
+          {{ 'documents.catStruct' | t }}
         </button>
         <button
           type="button"
@@ -251,7 +251,7 @@
           [class.active]="filterCategory() === 'MEP'"
           (click)="filterCategory.set('MEP')"
         >
-          MEP
+          {{ 'documents.catMepShort' | t }}
         </button>
         <button
           type="button"
@@ -259,7 +259,7 @@
           [class.active]="filterCategory() === 'QS / BOQ'"
           (click)="filterCategory.set('QS / BOQ')"
         >
-          QS / BOQ
+          {{ 'documents.catQs' | t }}
         </button>
         <button
           type="button"
@@ -267,7 +267,7 @@
           [class.active]="filterCategory() === 'Contracts'"
           (click)="filterCategory.set('Contracts')"
         >
-          Contracts &amp; Legal
+          {{ 'documents.catContracts' | t }}
         </button>
       </div>
 
@@ -277,7 +277,7 @@
           style="font-size: 12.5px;"
           [ngModel]="searchTerm()"
           (ngModelChange)="searchTerm.set($event)"
-          placeholder="Search drawing title, file, revision..."
+          [placeholder]="'documents.searchPlaceholder' | t"
         />
       </div>
     </div>
@@ -289,9 +289,9 @@
     <div class="bz-card doc-register-pane">
       <div class="flex-between mb-3">
         <strong style="font-size: 13.5px; color: var(--bz-navy, #0f172a);">
-          Document Register ({{ filteredDocs().length }})
+          {{ 'documents.regHeaderTitle' | t: { count: filteredDocs().length } }}
         </strong>
-        <span class="text-xs text-muted">Click to inspect</span>
+        <span class="text-xs text-muted">{{ 'documents.clickInspectHint' | t }}</span>
       </div>
 
       <div class="doc-list-scroll">
@@ -314,18 +314,18 @@
             </div>
             <div class="flex-between text-xs text-muted" style="width: 100%; gap: 6px;">
               @if (latest?.isWithdrawn) {
-                <span style="color: #dc2626; font-weight: 600;">Withdrawn</span>
+                <span style="color: #dc2626; font-weight: 600;">{{ 'documents.statusWithdrawn' | t }}</span>
               } @else if (latest?.isPublishedToOwner) {
-                <span style="color: #059669; font-weight: 600;">Published to Owner</span>
+                <span style="color: #059669; font-weight: 600;">{{ 'documents.statusPublishedOwner' | t }}</span>
               } @else {
-                <span style="color: #d97706; font-weight: 600;">Internal Review</span>
+                <span style="color: #d97706; font-weight: 600;">{{ 'documents.statusInternalReview' | t }}</span>
               }
-              <span>{{ doc.comments.length }} note(s)</span>
+              <span>{{ 'documents.notesCount' | t: { count: doc.comments.length } }}</span>
             </div>
           </button>
         } @empty {
           <div class="text-xs text-muted text-center p-4">
-            No drawings or documents match the current filter.
+            {{ 'documents.emptyFilterList' | t }}
           </div>
         }
       </div>
@@ -343,7 +343,7 @@
                 <h3 class="bz-card-title" style="margin: 0;">{{ doc.title }}</h3>
               </div>
               <div class="text-xs text-muted mt-1">
-                {{ doc.revisions.length }} controlled revision(s) tracked for site &amp; client governance
+                {{ 'documents.revsTrackedMeta' | t: { count: doc.revisions.length } }}
               </div>
             </div>
 
@@ -354,7 +354,7 @@
                 (click)="openNewRevisionForDoc(doc)"
               >
                 <app-bz-icon name="plus" [size]="13" />
-                Upload New Revision
+                {{ 'documents.uploadNewRevBtn' | t }}
               </button>
             }
           </div>
@@ -374,7 +374,7 @@
                       <span class="text-xs" style="color: #475569;">{{ rev.fileName }}</span>
                     </div>
                     <div class="text-xs text-muted mt-1">
-                      Uploaded by <strong>{{ rev.uploadedByName }}</strong> on {{ formatDt(rev.uploadedAt) }}
+                      {{ 'documents.uploadedByMeta' | t: { name: rev.uploadedByName, date: formatDt(rev.uploadedAt) } }}
                     </div>
                   </div>
 
@@ -382,11 +382,11 @@
                     @if (rev.isWithdrawn) {
                       <app-status-badge status="Withdrawn" />
                     } @else if (rev.isSuperseded) {
-                      <app-status-badge status="Expired" label="Superseded" />
+                      <app-status-badge status="Expired" [label]="'documents.statusSuperseded' | t" />
                     } @else if (rev.isPublishedToOwner) {
-                      <app-status-badge status="Published" label="Published to Owner" />
+                      <app-status-badge status="Published" [label]="'documents.statusPublishedOwner' | t" />
                     } @else {
-                      <app-status-badge status="Draft" label="Internal Review" />
+                      <app-status-badge status="Draft" [label]="'documents.statusInternalReview' | t" />
                     }
                   </div>
                 </div>
@@ -396,13 +396,13 @@
                   <div>
                     @if (rev.isTechnicallyVerified || rev.techReviewerName) {
                       <span style="color: #059669; font-weight: 600;">
-                        &#10003; Technical Review: {{ rev.techReviewerName || 'Contractor Technical Lead' }}
+                        {{ 'documents.techReviewDone' | t: { name: rev.techReviewerName || ('documents.techReviewerFallback' | t) } }}
                         @if (rev.techReviewOutcome) {
                           ({{ rev.techReviewOutcome }})
                         }
                       </span>
                     } @else {
-                      <span style="color: #b45309; font-weight: 600;">Pending Technical Review</span>
+                      <span style="color: #b45309; font-weight: 600;">{{ 'documents.pendingTechReview' | t }}</span>
                     }
                   </div>
 
@@ -410,19 +410,18 @@
                     <div>
                       @if (rev.isAcknowledgedByOwner) {
                         <span style="color: #059669; font-weight: 600;">
-                          &#10003; Owner Signed Off ({{ formatDt(rev.acknowledgedAt) }})
+                          {{ 'documents.ownerSignedOff' | t: { date: formatDt(rev.acknowledgedAt) } }}
                         </span>
                       } @else if (rev.isPublishedToOwner && !rev.isSuperseded && !rev.isWithdrawn) {
-                        <span style="color: #0284c7; font-weight: 600;">Awaiting Owner Acknowledgement</span>
+                        <span style="color: #0284c7; font-weight: 600;">{{ 'documents.awaitingOwnerAck' | t }}</span>
                       }
                     </div>
                   }
                 </div>
 
-                <!-- Withdrawn reason alert if applicable -->
                 @if (rev.isWithdrawn && rev.withdrawalReason) {
                   <div class="withdrawal-alert mb-2 text-xs">
-                    <strong>Withdrawn:</strong> {{ rev.withdrawalReason }} (by {{ rev.withdrawnByName || 'PM' }})
+                    {{ 'documents.withdrawnReasonLine' | t: { reason: rev.withdrawalReason, by: rev.withdrawnByName || 'PM' } }}
                   </div>
                 }
 
@@ -433,7 +432,7 @@
                     class="bz-btn bz-btn-secondary bz-btn-sm"
                     (click)="previewRevision(doc, rev)"
                   >
-                    <app-bz-icon name="eye" [size]="14" /> View &amp; Download
+                    <app-bz-icon name="eye" [size]="14" /> {{ 'documents.viewDownloadBtn' | t }}
                   </button>
 
                   @if (!rev.isTechnicallyVerified && !rev.techReviewerName && isPm() && !rev.isWithdrawn) {
@@ -442,7 +441,7 @@
                       class="bz-btn bz-btn-navy bz-btn-sm"
                       (click)="onTechCheck(doc.id, rev.id)"
                     >
-                      <app-bz-icon name="check" [size]="13" /> Tech Check
+                      <app-bz-icon name="check" [size]="13" /> {{ 'documents.techCheckBtn' | t }}
                     </button>
                   }
 
@@ -452,7 +451,7 @@
                       class="bz-btn bz-btn-primary bz-btn-sm"
                       (click)="initiatePublish(doc, rev)"
                     >
-                      Publish to Owner
+                      {{ 'documents.publishOwnerBtn' | t }}
                     </button>
                   }
 
@@ -462,7 +461,7 @@
                       class="bz-btn bz-btn-danger-outline bz-btn-sm"
                       (click)="initiateWithdraw(doc, rev)"
                     >
-                      Withdraw
+                      {{ 'documents.withdrawBtn' | t }}
                     </button>
                   }
                 </div>
@@ -475,13 +474,13 @@
         <div class="bz-card">
           <div class="flex-between mb-3">
             <div>
-              <h4 class="bz-card-title" style="margin: 0;">Drawing Clarification &amp; Markup Notes</h4>
+              <h4 class="bz-card-title" style="margin: 0;">{{ 'documents.clarificationHeading' | t }}</h4>
               <p class="bz-card-subtitle" style="margin-top: 2px;">
-                Revision-linked technical notes shared with Engineers, Site Supervisors &amp; Project Owner.
+                {{ 'documents.clarificationSub' | t }}
               </p>
             </div>
             <span class="doc-pill pill-neutral">
-              {{ doc.comments.length }} comment(s)
+              {{ 'documents.commentsCount' | t: { count: doc.comments.length } }}
             </span>
           </div>
 
@@ -500,7 +499,7 @@
               </div>
             } @empty {
               <div class="text-xs text-muted text-center p-3" style="background: var(--bz-surface-muted, #f8fafc); border-radius: 8px;">
-                No revision notes recorded yet for "{{ doc.title }}". Add one below.
+                {{ 'documents.emptyComments' | t: { title: doc.title } }}
               </div>
             }
           </div>
@@ -521,7 +520,7 @@
               style="flex: 1; min-width: 200px;"
               [ngModel]="commentText()"
               (ngModelChange)="commentText.set($event)"
-              placeholder="Post clarification or site markup note..."
+              [placeholder]="'documents.postNotePlaceholder' | t"
             />
             <button
               type="button"
@@ -529,7 +528,7 @@
               [disabled]="!commentText().trim()"
               (click)="postNote(doc.id)"
             >
-              Post Note
+              {{ 'documents.postNoteBtn' | t }}
             </button>
           </div>
         </div>
@@ -537,9 +536,9 @@
     } @else {
       <div class="bz-card text-center p-4">
         <app-bz-icon name="file" [size]="28" />
-        <div class="text-sm font-bold mt-2" style="color: var(--bz-navy, #0f172a);">No Document Selected</div>
+        <div class="text-sm font-bold mt-2" style="color: var(--bz-navy, #0f172a);">{{ 'documents.noSelectionTitle' | t }}</div>
         <div class="text-xs text-muted mt-1">
-          Select a drawing from the register or upload a new document set to manage revisions.
+          {{ 'documents.noSelectionSub' | t }}
         </div>
       </div>
     }
@@ -561,59 +560,59 @@
     <div class="bz-modal-backdrop" (click)="cancelPublish()">
       <div class="bz-modal-dialog" (click)="$event.stopPropagation()">
         <div class="bz-modal-header">
-          <h3 class="bz-modal-title">Confirm Drawing Publication to Owner</h3>
+          <h3 class="bz-modal-title">{{ 'documents.publishModalTitle' | t }}</h3>
           <button type="button" class="bz-modal-close" (click)="cancelPublish()">&times;</button>
         </div>
 
         <div class="bz-modal-body">
           <p class="text-sm">
-            You are about to publish an exact drawing revision to the <strong>BuildZync Owner App</strong>:
+            {{ 'documents.publishModalLead' | t }}
           </p>
 
           <div class="modal-summary-box mb-3">
             <div class="summary-line">
-              <span class="text-muted">Document:</span>
+              <span class="text-muted">{{ 'documents.modalDocLbl' | t }}</span>
               <strong>{{ target.doc.title }}</strong>
             </div>
             <div class="summary-line">
-              <span class="text-muted">Discipline:</span>
+              <span class="text-muted">{{ 'documents.modalDisciplineLbl' | t }}</span>
               <span class="doc-pill pill-blue">{{ target.doc.category }}</span>
             </div>
             <div class="summary-line">
-              <span class="text-muted">Revision Code:</span>
+              <span class="text-muted">{{ 'documents.modalRevCodeLbl' | t }}</span>
               <strong>{{ target.rev.revision }}</strong> ({{ target.rev.fileName }})
             </div>
             <div class="summary-line">
-              <span class="text-muted">Technical Check:</span>
+              <span class="text-muted">{{ 'documents.modalTechCheckLbl' | t }}</span>
               @if (target.rev.isTechnicallyVerified || target.rev.techReviewerName) {
-                <span class="text-success font-weight-bold">&#10003; Verified</span>
+                <span class="text-success font-weight-bold">{{ 'documents.verifiedTag' | t }}</span>
               } @else {
-                <span class="text-warning font-weight-bold">Pending Internal Verification</span>
+                <span class="text-warning font-weight-bold">{{ 'documents.pendingInternalVerif' | t }}</span>
               }
             </div>
           </div>
 
           @if (!target.rev.isTechnicallyVerified && !target.rev.techReviewerName) {
             <div class="bz-banner bz-banner--warning mb-3 text-xs">
-              <strong>Notice:</strong> This revision has not been marked as technically verified yet. It is recommended to perform a technical check before client release.
+              {{ 'documents.noticeUnverifiedTech' | t }}
             </div>
           }
 
           @if (target.rev.requiresAcknowledgement) {
             <div class="bz-banner bz-banner--info mb-3 text-xs">
-              <strong>Owner Sign-Off Required:</strong> The Project Owner will be prompted to formally acknowledge and sign off on this drawing revision upon opening the mobile notification.
+              {{ 'documents.noticeAckRequired' | t }}
             </div>
           }
 
           <p class="text-xs text-muted">
-            Publishing will automatically mark all previous active revisions of this document set as <em>Superseded</em> for site crews.
+            {{ 'documents.publishSupersededHint' | t }}
           </p>
         </div>
 
         <div class="bz-modal-footer flex-row" style="justify-content: flex-end; gap: 8px;">
-          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="cancelPublish()">Cancel</button>
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="cancelPublish()">{{ 'documents.cancel' | t }}</button>
           <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="confirmPublish()">
-            Confirm &amp; Publish to Owner
+            {{ 'documents.confirmPublishBtn' | t }}
           </button>
         </div>
       </div>
@@ -625,40 +624,40 @@
     <div class="bz-modal-backdrop" (click)="cancelWithdraw()">
       <div class="bz-modal-dialog" (click)="$event.stopPropagation()">
         <div class="bz-modal-header">
-          <h3 class="bz-modal-title text-danger">Withdraw Revision from Circulation</h3>
+          <h3 class="bz-modal-title text-danger">{{ 'documents.withdrawModalTitle' | t }}</h3>
           <button type="button" class="bz-modal-close" (click)="cancelWithdraw()">&times;</button>
         </div>
 
         <div class="bz-modal-body">
           <p class="text-sm">
-            Withdrawing revision <strong>{{ target.rev.revision }}</strong> of <strong>"{{ target.doc.title }}"</strong> will immediately retract it from Site Supervisors and Owner visibility.
+            {{ 'documents.withdrawModalLead' | t: { rev: target.rev.revision, title: target.doc.title } }}
           </p>
 
           <div class="bz-banner bz-banner--danger mb-3 text-xs">
-            <strong>Audit Invariant:</strong> The revision will NOT be deleted. Its historical upload and review records remain immutable in the permanent audit trail.
+            <strong>{{ 'documents.auditInvariantTitle' | t }}</strong> {{ 'documents.auditInvariantBody' | t }}
           </div>
 
           <div class="bz-field">
-            <label class="bz-label text-xs">Reason for Withdrawal <span class="req text-danger">*</span></label>
+            <label class="bz-label text-xs">{{ 'documents.withdrawReasonLbl' | t }} <span class="req text-danger">*</span></label>
             <textarea
               class="bz-input"
               rows="3"
               [ngModel]="withdrawReason()"
               (ngModelChange)="withdrawReason.set($event)"
-              placeholder="e.g. Design change requested by structural engineer; superseded by forthcoming revision..."
+              [placeholder]="'documents.withdrawReasonPlaceholder' | t"
             ></textarea>
           </div>
         </div>
 
         <div class="bz-modal-footer flex-row" style="justify-content: flex-end; gap: 8px;">
-          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="cancelWithdraw()">Cancel</button>
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="cancelWithdraw()">{{ 'documents.cancel' | t }}</button>
           <button
             type="button"
             class="bz-btn bz-btn-danger bz-btn-sm"
             [disabled]="!withdrawReason().trim()"
             (click)="confirmWithdraw()"
           >
-            Confirm Withdrawal
+            {{ 'documents.confirmWithdrawBtn' | t }}
           </button>
         </div>
       </div>

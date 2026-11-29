@@ -22,6 +22,8 @@ import {
 } from '../../models/quotations.model';
 import { ContractorAgreementConfirmRequest } from '../../../agreements/models/agreements.model';
 import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { calculateQuoteTotal, countUnpricedLines } from '../../utils/pricing.utils';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
@@ -44,6 +46,7 @@ import { AgreementConfirmModalComponent } from '../../../agreements/components/a
     QuotationRevisionHistoryComponent,
     AgreementReviewCardComponent,
     AgreementConfirmModalComponent,
+    TranslatePipe,
   ],
   templateUrl: './tenders-quotations.html',
   styleUrl: './tenders-quotations.scss',
@@ -54,6 +57,7 @@ export class TendersQuotationsComponent implements OnInit {
   readonly companyAiService = inject(CompanyAiService);
   readonly agreementsService = inject(AgreementsService);
   readonly authContext = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
 
   readonly formatDt = formatDateShort;
@@ -148,12 +152,29 @@ export class TendersQuotationsComponent implements OnInit {
       return {
         eligible: false,
         code: 'SCOPE_INCOMPLETE',
-        title: 'No Tender Selected',
-        reason: 'Please select an invitation from the inbox list.',
+        title: this.i18n.t('tenders.noTenderSelectedTitle'),
+        reason: this.i18n.t('tenders.noTenderSelectedReason'),
       };
     }
     return this.tendersService.computeBidEligibility(t);
   });
+
+  declineReasonLabel(code: TenderDeclineReasonCode | string): string {
+    switch (code) {
+      case 'CAPACITY_CONSTRAINTS':
+        return this.i18n.t('tenders.declineCapacity');
+      case 'OUTSIDE_OPERATING_DISTRICT':
+        return this.i18n.t('tenders.declineLocation');
+      case 'CIDA_GRADE_EXCEEDED':
+        return this.i18n.t('tenders.declineScope');
+      case 'TIMELINE_UNREALISTIC':
+        return this.i18n.t('tenders.declineTimeline');
+      case 'OTHER':
+        return this.i18n.t('tenders.declineOther');
+      default:
+        return this.declineOptions.find((o) => o.code === code)?.label ?? String(code);
+    }
+  }
 
   readonly lifecycleStage = computed<number>(() => {
     const t = this.selectedTender();
@@ -308,8 +329,8 @@ export class TendersQuotationsComponent implements OnInit {
       ...list,
       {
         id: `li_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        title: 'New BOQ Trade Line Item',
-        description: 'Specify material grade, execution scope, and standards.',
+        title: this.i18n.t('tenders.newLineDefaultTitle'),
+        description: this.i18n.t('tenders.newLineDefaultDesc'),
         amountLkr: 350000,
       },
     ]);
@@ -445,8 +466,7 @@ export class TendersQuotationsComponent implements OnInit {
     if (draft) {
       this.clarificationText = draft.suggestedClarificationQuestion;
     } else {
-      this.clarificationText =
-        'Please clarify whether sanitary fittings & light fixtures are owner-supplied or contractor-procured under provisional sums.';
+      this.clarificationText = this.i18n.t('tenders.defaultClarificationText');
     }
   }
 

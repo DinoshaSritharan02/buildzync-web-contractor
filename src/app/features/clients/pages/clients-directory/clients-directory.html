@@ -1,8 +1,8 @@
 <div class="bz-page-head">
   <div>
-    <h1 class="bz-page-title">Clients &amp; Project Owners</h1>
+    <h1 class="bz-page-title">{{ i18n.t('clients.pageTitle') }}</h1>
     <p class="bz-page-sub">
-      Inspect verified Project Owners linked via the BuildZync Owner Mobile App across active builds and completed handovers.
+      {{ i18n.t('clients.pageSub') }}
     </p>
   </div>
 </div>
@@ -11,29 +11,29 @@
 <div class="bz-grid bz-grid-3 mb-4">
   <div class="bz-kpi-card bz-kpi-card--navy">
     <div class="flex-between" style="align-items: flex-start;">
-      <span class="bz-kpi-label">Verified Clients</span>
+      <span class="bz-kpi-label">{{ i18n.t('clients.kpiVerifiedClients') }}</span>
       <span class="bz-kpi-icon navy"><app-bz-icon name="briefcase" [size]="18" /></span>
     </div>
     <div class="bz-kpi-val">{{ kpis().verifiedClientsCount }}</div>
-    <div class="bz-kpi-foot">Owner Mobile App linked accounts</div>
+    <div class="bz-kpi-foot">{{ i18n.t('clients.kpiVerifiedFoot') }}</div>
   </div>
 
   <div class="bz-kpi-card bz-kpi-card--orange">
     <div class="flex-between" style="align-items: flex-start;">
-      <span class="bz-kpi-label">Active Client Sites</span>
+      <span class="bz-kpi-label">{{ i18n.t('clients.kpiActiveSites') }}</span>
       <span class="bz-kpi-icon orange"><app-bz-icon name="building" [size]="18" /></span>
     </div>
     <div class="bz-kpi-val" style="color: var(--bz-orange-hover);">{{ totalActiveBuilds() }}</div>
-    <div class="bz-kpi-foot">Currently under live site execution</div>
+    <div class="bz-kpi-foot">{{ i18n.t('clients.kpiActiveFoot') }}</div>
   </div>
 
   <div class="bz-kpi-card bz-kpi-card--emerald">
     <div class="flex-between" style="align-items: flex-start;">
-      <span class="bz-kpi-label">Completed &amp; Handed Over</span>
+      <span class="bz-kpi-label">{{ i18n.t('clients.kpiCompletedHandover') }}</span>
       <span class="bz-kpi-icon emerald"><app-bz-icon name="check" [size]="18" /></span>
     </div>
     <div class="bz-kpi-val" style="color: var(--bz-success);">{{ totalCompletedBuilds() }}</div>
-    <div class="bz-kpi-foot">Past builds with client sign-off history</div>
+    <div class="bz-kpi-foot">{{ i18n.t('clients.kpiCompletedFoot') }}</div>
   </div>
 </div>
 
@@ -46,7 +46,7 @@
       [class.is-active]="filterMode() === 'ALL'"
       (click)="onFilterChange('ALL')"
     >
-      All Clients <span class="bz-tab-count">{{ clients().length }}</span>
+      {{ i18n.t('clients.tabAll') }} <span class="bz-tab-count">{{ clients().length }}</span>
     </button>
     <button
       type="button"
@@ -54,7 +54,7 @@
       [class.is-active]="filterMode() === 'ACTIVE'"
       (click)="onFilterChange('ACTIVE')"
     >
-      Active Builds
+      {{ i18n.t('clients.tabActive') }}
     </button>
     <button
       type="button"
@@ -62,7 +62,7 @@
       [class.is-active]="filterMode() === 'COMPLETED'"
       (click)="onFilterChange('COMPLETED')"
     >
-      Completed / Handover
+      {{ i18n.t('clients.tabCompleted') }}
     </button>
   </div>
 
@@ -72,29 +72,29 @@
       class="bz-input"
       [ngModel]="searchQuery()"
       (ngModelChange)="onSearchChange($event)"
-      placeholder="Search client, phone, project or district..."
-      aria-label="Search clients"
+      [placeholder]="i18n.t('clients.searchPlaceholder')"
+      [attr.aria-label]="i18n.t('clients.searchAria')"
     />
   </div>
 </div>
 
 @if (loading()) {
   <div class="bz-card" style="text-align: center; padding: 40px;">
-    <div class="text-sm font-bold" style="color: var(--bz-navy);">Loading verified client records…</div>
-    <div class="text-xs text-muted mt-1">Fetching linked accounts from BuildZync Directory</div>
+    <div class="text-sm font-bold" style="color: var(--bz-navy);">{{ i18n.t('clients.loadingTitle') }}</div>
+    <div class="text-xs text-muted mt-1">{{ i18n.t('clients.loadingSub') }}</div>
   </div>
 } @else if (error()) {
   <div class="bz-card" style="border-left: 4px solid var(--bz-danger);">
-    <div class="text-sm font-bold" style="color: var(--bz-danger);">Unable to Load Clients</div>
+    <div class="text-sm font-bold" style="color: var(--bz-danger);">{{ i18n.t('clients.errorTitle') }}</div>
     <div class="text-xs text-muted mt-1">{{ error() }}</div>
     <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm mt-3" (click)="loadData()">
-      Retry
+      {{ i18n.t('clients.retry') }}
     </button>
   </div>
 } @else if (filteredClients().length === 0) {
   <div class="bz-card">
     <div class="text-sm text-muted">
-      No verified client records match your current filter. Clients appear here once the Project Owner links and activates a project via the BuildZync Owner Mobile App.
+      {{ i18n.t('clients.emptyMessage') }}
     </div>
   </div>
 } @else {
@@ -108,7 +108,7 @@
           (click)="selectClient(client.key)"
           tabindex="0"
           role="button"
-          [attr.aria-label]="'Inspect client ' + client.fullName"
+          [attr.aria-label]="i18n.t('clients.inspectClientAria', { name: client.fullName })"
           (keydown.enter)="selectClient(client.key)"
           (keydown.space)="selectClient(client.key)"
         >
@@ -136,8 +136,8 @@
           <div class="flex-between text-xs pt-2" style="border-top: 1px dashed var(--bz-border);">
             <span>
               <strong style="color: var(--bz-navy);">{{ client.projects.length }}</strong>
-              {{ client.projects.length === 1 ? 'Project' : 'Projects' }}
-              ({{ client.activeCount }} Active &middot; {{ client.completedCount }} Done)
+              {{ client.projects.length === 1 ? i18n.t('clients.projectSingular') : i18n.t('clients.projectPlural') }}
+              {{ i18n.t('clients.activeDoneSummary', { active: client.activeCount, completed: client.completedCount }) }}
             </span>
             <strong class="bz-money" style="color: var(--bz-orange-hover);">{{ formatCompact(client.totalContractLkr) }}</strong>
           </div>
@@ -163,8 +163,8 @@
                 <app-status-badge [status]="cl.accountState" [label]="cl.classification" />
               </div>
               <div class="text-xs text-muted mt-1">
-                Preferred Language: <strong>{{ localeLabel(cl.preferredLocale) }}</strong> &middot;
-                {{ cl.projects.length }} Managed {{ cl.projects.length === 1 ? 'Build' : 'Builds' }}
+                {{ i18n.t('clients.preferredLanguagePrefix') }} <strong>{{ localeLabel(cl.preferredLocale) }}</strong> &middot;
+                {{ i18n.t('clients.managedBuildsSummary', { count: cl.projects.length, unit: cl.projects.length === 1 ? i18n.t('clients.managedBuildSingular') : i18n.t('clients.managedBuildPlural') }) }}
               </div>
             </div>
           </div>
@@ -173,15 +173,15 @@
         <!-- Contact Info Strip -->
         <div class="bz-brief-grid mb-4">
           <div>
-            <div class="text-xs text-muted">Primary Mobile</div>
+            <div class="text-xs text-muted">{{ i18n.t('clients.primaryMobile') }}</div>
             <div class="text-xs font-bold" style="color: var(--bz-navy);">{{ cl.phone }}</div>
           </div>
           <div>
-            <div class="text-xs text-muted">Registered Email</div>
+            <div class="text-xs text-muted">{{ i18n.t('clients.registeredEmail') }}</div>
             <div class="text-xs font-bold" style="color: var(--bz-navy);">{{ cl.email }}</div>
           </div>
           <div>
-            <div class="text-xs text-muted">Primary Location</div>
+            <div class="text-xs text-muted">{{ i18n.t('clients.primaryLocation') }}</div>
             <div class="text-xs font-bold" style="color: var(--bz-navy);">{{ cl.primaryDistrict }}</div>
           </div>
         </div>
@@ -189,34 +189,34 @@
         <!-- Commercial & Payment Relationship Summary (4 Financial Summary Cards) -->
         <div class="bz-grid bz-grid-4 mb-4" style="gap: 10px;">
           <div class="bz-card-compact" style="background: var(--bz-surface-subtle, #F8FAFC);">
-            <div class="text-xs text-muted">Total Contract Portfolio</div>
+            <div class="text-xs text-muted">{{ i18n.t('clients.totalContractPortfolio') }}</div>
             <div class="font-bold bz-money mt-1" style="font-size: 15px; color: var(--bz-navy);">
               {{ formatCompact(cl.totalContractLkr) }}
             </div>
           </div>
           <div class="bz-card-compact" style="background: var(--bz-surface-subtle, #F8FAFC);">
-            <div class="text-xs text-muted">Verified Cash Received</div>
+            <div class="text-xs text-muted">{{ i18n.t('clients.verifiedCashReceived') }}</div>
             <div class="font-bold bz-money mt-1" style="font-size: 15px; color: var(--bz-success);">
               {{ formatCompact(cl.acknowledgedPaidLkr) }}
             </div>
           </div>
           <div class="bz-card-compact" style="background: var(--bz-surface-subtle, #F8FAFC);">
-            <div class="text-xs text-muted">Pending Claim Value</div>
+            <div class="text-xs text-muted">{{ i18n.t('clients.pendingClaimValue') }}</div>
             <div class="font-bold bz-money mt-1" style="font-size: 15px; color: var(--bz-orange-hover);">
               {{ formatCompact(cl.pendingPaymentLkr) }}
             </div>
           </div>
           <div class="bz-card-compact" style="background: var(--bz-surface-subtle, #F8FAFC);">
-            <div class="text-xs text-muted">Active / Total Builds</div>
+            <div class="text-xs text-muted">{{ i18n.t('clients.activeTotalBuilds') }}</div>
             <div class="font-bold mt-1" style="font-size: 15px; color: var(--bz-navy);">
-              {{ cl.activeCount }} / {{ cl.projects.length }} Active
+              {{ i18n.t('clients.activeRatio', { active: cl.activeCount, total: cl.projects.length }) }}
             </div>
           </div>
         </div>
 
         <!-- Managed Projects List -->
         <h3 style="margin: 0 0 12px; font-size: 15px; color: var(--bz-navy);">
-          Active &amp; Completed Projects for {{ cl.fullName }}
+          {{ i18n.t('clients.projectsHeadingFor', { name: cl.fullName }) }}
         </h3>
 
         <div style="display: grid; gap: 14px;">
@@ -237,7 +237,7 @@
                         {{ p.title }}
                       </a>
                       <div class="text-xs text-muted mt-1">
-                        {{ p.category }} &middot; {{ p.sizeDescription }} &middot; Site: <strong>{{ p.privateSiteAddress }}</strong>
+                        {{ p.category }} &middot; {{ p.sizeDescription }} &middot; {{ i18n.t('clients.sitePrefix') }} <strong>{{ p.privateSiteAddress }}</strong>
                       </div>
                     </div>
                     <app-status-badge [status]="p.status" />
@@ -251,23 +251,23 @@
 
                 <div class="flex-between mt-3 pt-2" style="border-top: 1px dashed var(--bz-border); flex-wrap: wrap; gap: 8px;">
                   <div class="text-xs text-muted bz-money">
-                    Contract: <strong style="color: var(--bz-navy);">{{ formatMoney(p.approvedContractLkr || p.originalContractLkr) }}</strong>
-                    &middot; Target {{ formatDt(p.targetCompletionDate) }}
+                    {{ i18n.t('clients.contractPrefix') }} <strong style="color: var(--bz-navy);">{{ formatMoney(p.approvedContractLkr || p.originalContractLkr) }}</strong>
+                    &middot; {{ i18n.t('clients.targetPrefix') }} {{ formatDt(p.targetCompletionDate) }}
                   </div>
                   <div class="flex-row" style="gap: 6px; flex-wrap: wrap;">
                     @if (p.agreementDocumentName) {
                       <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="openAgreementPreview(p.agreementDocumentName)">
-                        <app-bz-icon name="file" [size]="13" /> Agreement
+                        <app-bz-icon name="file" [size]="13" /> {{ i18n.t('clients.btnAgreement') }}
                       </button>
                     }
                     <a [routerLink]="['/contractor/projects', p.id]" [queryParams]="{ tab: 'finance' }" class="bz-btn bz-btn-secondary bz-btn-sm">
-                      Finance
+                      {{ i18n.t('clients.btnFinance') }}
                     </a>
                     <a [routerLink]="['/contractor/projects', p.id]" [queryParams]="{ tab: 'chat' }" class="bz-btn bz-btn-secondary bz-btn-sm">
-                      Client Chat
+                      {{ i18n.t('clients.btnClientChat') }}
                     </a>
                     <a [routerLink]="['/contractor/projects', p.id]" class="bz-btn bz-btn-navy bz-btn-sm">
-                      Open Workspace &rarr;
+                      {{ i18n.t('clients.btnOpenWorkspace') }}
                     </a>
                   </div>
                 </div>

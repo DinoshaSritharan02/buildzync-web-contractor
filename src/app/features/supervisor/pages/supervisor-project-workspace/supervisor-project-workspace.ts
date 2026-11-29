@@ -4,7 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
@@ -80,6 +83,8 @@ export interface SiteDirectiveMessage {
     SupervisorGateReceiptsComponent,
     SupervisorDrawingsComponent,
     TaskEvidenceModalComponent,
+    StateFeedbackComponent,
+    TranslatePipe,
   ],
   templateUrl: './supervisor-project-workspace.html',
   styleUrls: ['./supervisor-project-workspace.scss'],
@@ -90,6 +95,7 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
   public readonly commsService = inject(CommunicationService);
   private readonly docService = inject(DocumentService);
   private readonly procurementService = inject(ProcurementService);
+  public readonly i18n = inject(I18nService);
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -130,6 +136,12 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
     const pid = this.projectId();
     return this.auth.hasProjectAccess(pid);
   });
+  public readonly isLoading = computed(
+    () => this.projectsService.isLoading() || this.opsService.isLoading(),
+  );
+  public readonly loadError = computed(
+    () => this.projectsService.error() || this.opsService.loadError(),
+  );
 
   public readonly projectTasks = computed<ProjectTask[]>(() => {
     const pid = this.projectId();
@@ -152,21 +164,27 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
     const idParam = this.route.snapshot.paramMap.get('projectId');
     if (idParam) {
       this.projectId.set(idParam);
-      const found = this.projectsService.getProjectById(idParam);
-      this.project.set(found);
-      this.projectsService.loadProjectWorkspace(idParam).subscribe((res) => {
-        if (res?.project) this.project.set(res.project);
-      });
-      this.opsService.loadProjectOperations(idParam);
-      this.commsService.loadProjectChat(idParam);
-      this.docService.loadProjectDocuments(idParam);
-      this.procurementService.loadProjectProcurement(idParam);
+      this.retryLoad();
     }
 
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as SupervisorWorkspaceTab;
     if (tabParam && this.isValidTab(tabParam)) {
       this.activeTab.set(tabParam);
     }
+  }
+
+  public retryLoad(): void {
+    const idParam = this.projectId();
+    if (!idParam) return;
+    const found = this.projectsService.getProjectById(idParam);
+    if (found) this.project.set(found);
+    this.projectsService.loadProjectWorkspace(idParam).subscribe((res) => {
+      if (res?.project) this.project.set(res.project);
+    });
+    this.opsService.loadProjectOperations(idParam);
+    this.commsService.loadProjectChat(idParam);
+    this.docService.loadProjectDocuments(idParam);
+    this.procurementService.loadProjectProcurement(idParam);
   }
 
   public setTab(tab: SupervisorWorkspaceTab): void {
@@ -184,7 +202,10 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
 
   public acknowledgeTask(taskId: string): void {
     const user = this.auth.currentUser();
-    this.opsService.acknowledgeTask(taskId, user?.fullName || 'Site Supervisor');
+    this.opsService.acknowledgeTask(
+      taskId,
+      user?.fullName || this.i18n.t('supWs.defaultSupervisorName'),
+    );
   }
 
   public openBlockerModal(taskId: string): void {
@@ -233,13 +254,15 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
 
   public onEvidenceSubmitted(updatedTask: ProjectTask): void {
     this.closeEvidenceModal();
-    this.feedbackMessage.set(`Task "${updatedTask.title}" evidence submitted. Awaiting PM verification.`);
+    this.feedbackMessage.set(
+      this.i18n.t('supWs.evidenceSubmittedFeedback', { title: updatedTask.title }),
+    );
     setTimeout(() => this.feedbackMessage.set(null), 5000);
   }
 
   public openLightbox(url: string, caption?: string): void {
     this.lightboxUrl.set(url);
-    this.lightboxCaption.set(caption || 'Task Evidence Photo');
+    this.lightboxCaption.set(caption || this.i18n.t('supWs.defaultLightboxCaption'));
   }
 
   public closeLightbox(): void {
@@ -254,9 +277,9 @@ export class SupervisorProjectWorkspaceComponent implements OnInit {
     const user = this.auth.currentUser();
     const newMsg: SiteDirectiveMessage = {
       id: `dir-${Date.now()}`,
-      sender: user?.fullName || 'Site Supervisor',
-      role: 'Site Supervisor',
-      time: 'Just now',
+      sender: user?.fullName || this.i18n.t('supWs.defaultSupervisorName'),
+      role: this.i18n.t('supWs.defaultSupervisorName'),
+      time: this.i18n.t('supWs.justNow'),
       message: msg,
     };
 

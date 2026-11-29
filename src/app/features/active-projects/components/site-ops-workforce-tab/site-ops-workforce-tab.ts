@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
 import { formatDateShort, formatLkr } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
@@ -31,6 +33,7 @@ export type ReportFilterTab = 'ALL' | 'Submitted' | 'InReview' | 'Returned' | 'P
     BzIconComponent,
     StatusBadgeComponent,
     StateFeedbackComponent,
+    TranslatePipe,
   ],
   templateUrl: './site-ops-workforce-tab.html',
   styleUrls: ['./site-ops-workforce-tab.scss'],
@@ -40,6 +43,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
 
   public readonly authService = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
+  readonly i18n = inject(I18nService);
 
   // Date and Filter State
   public readonly selectedDate = signal<string>(new Date().toISOString().split('T')[0]);
@@ -183,7 +187,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
         'Attendance marked by Contractor PM',
       );
     } catch (err: any) {
-      this.actionError.set(err.message || 'Failed to update attendance.');
+      this.actionError.set(err.message || this.i18n.t('siteOps.errUpdateAttendance'));
     }
   }
 
@@ -196,9 +200,14 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
         pmName,
         'Full shift marked present by Contractor PM',
       );
-      this.actionMessage.set(`Marked all ${this.workers().length} crew present for ${this.selectedDate()}.`);
+      this.actionMessage.set(
+        this.i18n.t('siteOps.msgMarkedAllPresent', {
+          count: this.workers().length,
+          date: this.selectedDate(),
+        }),
+      );
     } catch (err: any) {
-      this.actionError.set(err.message || 'Failed to mark crew present.');
+      this.actionError.set(err.message || this.i18n.t('siteOps.errMarkPresent'));
     }
   }
 
@@ -211,7 +220,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     const reason = this.flagReasonText().trim();
 
     if (!approve && !reason) {
-      this.actionError.set('Please provide a reason explaining the headcount mismatch before flagging.');
+      this.actionError.set(this.i18n.t('siteOps.errFlagReasonRequired'));
       return;
     }
 
@@ -225,14 +234,14 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
       );
 
       if (approve) {
-        this.actionMessage.set('Morning muster verified & locked. Temporary photo has been purged.');
+        this.actionMessage.set(this.i18n.t('siteOps.msgMusterVerified'));
       } else {
-        this.actionMessage.set('Discrepancy flagged. Site supervisor notified to recount site crew.');
+        this.actionMessage.set(this.i18n.t('siteOps.msgMusterFlagged'));
         this.showFlagInput.set(false);
         this.flagReasonText.set('');
       }
     } catch (err: any) {
-      this.actionError.set(err.message || 'Failed to update muster verification.');
+      this.actionError.set(err.message || this.i18n.t('siteOps.errMusterVerify'));
     }
   }
 
@@ -243,7 +252,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     this.actionMessage.set(null);
 
     if (!this.isPm()) {
-      this.actionError.set('Only an authorized Contractor PM can review daily site reports.');
+      this.actionError.set(this.i18n.t('siteOps.errOnlyPmReview'));
       return;
     }
 
@@ -255,9 +264,11 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
         pmName,
         'PM commenced review of site physical progress and quantities.',
       );
-      this.actionMessage.set(`Daily Report for ${report.reportDate} is now In-Review.`);
+      this.actionMessage.set(
+        this.i18n.t('siteOps.msgReportInReview', { date: report.reportDate }),
+      );
     } catch (err: any) {
-      this.actionError.set(err.message || 'Failed to start review.');
+      this.actionError.set(err.message || this.i18n.t('siteOps.errStartReview'));
     }
   }
 
@@ -282,7 +293,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
 
     const reason = this.returnReasonText().trim();
     if (!reason) {
-      this.returnReasonError.set('Correction reason is mandatory before returning a daily report.');
+      this.returnReasonError.set(this.i18n.t('siteOps.errReturnReasonMandatory'));
       return;
     }
 
@@ -293,10 +304,10 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
       this.opsService.returnDailyReport(this.projectId(), report.id, pmName, reason);
       this.closeReturnModal();
       this.actionMessage.set(
-        `Daily Report for ${report.reportDate} returned to Site Supervisor for rework.`,
+        this.i18n.t('siteOps.msgReportReturned', { date: report.reportDate }),
       );
     } catch (err: any) {
-      this.returnReasonError.set(err.message || 'Failed to return daily report.');
+      this.returnReasonError.set(err.message || this.i18n.t('siteOps.errReturnReport'));
     } finally {
       this.actionInProgress.set(false);
     }
@@ -318,7 +329,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     if (!report) return;
 
     if (!this.isPm()) {
-      this.actionError.set('Only an authorized Contractor PM can publish daily reports to the Client Owner.');
+      this.actionError.set(this.i18n.t('siteOps.errOnlyPmPublish'));
       return;
     }
 
@@ -329,10 +340,13 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
       this.opsService.publishDailyReport(this.projectId(), report.id, pmName);
       this.closePublishModal();
       this.actionMessage.set(
-        `Daily Report for ${report.reportDate} (v${report.version}) successfully published to Project Owner Mobile App.`,
+        this.i18n.t('siteOps.msgReportPublished', {
+          date: report.reportDate,
+          ver: report.version,
+        }),
       );
     } catch (err: any) {
-      this.actionError.set(err.message || 'Failed to publish daily report.');
+      this.actionError.set(err.message || this.i18n.t('siteOps.errPublishReport'));
     } finally {
       this.actionInProgress.set(false);
     }
@@ -381,9 +395,9 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
       this.newWorkerName.set('');
       this.newWorkerPhone.set('');
       this.showAddWorkerDrawer.set(false);
-      this.actionMessage.set(`Labourer "${name}" registered and added to roster.`);
+      this.actionMessage.set(this.i18n.t('siteOps.msgLabourerRegistered', { name }));
     } catch (err: any) {
-      this.actionError.set(err.message || 'Failed to register labourer.');
+      this.actionError.set(err.message || this.i18n.t('siteOps.errRegisterLabourer'));
     }
   }
 
