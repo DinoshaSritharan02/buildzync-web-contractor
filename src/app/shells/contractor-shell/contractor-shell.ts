@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { SessionService } from '../../core/auth/session.service';
 import { UserRole } from '../../core/auth/auth.models';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { BzIconComponent } from '../../shared/components/bz-icon/bz-icon';
 import { AppNotification } from '../../shared/models/communication.model';
 import { CommunicationService } from '../../shared/services/communication.service';
@@ -30,6 +31,7 @@ export class ContractorShell {
   readonly authContext = inject(AuthContextService);
   private readonly sessionService = inject(SessionService);
   readonly comms = inject(CommunicationService);
+  readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
 
   readonly mobileMenuOpen = signal(false);
@@ -48,7 +50,9 @@ export class ContractorShell {
   );
 
   readonly organisationDisplayName = computed(
-    () => this.authContext.currentUser()?.organisationName || 'BuildZync Workspace',
+    () =>
+      this.authContext.currentUser()?.organisationName ||
+      this.i18n.t('shell.defaultOrganisationName'),
   );
 
   readonly userInitials = computed(() => {
@@ -62,25 +66,27 @@ export class ContractorShell {
 
   readonly roleBadgeLabel = computed(() => {
     const r = this.authContext.currentRole();
-    if (r === UserRole.SiteSupervisor || r === UserRole.SiteEngineer) return 'Site Supervisor';
-    if (r === UserRole.ContractorPM) return 'Contractor PM';
-    return 'Guest';
+    if (r === UserRole.SiteSupervisor || r === UserRole.SiteEngineer) {
+      return this.i18n.t('shell.roleSupervisor');
+    }
+    if (r === UserRole.ContractorPM) return this.i18n.t('shell.roleContractorPm');
+    return this.i18n.t('shell.roleGuest');
   });
 
   readonly portalTitle = computed(() => {
     const r = this.authContext.currentRole();
     if (r === UserRole.SiteSupervisor || r === UserRole.SiteEngineer) {
-      return 'Site Operations & Execution Portal';
+      return this.i18n.t('shell.portalTitleSupervisor');
     }
-    return 'Contractor Commercial & Operations Portal';
+    return this.i18n.t('shell.portalTitleContractor');
   });
 
   readonly portalSubtitle = computed(() => {
     const r = this.authContext.currentRole();
     if (r === UserRole.SiteSupervisor || r === UserRole.SiteEngineer) {
-      return 'Assigned site execution, work tasks, crew attendance, daily logs & gate material receipts';
+      return this.i18n.t('shell.portalSubtitleSupervisor');
     }
-    return 'Sri Lankan LKR commercial tenders, project execution, staff management & claims';
+    return this.i18n.t('shell.portalSubtitleContractor');
   });
 
   /**
@@ -93,19 +99,19 @@ export class ContractorShell {
 
     if (this.authContext.isSupervisor()) {
       return [
-        { label: 'Supervisor Dashboard', route: '/supervisor/dashboard', icon: 'dashboard' },
-        { label: 'Assigned Sites', route: '/supervisor/sites', icon: 'building' },
-        { label: 'Field Tasks', route: '/supervisor/tasks', icon: 'clipboard' },
+        { label: this.i18n.t('shell.navSupervisorDashboard'), route: '/supervisor/dashboard', icon: 'dashboard' },
+        { label: this.i18n.t('shell.navAssignedSites'), route: '/supervisor/sites', icon: 'building' },
+        { label: this.i18n.t('shell.navFieldTasks'), route: '/supervisor/tasks', icon: 'clipboard' },
       ];
     }
 
     return [
-      { label: 'Contractor Dashboard', route: '/contractor/dashboard', icon: 'dashboard' },
-      { label: 'Projects Portfolio', route: '/contractor/projects', icon: 'building' },
-      { label: 'Tenders & Direct Req', route: '/contractor/tenders', icon: 'tender' },
-      { label: 'Company AI Vault', route: '/contractor/ai-vault', icon: 'spark' },
-      { label: 'Staff Management', route: '/contractor/staff', icon: 'users' },
-      { label: 'Clients', route: '/contractor/clients', icon: 'briefcase' },
+      { label: this.i18n.t('shell.navContractorDashboard'), route: '/contractor/dashboard', icon: 'dashboard' },
+      { label: this.i18n.t('shell.navProjectsPortfolio'), route: '/contractor/projects', icon: 'building' },
+      { label: this.i18n.t('shell.navTendersDirectReq'), route: '/contractor/tenders', icon: 'tender' },
+      { label: this.i18n.t('shell.navCompanyAiVault'), route: '/contractor/ai-vault', icon: 'spark' },
+      { label: this.i18n.t('shell.navStaffManagement'), route: '/contractor/staff', icon: 'users' },
+      { label: this.i18n.t('shell.navClients'), route: '/contractor/clients', icon: 'briefcase' },
     ];
   });
 

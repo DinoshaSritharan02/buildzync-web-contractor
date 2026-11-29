@@ -1,7 +1,7 @@
 <div class="bz-image-dropzone-container" [class.is-disabled]="disabled()">
-  @if (label()) {
+  @if (resolvedLabel()) {
     <label class="bz-dropzone-label">
-      {{ label() }}
+      {{ resolvedLabel() }}
       @if (required()) {
         <span class="required-indicator">*</span>
       }
@@ -22,7 +22,7 @@
         role="button"
         (keydown.enter)="fileInput.click()"
         (keydown.space)="fileInput.click()"
-        aria-label="Upload photo"
+        [attr.aria-label]="i18n.t('shared.uploadPhotoAria')"
       >
         <input
           #fileInput
@@ -36,8 +36,8 @@
         <div class="bz-dropzone-content">
           <app-bz-icon name="camera" class="dropzone-icon"></app-bz-icon>
           <div class="dropzone-text">
-            <span class="primary-text">Click or drag photo here</span>
-            <span class="secondary-text">JPEG, PNG, WEBP (Max {{ maxSizeMb() }} MB{{ multiple() ? ', up to ' + maxPhotos() + ' photos' : '' }})</span>
+            <span class="primary-text">{{ i18n.t('shared.clickOrDragPhoto') }}</span>
+            <span class="secondary-text">{{ photosHint() }}</span>
           </div>
         </div>
       </div>
@@ -57,19 +57,19 @@
     <div class="bz-photo-preview-grid">
       @for (photo of photos(); track $index) {
         <div class="bz-photo-card">
-          <img [src]="photo" alt="Photo preview {{$index + 1}}" class="bz-photo-img" />
+          <img [src]="photo" [alt]="i18n.t('shared.photoPreviewAlt', { index: $index + 1 })" class="bz-photo-img" />
           @if (!disabled()) {
             <button
               type="button"
               class="bz-photo-remove-btn"
               (click)="removePhoto($index); $event.stopPropagation()"
-              title="Remove photo"
-              aria-label="Remove photo"
+              [title]="i18n.t('shared.removePhoto')"
+              [attr.aria-label]="i18n.t('shared.removePhoto')"
             >
               <app-bz-icon name="x"></app-bz-icon>
             </button>
           }
-          <div class="bz-photo-badge">Photo {{$index + 1}}</div>
+          <div class="bz-photo-badge">{{ i18n.t('shared.photoNumber', { index: $index + 1 }) }}</div>
         </div>
       }
     </div>

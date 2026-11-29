@@ -39,9 +39,13 @@ export class SupervisorOperationsService {
   readonly musterRecords = signal<MorningMusterRecord[]>([]);
   readonly dailyReports = signal<DailySiteReportRecord[]>([]);
   readonly tasks = signal<ProjectTask[]>([]);
+  readonly isLoading = signal<boolean>(false);
+  readonly loadError = signal<string | null>(null);
 
   loadProjectOperations(projectId: string): void {
     if (!this.http || !projectId) return;
+    this.isLoading.set(true);
+    this.loadError.set(null);
     this.http
       .get<{
         workers: SiteWorker[];
@@ -57,9 +61,11 @@ export class SupervisorOperationsService {
           if (res?.attendance) this.attendance.set(res.attendance);
           if (res?.dailyReports) this.dailyReports.set(res.dailyReports);
           if (res?.tasks) this.tasks.set(res.tasks);
+          this.isLoading.set(false);
         },
         error: () => {
-          /* keep current state */
+          this.isLoading.set(false);
+          this.loadError.set('Unable to load site operations from server.');
         },
       });
   }

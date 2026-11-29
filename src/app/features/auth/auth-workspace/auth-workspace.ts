@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthContextService } from '../../../core/auth/auth-context.service';
 import { AuthMode, SignInResponse, StaffInvitation } from '../../../core/auth/auth.models';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { BzIconComponent } from '../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
 
@@ -17,6 +18,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
 export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   readonly authService = inject(AuthService);
   readonly authContext = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -211,7 +213,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       this.googleEmail = res.onboardingEmail || '';
       this.googleFullName = res.onboardingName || '';
       this.mode.set('googleOnboarding');
-      this.infoMsg.set('Google account verified. Complete your contracting company details to continue.');
+      this.infoMsg.set(this.i18n.t('auth.msgGoogleVerified'));
       return;
     }
     if (!res.ok) {
@@ -219,7 +221,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         void this.router.navigateByUrl(res.redirectTo);
         return;
       }
-      this.errorMsg.set(res.error || 'Google authentication failed.');
+      this.errorMsg.set(res.error || this.i18n.t('auth.errGoogleFailed'));
       return;
     }
     if (res.redirectTo) {
@@ -246,7 +248,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.infoMsg.set('');
 
     if (!this.googleFullName.trim() || !this.googleLegalName.trim() || !this.googleDistrict.trim()) {
-      this.errorMsg.set('Full name, legal company name, and primary district are required.');
+      this.errorMsg.set(this.i18n.t('auth.errGoogleRequired'));
       return;
     }
 
@@ -265,7 +267,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       });
 
       if (!res.ok) {
-        this.errorMsg.set(res.error || 'Could not complete Google onboarding.');
+        this.errorMsg.set(res.error || this.i18n.t('auth.errGoogleOnboard'));
         return;
       }
       this.pendingGoogleOnboardingTicket.set(null);
@@ -282,12 +284,12 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.infoMsg.set('');
 
     if (!this.loginEmail.trim() || !this.loginEmail.includes('@')) {
-      this.errorMsg.set('Enter a valid work email address.');
+      this.errorMsg.set(this.i18n.t('auth.errValidEmail'));
       return;
     }
 
     if (!this.loginPassword.trim()) {
-      this.errorMsg.set('Enter your workspace password.');
+      this.errorMsg.set(this.i18n.t('auth.errEnterPassword'));
       return;
     }
 
@@ -304,7 +306,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         this.editingOtpEmail.set(false);
         this.mode.set('otp');
         this.otpCooldown.set(0);
-        this.infoMsg.set('Account requires OTP verification. Enter your 6-digit code or click Resend to email a fresh code.');
+        this.infoMsg.set(this.i18n.t('auth.msgRequiresOtp'));
         return;
       }
       if (res.requiresPasswordChange && res.userId) {
@@ -313,11 +315,11 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         this.forceNewPw = '';
         this.forceConfirmPw = '';
         this.mode.set('forcePasswordChange');
-        this.infoMsg.set('Temporary password accepted. Set a personal password to unlock your workspace.');
+        this.infoMsg.set(this.i18n.t('auth.msgTempPwAccepted'));
         return;
       }
       if (!res.ok) {
-        this.errorMsg.set(res.error || 'Sign in failed.');
+        this.errorMsg.set(res.error || this.i18n.t('auth.errSignInFailed'));
         return;
       }
     } finally {
@@ -330,37 +332,37 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.infoMsg.set('');
 
     if (!this.regName.trim()) {
-      this.errorMsg.set('Enter your full legal name.');
+      this.errorMsg.set(this.i18n.t('auth.errRegName'));
       return;
     }
 
     if (!this.regEmail.trim() || !this.regEmail.includes('@')) {
-      this.errorMsg.set('Enter a valid corporate email address.');
+      this.errorMsg.set(this.i18n.t('auth.errRegEmail'));
       return;
     }
 
     if (!this.regLegalName.trim()) {
-      this.errorMsg.set('Enter your contracting firm or company name.');
+      this.errorMsg.set(this.i18n.t('auth.errRegLegal'));
       return;
     }
 
     if (!this.regBusinessRegNo.trim()) {
-      this.errorMsg.set('Enter your company Business Registration Number (BRN).');
+      this.errorMsg.set(this.i18n.t('auth.errRegBrn'));
       return;
     }
 
     if (!this.regPhone.trim()) {
-      this.errorMsg.set('Enter a valid work mobile phone number.');
+      this.errorMsg.set(this.i18n.t('auth.errRegPhone'));
       return;
     }
 
     if (this.regPassword.trim().length < 8) {
-      this.errorMsg.set('Create a password of at least 8 characters.');
+      this.errorMsg.set(this.i18n.t('auth.errRegPwLen'));
       return;
     }
 
     if (this.regPassword !== this.regConfirmPassword) {
-      this.errorMsg.set('Password and Confirm Password do not match.');
+      this.errorMsg.set(this.i18n.t('auth.errRegPwMatch'));
       return;
     }
 
@@ -380,7 +382,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       });
 
       if (!res.ok) {
-        this.errorMsg.set(res.error || 'Registration error.');
+        this.errorMsg.set(res.error || this.i18n.t('auth.errRegGeneric'));
         return;
       }
 
@@ -389,7 +391,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       this.editingOtpEmail.set(false);
       this.mode.set('otp');
       this.startOtpTimer();
-      this.infoMsg.set('Verification code dispatched to your work email.');
+      this.infoMsg.set(this.i18n.t('auth.msgOtpDispatched'));
     } finally {
       this.isSubmitting.set(false);
     }
@@ -453,28 +455,28 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.errorMsg.set('');
     const targetEmail = this.otpEmail.trim();
     if (!targetEmail) {
-      this.errorMsg.set('Enter your verification email address first.');
+      this.errorMsg.set(this.i18n.t('auth.errOtpEmailFirst'));
       return;
     }
     this.startOtpTimer();
     const res = await this.authService.resendContractorOtp(targetEmail);
     if (!res.ok) {
-      this.errorMsg.set(res.error || 'Could not resend verification code.');
+      this.errorMsg.set(res.error || this.i18n.t('auth.errOtpResendFailed'));
       return;
     }
-    this.infoMsg.set(`Fresh 6-digit verification code dispatched to ${targetEmail}.`);
+    this.infoMsg.set(this.i18n.t('auth.msgOtpResent', { email: targetEmail }));
   }
 
   async submitOtp(): Promise<void> {
     this.errorMsg.set('');
     const targetEmail = this.otpEmail.trim();
     if (!targetEmail) {
-      this.errorMsg.set('Enter your verification email address.');
+      this.errorMsg.set(this.i18n.t('auth.errOtpEmailRequired'));
       return;
     }
     const code = this.otpDigits.join('');
     if (code.length < 6) {
-      this.errorMsg.set('Please enter all 6 digits of your verification code.');
+      this.errorMsg.set(this.i18n.t('auth.errOtpCodeLen'));
       return;
     }
 
@@ -482,7 +484,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     try {
       const res = await this.authService.verifyContractorOtp(targetEmail, code);
       if (!res.ok) {
-        this.errorMsg.set(res.error || 'OTP verification failed.');
+        this.errorMsg.set(res.error || this.i18n.t('auth.errOtpFailed'));
         return;
       }
       if (res.session && res.redirectTo) {
@@ -493,7 +495,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         this.loginEmail = targetEmail;
         this.loginPassword = '';
         this.mode.set('signin');
-        this.infoMsg.set('Email verified and contractor account activated. Please sign in.');
+        this.infoMsg.set(this.i18n.t('auth.msgEmailActivated'));
       }
     } finally {
       this.isSubmitting.set(false);
@@ -504,7 +506,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.errorMsg.set('');
     this.infoMsg.set('');
     if (!this.resetEmail.trim() || !this.resetEmail.includes('@')) {
-      this.errorMsg.set('Enter a valid work email address.');
+      this.errorMsg.set(this.i18n.t('auth.errValidEmail'));
       return;
     }
 
@@ -512,11 +514,11 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     try {
       const res = await this.authService.requestPasswordReset(this.resetEmail);
       if (!res.ok) {
-        this.errorMsg.set(res.error || 'Could not locate account.');
+        this.errorMsg.set(res.error || this.i18n.t('auth.errResetLocate'));
         return;
       }
       this.resetCodeSent.set(true);
-      this.infoMsg.set(`6-digit recovery code sent to ${this.resetEmail}.`);
+      this.infoMsg.set(this.i18n.t('auth.msgResetSent', { email: this.resetEmail }));
     } finally {
       this.isSubmitting.set(false);
     }
@@ -525,12 +527,12 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   async completeReset(): Promise<void> {
     this.errorMsg.set('');
     if (this.resetNewPw !== this.resetConfirmPw) {
-      this.errorMsg.set('New password and confirmation do not match.');
+      this.errorMsg.set(this.i18n.t('auth.errResetMismatch'));
       return;
     }
 
     if (this.resetNewPw.trim().length < 6) {
-      this.errorMsg.set('New password must be at least 6 characters.');
+      this.errorMsg.set(this.i18n.t('auth.errResetLen'));
       return;
     }
 
@@ -538,12 +540,12 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     try {
       const res = await this.authService.completePasswordReset(this.resetEmail, this.resetOtp, this.resetNewPw);
       if (!res.ok) {
-        this.errorMsg.set(res.error || 'Could not update password.');
+        this.errorMsg.set(res.error || this.i18n.t('auth.errPwUpdate'));
         return;
       }
       this.loginEmail = this.resetEmail;
       this.mode.set('signin');
-      this.infoMsg.set('Password updated cleanly! Sign in with your new credentials.');
+      this.infoMsg.set(this.i18n.t('auth.msgPwUpdated'));
     } finally {
       this.isSubmitting.set(false);
     }
@@ -562,7 +564,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     try {
       const res = await this.authService.completeFirstLoginPasswordChange(uid, this.forceNewPw, this.forceConfirmPw);
       if (!res.ok) {
-        this.errorMsg.set(res.error || 'Could not update password.');
+        this.errorMsg.set(res.error || this.i18n.t('auth.errPwUpdate'));
         return;
       }
       this.pendingForceChangeUserId.set(null);
@@ -580,7 +582,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.errorMsg.set('');
 
     if (this.invitePassword.trim().length < 6) {
-      this.errorMsg.set('Create a password of at least 6 characters.');
+      this.errorMsg.set(this.i18n.t('auth.errInvitePwLen'));
       return;
     }
 
@@ -595,7 +597,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       });
 
       if (!res.ok) {
-        this.errorMsg.set(res.error || 'Could not accept invitation.');
+        this.errorMsg.set(res.error || this.i18n.t('auth.errInviteAccept'));
         return;
       }
       if (res.redirectTo) {

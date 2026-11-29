@@ -12,11 +12,12 @@ import {
   ChangedVersionAuditReceipt,
 } from '../../models/agreements.model';
 import { formatLkr } from '../../../../core/formatters';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-agreement-review-card',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, BzIconComponent, StatusBadgeComponent],
+  imports: [CommonModule, FormsModule, RouterLink, BzIconComponent, StatusBadgeComponent, TranslatePipe],
   templateUrl: './agreement-review-card.html',
   styleUrl: './agreement-review-card.scss',
 })

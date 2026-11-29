@@ -1,23 +1,59 @@
 <div class="bz-supervisor-workspace-page">
-  <!-- 403 / UNASSIGNED ACCESS DENIED VIEW -->
-  @if (!hasAccess() || !project()) {
+  <!-- 403 / LOADING / ERROR / UNASSIGNED STATES -->
+  @if (!hasAccess()) {
     <div class="bz-access-denied-container">
       <div class="bz-access-denied-card">
         <div class="bz-denied-icon-wrap">
           <app-bz-icon name="lock" [size]="48" color="var(--bz-danger)"></app-bz-icon>
         </div>
-        <h2 class="bz-denied-title">403 · Access Denied</h2>
+        <h2 class="bz-denied-title">{{ 'supWs.deniedTitle' | t }}</h2>
         <p class="bz-denied-message">
-          You are not assigned to this project. Field operations and site execution features are strictly restricted to your assigned construction sites.
+          {{ 'supWs.deniedMessage' | t }}
         </p>
         <div class="bz-denied-meta">
-          <span class="bz-mono-badge">Access Level: Site Restricted</span>
-          <span class="bz-mono-badge">Role: Site Supervisor</span>
+          <span class="bz-mono-badge">{{ 'supWs.deniedLevel' | t }}</span>
+          <span class="bz-mono-badge">{{ 'supWs.deniedRole' | t }}</span>
         </div>
         <div class="bz-denied-actions">
           <a routerLink="/supervisor/sites" class="bz-btn-primary">
             <app-bz-icon name="building" [size]="16"></app-bz-icon>
-            <span>Return to Assigned Sites</span>
+            <span>{{ 'supWs.returnSites' | t }}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  } @else if (isLoading() && !project()) {
+    <div class="bz-skeleton-card mb-4" aria-busy="true">
+      <div class="flex-between">
+        <div class="bz-skeleton bz-skeleton-pill"></div>
+        <div class="bz-skeleton bz-skeleton-btn"></div>
+      </div>
+      <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+      <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+      <div class="bz-skeleton bz-skeleton-metric-box"></div>
+    </div>
+  } @else if (loadError() && !project()) {
+    <app-state-feedback
+      state="error"
+      [title]="'shared.serverUnavailableTitle' | t"
+      [message]="loadError()!"
+      [retryable]="true"
+      (retry)="retryLoad()"
+    />
+  } @else if (!project()) {
+    <div class="bz-access-denied-container">
+      <div class="bz-access-denied-card">
+        <div class="bz-denied-icon-wrap">
+          <app-bz-icon name="lock" [size]="48" color="var(--bz-danger)"></app-bz-icon>
+        </div>
+        <h2 class="bz-denied-title">{{ 'supWs.deniedTitle' | t }}</h2>
+        <p class="bz-denied-message">
+          {{ 'supWs.deniedMessage' | t }}
+        </p>
+        <div class="bz-denied-actions">
+          <a routerLink="/supervisor/sites" class="bz-btn-primary">
+            <app-bz-icon name="building" [size]="16"></app-bz-icon>
+            <span>{{ 'supWs.returnSites' | t }}</span>
           </a>
         </div>
       </div>
@@ -35,14 +71,14 @@
     <header class="bz-workspace-hero">
       <div class="bz-hero-top">
         <nav class="bz-breadcrumbs" aria-label="Breadcrumb">
-          <a routerLink="/supervisor/sites" class="bz-breadcrumb-link">Assigned Sites</a>
+          <a routerLink="/supervisor/sites" class="bz-breadcrumb-link">{{ 'supWs.breadcrumbSites' | t }}</a>
           <span class="bz-breadcrumb-sep">/</span>
           <span class="bz-breadcrumb-current">{{ project()?.name }}</span>
         </nav>
         <div class="bz-hero-badges">
           <span class="bz-field-badge">
             <app-bz-icon name="shield" [size]="14"></app-bz-icon>
-            <span>ZERO COMMERCIAL DATA · STRICT FIELD ACCESS</span>
+            <span>{{ 'supWs.zeroCommercialBadge' | t }}</span>
           </span>
           <app-status-badge [status]="project()?.status || 'ACTIVE'"></app-status-badge>
         </div>
@@ -59,12 +95,12 @@
             <span class="bz-meta-sep">•</span>
             <span class="bz-meta-item">
               <app-bz-icon name="user" [size]="14"></app-bz-icon>
-              <span>Client: {{ project()?.clientName }}</span>
+              <span>{{ 'supWs.clientLbl' | t }} {{ project()?.clientName }}</span>
             </span>
             <span class="bz-meta-sep">•</span>
             <span class="bz-meta-item">
               <app-bz-icon name="calendar" [size]="14"></app-bz-icon>
-              <span>Target Completion: {{ formatDate(project()?.targetCompletionDate || '') }}</span>
+              <span>{{ 'supWs.targetCompletionLbl' | t }} {{ formatDate(project()?.targetCompletionDate || '') }}</span>
             </span>
           </div>
         </div>
@@ -88,11 +124,11 @@
             <div class="bz-action-icon bz-icon-emerald">
               <app-bz-icon name="users" [size]="18"></app-bz-icon>
             </div>
-            <span class="bz-action-tag">Daily Attendance</span>
+            <span class="bz-action-tag">{{ 'supWs.cardAttendanceTag' | t }}</span>
           </div>
           <div class="bz-action-card-body">
-            <div class="bz-action-stat">{{ totalAttendanceHeadcount() }} Workers Present</div>
-            <div class="bz-action-sub">4 Trade Crews Checked-In Today</div>
+            <div class="bz-action-stat">{{ 'supWs.cardAttendanceStat' | t: { count: totalAttendanceHeadcount() } }}</div>
+            <div class="bz-action-sub">{{ 'supWs.cardAttendanceSub' | t }}</div>
           </div>
         </div>
 
@@ -105,11 +141,11 @@
             <div class="bz-action-icon bz-icon-indigo">
               <app-bz-icon name="tasks" [size]="18"></app-bz-icon>
             </div>
-            <span class="bz-action-tag">Field Tasks</span>
+            <span class="bz-action-tag">{{ 'supWs.cardTasksTag' | t }}</span>
           </div>
           <div class="bz-action-card-body">
-            <div class="bz-action-stat">{{ openTasksCount() }} Open / {{ blockedTasksCount() }} Blocked</div>
-            <div class="bz-action-sub">WBS instructions & daily progress</div>
+            <div class="bz-action-stat">{{ 'supWs.cardTasksStat' | t: { open: openTasksCount(), blocked: blockedTasksCount() } }}</div>
+            <div class="bz-action-sub">{{ 'supWs.cardTasksSub' | t }}</div>
           </div>
         </div>
 
@@ -122,11 +158,11 @@
             <div class="bz-action-icon bz-icon-amber">
               <app-bz-icon name="document" [size]="18"></app-bz-icon>
             </div>
-            <span class="bz-action-tag">Site Diary</span>
+            <span class="bz-action-tag">{{ 'supWs.cardDiaryTag' | t }}</span>
           </div>
           <div class="bz-action-card-body">
-            <div class="bz-action-stat">Draft In Progress</div>
-            <div class="bz-action-sub">Weather: Clear (31°C) · Zone 2 Active</div>
+            <div class="bz-action-stat">{{ 'supWs.cardDiaryStat' | t }}</div>
+            <div class="bz-action-sub">{{ 'supWs.cardDiarySub' | t }}</div>
           </div>
         </div>
 
@@ -139,11 +175,11 @@
             <div class="bz-action-icon bz-icon-sky">
               <app-bz-icon name="truck" [size]="18"></app-bz-icon>
             </div>
-            <span class="bz-action-tag">Gate Receipts</span>
+            <span class="bz-action-tag">{{ 'supWs.cardReceiptsTag' | t }}</span>
           </div>
           <div class="bz-action-card-body">
-            <div class="bz-action-stat">{{ materialReceipts().length }} GRN Logged</div>
-            <div class="bz-action-sub">Cement & Rebar Verified Inward</div>
+            <div class="bz-action-stat">{{ 'supWs.cardReceiptsStat' | t: { count: materialReceipts().length } }}</div>
+            <div class="bz-action-sub">{{ 'supWs.cardReceiptsSub' | t }}</div>
           </div>
         </div>
       </div>
@@ -158,7 +194,7 @@
         (click)="setTab('tasks')"
       >
         <app-bz-icon name="tasks" [size]="16"></app-bz-icon>
-        <span>Work Tasks ({{ projectTasks().length }})</span>
+        <span>{{ 'supWs.tabTasks' | t: { count: projectTasks().length } }}</span>
       </button>
 
       <button
@@ -168,7 +204,7 @@
         (click)="setTab('attendance')"
       >
         <app-bz-icon name="users" [size]="16"></app-bz-icon>
-        <span>Crew & Attendance</span>
+        <span>{{ 'supWs.tabAttendance' | t }}</span>
       </button>
 
       <button
@@ -178,7 +214,7 @@
         (click)="setTab('reports')"
       >
         <app-bz-icon name="document" [size]="16"></app-bz-icon>
-        <span>Daily Site Diary</span>
+        <span>{{ 'supWs.tabReports' | t }}</span>
       </button>
 
       <button
@@ -188,7 +224,7 @@
         (click)="setTab('receipts')"
       >
         <app-bz-icon name="truck" [size]="16"></app-bz-icon>
-        <span>Material Gate Receipts</span>
+        <span>{{ 'supWs.tabReceipts' | t }}</span>
       </button>
 
       <button
@@ -198,7 +234,7 @@
         (click)="setTab('drawings')"
       >
         <app-bz-icon name="document" [size]="16"></app-bz-icon>
-        <span>Approved Drawings</span>
+        <span>{{ 'supWs.tabDrawings' | t }}</span>
       </button>
 
       <button
@@ -208,7 +244,7 @@
         (click)="setTab('chat')"
       >
         <app-bz-icon name="chat" [size]="16"></app-bz-icon>
-        <span>Site-to-PM Directives</span>
+        <span>{{ 'supWs.tabChat' | t }}</span>
       </button>
     </nav>
 
@@ -217,13 +253,13 @@
       <section class="bz-tab-section" aria-labelledby="tab-tasks-heading">
         <div class="bz-section-header">
           <div>
-            <h2 id="tab-tasks-heading" class="bz-section-title">Site Work Tasks & Directives</h2>
+            <h2 id="tab-tasks-heading" class="bz-section-title">{{ 'supWs.tasksHeading' | t }}</h2>
             <p class="bz-section-sub">
-              Execute project tasks, acknowledge PM instructions, and report field impediments immediately.
+              {{ 'supWs.tasksSub' | t }}
             </p>
           </div>
           <a routerLink="/supervisor/tasks" class="bz-btn-secondary">
-            <span>View All Field Tasks</span>
+            <span>{{ 'supWs.viewAllTasksBtn' | t }}</span>
             <app-bz-icon name="arrow-right" [size]="14"></app-bz-icon>
           </a>
         </div>
@@ -231,7 +267,7 @@
         @if (projectTasks().length === 0) {
           <div class="bz-empty-tab">
             <app-bz-icon name="tasks" [size]="32" color="var(--bz-text-muted)"></app-bz-icon>
-            <p>No active tasks assigned to this project site currently.</p>
+            <p>{{ 'supWs.noTasksInSite' | t }}</p>
           </div>
         } @else {
           <div class="bz-tasks-list">
@@ -256,17 +292,17 @@
                   @if (task.pmReviewStatus === 'Returned') {
                     <span class="bz-tag bz-tag-returned">
                       <app-bz-icon name="alert-triangle" [size]="12"></app-bz-icon>
-                      <span>Returned for Rework</span>
+                      <span>{{ 'supWs.returnedForRework' | t }}</span>
                     </span>
                   } @else if (task.pmReviewStatus === 'AwaitingReview') {
                     <span class="bz-tag bz-tag-awaiting">
                       <app-bz-icon name="clock" [size]="12"></app-bz-icon>
-                      <span>Awaiting PM Review</span>
+                      <span>{{ 'supWs.awaitingPmReview' | t }}</span>
                     </span>
                   } @else if (task.pmReviewStatus === 'Published') {
                     <span class="bz-tag bz-tag-published">
                       <app-bz-icon name="check" [size]="12"></app-bz-icon>
-                      <span>Published to Owner</span>
+                      <span>{{ 'supWs.publishedToOwner' | t }}</span>
                     </span>
                   } @else {
                     <app-status-badge [status]="task.status"></app-status-badge>
@@ -276,18 +312,18 @@
                 <div class="bz-task-details">
                   <span class="bz-detail-pill">
                     <app-bz-icon name="calendar" [size]="13"></app-bz-icon>
-                    <span>Target: {{ formatDate(task.dueDate) }}</span>
+                    <span>{{ 'supWs.targetLbl' | t }} {{ formatDate(task.dueDate) }}</span>
                   </span>
                   @if (task.acknowledgedAt) {
                     <span class="bz-detail-pill bz-acknowledged-pill">
                       <app-bz-icon name="check" [size]="13"></app-bz-icon>
-                      <span>Acknowledged by Supervisor</span>
+                      <span>{{ 'supWs.acknowledgedBySup' | t }}</span>
                     </span>
                   }
                   @if (task.photoUrls && task.photoUrls.length > 0) {
                     <span class="bz-detail-pill bz-photos-pill">
                       <app-bz-icon name="camera" [size]="13"></app-bz-icon>
-                      <span>{{ task.photoUrls.length }} Verification Photo(s) Attached</span>
+                      <span>{{ 'supWs.photosAttachedCount' | t: { count: task.photoUrls.length } }}</span>
                     </span>
                   }
                 </div>
@@ -297,11 +333,11 @@
                   <div class="bz-rework-banner">
                     <div class="bz-rework-head">
                       <app-bz-icon name="alert-triangle" [size]="14" color="var(--bz-danger)"></app-bz-icon>
-                      <strong>PM RETURN DIRECTIVE / CORRECTION REQUIRED</strong>
+                      <strong>{{ 'supWs.pmReturnDirectiveHead' | t }}</strong>
                     </div>
                     <p class="bz-rework-msg">{{ task.pmReturnReason }}</p>
                     <span class="text-xs text-muted">
-                      Please rectify work on-site, capture updated photo evidence, and resubmit for PM approval.
+                      {{ 'supWs.pmReturnInstruction' | t }}
                     </span>
                   </div>
                 }
@@ -311,9 +347,9 @@
                   <div class="bz-awaiting-banner">
                     <app-bz-icon name="clock" [size]="14" color="var(--bz-warning)"></app-bz-icon>
                     <div>
-                      <strong>Evidence Submitted & Awaiting PM Review</strong>
+                      <strong>{{ 'supWs.awaitingBannerTitle' | t }}</strong>
                       <p class="text-xs text-muted m-0">
-                        Work marked complete by {{ task.completedByName || 'Supervisor' }}. Awaiting Project Manager quality check before publication to client.
+                        {{ 'supWs.awaitingBannerBody' | t: { name: task.completedByName || ('supWs.defaultSupervisorName' | t) } }}
                       </p>
                     </div>
                   </div>
@@ -324,9 +360,9 @@
                   <div class="bz-published-banner">
                     <app-bz-icon name="check" [size]="14" color="var(--bz-success)"></app-bz-icon>
                     <div>
-                      <strong>Published & Visible to Project Owner</strong>
+                      <strong>{{ 'supWs.publishedBannerTitle' | t }}</strong>
                       <p class="text-xs text-muted m-0">
-                        Verified by Contractor PM. Progress and site evidence are now active on the Owner Portal.
+                        {{ 'supWs.publishedBannerBody' | t }}
                       </p>
                     </div>
                   </div>
@@ -337,7 +373,7 @@
                   <div class="bz-task-blocker-banner">
                     <div class="bz-blocker-tag">
                       <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
-                      <span>BLOCKER: {{ task.blockerCategory || 'General Delay' }}</span>
+                      <span>{{ 'supWs.blockerTag' | t: { category: task.blockerCategory || ('supWs.generalDelay' | t) } }}</span>
                     </div>
                     <p class="bz-blocker-text">{{ task.blockerReason }}</p>
                   </div>
@@ -346,7 +382,7 @@
                 <!-- VERIFICATION PHOTO THUMBNAILS GALLERY -->
                 @if (task.photoUrls && task.photoUrls.length > 0) {
                   <div class="bz-task-photos-gallery">
-                    <span class="gallery-lbl">Submitted Evidence Photos:</span>
+                    <span class="gallery-lbl">{{ 'supWs.submittedEvidenceLbl' | t }}</span>
                     <div class="gallery-thumbs-row">
                       @for (url of task.photoUrls; track url) {
                         <div
@@ -354,17 +390,17 @@
                           (click)="openLightbox(url, task.title)"
                           role="button"
                           tabindex="0"
-                          [attr.aria-label]="'Enlarge evidence photo for ' + task.title"
+                          [attr.aria-label]="'supWs.enlargePhotoAria' | t: { title: task.title }"
                         >
                           <img [src]="url" [alt]="task.title" />
-                          <span class="zoom-pill">Zoom</span>
+                          <span class="zoom-pill">{{ 'supWs.zoomPill' | t }}</span>
                         </div>
                       }
                     </div>
                   </div>
                 }
 
-                <!-- ACTIONS (Supervisor allowed: Acknowledge, Flag Blocker, Complete/Attach Photos, Resubmit Rework. PM publication buttons strictly omitted!) -->
+                <!-- ACTIONS -->
                 <div class="bz-task-card-actions">
                   @if (task.pmReviewStatus === 'Returned') {
                     <button
@@ -373,7 +409,7 @@
                       (click)="openEvidenceModal(task)"
                     >
                       <app-bz-icon name="camera" [size]="14"></app-bz-icon>
-                      <span>Resubmit Corrected Evidence</span>
+                      <span>{{ 'supWs.resubmitEvidenceBtn' | t }}</span>
                     </button>
                   } @else if (task.status === 'InProgress') {
                     <button
@@ -382,7 +418,7 @@
                       (click)="openEvidenceModal(task)"
                     >
                       <app-bz-icon name="camera" [size]="14"></app-bz-icon>
-                      <span>Complete & Attach Photos</span>
+                      <span>{{ 'supWs.completeAttachBtn' | t }}</span>
                     </button>
                     <button
                       type="button"
@@ -390,7 +426,7 @@
                       (click)="openBlockerModal(task.id)"
                     >
                       <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
-                      <span>Flag Field Blocker</span>
+                      <span>{{ 'supWs.flagBlockerBtn' | t }}</span>
                     </button>
                   } @else if (task.status === 'NotStarted') {
                     <button
@@ -399,7 +435,7 @@
                       (click)="acknowledgeTask(task.id)"
                     >
                       <app-bz-icon name="check" [size]="14"></app-bz-icon>
-                      <span>Acknowledge Instruction</span>
+                      <span>{{ 'supWs.ackBtn' | t }}</span>
                     </button>
                   } @else if (task.status === 'Blocked') {
                     <button
@@ -408,7 +444,7 @@
                       (click)="resolveBlocker(task.id)"
                     >
                       <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
-                      <span>Resolve & Resume Work</span>
+                      <span>{{ 'supWs.resolveResumeBtn' | t }}</span>
                     </button>
                   }
 
@@ -419,7 +455,7 @@
                       (click)="openEvidenceModal(task)"
                     >
                       <app-bz-icon name="document" [size]="14"></app-bz-icon>
-                      <span>View Submitted Evidence</span>
+                      <span>{{ 'supWs.viewSubmittedEvidenceBtn' | t }}</span>
                     </button>
                   }
                 </div>
@@ -463,9 +499,9 @@
       <section class="bz-tab-section" aria-labelledby="tab-chat-heading">
         <div class="bz-section-header">
           <div>
-            <h2 id="tab-chat-heading" class="bz-section-title">Site-to-PM Field Directives</h2>
+            <h2 id="tab-chat-heading" class="bz-section-title">{{ 'supWs.chatHeading' | t }}</h2>
             <p class="bz-section-sub">
-              Direct field coordination channel between Project Manager and Site Supervisor.
+              {{ 'supWs.chatSub' | t }}
             </p>
           </div>
         </div>
@@ -486,7 +522,7 @@
             <textarea
               class="bz-directive-input"
               rows="3"
-              placeholder="Send quick field update or query to Project Manager..."
+              [placeholder]="'supWs.chatPlaceholder' | t"
               [ngModel]="newDirectiveText()"
               (ngModelChange)="newDirectiveText.set($event)"
             ></textarea>
@@ -498,7 +534,7 @@
                 (click)="postDirectiveMessage()"
               >
                 <app-bz-icon name="send" [size]="14"></app-bz-icon>
-                <span>Send Directive Update</span>
+                <span>{{ 'supWs.sendDirectiveBtn' | t }}</span>
               </button>
             </div>
           </div>
@@ -514,41 +550,46 @@
         <div class="bz-modal-head">
           <div class="flex-row gap-2">
             <app-bz-icon name="alert-triangle" [size]="18" color="var(--bz-warning)"></app-bz-icon>
-            <h3 class="bz-modal-title m-0">Flag Field Work Blocker</h3>
+            <h3 class="bz-modal-title m-0">{{ 'supWs.blockerModalTitle' | t }}</h3>
           </div>
-          <button type="button" class="bz-btn-ghost text-white" (click)="closeBlockerModal()" aria-label="Close dialog">
+          <button
+            type="button"
+            class="bz-btn-ghost text-white"
+            (click)="closeBlockerModal()"
+            [attr.aria-label]="'supWs.closeDialogAria' | t"
+          >
             ✕
           </button>
         </div>
 
         <div class="bz-modal-body">
           <p class="text-xs text-muted mb-3">
-            Flagging a blocker immediately escalates this item to the Project Manager's active project dashboard.
+            {{ 'supWs.blockerModalInfo' | t }}
           </p>
 
           <div class="bz-form-group mb-3">
-            <label class="bz-form-label" for="blockerCategory">Blocker Category</label>
+            <label class="bz-form-label" for="blockerCategory">{{ 'supWs.blockerCategoryLbl' | t }}</label>
             <select
               id="blockerCategory"
               class="bz-form-select"
               [ngModel]="selectedBlockerCategory()"
               (ngModelChange)="selectedBlockerCategory.set($event)"
             >
-              <option value="Material Delay">Material Delay / Supply Shortage</option>
-              <option value="Weather Interruption">Severe Weather Interruption</option>
-              <option value="Drawing Clarification">Drawing / Engineering Clarification Required</option>
-              <option value="Labour Shortage">Subcontractor / Labour Gang Shortage</option>
-              <option value="Safety Concern">Site Safety / Structural Hazard</option>
+              <option value="Material Delay">{{ 'supWs.catMaterialDelay' | t }}</option>
+              <option value="Weather Interruption">{{ 'supWs.catWeather' | t }}</option>
+              <option value="Drawing Clarification">{{ 'supWs.catDrawing' | t }}</option>
+              <option value="Labour Shortage">{{ 'supWs.catLabour' | t }}</option>
+              <option value="Safety Concern">{{ 'supWs.catSafety' | t }}</option>
             </select>
           </div>
 
           <div class="bz-form-group">
-            <label class="bz-form-label" for="blockerReason">Blocker Description / Impediment</label>
+            <label class="bz-form-label" for="blockerReason">{{ 'supWs.blockerReasonLbl' | t }}</label>
             <textarea
               id="blockerReason"
               class="bz-form-textarea"
               rows="4"
-              placeholder="Describe exact field bottleneck, zone location, and estimated delay..."
+              [placeholder]="'supWs.blockerReasonPlaceholder' | t"
               [ngModel]="blockerReasonText()"
               (ngModelChange)="blockerReasonText.set($event)"
             ></textarea>
@@ -557,7 +598,7 @@
 
         <div class="bz-modal-foot">
           <button type="button" class="bz-btn bz-btn-secondary" (click)="closeBlockerModal()">
-            Cancel
+            {{ 'supWs.cancelBtn' | t }}
           </button>
           <button
             type="button"
@@ -566,7 +607,7 @@
             (click)="submitBlocker()"
           >
             <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
-            <span>Confirm & Escalate Blocker</span>
+            <span>{{ 'supWs.confirmBlockerBtn' | t }}</span>
           </button>
         </div>
       </div>
@@ -587,7 +628,12 @@
       <div class="bz-lightbox-card" (click)="$event.stopPropagation()">
         <div class="bz-lightbox-head">
           <span class="bz-lightbox-caption">{{ lightboxCaption() }}</span>
-          <button type="button" class="bz-close-btn" (click)="closeLightbox()" aria-label="Close Lightbox">
+          <button
+            type="button"
+            class="bz-close-btn"
+            (click)="closeLightbox()"
+            [attr.aria-label]="'supWs.closeLightboxAria' | t"
+          >
             ✕
           </button>
         </div>

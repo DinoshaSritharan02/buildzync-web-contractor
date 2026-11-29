@@ -3,25 +3,43 @@
   <div class="breadcrumb-bar mb-3">
     <a routerLink="/contractor/projects" class="back-link flex-row">
       <app-bz-icon name="arrow-left" [size]="16" />
-      <span>Back to Projects Portfolio</span>
+      <span>{{ 'workspace.backToPortfolio' | t }}</span>
     </a>
   </div>
 
   <!-- Access Denied State (Supervisor Unassigned Project) -->
-  <div class="access-denied-card" *ngIf="!hasAccess()">
-    <div class="denied-icon-wrap">
-      <app-bz-icon name="lock" [size]="36" />
+  @if (!hasAccess()) {
+    <div class="access-denied-card">
+      <div class="denied-icon-wrap">
+        <app-bz-icon name="lock" [size]="36" />
+      </div>
+      <h2 class="denied-title">{{ 'workspace.deniedTitle' | t }}</h2>
+      <p class="denied-desc">
+        {{ 'workspace.deniedDescStart' | t }} <strong>{{ projectId() }}</strong>{{ 'workspace.deniedDescEnd' | t }}
+      </p>
+      <a routerLink="/contractor/projects" class="bz-btn bz-btn-secondary">
+        {{ 'workspace.returnAssignedSites' | t }}
+      </a>
     </div>
-    <h2 class="denied-title">403 · Unassigned Project Scope</h2>
-    <p class="denied-desc">
-      Your account does not have authorization to access project <strong>{{ projectId() }}</strong>. Site Supervisors may only inspect sites to which they have been explicitly assigned.
-    </p>
-    <a routerLink="/contractor/projects" class="bz-btn bz-btn-secondary">
-      Return to Assigned Sites
-    </a>
-  </div>
-
-  <ng-container *ngIf="hasAccess()">
+  } @else if (isLoading() && !hasLoadedProject()) {
+    <div class="bz-skeleton-card mb-4" aria-busy="true">
+      <div class="flex-between">
+        <div class="bz-skeleton bz-skeleton-pill"></div>
+        <div class="bz-skeleton bz-skeleton-btn"></div>
+      </div>
+      <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+      <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+      <div class="bz-skeleton bz-skeleton-metric-box"></div>
+    </div>
+  } @else if (loadError() && !hasLoadedProject()) {
+    <app-state-feedback
+      state="error"
+      [title]="'shared.serverUnavailableTitle' | t"
+      [message]="loadError()!"
+      [retryable]="true"
+      (retry)="retryLoad()"
+    />
+  } @else {
     <!-- Project Hero Header Card (CON-SCR-017) -->
     <header class="project-hero-card mb-4">
       <div class="hero-top flex-between mb-3">
@@ -40,21 +58,21 @@
             type="button"
             class="bz-btn bz-btn-secondary bz-btn-sm project-chat-btn flex-row"
             (click)="showChatDrawer.set(true)"
-            title="Open Project Chat Drawer"
+            [title]="'workspace.chatDrawerTitleAttr' | t"
           >
             <app-bz-icon name="chat" [size]="14" />
-            <span>Project Chat</span>
+            <span>{{ 'workspace.projectChatBtn' | t }}</span>
             <span class="chat-count-pill" *ngIf="projectMessagesCount() > 0">{{ projectMessagesCount() }}</span>
           </button>
 
           <div class="hero-role-indicator">
             <span class="supervisor-mode-pill" *ngIf="isSupervisor()">
               <app-bz-icon name="user" [size]="14" />
-              Site Supervisor Hub · Zero Commercial Data
+              {{ 'workspace.supervisorHubPill' | t }}
             </span>
             <span class="pm-mode-pill" *ngIf="!isSupervisor()">
               <app-bz-icon name="briefcase" [size]="14" />
-              Project Manager Command
+              {{ 'workspace.pmCommandPill' | t }}
             </span>
           </div>
         </div>
@@ -70,7 +88,7 @@
         </div>
 
         <div class="hero-finance" *ngIf="!isSupervisor()">
-          <span class="finance-label text-xs text-muted">Agreed Contract Sum</span>
+          <span class="finance-label text-xs text-muted">{{ 'workspace.agreedContractSum' | t }}</span>
           <span class="finance-amount bz-money">{{ formatProjectValue(project().contractValueMinorUnits) }}</span>
         </div>
       </div>
@@ -79,8 +97,8 @@
       <div class="hero-meta-bar bz-grid bz-grid-2-1">
         <div class="progress-box">
           <div class="flex-between text-xs mb-1">
-            <span class="font-bold">Execution Progress</span>
-            <span class="tabular-nums font-bold">{{ project().progressPercentage }}% Complete</span>
+            <span class="font-bold">{{ 'workspace.executionProgress' | t }}</span>
+            <span class="tabular-nums font-bold">{{ 'workspace.percentComplete' | t: { pct: project().progressPercentage } }}</span>
           </div>
           <app-dual-progress-bar
             [reported]="project().progressPercentage"
@@ -92,14 +110,14 @@
           <div class="date-chip">
             <span class="text-muted flex-row gap-1">
               <app-bz-icon name="user" [size]="12" />
-              Client Owner:
+              {{ 'workspace.clientOwnerLbl' | t }}
             </span>
             <strong class="d-block">{{ project().clientName }}</strong>
           </div>
           <div class="date-chip">
             <span class="text-muted flex-row gap-1">
               <app-bz-icon name="calendar" [size]="12" />
-              Target Handover:
+              {{ 'workspace.targetHandoverLbl' | t }}
             </span>
             <strong class="d-block">{{ formatDate(project().targetCompletionDate) }}</strong>
           </div>
@@ -108,7 +126,7 @@
     </header>
 
     <!-- 7 Execution Workflow Tabs (CON-SCR-017) -->
-    <nav class="workflow-tabs-strip mb-4" aria-label="Project Execution Modules">
+    <nav class="workflow-tabs-strip mb-4" [attr.aria-label]="'workspace.tabsAria' | t">
       <button
         type="button"
         class="tab-btn"
@@ -116,7 +134,7 @@
         (click)="setTab('planning')"
       >
         <app-bz-icon name="tasks" [size]="16" />
-        <span>1. WBS & Tasks</span>
+        <span>{{ 'workspace.tab1Wbs' | t }}</span>
       </button>
 
       <button
@@ -126,7 +144,7 @@
         (click)="setTab('siteops')"
       >
         <app-bz-icon name="users" [size]="16" />
-        <span>2. Workforce & Muster</span>
+        <span>{{ 'workspace.tab2Workforce' | t }}</span>
       </button>
 
       <button
@@ -136,7 +154,7 @@
         (click)="setTab('materials')"
       >
         <app-bz-icon name="truck" [size]="16" />
-        <span>3. Materials & GRN</span>
+        <span>{{ 'workspace.tab3Materials' | t }}</span>
       </button>
 
       <!-- Finance & Claims Tab (PM Only) -->
@@ -148,7 +166,7 @@
         *ngIf="!isSupervisor()"
       >
         <app-bz-icon name="wallet" [size]="16" />
-        <span>4. Finance & Claims</span>
+        <span>{{ 'workspace.tab4Finance' | t }}</span>
       </button>
 
       <button
@@ -158,7 +176,7 @@
         (click)="setTab('documents')"
       >
         <app-bz-icon name="file-text" [size]="16" />
-        <span>5. Drawings & Docs</span>
+        <span>{{ 'workspace.tab5Documents' | t }}</span>
       </button>
 
       <!-- Scope Variations Tab (PM Only) -->
@@ -170,7 +188,7 @@
         *ngIf="!isSupervisor()"
       >
         <app-bz-icon name="git-branch" [size]="16" />
-        <span>6. Variations</span>
+        <span>{{ 'workspace.tab6Variations' | t }}</span>
       </button>
 
       <button
@@ -180,7 +198,7 @@
         (click)="setTab('quality')"
       >
         <app-bz-icon name="award" [size]="16" />
-        <span>7. Digital Handover</span>
+        <span>{{ 'workspace.tab7Handover' | t }}</span>
       </button>
     </nav>
 
@@ -227,5 +245,5 @@
       [ownerName]="project().clientName"
       (closeDrawer)="showChatDrawer.set(false)"
     />
-  </ng-container>
+  }
 </div>

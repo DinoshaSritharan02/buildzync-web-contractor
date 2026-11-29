@@ -92,6 +92,7 @@ describe('LandingPage', () => {
 
   afterEach(() => {
     httpTesting.verify();
+    localStorage.clear();
   });
 
   it('should create', () => {
@@ -140,5 +141,29 @@ describe('LandingPage', () => {
     const navButtons = compiled.querySelector('.lp-nav')?.textContent;
     expect(navButtons).toContain('Sign In');
     expect(navButtons).toContain('Sign Up Free');
+  });
+
+  it('should switch interface language live from navbar language selector across en, ta, and si', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const select = compiled.querySelector('.lp-lang-select') as HTMLSelectElement;
+    expect(select).toBeTruthy();
+    expect(select.value).toBe('en');
+
+    select.value = 'ta';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(compiled.querySelector('.lp-nav')?.textContent).toContain('உள்நுழைக');
+    expect(compiled.querySelector('.lp-h1')?.textContent).toContain('முழு தெளிவுடன்');
+
+    select.value = 'si';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(compiled.querySelector('.lp-nav')?.textContent).toContain('පිවිසෙන්න');
+    expect(compiled.querySelector('.lp-h1')?.textContent).toContain('පූර්ණ පැහැදිලි බවකින්');
+
+    select.value = 'en';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(compiled.querySelector('.lp-h1')?.textContent).toContain('Build With Total Clarity');
   });
 });

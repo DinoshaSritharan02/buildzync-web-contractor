@@ -8,16 +8,16 @@
           <app-bz-icon name="chat" [size]="18" />
         </div>
         <div class="header-titles">
-          <h2 class="drawer-title">Project Communication</h2>
-          <div class="drawer-subtitle">{{ projectTitle() }} · Active Site Channel</div>
+          <h2 class="drawer-title">{{ 'workspace.chatTitle' | t }}</h2>
+          <div class="drawer-subtitle">{{ 'workspace.chatSubtitle' | t: { project: projectTitle() } }}</div>
         </div>
       </div>
       <button
         type="button"
         class="bz-drawer-close-btn"
         (click)="onClose()"
-        aria-label="Close Chat Drawer"
-        title="Close Chat Drawer"
+        [attr.aria-label]="'workspace.closeChatAria' | t"
+        [title]="'workspace.closeChatAria' | t"
       >
         <app-bz-icon name="x" [size]="18" />
       </button>
@@ -33,7 +33,7 @@
         (click)="selectChannel('OwnerContractor')"
       >
         <app-bz-icon name="briefcase" [size]="13" />
-        <span>Owner &ndash; Contractor</span>
+        <span>{{ 'workspace.channelOwnerContractor' | t }}</span>
       </button>
       <button
         type="button"
@@ -42,7 +42,7 @@
         (click)="selectChannel('InternalTeam')"
       >
         <app-bz-icon name="users" [size]="13" />
-        <span>Internal Site Team</span>
+        <span>{{ 'workspace.channelInternalTeam' | t }}</span>
       </button>
     </div>
 
@@ -50,15 +50,15 @@
     <div class="channel-info-bar">
       <div class="channel-scope-desc">
         <span *ngIf="activeChannel() === 'OwnerContractor'">
-          Direct dialogue with Project Owner ({{ ownerName() }}).
+          {{ 'workspace.descOwnerChannel' | t: { owner: ownerName() } }}
         </span>
         <span *ngIf="activeChannel() === 'InternalTeam'">
-          Site Supervisor, Engineer &amp; Contractor internal channel (Owner excluded).
+          {{ 'workspace.descInternalChannel' | t }}
         </span>
       </div>
 
       <div class="read-lang-picker">
-        <span class="read-label">Read in:</span>
+        <span class="read-label">{{ 'workspace.readInLbl' | t }}</span>
         <button
           *ngFor="let lang of readLangs"
           type="button"
@@ -92,7 +92,7 @@
         <div *ngIf="readLang() !== 'Original'" class="translation-preview-banner">
           <div class="preview-lang-tag flex-row">
             <app-bz-icon name="globe" [size]="12" />
-            <span>Translated to {{ readLang() }}</span>
+            <span>{{ 'workspace.translatedTo' | t: { lang: readLang() } }}</span>
           </div>
           <div class="preview-text">{{ getTranslation(m) }}</div>
         </div>
@@ -102,11 +102,9 @@
       <div *ngIf="messages().length === 0" class="chat-empty-state">
         <div class="empty-icon">💬</div>
         <div class="empty-title">
-          No messages in the
-          <strong>{{ activeChannel() === 'OwnerContractor' ? 'Owner Channel' : 'Internal Site Channel' }}</strong>
-          yet.
+          {{ 'workspace.emptyChatTitle' | t: { channel: (activeChannel() === 'OwnerContractor' ? ('workspace.emptyOwnerChannel' | t) : ('workspace.emptyInternalChannel' | t)) } }}
         </div>
-        <p class="empty-sub">Type a message below to start coordination.</p>
+        <p class="empty-sub">{{ 'workspace.emptyChatSub' | t }}</p>
       </div>
     </div>
 
@@ -130,8 +128,8 @@
         (keydown)="onKeydown($event)"
         [placeholder]="
           activeChannel() === 'OwnerContractor'
-            ? 'Message project owner (or type Tamil/Sinhala & click Formalize EN)...'
-            : 'Message internal site team...'
+            ? ('workspace.chatPlaceholderOwner' | t)
+            : ('workspace.chatPlaceholderInternal' | t)
         "
       ></textarea>
 
@@ -144,10 +142,10 @@
             class="bz-composer-tool-btn"
             [class.recording]="isRecordingVoice()"
             (click)="toggleVoice()"
-            [title]="isRecordingVoice() ? 'Stop voice recording' : 'Start voice recording'"
+            [title]="isRecordingVoice() ? ('workspace.voiceStopTitle' | t) : ('workspace.voiceStartTitle' | t)"
           >
             <app-bz-icon name="mic" [size]="13" />
-            <span>{{ isRecordingVoice() ? 'Stop & Capture' : 'Voice' }}</span>
+            <span>{{ isRecordingVoice() ? ('workspace.voiceStopLabel' | t) : ('workspace.voiceStartLabel' | t) }}</span>
           </button>
 
           <!-- AI Formalize / Translate Button (Strict Invariant: No Auto-Send) -->
@@ -157,12 +155,12 @@
             (click)="formalizeDraft()"
             [title]="
               activeChannel() === 'OwnerContractor'
-                ? 'Formalize informal notes into professional English for client owner'
-                : 'Translate draft message into English'
+                ? ('workspace.formalizeTitleOwner' | t)
+                : ('workspace.formalizeTitleInternal' | t)
             "
           >
             <app-bz-icon name="spark" [size]="13" />
-            <span>{{ activeChannel() === 'OwnerContractor' ? 'Formalize EN' : 'Translate EN' }}</span>
+            <span>{{ activeChannel() === 'OwnerContractor' ? ('workspace.formalizeBtnOwner' | t) : ('workspace.formalizeBtnInternal' | t) }}</span>
           </button>
         </div>
 
@@ -173,7 +171,7 @@
           (click)="sendMessage()"
         >
           <app-bz-icon name="send" [size]="14" />
-          <span>{{ isSending() ? 'Sending...' : 'Send' }}</span>
+          <span>{{ isSending() ? ('workspace.sending' | t) : ('workspace.send' | t) }}</span>
         </button>
       </div>
     </footer>

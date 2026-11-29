@@ -17,17 +17,17 @@
           }"
         >
           @if (agreement().isActivated) {
-            Mutual Agreement Activated
+            {{ 'agreements.badgeMutualActivated' | t }}
           } @else if (isStale()) {
-            Agreement Updated — Re-Review Required
+            {{ 'agreements.badgeReReviewReq' | t }}
           } @else if (agreement().status === 'ReturnedForAmendment') {
-            Returned for Amendment
+            {{ 'agreements.badgeReturnedAmendment' | t }}
           } @else if (agreement().contractorConfirmation.isConfirmed && !agreement().isActivated) {
-            Contractor Confirmation Recorded — Awaiting Owner
+            {{ 'agreements.badgeContractorRecorded' | t }}
           } @else if (agreement().ownerConfirmation.isConfirmed) {
-            Owner Signed — Pending Contractor Sign-Off
+            {{ 'agreements.badgeOwnerSigned' | t }}
           } @else {
-            CIDA Agreement Pending Contractor Sign-Off
+            {{ 'agreements.badgePendingContractor' | t }}
           }
         </span>
 
@@ -37,15 +37,14 @@
       </div>
 
       <h3 class="agreement-value-title">
-        Agreed Contract Value:
+        {{ 'agreements.agreedContractValueLbl' | t }}
         <span class="bz-money">{{ formatMoney(agreement().contractSumLkr) }}</span>
       </h3>
 
       <div class="text-xs text-muted mt-1">
-        Linked to Quotation v{{ agreement().selectedQuotationVersion }} &middot;
-        Duration: <strong>{{ agreement().durationMonths }} Months</strong> &middot;
-        Retention: <strong>{{ agreement().retentionPercentage }}%</strong> &middot;
-        Defects Liability: <strong>{{ agreement().defectLiabilityMonths }} Months</strong>
+        {{ 'agreements.metaLinkedTo' | t: { qVer: agreement().selectedQuotationVersion } }} <strong>{{ 'agreements.metaMonthsUnit' | t: { months: agreement().durationMonths } }}</strong> &middot;
+        {{ 'agreements.metaRetention' | t }} <strong>{{ agreement().retentionPercentage }}%</strong> &middot;
+        {{ 'agreements.metaDefectsLiability' | t }} <strong>{{ 'agreements.metaMonthsUnit' | t: { months: agreement().defectLiabilityMonths } }}</strong>
       </div>
     </div>
 
@@ -61,7 +60,7 @@
     <div class="bz-chip-row is-complete">
       <div class="flex-row gap-1 align-center">
         <app-bz-icon name="check" [size]="14" />
-        <span>1. Quote Selected</span>
+        <span>{{ 'agreements.step1QuoteSelected' | t }}</span>
       </div>
       <strong class="text-xs text-navy">v{{ agreement().selectedQuotationVersion }}</strong>
     </div>
@@ -69,9 +68,9 @@
     <div class="flex-row gap-1 align-center bz-chip-row is-complete">
       <div class="flex-row gap-1 align-center">
         <app-bz-icon name="shield" [size]="14" />
-        <span>2. CIDA Verified</span>
+        <span>{{ 'agreements.step2CidaVerified' | t }}</span>
       </div>
-      <strong class="text-xs text-navy">CIDA SP1</strong>
+      <strong class="text-xs text-navy">{{ 'agreements.cidaSp1' | t }}</strong>
     </div>
 
     <div
@@ -85,9 +84,9 @@
         } @else {
           <app-bz-icon name="clock" [size]="14" />
         }
-        <span>3. Owner Signed</span>
+        <span>{{ 'agreements.step3OwnerSigned' | t }}</span>
       </div>
-      <strong>{{ agreement().ownerConfirmation.isConfirmed ? 'Yes' : 'Wait' }}</strong>
+      <strong>{{ agreement().ownerConfirmation.isConfirmed ? ('agreements.yes' | t) : ('agreements.wait' | t) }}</strong>
     </div>
 
     <div
@@ -101,9 +100,9 @@
         } @else {
           <app-bz-icon name="clock" [size]="14" />
         }
-        <span>4. Contractor Signed</span>
+        <span>{{ 'agreements.step4ContractorSigned' | t }}</span>
       </div>
-      <strong>{{ agreement().contractorConfirmation.isConfirmed ? 'Yes' : 'Pending' }}</strong>
+      <strong>{{ agreement().contractorConfirmation.isConfirmed ? ('agreements.yes' | t) : ('agreements.pending' | t) }}</strong>
     </div>
   </div>
 
@@ -113,10 +112,8 @@
       <app-bz-icon name="tender" [size]="18" />
       <div class="flex-between w-full align-center flex-wrap gap-2">
         <div>
-          <strong>Agreement Version Mismatch (Review Required):</strong>
-          Project Owner published an updated agreement revision <strong>v{{ agreement().version }}</strong>.
-          You are currently reviewing <strong>v{{ reviewedVersion() }}</strong>.
-          Confirmation remains disabled until you inspect the document and explicitly acknowledge the revised terms.
+          <strong>{{ 'agreements.staleBannerTitle' | t }}</strong>
+          {{ 'agreements.staleBannerBody' | t: { authVer: agreement().version, revVer: reviewedVersion() } }}
         </div>
         <div class="flex-row gap-2 flex-wrap">
           <button
@@ -124,14 +121,14 @@
             class="bz-btn bz-btn-secondary bz-btn-sm"
             (click)="inspectDocument.emit(agreement().agreementDocumentName)"
           >
-            <app-bz-icon name="file" [size]="14" /> Inspect v{{ agreement().version }}
+            <app-bz-icon name="file" [size]="14" /> {{ 'agreements.inspectVersionBtn' | t: { ver: agreement().version } }}
           </button>
           <button
             type="button"
             class="bz-btn bz-btn-navy bz-btn-sm acknowledge-terms-btn"
             (click)="onAcknowledgeTerms()"
           >
-            <app-bz-icon name="check" [size]="14" /> Acknowledge Terms (v{{ agreement().version }})
+            <app-bz-icon name="check" [size]="14" /> {{ 'agreements.ackTermsBtn' | t: { ver: agreement().version } }}
           </button>
         </div>
       </div>
@@ -144,11 +141,11 @@
       <app-bz-icon name="tender" [size]="18" />
       <div class="w-full">
         <div class="flex-between flex-wrap gap-1 mb-1">
-          <strong class="text-navy">Client Pre-Flight Validation Notice (Local Diagnostic)</strong>
+          <strong class="text-navy">{{ 'agreements.localDiagTitle' | t }}</strong>
           <span class="text-xs text-muted">{{ formatDt(diag.timestamp) }}</span>
         </div>
         <div class="text-xs" style="line-height: 1.5;">
-          Attempted version: <strong>v{{ diag.attemptedVersion }}</strong> &middot; Authoritative version: <strong>v{{ diag.authoritativeVersion }}</strong>.
+          {{ 'agreements.localDiagAttempted' | t }} <strong>v{{ diag.attemptedVersion }}</strong> &middot; {{ 'agreements.localDiagAuthoritative' | t }} <strong>v{{ diag.authoritativeVersion }}</strong>.
           {{ diag.reason }}
         </div>
         <div class="mt-2 flex-row gap-2">
@@ -157,14 +154,14 @@
             class="bz-btn bz-btn-secondary bz-btn-sm"
             (click)="inspectDocument.emit(agreement().agreementDocumentName)"
           >
-            Inspect Document v{{ diag.authoritativeVersion }}
+            {{ 'agreements.inspectDocVersionBtn' | t: { ver: diag.authoritativeVersion } }}
           </button>
           <button
             type="button"
             class="bz-btn bz-btn-primary bz-btn-sm"
             (click)="acknowledgeVersion.emit(diag.authoritativeVersion)"
           >
-            Acknowledge Terms for v{{ diag.authoritativeVersion }}
+            {{ 'agreements.ackTermsForVersionBtn' | t: { ver: diag.authoritativeVersion } }}
           </button>
         </div>
       </div>
@@ -177,11 +174,11 @@
       <app-bz-icon name="x" [size]="18" />
       <div class="w-full">
         <div class="flex-between flex-wrap gap-1 mb-1">
-          <strong>Server Concurrency Rejection (HTTP {{ srvRej.httpStatus || 409 }})</strong>
-          <span class="text-xs font-mono font-bold">Server Correlation ID: {{ srvRej.serverCorrelationId }}</span>
+          <strong>{{ 'agreements.serverRejectTitle' | t: { status: srvRej.httpStatus || 409 } }}</strong>
+          <span class="text-xs font-mono font-bold">{{ 'agreements.serverCorrId' | t: { id: srvRej.serverCorrelationId } }}</span>
         </div>
         <div class="text-xs" style="line-height: 1.5;">
-          Attempted to confirm <strong>v{{ srvRej.attemptedVersion }}</strong>, but authoritative version is <strong>v{{ srvRej.authoritativeVersion }}</strong>.
+          {{ 'agreements.serverAttemptedPrefix' | t }} <strong>v{{ srvRej.attemptedVersion }}</strong>{{ 'agreements.serverAuthoritativeMiddle' | t }} <strong>v{{ srvRej.authoritativeVersion }}</strong>.
           {{ srvRej.reason }}
         </div>
         <div class="mt-2">
@@ -190,7 +187,7 @@
             class="bz-btn bz-btn-secondary bz-btn-sm"
             (click)="refreshVersion.emit(agreement().agreementId)"
           >
-            Fetch &amp; Review v{{ srvRej.authoritativeVersion }}
+            {{ 'agreements.fetchReviewBtn' | t: { ver: srvRej.authoritativeVersion } }}
           </button>
         </div>
       </div>
@@ -203,26 +200,26 @@
       <app-bz-icon name="check" [size]="18" />
       <div class="w-full">
         <div class="flex-between flex-wrap gap-1 mb-1">
-          <strong class="text-navy">Contractor Confirmation Audit Receipt</strong>
+          <strong class="text-navy">{{ 'agreements.auditReceiptTitle' | t }}</strong>
           <span class="text-xs font-mono font-bold text-success">{{ rcpt.receiptId }}</span>
         </div>
         <div class="bz-grid bz-grid-4 gap-2 text-xs py-1">
           <div>
-            <span class="text-muted block">Agreement &amp; Version</span>
+            <span class="text-muted block">{{ 'agreements.receiptAgreementVersion' | t }}</span>
             <strong>{{ rcpt.agreementNumber }} (v{{ rcpt.version }})</strong>
           </div>
           <div>
-            <span class="text-muted block">Signatory / Authority</span>
+            <span class="text-muted block">{{ 'agreements.receiptSignatoryAuthority' | t }}</span>
             <strong>{{ rcpt.signatoryName }} ({{ rcpt.signatoryRole }})</strong>
           </div>
           <div>
-            <span class="text-muted block">Confirmed At</span>
+            <span class="text-muted block">{{ 'agreements.receiptConfirmedAt' | t }}</span>
             <strong>{{ formatDt(rcpt.confirmedAt) }}</strong>
           </div>
           <div>
-            <span class="text-muted block">Mutual Gate Status</span>
+            <span class="text-muted block">{{ 'agreements.receiptMutualGate' | t }}</span>
             <strong [class.text-success]="rcpt.isProjectActivated" [class.text-warning]="!rcpt.isProjectActivated">
-              {{ rcpt.isProjectActivated ? 'ACTIVE (Unlocked)' : 'Awaiting Owner Sign' }}
+              {{ rcpt.isProjectActivated ? ('agreements.gateActiveUnlocked' | t) : ('agreements.gateAwaitingOwner' | t) }}
             </strong>
           </div>
         </div>
@@ -236,14 +233,14 @@
       <app-bz-icon name="check" [size]="18" />
       <div class="flex-between w-full align-center flex-wrap gap-2">
         <div>
-          <strong>Site Address Unlocked &amp; Milestones Active:</strong>
+          <strong>{{ 'agreements.siteAddressUnlockedTitle' | t }}</strong>
           <span class="ml-1">{{ agreement().unlockedSiteAddress }}</span>
         </div>
         <a
           [routerLink]="['/contractor/projects', agreement().projectId]"
           class="bz-btn bz-btn-navy bz-btn-sm active-handoff-btn"
         >
-          Open Active Project Workspace &rarr;
+          {{ 'agreements.openActiveWorkspaceBtn' | t }}
         </a>
       </div>
     </div>
@@ -257,10 +254,10 @@
         class="text-xs font-bold text-navy flex-row gap-1 align-center terms-toggle-btn"
         (click)="toggleMilestones()"
       >
-        <span>CIDA Payment Milestone Schedule ({{ agreement().paymentScheduleSummary.length }} Milestones)</span>
-        <span class="toggle-indicator">{{ isMilestonesExpanded() ? '▲ Hide' : '▼ View Breakdown' }}</span>
+        <span>{{ 'agreements.milestoneScheduleTitle' | t: { count: agreement().paymentScheduleSummary.length } }}</span>
+        <span class="toggle-indicator">{{ isMilestonesExpanded() ? ('agreements.hideBreakdown' | t) : ('agreements.viewBreakdown' | t) }}</span>
       </button>
-      <span class="text-xs text-muted">Defect Liability: {{ agreement().defectLiabilityMonths }} mo</span>
+      <span class="text-xs text-muted">{{ 'agreements.defectLiabilityMo' | t: { months: agreement().defectLiabilityMonths } }}</span>
     </div>
 
     @if (isMilestonesExpanded()) {
@@ -268,11 +265,11 @@
         <table class="milestones-table text-xs">
           <thead>
             <tr>
-              <th style="width: 40px;">#</th>
-              <th>Milestone Stage</th>
-              <th style="width: 80px; text-align: right;">%</th>
-              <th style="width: 140px; text-align: right;">Amount (LKR)</th>
-              <th>Scope Description</th>
+              <th style="width: 40px;">{{ 'agreements.colMilestoneNum' | t }}</th>
+              <th>{{ 'agreements.colMilestoneStage' | t }}</th>
+              <th style="width: 80px; text-align: right;">{{ 'agreements.colPct' | t }}</th>
+              <th style="width: 140px; text-align: right;">{{ 'agreements.colAmountLkr' | t }}</th>
+              <th>{{ 'agreements.colScopeDesc' | t }}</th>
             </tr>
           </thead>
           <tbody>
@@ -300,7 +297,7 @@
       (click)="inspectDocument.emit(agreement().agreementDocumentName)"
     >
       <app-bz-icon name="file" [size]="14" />
-      Inspect {{ agreement().agreementDocumentName }}
+      {{ 'agreements.inspectDocBtn' | t: { name: agreement().agreementDocumentName } }}
     </button>
 
     <!-- Contractor Confirmation Button -->
@@ -313,11 +310,11 @@
       >
         <app-bz-icon name="check" [size]="14" />
         @if (isSubmittingConfirm()) {
-          Recording Confirmation...
+          {{ 'agreements.recordingConfirmation' | t }}
         } @else if (agreement().ownerConfirmation.isConfirmed) {
-          Confirm &amp; Activate Project
+          {{ 'agreements.confirmActivateBtn' | t }}
         } @else {
-          Confirm Agreement (My Side)
+          {{ 'agreements.confirmMySideBtn' | t }}
         }
       </button>
 
@@ -326,7 +323,7 @@
         class="bz-btn bz-btn-danger-outline bz-btn-sm"
         (click)="toggleReturnPanel()"
       >
-        Return for Amendment
+        {{ 'agreements.returnAmendmentBtn' | t }}
       </button>
     }
 
@@ -334,7 +331,7 @@
     @if (!agreement().isActivated && agreement().contractorConfirmation.isConfirmed) {
       <span class="text-xs text-muted flex-row gap-1 align-center">
         <app-bz-icon name="check" [size]="14" />
-        Signed by {{ agreement().contractorConfirmation.confirmedBy }} on {{ formatDt(agreement().contractorConfirmation.confirmedAt) }}. Awaiting Owner confirmation.
+        {{ 'agreements.signedByAwaitingOwner' | t: { name: agreement().contractorConfirmation.confirmedBy ?? '', date: formatDt(agreement().contractorConfirmation.confirmedAt) } }}
       </span>
     }
   </div>
@@ -343,10 +340,10 @@
   @if (isReturningOpen() && !agreement().isActivated) {
     <div class="return-amendment-panel mt-3">
       <div class="text-xs font-bold text-navy mb-1">
-        Request Agreement Revision from Project Owner
+        {{ 'agreements.returnPanelTitle' | t }}
       </div>
       <div class="text-xs text-muted mb-2">
-        Specify clauses, milestone adjustments, or timeline modifications required before you can execute the agreement.
+        {{ 'agreements.returnPanelSub' | t }}
       </div>
 
       <div class="flex-row gap-2">
@@ -354,7 +351,7 @@
           class="bz-input"
           style="flex: 1;"
           [(ngModel)]="amendmentReason"
-          placeholder="Specify contract revision requested (minimum 5 characters)..."
+          [placeholder]="'agreements.returnPlaceholder' | t"
           (keydown.enter)="submitReturn()"
         />
         <button
@@ -363,14 +360,14 @@
           [disabled]="amendmentReason.trim().length < 5 || isSubmittingReturn()"
           (click)="submitReturn()"
         >
-          {{ isSubmittingReturn() ? 'Sending...' : 'Send Back for Revision' }}
+          {{ isSubmittingReturn() ? ('agreements.sending' | t) : ('agreements.sendBackRevisionBtn' | t) }}
         </button>
         <button
           type="button"
           class="bz-btn bz-btn-secondary bz-btn-sm"
           (click)="toggleReturnPanel()"
         >
-          Cancel
+          {{ 'agreements.cancel' | t }}
         </button>
       </div>
     </div>
@@ -384,7 +381,7 @@
         class="text-xs font-bold text-muted flex-row gap-1 align-center terms-toggle-btn"
         (click)="toggleHistory()"
       >
-        <span>Amendment History ({{ agreement().amendmentHistory.length }} recorded)</span>
+        <span>{{ 'agreements.amendmentHistoryBtn' | t: { count: agreement().amendmentHistory.length } }}</span>
         <span class="toggle-indicator">{{ isHistoryExpanded() ? '▲' : '▼' }}</span>
       </button>
 

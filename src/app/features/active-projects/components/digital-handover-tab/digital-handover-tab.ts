@@ -21,6 +21,8 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import {
@@ -35,7 +37,7 @@ import { HandoverService } from '../../../../shared/services/handover.service';
 @Component({
   selector: 'app-digital-handover-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, BzIconComponent, StatusBadgeComponent],
+  imports: [CommonModule, FormsModule, BzIconComponent, StatusBadgeComponent, TranslatePipe],
   templateUrl: './digital-handover-tab.html',
   styleUrls: ['./digital-handover-tab.scss'],
 })
@@ -43,6 +45,7 @@ export class DigitalHandoverTabComponent implements OnInit {
   readonly projectId = input.required<string>();
   readonly handoverService = inject(HandoverService);
   private readonly auth = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
 
   // Active section inside Digital Handover tab
   readonly activeSection = signal<'checklist' | 'drawings' | 'warranties' | 'evidence' | 'history'>('checklist');
@@ -171,7 +174,7 @@ export class DigitalHandoverTabComponent implements OnInit {
     const result = this.handoverService.startCorrectionDraft(pkg.id);
     if (result.ok && result.data) {
       this.publishSuccessMessage.set(
-        `Correction revision ${result.data.version} created in Draft status. You can now update checklist items, warranties, and drawings.`,
+        this.i18n.t('handover.msgCorrectionCreated', { ver: result.data.version }),
       );
       this.activeSection.set('checklist');
     } else if (result.error) {
@@ -209,10 +212,10 @@ export class DigitalHandoverTabComponent implements OnInit {
     if (result.ok) {
       this.showPublishModal.set(false);
       this.publishSuccessMessage.set(
-        `Handover Package ${pkg.version} successfully published to Owner! Owner will review and formally acknowledge via BuildZync Mobile App.`,
+        this.i18n.t('handover.msgHandoverPublished', { ver: pkg.version }),
       );
     } else {
-      this.publishErrorMessage.set(result.error ?? 'Failed to publish handover package.');
+      this.publishErrorMessage.set(result.error ?? this.i18n.t('handover.errPublishFailed'));
     }
   }
 
@@ -239,11 +242,11 @@ export class DigitalHandoverTabComponent implements OnInit {
     const form = this.warrantyForm();
 
     if (!form.title.trim()) {
-      this.publishErrorMessage.set('Warranty title is required.');
+      this.publishErrorMessage.set(this.i18n.t('handover.errWarrantyTitleReq'));
       return;
     }
     if (!form.provider.trim()) {
-      this.publishErrorMessage.set('Warranty provider is required.');
+      this.publishErrorMessage.set(this.i18n.t('handover.errWarrantyProviderReq'));
       return;
     }
 
@@ -261,9 +264,11 @@ export class DigitalHandoverTabComponent implements OnInit {
 
     if (result.ok) {
       this.showAddWarrantyModal.set(false);
-      this.publishSuccessMessage.set(`Warranty "${form.title}" added to package.`);
+      this.publishSuccessMessage.set(
+        this.i18n.t('handover.msgWarrantyAdded', { title: form.title }),
+      );
     } else {
-      this.publishErrorMessage.set(result.error ?? 'Could not add warranty.');
+      this.publishErrorMessage.set(result.error ?? this.i18n.t('handover.errAddWarranty'));
     }
   }
 
@@ -296,11 +301,11 @@ export class DigitalHandoverTabComponent implements OnInit {
     const form = this.drawingForm();
 
     if (!form.drawingNumber.trim()) {
-      this.publishErrorMessage.set('Drawing number is required.');
+      this.publishErrorMessage.set(this.i18n.t('handover.errDrawingNumReq'));
       return;
     }
     if (!form.title.trim()) {
-      this.publishErrorMessage.set('Drawing title is required.');
+      this.publishErrorMessage.set(this.i18n.t('handover.errDrawingTitleReq'));
       return;
     }
 
@@ -320,9 +325,11 @@ export class DigitalHandoverTabComponent implements OnInit {
 
     if (result.ok) {
       this.showAddDrawingModal.set(false);
-      this.publishSuccessMessage.set(`As-Built Drawing "${form.drawingNumber}" added to package.`);
+      this.publishSuccessMessage.set(
+        this.i18n.t('handover.msgDrawingAdded', { num: form.drawingNumber }),
+      );
     } else {
-      this.publishErrorMessage.set(result.error ?? 'Could not add drawing.');
+      this.publishErrorMessage.set(result.error ?? this.i18n.t('handover.errAddDrawing'));
     }
   }
 
@@ -366,11 +373,11 @@ export class DigitalHandoverTabComponent implements OnInit {
       this.showSimulateModal.set(false);
       if (this.simulateDecision() === 'Acknowledge') {
         this.publishSuccessMessage.set(
-          `Owner acknowledged handover package ${pkg.version}! Note: Project status is governed by Dev2 M8-04 completion gates.`,
+          this.i18n.t('handover.msgSimAcknowledged', { ver: pkg.version }),
         );
       } else {
         this.publishSuccessMessage.set(
-          `Owner returned package ${pkg.version} for completion. Review reason in the returned banner.`,
+          this.i18n.t('handover.msgSimReturned', { ver: pkg.version }),
         );
       }
     }

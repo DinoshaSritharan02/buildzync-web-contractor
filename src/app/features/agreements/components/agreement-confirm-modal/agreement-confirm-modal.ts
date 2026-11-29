@@ -7,11 +7,12 @@ import {
   ContractorAgreementConfirmRequest,
 } from '../../models/agreements.model';
 import { formatLkr } from '../../../../core/formatters';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 @Component({
   selector: 'app-agreement-confirm-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, BzIconComponent],
+  imports: [CommonModule, FormsModule, BzIconComponent, TranslatePipe],
   templateUrl: './agreement-confirm-modal.html',
   styleUrl: './agreement-confirm-modal.scss',
 })

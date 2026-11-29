@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 
@@ -15,6 +16,7 @@ export type RestrictedVariant = 'suspended' | 'access-denied' | 'project';
 })
 export class RestrictedStatesComponent {
   readonly auth = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -27,8 +29,9 @@ export class RestrictedStatesComponent {
 
   readonly projectId = computed(() => this.route.snapshot.paramMap.get('projectId') ?? '');
 
-  readonly suspensionReason = signal<string>(
-    'Governance restriction: Firm CIDA license renewal or annual business registration renewal pending platform compliance review.'
+  readonly suspensionReason = signal<string>('');
+  readonly resolvedSuspensionReason = computed(
+    () => this.suspensionReason() || this.i18n.t('restricted.defaultSuspensionReason'),
   );
 
   readonly homeRoute = computed<string>(() => {

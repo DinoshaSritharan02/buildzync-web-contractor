@@ -9,7 +9,7 @@
     <div class="progress-label-row flex-between text-xs mb-1">
       <span class="progress-title">
         <span class="progress-dot reported-dot"></span>
-        Contractor Reported Progress
+        {{ i18n.t('shared.reportedProgress') }}
       </span>
       <strong class="reported-val">{{ reported() }}%</strong>
     </div>
@@ -24,7 +24,7 @@
     <div class="progress-label-row flex-between text-xs mb-1">
       <span class="progress-title">
         <span class="progress-dot accepted-dot"></span>
-        Owner Accepted Progress
+        {{ i18n.t('shared.acceptedProgress') }}
       </span>
       <strong class="accepted-val">{{ accepted() }}%</strong>
     </div>
