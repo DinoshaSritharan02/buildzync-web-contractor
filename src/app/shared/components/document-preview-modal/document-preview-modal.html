@@ -11,11 +11,26 @@
         </div>
       </div>
       <div class="flex-row gap-2">
+        @if (hasLiveObjectStorage()) {
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            [disabled]="busyAction()"
+            (click)="openPresignedFile()"
+          >
+            <app-bz-icon name="eye" [size]="14" /> Open Presigned File
+          </button>
+        }
         <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="toggleZoom()">
           {{ zoomed() ? i18n.t('shared.zoom100Fit') : i18n.t('shared.zoom135') }}
         </button>
-        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="triggerDownload()">
-          <app-bz-icon name="download" [size]="15" /> {{ i18n.t('shared.downloadCopy') }}
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          [disabled]="busyAction()"
+          (click)="triggerDownload()"
+        >
+          <app-bz-icon name="download" [size]="15" /> {{ busyAction() ? 'Fetching URL...' : i18n.t('shared.downloadCopy') }}
         </button>
         <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm text-white" [attr.aria-label]="i18n.t('shared.close')" (click)="close.emit()">
           <app-bz-icon name="x" [size]="18" />

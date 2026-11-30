@@ -26,9 +26,16 @@ export class DocumentService {
   private readonly http = inject(HttpClient, { optional: true });
 
   readonly documents = signal<ProjectDocument[]>([]);
+  readonly lastCreatedDocId = signal<string | null>(null);
+  readonly lastSyncError = signal<string | null>(null);
+  private useFixturesOnly = false;
+
+  isLiveSyncEnabled(): boolean {
+    return !this.useFixturesOnly && !!this.http && (this.auth?.isAuthenticated?.() ?? false);
+  }
 
   loadProjectDocuments(projectId: string): void {
-    if (!this.http || !projectId) return;
+    if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
     this.http
       .get<{ items: ProjectDocument[] }>(
         `/v1/contractor/projects/${encodeURIComponent(projectId)}/documents`,
@@ -45,6 +52,7 @@ export class DocumentService {
   }
 
   hydrateForTesting(docs: ProjectDocument[]): void {
+    this.useFixturesOnly = true;
     this.documents.set([...docs]);
   }
 
@@ -197,6 +205,7 @@ export class DocumentService {
         revision: revisionTag,
         fileName,
         fileUrl: dto.fileUrl || `/assets/documents/${fileName}`,
+        fileAssetId: dto.fileAssetId ?? null,
         fileSizeBytes: dto.fileSizeBytes ?? 2048000,
         fileMimeType: dto.fileMimeType ?? 'application/pdf',
         uploadedByUserId: user.id,
@@ -225,6 +234,7 @@ export class DocumentService {
         docs.map((d) => (d.id === existingDoc.id ? updatedDoc : d)),
       );
 
+      this.syncUploadToServer(dto, existingDoc.id, newRev.id);
       return { ok: true, data: updatedDoc };
     }
 
@@ -235,6 +245,7 @@ export class DocumentService {
       revision: revisionTag,
       fileName,
       fileUrl: dto.fileUrl || `/assets/documents/${fileName}`,
+      fileAssetId: dto.fileAssetId ?? null,
       fileSizeBytes: dto.fileSizeBytes ?? 2048000,
       fileMimeType: dto.fileMimeType ?? 'application/pdf',
       uploadedByUserId: user.id,
@@ -265,7 +276,51 @@ export class DocumentService {
     };
 
     this.documents.update((docs) => [newDoc, ...docs]);
+    this.syncUploadToServer(dto, undefined, newRev.id, newDoc.id);
     return { ok: true, data: newDoc };
+  }
+
+  private syncUploadToServer(
+    dto: UploadDocumentRevisionDto,
+    existingDocId?: string,
+    tempRevId?: string,
+    tempDocId?: string,
+  ): void {
+    if (this.useFixturesOnly || !this.http || !this.auth.isAuthenticated()) return;
+    this.lastSyncError.set(null);
+    this.http
+      .post<{ items?: ProjectDocument[]; documentId?: string }>(
+        `/v1/contractor/projects/${encodeURIComponent(dto.projectId)}/documents/upload`,
+        {
+          docId: existingDocId ?? dto.docId ?? null,
+          title: dto.title,
+          category: dto.category,
+          revision: dto.revision,
+          fileName: dto.fileName,
+          fileSizeBytes: dto.fileSizeBytes ?? 2048000,
+          fileMimeType: dto.fileMimeType ?? 'application/pdf',
+          fileUrl: dto.fileUrl ?? `/assets/documents/${dto.fileName}`,
+          fileAssetId: dto.fileAssetId ?? null,
+          requiresAcknowledgement: dto.requiresAcknowledgement ?? false,
+          publishImmediately: dto.publishImmediately ?? false,
+        },
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (res) => {
+          if (res?.items && (tempDocId || existingDocId || tempRevId)) {
+            this.documents.set(res.items);
+          }
+          if (res?.documentId) {
+            this.lastCreatedDocId.set(res.documentId);
+          }
+        },
+        error: (err: unknown) => {
+          this.lastSyncError.set(
+            err instanceof Error ? err.message : 'Failed to save document revision metadata to PostgreSQL.',
+          );
+        },
+      });
   }
 
   /**
@@ -315,6 +370,21 @@ export class DocumentService {
     this.documents.update((docs) =>
       docs.map((d) => (d.id === doc.id ? updatedDoc : d)),
     );
+
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<{ items?: ProjectDocument[] }>(
+          `/v1/contractor/projects/${encodeURIComponent(doc.projectId)}/documents/${encodeURIComponent(dto.docId)}/revisions/${encodeURIComponent(dto.revisionId)}/tech-check`,
+          { outcome: dto.outcome },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (res) => {
+            if (res?.items) this.documents.set(res.items);
+          },
+          error: () => undefined,
+        });
+    }
 
     return { ok: true, data: updatedRev };
   }
@@ -381,6 +451,19 @@ export class DocumentService {
       docs.map((d) => (d.id === doc.id ? updatedDoc : d)),
     );
 
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<{ items?: ProjectDocument[] }>(
+          `/v1/contractor/projects/${encodeURIComponent(doc.projectId)}/documents/${encodeURIComponent(dto.docId)}/revisions/${encodeURIComponent(dto.revisionId)}/publish`,
+          {},
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (res) => { if (res?.items) this.documents.set(res.items); },
+          error: () => undefined,
+        });
+    }
+
     return { ok: true, data: publishedRev };
   }
 
@@ -433,6 +516,16 @@ export class DocumentService {
       docs.map((d) => (d.id === doc.id ? updatedDoc : d)),
     );
 
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      const url = `/v1/contractor/projects/${encodeURIComponent(doc.projectId)}/documents/${encodeURIComponent(dto.docId)}/revisions/${encodeURIComponent(dto.revisionId)}/withdraw`;
+      this.http
+        .post<{ items?: ProjectDocument[] }>(url, { reason: dto.reason }, { withCredentials: true })
+        .subscribe({
+          next: (res) => { if (res?.items) this.documents.set(res.items); },
+          error: () => undefined,
+        });
+    }
+
     return { ok: true, data: updatedRev };
   }
 
@@ -474,6 +567,19 @@ export class DocumentService {
     this.documents.update((docs) =>
       docs.map((d) => (d.id === doc.id ? updatedDoc : d)),
     );
+
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<{ items?: ProjectDocument[] }>(
+          `/v1/contractor/projects/${encodeURIComponent(doc.projectId)}/documents/${encodeURIComponent(dto.docId)}/notes`,
+          { text: dto.text, revision: dto.revision },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (res) => { if (res?.items) this.documents.set(res.items); },
+          error: () => undefined,
+        });
+    }
 
     return { ok: true, data: newComment };
   }

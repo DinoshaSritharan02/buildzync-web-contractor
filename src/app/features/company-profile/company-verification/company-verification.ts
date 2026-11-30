@@ -10,6 +10,7 @@ import {
 import { BzIconComponent } from '../../../shared/components/bz-icon/bz-icon';
 import { StateFeedbackComponent } from '../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
+import { FileStorageService } from '../../../shared/services/file-storage.service';
 import { formatDateShort } from '../../../core/formatters';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -24,6 +25,8 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 export class CompanyVerificationComponent implements OnInit {
   readonly profileService = inject(CompanyProfileService);
   readonly authContext = inject(AuthContextService);
+  private readonly fileStorage = inject(FileStorageService, { optional: true });
+  private readonly stagedRawFiles = new Map<string, File>();
   readonly i18n = inject(I18nService);
   readonly formatDt = formatDateShort;
 
@@ -86,6 +89,9 @@ export class CompanyVerificationComponent implements OnInit {
     this.isLoading.set(true);
     this.loadError.set(null);
     try {
+      if (this.profileService.serviceCategories().length === 0) {
+        await this.profileService.loadServiceCategories().catch(() => []);
+      }
       const loaded = await this.profileService.loadCompanyProfile();
       this.populateForm(loaded);
       await this.profileService.loadVerificationCase();
@@ -257,6 +263,7 @@ export class CompanyVerificationComponent implements OnInit {
         file.size >= 1024 * 1024
           ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+      this.stagedRawFiles.set(`${file.name}::${sizeLabel}`, file);
       valid.push({ docType: this.uploadDocType, fileName: file.name, sizeLabel });
     }
 
@@ -273,6 +280,10 @@ export class CompanyVerificationComponent implements OnInit {
   }
 
   removeStagedFile(index: number): void {
+    const removed = this.stagedFiles()[index];
+    if (removed) {
+      this.stagedRawFiles.delete(`${removed.fileName}::${removed.sizeLabel}`);
+    }
     this.stagedFiles.update((curr) => curr.filter((_, i) => i !== index));
   }
 
@@ -297,13 +308,40 @@ export class CompanyVerificationComponent implements OnInit {
 
     this.isSaving.set(true);
     try {
-      await this.profileService.submitVerificationEvidence(files, this.appealStatement);
+      let preparedFiles = files;
+      if (this.fileStorage?.canUploadOverHttp()) {
+        const uploaded: VerificationFile[] = [];
+        for (const sf of files) {
+          const raw = this.stagedRawFiles.get(`${sf.fileName}::${sf.sizeLabel}`);
+          if (raw) {
+            const completed = await this.fileStorage.uploadFile(raw, {
+              category: 'VerificationEvidence',
+              accessClass: 'AdminReview',
+            });
+            uploaded.push({ ...sf, fileAssetId: completed.fileAssetId });
+          } else {
+            uploaded.push(sf);
+          }
+        }
+        preparedFiles = uploaded;
+      }
+
+      await this.profileService.submitVerificationEvidence(preparedFiles, this.appealStatement);
+      this.stagedRawFiles.clear();
       this.stagedFiles.set([]);
       this.appealStatement = '';
       this.showFeedback(
         'success',
         this.i18n.t('companyProfile.fbEvidenceSubmittedTitle'),
         this.i18n.t('companyProfile.fbEvidenceSubmittedText'),
+      );
+    } catch (err) {
+      this.showFeedback(
+        'danger',
+        'Upload Failed',
+        err instanceof Error
+          ? err.message
+          : 'Unable to upload verification files to Cloudflare R2 object storage.',
       );
     } finally {
       this.isSaving.set(false);

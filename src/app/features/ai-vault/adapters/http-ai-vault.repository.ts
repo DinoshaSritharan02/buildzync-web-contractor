@@ -54,6 +54,7 @@ export class HttpCompanyAiVaultRepository implements ICompanyAiVaultRepository {
         fileName: doc.fileName,
         sizeLabel: doc.sizeLabel,
         customNotes: doc.customNotes,
+        fileAssetId: doc.fileAssetId ?? null,
       },
       { withCredentials: true },
     );

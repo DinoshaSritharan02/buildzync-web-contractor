@@ -25,11 +25,21 @@ export class FinanceService {
   readonly expenses = signal<ContractorExpense[]>([]);
 
   private receiptCounter = 3;
+  private useFixturesOnly = false;
+  readonly serverBaselineContractLkr = signal<number | null>(null);
+  readonly serverApprovedAddonsLkr = signal<number | null>(null);
+  readonly serverOpenPosCommitmentLkr = signal<number | null>(null);
 
   loadProjectFinance(projectId: string): void {
-    if (!this.http || !projectId) return;
+    if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
     this.http
-      .get<{ claims: MilestoneClaim[]; expenses: ContractorExpense[] }>(
+      .get<{
+        claims: MilestoneClaim[];
+        expenses: ContractorExpense[];
+        baselineContractLkr?: number;
+        approvedVariationsLkr?: number;
+        openPosCommitmentLkr?: number;
+      }>(
         `/v1/contractor/projects/${encodeURIComponent(projectId)}/finance`,
         { withCredentials: true },
       )
@@ -37,6 +47,15 @@ export class FinanceService {
         next: (res) => {
           if (res?.claims) this.claims.set(res.claims);
           if (res?.expenses) this.expenses.set(res.expenses);
+          if (typeof res?.baselineContractLkr === 'number' && res.baselineContractLkr > 0) {
+            this.serverBaselineContractLkr.set(res.baselineContractLkr);
+          }
+          if (typeof res?.approvedVariationsLkr === 'number') {
+            this.serverApprovedAddonsLkr.set(res.approvedVariationsLkr);
+          }
+          if (typeof res?.openPosCommitmentLkr === 'number') {
+            this.serverOpenPosCommitmentLkr.set(res.openPosCommitmentLkr);
+          }
         },
         error: () => {
           /* keep current state */
@@ -45,6 +64,7 @@ export class FinanceService {
   }
 
   hydrateForTesting(claims: MilestoneClaim[], expenses: ContractorExpense[] = []): void {
+    this.useFixturesOnly = true;
     this.claims.set([...claims]);
     this.expenses.set([...expenses]);
     this.receiptCounter = 3;
@@ -106,12 +126,11 @@ export class FinanceService {
    * Financial KPI Calculations
    */
   getQuotationBaselineTotal(projectId: string): number {
-    return 14100000; // Baseline agreed contract sum (LKR 14,100,000 for proj-active-001)
+    return this.serverBaselineContractLkr() ?? 14100000;
   }
 
   getApprovedAddonsTotal(projectId: string): number {
-    // Approved scope variations & owner finish upgrade decisions
-    return 300000; // LKR 300,000 lighting & conduit variation
+    return this.serverApprovedAddonsLkr() ?? 300000;
   }
 
   getRevisedContractValue(projectId: string): number {
@@ -229,6 +248,27 @@ export class FinanceService {
     };
 
     this.claims.update((list) => [newClaim, ...list]);
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<MilestoneClaim>(`/v1/contractor/projects/${encodeURIComponent(dto.projectId)}/claims`, {
+          milestoneId: dto.milestoneId,
+          milestoneTitle: newClaim.milestoneTitle,
+          claimCategory: dto.claimCategory,
+          title,
+          supportingEvidenceTitle: newClaim.supportingEvidenceTitle,
+          plannedBaseCostLkr: dto.plannedBaseCostLkr,
+          variationExtraCostLkr: dto.variationExtraCostLkr,
+          unforeseenExtraCostLkr: dto.unforeseenExtraCostLkr,
+        }, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.claims.update((list) => list.map((c) => (c.id === newClaim.id ? { ...newClaim, ...persisted } : c)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
     return { ok: true, data: newClaim };
   }
 
@@ -324,6 +364,19 @@ export class FinanceService {
       list.map((c) => (c.id === claim.id ? updatedClaim : c)),
     );
 
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<ClaimRemittance>(`/v1/contractor/payments/${encodeURIComponent(dto.remittanceId)}/verify`, {
+          actualAmountLkr: dto.actualAmountLkr,
+          verificationNote: dto.verificationNote ?? null,
+          notes: dto.bankTransactionRef ?? null,
+        }, { withCredentials: true })
+        .subscribe({
+          next: () => this.loadProjectFinance(claim.projectId),
+          error: () => undefined,
+        });
+    }
+
     return { ok: true, data: updatedRemittance };
   }
 
@@ -376,6 +429,17 @@ export class FinanceService {
       list.map((c) => (c.id === claim.id ? updatedClaim : c)),
     );
 
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<ClaimRemittance>(`/v1/contractor/payments/${encodeURIComponent(dto.remittanceId)}/dispute`, {
+          disputeNotes: dto.disputeNotes,
+        }, { withCredentials: true })
+        .subscribe({
+          next: () => this.loadProjectFinance(claim.projectId),
+          error: () => undefined,
+        });
+    }
+
     return { ok: true, data: updatedRemittance };
   }
 
@@ -409,6 +473,25 @@ export class FinanceService {
     };
 
     this.expenses.update((list) => [newExpense, ...list]);
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<ContractorExpense>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/expenses`, {
+          milestoneId,
+          category: 'Equipment',
+          description,
+          vendorOrRecipient: vendor,
+          amountLkr,
+          date: newExpense.date,
+        }, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.expenses.update((list) => list.map((e) => (e.id === newExpense.id ? { ...newExpense, ...persisted } : e)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
     return { ok: true, data: newExpense };
   }
 

@@ -131,14 +131,14 @@ export class DigitalHandoverTabComponent implements OnInit {
     effect(() => {
       const pid = this.projectId();
       if (pid) {
-        this.handoverService.selectProject(pid);
+        this.handoverService.loadProjectHandover(pid);
       }
     });
   }
 
   ngOnInit(): void {
     if (this.projectId()) {
-      this.handoverService.selectProject(this.projectId());
+      this.handoverService.loadProjectHandover(this.projectId());
     }
   }
 

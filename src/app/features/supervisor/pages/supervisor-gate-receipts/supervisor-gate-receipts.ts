@@ -146,6 +146,24 @@ export class SupervisorGateReceiptsComponent implements OnInit {
     } else if (this.assignedProjects().length > 0) {
       this.reqProjId.set(this.assignedProjects()[0].id);
     }
+
+    const initialProj = this.lockedProjectId() || (siteQuery && siteQuery !== 'ALL' ? siteQuery : '');
+    if (initialProj) {
+      this.procurementService.loadProjectProcurement(initialProj);
+      this.opsService.loadProjectOperations(initialProj);
+    }
+
+    this.projectsService.loadProjects().subscribe((list) => {
+      const accessible = list.filter((p) => this.auth.hasProjectAccess(p.id));
+      const pid = this.lockedProjectId() || (siteQuery && siteQuery !== 'ALL' ? siteQuery : accessible[0]?.id);
+      if (pid && !this.lockedProjectId() && !siteQuery) {
+        this.reqProjId.set(pid);
+      }
+      if (pid) {
+        this.procurementService.loadProjectProcurement(pid);
+        this.opsService.loadProjectOperations(pid);
+      }
+    });
   }
 
   projectTitle(projectId: string): string {
