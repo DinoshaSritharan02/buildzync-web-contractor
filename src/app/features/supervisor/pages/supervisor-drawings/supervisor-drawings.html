@@ -175,6 +175,8 @@
     <app-document-preview-modal
       [title]="previewItem()!.title"
       [fileName]="previewItem()!.file"
+      [fileAssetId]="previewItem()!.fileAssetId ?? ''"
+      [downloadUrl]="previewItem()!.url ?? ''"
       (close)="closePreview()"
     />
   }

@@ -53,6 +53,9 @@ export class WbsPlanningTabComponent {
   public readonly selectedMilestoneId = signal<string>('');
 
   constructor() {
+    if (this.staffService.isHttpBacked && this.staffService.supervisors().length === 0) {
+      void this.staffService.loadDirectory();
+    }
     effect(() => {
       const list = this.milestones();
       if (!this.selectedMilestoneId() && list.length > 0) {
@@ -131,7 +134,7 @@ export class WbsPlanningTabComponent {
       tasks: [],
     };
 
-    this.milestones.update((list) => [...list, newMs]);
+    this.projectsService.createMilestone(this.projectId(), newMs);
     this.selectedMilestoneId.set(newMs.id);
     this.newMsTitle = '';
     this.newMsDate = '';
@@ -165,7 +168,7 @@ export class WbsPlanningTabComponent {
       publishedToOwner: false,
     };
 
-    this.tasks.update((list) => [...list, newTask]);
+    this.projectsService.createChildTask(this.projectId(), newTask);
     this.newTaskTitle = '';
     this.newTaskDesc = '';
     this.newTaskInstruction = '';
@@ -173,34 +176,11 @@ export class WbsPlanningTabComponent {
   }
 
   public publishTaskToOwner(taskId: string): void {
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            publishedPercentage: t.reportedPercentage,
-            publishedToOwner: true,
-            status: t.reportedPercentage === 100 ? 'Published' : t.status,
-          };
-        }
-        return t;
-      }),
-    );
+    this.projectsService.publishTaskToOwner(this.projectId(), taskId);
   }
 
   public returnTaskForCorrection(taskId: string): void {
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            status: 'InProgress',
-            publishedPercentage: Math.max(0, t.publishedPercentage - 20),
-          };
-        }
-        return t;
-      }),
-    );
+    this.projectsService.returnTaskForCorrection(this.projectId(), taskId);
   }
 
   public openRectification(task: ProjectTask): void {
@@ -234,10 +214,7 @@ export class WbsPlanningTabComponent {
     };
 
     // Add rectification child task and update parent task
-    this.tasks.update((list) => [
-      ...list.map((t) => (t.id === parent.id ? { ...t, status: 'InProgress' as const } : t)),
-      rectTask,
-    ]);
+    this.projectsService.dispatchRectificationTask(this.projectId(), parent.id, rectTask);
 
     this.showRectificationModal.set(false);
     this.activeRectificationTask.set(null);

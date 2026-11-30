@@ -58,9 +58,10 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
     agreementsService.hydrateForTesting(TEST_AGREEMENTS_STORE['inv_apex_lakeside']);
 
     fixture.detectChanges();
-    httpTesting.match('/v1/contractor/tenders').forEach((r) => r.flush({ items: INITIAL_TEST_TENDERS }));
-    httpTesting.match((r) => r.url.startsWith('/v1/agreements/')).forEach((r) => {
-      const id = r.request.url.split('/').pop() ?? '';
+    httpTesting.match('/v1/contractor/tenders/inbox').forEach((r) => r.flush({ items: INITIAL_TEST_TENDERS }));
+    httpTesting.match((r) => r.url.startsWith('/v1/agreements/') || r.url.endsWith('/agreement')).forEach((r) => {
+      const parts = r.request.url.split('/');
+      const id = r.request.url.endsWith('/agreement') ? (parts[parts.length - 2] ?? '') : (parts[parts.length - 1] ?? '');
       r.flush(TEST_AGREEMENTS_STORE[id] ?? null);
     });
     fixture.detectChanges();
@@ -69,7 +70,7 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
 
   const flushAgreements = (tenderId: string) => {
     const match = TEST_AGREEMENTS_STORE[tenderId] ?? null;
-    httpTesting.match(`/v1/agreements/${tenderId}`).forEach((r) => r.flush(match));
+    httpTesting.match((r) => r.url === `/v1/agreements/${tenderId}` || r.url === `/v1/contractor/tenders/${tenderId}/agreement`).forEach((r) => r.flush(match));
     fixture.detectChanges();
   };
 

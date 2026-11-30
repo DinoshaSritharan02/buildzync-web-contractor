@@ -15,7 +15,7 @@
  */
 
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -39,11 +39,15 @@ import { VariationService } from '../../../../shared/services/variation.service'
   templateUrl: './variations-decisions-tab.html',
   styleUrls: ['./variations-decisions-tab.scss'],
 })
-export class VariationsDecisionsTabComponent {
+export class VariationsDecisionsTabComponent implements OnInit {
   readonly projectId = input.required<string>();
   readonly variationService = inject(VariationService);
   private readonly auth = inject(AuthContextService);
   private readonly i18n = inject(I18nService);
+
+  ngOnInit(): void {
+    this.variationService.loadProjectVariations(this.projectId());
+  }
 
   // Form Signals (Prototype matching)
   readonly varTitle = signal<string>('');

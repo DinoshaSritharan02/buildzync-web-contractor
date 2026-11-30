@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
@@ -17,6 +17,7 @@ import {
   ProjectDocument,
 } from '../../../../shared/models/document.model';
 import { DocumentService } from '../../../../shared/services/document.service';
+import { FileStorageService } from '../../../../shared/services/file-storage.service';
 
 @Component({
   selector: 'app-documents-drawings-tab',
@@ -32,12 +33,17 @@ import { DocumentService } from '../../../../shared/services/document.service';
   templateUrl: './documents-drawings-tab.html',
   styleUrls: ['./documents-drawings-tab.scss'],
 })
-export class DocumentsDrawingsTabComponent {
+export class DocumentsDrawingsTabComponent implements OnInit {
   readonly projectId = input.required<string>();
 
   private readonly docService = inject(DocumentService);
+  private readonly fileStorage = inject(FileStorageService, { optional: true });
   private readonly auth = inject(AuthContextService);
   private readonly i18n = inject(I18nService);
+
+  ngOnInit(): void {
+    this.docService.loadProjectDocuments(this.projectId());
+  }
 
   readonly formatDt = formatDateShort;
   readonly formatDtTime = formatDateTime;
@@ -61,11 +67,18 @@ export class DocumentsDrawingsTabComponent {
   readonly formFileName = signal<string>('');
   readonly formFileSizeBytes = signal<number>(2048000);
   readonly formFileMimeType = signal<string>('application/pdf');
+  readonly selectedFile = signal<File | null>(null);
+  readonly isUploadingFile = signal<boolean>(false);
   readonly formRequiresAck = signal<boolean>(false);
   readonly formPublishNow = signal<boolean>(false);
 
   // Modals State
-  readonly previewItem = signal<{ title: string; file: string; url?: string } | null>(null);
+  readonly previewItem = signal<{
+    title: string;
+    file: string;
+    url?: string;
+    fileAssetId?: string | null;
+  } | null>(null);
   readonly showPublishModal = signal<boolean>(false);
   readonly targetPublish = signal<{ doc: ProjectDocument; rev: DocumentRevision } | null>(null);
   readonly showWithdrawModal = signal<boolean>(false);
@@ -114,6 +127,12 @@ export class DocumentsDrawingsTabComponent {
     if (targetId) {
       const match = list.find((d) => d.id === targetId);
       if (match) return match;
+    }
+
+    const syncedId = this.docService.lastCreatedDocId();
+    if (syncedId) {
+      const synced = list.find((d) => d.id === syncedId);
+      if (synced) return synced;
     }
     return list[0];
   });
@@ -167,6 +186,7 @@ export class DocumentsDrawingsTabComponent {
     this.formCategory.set('Architectural');
     this.formRevision.set('v1.0');
     this.formFileName.set('');
+    this.selectedFile.set(null);
     this.formRequiresAck.set(false);
     this.formPublishNow.set(false);
     this.uploadError.set(null);
@@ -181,6 +201,7 @@ export class DocumentsDrawingsTabComponent {
     const nextTag = `v${doc.revisions.length + 1}.0`;
     this.formRevision.set(nextTag);
     this.formFileName.set('');
+    this.selectedFile.set(null);
     this.formRequiresAck.set(true);
     this.formPublishNow.set(false);
     this.uploadError.set(null);
@@ -190,6 +211,7 @@ export class DocumentsDrawingsTabComponent {
   closeUploadPanel(): void {
     this.showUploadPanel.set(false);
     this.uploadTargetDocId.set(null);
+    this.selectedFile.set(null);
     this.uploadError.set(null);
   }
 
@@ -207,22 +229,25 @@ export class DocumentsDrawingsTabComponent {
         this.i18n.t('documents.errUnsupportedExt', { ext: ext || 'unknown' }),
       );
       this.formFileName.set('');
+      this.selectedFile.set(null);
       return;
     }
 
     if (file.size > MAX_DOCUMENT_SIZE_BYTES) {
       this.uploadError.set(this.i18n.t('documents.errFileSize'));
       this.formFileName.set('');
+      this.selectedFile.set(null);
       return;
     }
 
     this.uploadError.set(null);
+    this.selectedFile.set(file);
     this.formFileName.set(fileName);
     this.formFileSizeBytes.set(file.size);
     this.formFileMimeType.set(file.type || 'application/pdf');
   }
 
-  submitUpload(): void {
+  async submitUpload(): Promise<void> {
     this.actionError.set(null);
     this.actionSuccess.set(null);
 
@@ -246,6 +271,32 @@ export class DocumentsDrawingsTabComponent {
       return;
     }
 
+    let uploadedAssetId: string | null = null;
+    let uploadedFileUrl: string | undefined;
+    const rawFile = this.selectedFile();
+    if (rawFile && this.docService.isLiveSyncEnabled() && this.fileStorage?.canUploadOverHttp()) {
+      this.isUploadingFile.set(true);
+      this.uploadError.set(null);
+      try {
+        const completed = await this.fileStorage.uploadFile(rawFile, {
+          category: 'ProjectDocument',
+          projectId: this.projectId(),
+          accessClass: this.formPublishNow() ? 'OwnerShared' : 'ContractorPrivate',
+        });
+        uploadedAssetId = completed.fileAssetId;
+        uploadedFileUrl = completed.downloadUrlEndpoint;
+      } catch (err) {
+        this.uploadError.set(
+          err instanceof Error
+            ? err.message
+            : 'Failed to upload file bytes to Cloudflare R2 object storage.',
+        );
+        return;
+      } finally {
+        this.isUploadingFile.set(false);
+      }
+    }
+
     const res = this.docService.uploadDocumentRevision({
       projectId: this.projectId(),
       docId: targetDocId || undefined,
@@ -255,6 +306,8 @@ export class DocumentsDrawingsTabComponent {
       fileName,
       fileSizeBytes: this.formFileSizeBytes(),
       fileMimeType: this.formFileMimeType(),
+      fileUrl: uploadedFileUrl,
+      fileAssetId: uploadedAssetId,
       requiresAcknowledgement: this.formRequiresAck(),
       publishImmediately: this.formPublishNow(),
     });
@@ -380,6 +433,7 @@ export class DocumentsDrawingsTabComponent {
       title: `${doc.title} (${rev.revision})`,
       file: rev.fileName,
       url: rev.fileUrl,
+      fileAssetId: rev.fileAssetId ?? null,
     });
   }
 

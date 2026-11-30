@@ -25,9 +25,10 @@ export class ProcurementService {
   readonly purchaseOrders = signal<ExternalPurchaseOrder[]>([]);
   readonly materialReceipts = signal<MaterialReceipt[]>([]);
   readonly vendors = signal<ExternalVendor[]>([]);
+  private useFixturesOnly = false;
 
   loadProjectProcurement(projectId: string): void {
-    if (!this.http || !projectId) return;
+    if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
     this.http
       .get<{
         materialRequests: MaterialRequest[];
@@ -56,6 +57,7 @@ export class ProcurementService {
     materialReceipts: MaterialReceipt[],
     vendors: ExternalVendor[],
   ): void {
+    this.useFixturesOnly = true;
     this.materialRequests.set([...materialRequests]);
     this.purchaseOrders.set([...purchaseOrders]);
     this.materialReceipts.set([...materialReceipts]);
@@ -150,6 +152,26 @@ export class ProcurementService {
     };
 
     this.materialRequests.update((prev) => [newRequest, ...prev]);
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<MaterialRequest>(`/v1/contractor/projects/${encodeURIComponent(dto.projectId)}/procurement/requests`, {
+          materialName: newRequest.materialName,
+          specification: newRequest.specification,
+          unit: newRequest.unit,
+          requestedQty: newRequest.requestedQty,
+          needByDate: newRequest.needByDate,
+          taskId: dto.taskId ?? null,
+          requiresOwnerSelection: dto.requiresOwnerSelection ?? false,
+        }, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.materialRequests.update((prev) => prev.map((r) => (r.id === newRequest.id ? { ...newRequest, ...persisted } : r)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
     return { ok: true, data: newRequest };
   }
 
@@ -222,6 +244,29 @@ export class ProcurementService {
             : mr,
         ),
       );
+    }
+
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<ExternalPurchaseOrder>(`/v1/contractor/projects/${encodeURIComponent(dto.projectId)}/procurement/purchase-orders`, {
+          materialRequestId: dto.materialRequestId ?? null,
+          vendorId: dto.vendorId,
+          vendorName: newPo.vendorName,
+          materialName: newPo.materialName,
+          specification: newPo.selectedSpecification ?? null,
+          unit: newPo.unit,
+          orderedQty: newPo.orderedQty,
+          unitPriceLkr: newPo.unitPriceLkr,
+          expectedDeliveryDate: newPo.expectedDeliveryDate,
+        }, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.purchaseOrders.update((prev) => prev.map((p) => (p.id === newPo.id ? { ...newPo, ...persisted } : p)));
+            }
+          },
+          error: () => undefined,
+        });
     }
 
     return { ok: true, data: newPo };
@@ -332,6 +377,27 @@ export class ProcurementService {
       );
     }
 
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<MaterialReceipt>(`/v1/contractor/projects/${encodeURIComponent(po.projectId)}/procurement/receipts`, {
+          poId: dto.poId,
+          deliveryNoteNo: dto.deliveryNoteNo,
+          acceptedQty: dto.acceptedQty,
+          damagedQty: dto.damagedQty,
+          rejectedQty: dto.rejectedQty ?? 0,
+          photoUrls: dto.photoUrls ?? [],
+          notes: dto.notes ?? null,
+        }, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.materialReceipts.update((prev) => prev.map((r) => (r.id === receipt.id ? { ...receipt, ...persisted } : r)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
+
     return { ok: true, data: receipt };
   }
 
@@ -372,6 +438,23 @@ export class ProcurementService {
     this.materialReceipts.update((prev) =>
       prev.map((r) => (r.id === dto.receiptId ? updatedReceipt : r)),
     );
+
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post<MaterialReceipt>(
+          `/v1/contractor/projects/${encodeURIComponent(receipt.projectId)}/procurement/receipts/${encodeURIComponent(dto.receiptId)}/resolve`,
+          { resolutionNotes: dto.resolutionNotes },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.materialReceipts.update((prev) => prev.map((r) => (r.id === dto.receiptId ? { ...updatedReceipt, ...persisted } : r)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
 
     return { ok: true, data: updatedReceipt };
   }

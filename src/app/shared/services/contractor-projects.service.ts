@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
+import { AuthContextService } from '../../core/auth/auth-context.service';
 import { Milestone, Project, ProjectTask } from '../models/project.model';
 
 interface ProjectsListResponse {
@@ -18,6 +19,8 @@ interface ProjectWorkspaceResponse {
 })
 export class ContractorProjectsService {
   private readonly http = inject(HttpClient, { optional: true });
+  private readonly auth = inject(AuthContextService, { optional: true });
+  private useFixturesOnly = false;
 
   readonly projects = signal<Project[]>([]);
   readonly milestones = signal<Milestone[]>([]);
@@ -70,6 +73,8 @@ export class ContractorProjectsService {
           }
           if (res?.tasks) {
             this.tasks.set(res.tasks);
+          } else if (res?.milestones) {
+            this.tasks.set(res.milestones.flatMap((m) => m.tasks ?? []));
           }
           this.isLoading.set(false);
         }),
@@ -95,8 +100,123 @@ export class ContractorProjectsService {
 
   /** Test-only hydration hook used by unit specs importing from src/testing/. */
   hydrateForTesting(projects: Project[], milestones: Milestone[] = [], tasks: ProjectTask[] = []): void {
+    this.useFixturesOnly = true;
     this.projects.set([...projects]);
     this.milestones.set([...milestones]);
     this.tasks.set([...tasks]);
+  }
+
+  createMilestone(projectId: string, newMs: Milestone): Milestone {
+    this.milestones.update((list) => [...list, newMs]);
+    if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
+      this.http
+        .post<Milestone>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/milestones`, {
+          title: newMs.title,
+          phaseName: newMs.phaseName,
+          targetCompletionDate: newMs.targetCompletionDate,
+        }, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.milestones.update((list) => list.map((m) => (m.id === newMs.id ? { ...newMs, ...persisted } : m)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
+    return newMs;
+  }
+
+  createChildTask(projectId: string, newTask: ProjectTask): ProjectTask {
+    this.tasks.update((list) => [...list, newTask]);
+    if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
+      this.http
+        .post<ProjectTask>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/tasks`, {
+          milestoneId: newTask.milestoneId,
+          title: newTask.title,
+          description: newTask.description,
+          assignedSupervisorId: newTask.assignedSupervisorId,
+          assigneeName: newTask.assigneeName,
+          dueDate: newTask.dueDate,
+          instructionText: newTask.instructionText,
+          isRectificationTask: newTask.isRectificationTask ?? false,
+          parentTaskId: newTask.parentTaskId ?? null,
+        }, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.tasks.update((list) => list.map((t) => (t.id === newTask.id ? { ...newTask, ...persisted } : t)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
+    return newTask;
+  }
+
+  publishTaskToOwner(projectId: string, taskId: string): void {
+    this.tasks.update((list) =>
+      list.map((t) =>
+        t.id === taskId
+          ? { ...t, publishedPercentage: t.reportedPercentage, publishedToOwner: true, status: t.reportedPercentage === 100 ? 'Published' : t.status }
+          : t,
+      ),
+    );
+    if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
+      this.http
+        .post<ProjectTask>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/wbs/tasks/${encodeURIComponent(taskId)}/publish`, {}, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.tasks.update((list) => list.map((t) => (t.id === taskId ? { ...t, ...persisted } : t)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
+  }
+
+  returnTaskForCorrection(projectId: string, taskId: string, reason = 'Returned by PM for site rework'): void {
+    this.tasks.update((list) =>
+      list.map((t) =>
+        t.id === taskId
+          ? { ...t, status: 'InProgress', publishedPercentage: Math.max(0, t.publishedPercentage - 20) }
+          : t,
+      ),
+    );
+    if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
+      this.http
+        .post<ProjectTask>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/wbs/tasks/${encodeURIComponent(taskId)}/return`, { reason }, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.tasks.update((list) => list.map((t) => (t.id === taskId ? { ...t, ...persisted } : t)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
+  }
+
+  dispatchRectificationTask(projectId: string, parentTaskId: string, rectTask: ProjectTask): void {
+    this.tasks.update((list) => [
+      ...list.map((t) => (t.id === parentTaskId ? { ...t, status: 'InProgress' as const } : t)),
+      rectTask,
+    ]);
+    if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
+      this.http
+        .post<ProjectTask>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/wbs/tasks/${encodeURIComponent(parentTaskId)}/rectify`, {
+          title: rectTask.title,
+          instructionText: rectTask.instructionText ?? '',
+        }, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.tasks.update((list) => list.map((t) => (t.id === rectTask.id ? { ...rectTask, ...persisted } : t)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
   }
 }

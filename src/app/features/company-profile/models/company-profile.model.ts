@@ -57,6 +57,7 @@ export interface VerificationFile {
   docType: string;
   fileName: string;
   sizeLabel: string;
+  fileAssetId?: string | null;
 }
 
 export interface VerificationEvidenceVersion {

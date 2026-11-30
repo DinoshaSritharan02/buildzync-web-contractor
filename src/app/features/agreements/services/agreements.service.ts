@@ -11,6 +11,7 @@ import {
   ServerConflictAuditReceipt,
   ChangedVersionAuditReceipt,
   AgreementStatus,
+  PartyConfirmationRecord,
 } from '../models/agreements.model';
 
 @Injectable({
@@ -84,12 +85,68 @@ export class AgreementsService {
       return of({ ...current });
     }
 
-    // The tender lookup has its own endpoint; a project or tender ID is not an agreement ID.
-    return this.http.get<AgreementDetailResponse>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/agreement`, { withCredentials: true }).pipe(
+    // Query live backend /v1/contractor/tenders/{tenderId}/agreement
+    const endpoint = tenderId.startsWith('agr_')
+      ? `/v1/agreements/${encodeURIComponent(tenderId)}`
+      : `/v1/contractor/tenders/${encodeURIComponent(tenderId)}/agreement`;
+    return this.http.get<Record<string, any>>(endpoint, { withCredentials: true }).pipe(
+      map((raw) => {
+        if (!raw) return null;
+        const ver = Number(raw['version'] ?? raw['currentVersion'] ?? 1);
+        const ownerConf: PartyConfirmationRecord = raw['ownerConfirmation'] ?? {
+          isConfirmed: Boolean(raw['ownerConfirmed']),
+          role: 'ProjectOwner',
+          versionConfirmed: ver,
+          confirmedBy: raw['ownerConfirmedBy'] ?? raw['ownerName'] ?? 'Project Owner',
+          confirmedAt: raw['ownerConfirmedAt'],
+        };
+        const contractorConf: PartyConfirmationRecord = raw['contractorConfirmation'] ?? {
+          isConfirmed: Boolean(raw['contractorConfirmed']),
+          role: 'ContractorPM',
+          versionConfirmed: ver,
+          confirmedBy: raw['contractorConfirmedBy'] ?? 'Contractor PM',
+          confirmedAt: raw['contractorConfirmedAt'],
+        };
+        const nowIso = new Date().toISOString();
+        const agreement: AgreementDetailResponse = {
+          agreementId: raw['agreementId'] ?? raw['id'] ?? (projectId || tenderId),
+          agreementNumber: raw['agreementNumber'] ?? `AGR-${(raw['agreementId'] ?? tenderId).toString().slice(-6).toUpperCase()}`,
+          tenderId: raw['tenderId'] || tenderId,
+          projectId: raw['projectId'] || projectId || '',
+          projectTitle: raw['projectTitle'] || 'Agreed Project Scope',
+          contractorOrgId: raw['contractorOrgId'] || '',
+          contractorName: raw['contractorName'] || 'Contractor Organisation',
+          ownerName: raw['ownerName'] || 'Project Owner',
+          selectedQuotationId: raw['selectedQuotationId'] || '',
+          selectedQuotationVersion: Number(raw['selectedQuotationVersion'] ?? ver),
+          version: ver,
+          contractSumLkr: Number(raw['contractSumLkr'] ?? raw['agreedTotalLkr'] ?? 0),
+          currency: raw['currency'] || 'LKR',
+          durationMonths: Number(raw['durationMonths'] ?? 8),
+          proposedStartDate: raw['proposedStartDate'] || '',
+          proposedEndDate: raw['proposedEndDate'] || '',
+          retentionPercentage: Number(raw['retentionPercentage'] ?? 10),
+          defectLiabilityMonths: Number(raw['defectLiabilityMonths'] ?? 12),
+          agreementDocumentName: raw['agreementDocumentName'] || 'Construction-Contract-Agreement.pdf',
+          agreementDocumentUrl: raw['agreementDocumentUrl'],
+          paymentScheduleSummary: Array.isArray(raw['paymentScheduleSummary']) ? raw['paymentScheduleSummary'] : [],
+          contractorConfirmation: contractorConf,
+          ownerConfirmation: ownerConf,
+          status: (raw['status'] || 'PendingConfirmation') as AgreementStatus,
+          isActivated: Boolean(raw['isActivated'] ?? raw['activatedAt']),
+          unlockedSiteAddress: raw['unlockedSiteAddress'] ?? undefined,
+          createdAt: raw['createdAt'] || nowIso,
+          updatedAt: raw['updatedAt'] || nowIso,
+          amendmentHistory: Array.isArray(raw['amendmentHistory']) ? raw['amendmentHistory'] : [],
+        };
+        return agreement;
+      }),
       tap((res) => {
         this.activeAgreement.set(res);
-        this.reviewedVersion.set(res.version);
-        this.latestServerVersion.set(res.version);
+        if (res) {
+          this.reviewedVersion.set(res.version);
+          this.latestServerVersion.set(res.version);
+        }
         this.isLoading.set(false);
       }),
       catchError(() => {

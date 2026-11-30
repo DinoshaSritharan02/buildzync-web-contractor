@@ -4,7 +4,7 @@
  */
 
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateTime } from '../../../../core/formatters';
@@ -25,11 +25,17 @@ export type NotificationFilter = 'ALL' | NotificationCategory;
   templateUrl: './contractor-notifications.html',
   styleUrls: ['./contractor-notifications.scss'],
 })
-export class ContractorNotificationsComponent {
+export class ContractorNotificationsComponent implements OnInit {
   public readonly comms = inject(CommunicationService);
   public readonly auth = inject(AuthContextService);
   public readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
+
+  ngOnInit(): void {
+    if (this.auth?.isAuthenticated?.()) {
+      (this.comms as { loadNotifications?: () => void }).loadNotifications?.();
+    }
+  }
 
   public readonly selectedCategory = signal<NotificationFilter>('ALL');
 

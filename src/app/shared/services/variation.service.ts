@@ -38,17 +38,21 @@ export class VariationService {
 
   // Reactive state
   readonly variations = signal<VariationOrder[]>([]);
+  readonly serverBaselineContractLkr = signal<number | null>(null);
+  private useFixturesOnly = false;
 
   loadProjectVariations(projectId: string): void {
-    if (!this.http || !projectId) return;
+    if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
     this.http
-      .get<{ items: VariationOrder[] }>(
-        `/v1/contractor/projects/${encodeURIComponent(projectId)}/variations`,
-        { withCredentials: true },
-      )
+      .get<{ items?: VariationOrder[]; baselineContractLkr?: number }>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/variations`, {
+        withCredentials: true,
+      })
       .subscribe({
         next: (res) => {
           if (res?.items) this.variations.set(res.items);
+          if (typeof res?.baselineContractLkr === 'number' && res.baselineContractLkr > 0) {
+            this.serverBaselineContractLkr.set(res.baselineContractLkr);
+          }
         },
         error: () => {
           /* keep state */
@@ -57,7 +61,8 @@ export class VariationService {
   }
 
   hydrateForTesting(items: VariationOrder[]): void {
-    this.variations.set(JSON.parse(JSON.stringify(items)));
+    this.useFixturesOnly = true;
+    this.variations.set([...items]);
   }
   readonly activeFilter = signal<
     'ALL' | 'Draft' | 'Submitted' | 'Approved' | 'Rejected' | 'Returned' | 'AppliedToBaseline'
@@ -93,7 +98,8 @@ export class VariationService {
       0,
     );
 
-    const revisedContractValueLkr = this.originalContractValueLkr + approvedVariationsCostLkr;
+    const baselineLkr = this.serverBaselineContractLkr() ?? this.originalContractValueLkr;
+    const revisedContractValueLkr = baselineLkr + approvedVariationsCostLkr;
     const revisedDurationDays = this.originalDurationDays + approvedScheduleExtensionDays;
 
     // Calculate revised target date by adding days to original target date
@@ -105,7 +111,7 @@ export class VariationService {
     const draftCount = list.filter((v) => v.status === 'Draft').length;
 
     return {
-      originalContractValueLkr: this.originalContractValueLkr,
+      originalContractValueLkr: baselineLkr,
       approvedVariationsCostLkr,
       revisedContractValueLkr,
       originalDurationDays: this.originalDurationDays,
@@ -206,6 +212,24 @@ export class VariationService {
     };
 
     this.variations.update((list) => [newVo, ...list]);
+    if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
+      this.http
+        .post<VariationOrder>(`/v1/contractor/projects/${encodeURIComponent(newVo.projectId)}/variations`, {
+          title: newVo.title,
+          category: newVo.category,
+          costImpactLkr: newVo.assessedCostImpactLkr,
+          scheduleDays: newVo.assessedScheduleDays,
+          justification: newVo.contractorNotes || newVo.reason,
+        }, { withCredentials: true })
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.variations.update((list) => list.map((v) => (v.id === newVo.id ? { ...newVo, ...persisted } : v)));
+            }
+          },
+          error: () => undefined,
+        });
+    }
     return { ok: true, data: newVo };
   }
 
@@ -268,6 +292,17 @@ export class VariationService {
     };
 
     this.variations.update((list) => list.map((v) => (v.id === variationId ? updatedVo : v)));
+    if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
+      this.http
+        .patch<VariationOrder>(`/v1/contractor/projects/${encodeURIComponent(updatedVo.projectId)}/variations/${encodeURIComponent(variationId)}`, {
+          title: updatedVo.title,
+          category: updatedVo.category,
+          costImpactLkr: updatedVo.assessedCostImpactLkr,
+          scheduleDays: updatedVo.assessedScheduleDays,
+          justification: updatedVo.contractorNotes || updatedVo.reason,
+        }, { withCredentials: true })
+        .subscribe({ error: () => undefined });
+    }
     return { ok: true, data: updatedVo };
   }
 
@@ -322,6 +357,11 @@ export class VariationService {
     };
 
     this.variations.update((list) => list.map((v) => (v.id === variationId ? submittedVo : v)));
+    if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
+      this.http
+        .post<VariationOrder>(`/v1/contractor/projects/${encodeURIComponent(submittedVo.projectId)}/variations/${encodeURIComponent(variationId)}/pm-submit`, {}, { withCredentials: true })
+        .subscribe({ error: () => undefined });
+    }
     return { ok: true, data: submittedVo };
   }
 
@@ -434,6 +474,22 @@ export class VariationService {
     };
 
     this.variations.update((list) => list.map((v) => (v.id === dto.variationId ? revisedVo : v)));
+    if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
+      this.http
+        .patch(`/v1/contractor/projects/${encodeURIComponent(revisedVo.projectId)}/variations/${encodeURIComponent(dto.variationId)}`, {
+          costImpactLkr: revisedVo.assessedCostImpactLkr,
+          scheduleDays: revisedVo.assessedScheduleDays,
+          justification: revisedVo.contractorNotes || revisedVo.reason,
+        }, { withCredentials: true })
+        .subscribe({
+          next: () => {
+            this.http!
+              .post(`/v1/contractor/projects/${encodeURIComponent(revisedVo.projectId)}/variations/${encodeURIComponent(dto.variationId)}/pm-submit`, {}, { withCredentials: true })
+              .subscribe({ error: () => undefined });
+          },
+          error: () => undefined,
+        });
+    }
     return { ok: true, data: revisedVo };
   }
 
@@ -478,6 +534,11 @@ export class VariationService {
     };
 
     this.variations.update((list) => list.map((v) => (v.id === variationId ? withdrawnVo : v)));
+    if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
+      this.http
+        .post(`/v1/contractor/projects/${encodeURIComponent(withdrawnVo.projectId)}/variations/${encodeURIComponent(variationId)}/pm-withdraw`, { reason }, { withCredentials: true })
+        .subscribe({ error: () => undefined });
+    }
     return { ok: true, data: withdrawnVo };
   }
 
@@ -498,7 +559,13 @@ export class VariationService {
       return { ok: false, error: 'Only Draft variations can be discarded.' };
     }
 
+    const targetVo = this.variations().find((v) => v.id === variationId);
     this.variations.update((list) => list.filter((v) => v.id !== variationId));
+    if (targetVo && !this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
+      this.http
+        .delete(`/v1/contractor/projects/${encodeURIComponent(targetVo.projectId)}/variations/${encodeURIComponent(variationId)}`, { withCredentials: true })
+        .subscribe({ error: () => undefined });
+    }
     return { ok: true };
   }
 
@@ -547,6 +614,11 @@ export class VariationService {
     };
 
     this.variations.update((list) => list.map((v) => (v.id === variationId ? appliedVo : v)));
+    if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
+      this.http
+        .post(`/v1/contractor/projects/${encodeURIComponent(appliedVo.projectId)}/variations/${encodeURIComponent(variationId)}/pm-apply-baseline`, {}, { withCredentials: true })
+        .subscribe({ error: () => undefined });
+    }
     return { ok: true, data: appliedVo };
   }
 }

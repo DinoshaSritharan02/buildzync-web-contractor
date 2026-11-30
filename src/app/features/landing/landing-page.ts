@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../core/auth/auth-context.service';
+import { SessionService } from '../../core/auth/session.service';
 import { UserRole } from '../../core/auth/auth.models';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { LocaleCode } from '../../core/i18n/i18n.types';
@@ -25,6 +26,7 @@ export class LandingPage implements OnInit {
   readonly Number = Number;
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient, { optional: true });
+  private readonly sessionService = inject(SessionService, { optional: true });
 
   readonly languageOptions: ReadonlyArray<{ code: LocaleCode; label: string }> = [
     { code: 'en', label: 'EN · English' },
@@ -80,9 +82,47 @@ export class LandingPage implements OnInit {
     if (!this.http) return;
     this.isLoading.set(true);
     this.loadError.set(null);
-    this.http.get<{ items?: DirectoryOrganisation[] }>('/v1/public/contractors').subscribe({
+    this.http.get<{ items?: Array<Record<string, unknown>> }>('/v1/public/contractors').subscribe({
       next: (res) => {
-        this.organisations.set((res?.items ?? []).filter((o) => Boolean(o?.id && (o.legalName || o.tradingName))));
+        const mapped: DirectoryOrganisation[] = (res?.items ?? [])
+          .map((item, idx) => {
+            const id = String(item['id'] ?? item['organisationId'] ?? `org-${idx + 1}`);
+            const tradingName = String(item['tradingName'] ?? 'Verified Contractor');
+            return {
+              id,
+              legalName: String(item['legalName'] ?? tradingName),
+              tradingName,
+              businessRegNo: String(item['businessRegNo'] ?? ''),
+              cidaGrade: String(item['cidaGrade'] ?? 'CIDA Registered'),
+              locationSummary: String(item['locationSummary'] ?? item['district'] ?? 'Sri Lanka'),
+              serviceCategories: Array.isArray(item['serviceCategories'])
+                ? (item['serviceCategories'] as string[])
+                : [],
+              serviceDistricts: Array.isArray(item['serviceDistricts'])
+                ? (item['serviceDistricts'] as string[])
+                : item['district']
+                  ? [String(item['district'])]
+                  : [],
+              experienceYears: Number(item['experienceYears'] ?? 5),
+              onTimeRatePct: Number(item['onTimeRatePct'] ?? 95),
+              ratingAvg: Number(item['ratingAvg'] ?? item['rating'] ?? 4.8),
+              reviewCount: Number(item['reviewCount'] ?? 0),
+              bio: String(item['bio'] ?? ''),
+              coverImageUrl: String(item['coverImageUrl'] ?? '/assets/images/phase1/contractor_cover.png'),
+              verificationState:
+                (item['verificationState'] as DirectoryOrganisation['verificationState']) ??
+                (item['verified'] === true ? 'Verified' : 'Pending Review'),
+              verifiedScopeLabel: String(
+                item['verifiedScopeLabel'] ??
+                  (item['cidaGrade'] ? `Verified ${String(item['cidaGrade'])} Builder` : 'Verified Builder'),
+              ),
+              portfolio: Array.isArray(item['portfolio'])
+                ? (item['portfolio'] as DirectoryOrganisation['portfolio'])
+                : [],
+            };
+          })
+          .filter((o) => Boolean(o.id && (o.legalName || o.tradingName)));
+        this.organisations.set(mapped);
         this.isLoading.set(false);
       },
       error: () => {
@@ -146,7 +186,13 @@ export class LandingPage implements OnInit {
   }
 
   signOut(): void {
-    this.authContext.clearSession();
+    if (this.authContext.isAuthenticated() && this.sessionService) {
+      void this.sessionService.signOut().catch(() => {
+        this.authContext.clearSession();
+      });
+    } else {
+      this.authContext.clearSession();
+    }
     void this.router.navigateByUrl('/');
   }
 }
