@@ -365,10 +365,6 @@ export class QuotationsService {
         tap((draft) => {
           this.quotationsStore.update((map) => ({ ...map, [tenderId]: draft }));
         }),
-        catchError(() => {
-          const local = this.loadQuotationForTender(tenderId);
-          return of(local);
-        }),
       );
   }
 
