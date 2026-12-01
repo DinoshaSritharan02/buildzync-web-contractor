@@ -5,6 +5,7 @@ import { TendersService } from '../../services/tenders.service';
 import { QuotationsService } from '../../services/quotations.service';
 import { CompanyAiService } from '../../services/company-ai.service';
 import { AgreementsService } from '../../../agreements/services/agreements.service';
+import { CompanyProfileService } from '../../../company-profile/services/company-profile.service';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import {
   BidEligibilityStatus,
@@ -57,6 +58,7 @@ export class TendersQuotationsComponent implements OnInit {
   readonly companyAiService = inject(CompanyAiService);
   readonly agreementsService = inject(AgreementsService);
   readonly authContext = inject(AuthContextService);
+  readonly companyProfileService = inject(CompanyProfileService);
   readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
 
@@ -228,6 +230,7 @@ export class TendersQuotationsComponent implements OnInit {
     if (orgId) {
       this.companyAiService.loadProfileForOrg(orgId);
     }
+    this.companyProfileService.loadCompanyProfile().catch(() => {});
     if (targetId) {
       this.tendersService.selectTender(targetId);
       this.quotationsService.setActiveTenderId(targetId);
@@ -390,16 +393,20 @@ export class TendersQuotationsComponent implements OnInit {
     const current = this.activeQuote();
     if (!tender || !current) return;
 
-    // First save latest form state into the draft
-    this.quotationsService.saveDraft(tender.id, {
-      durationMonths: Number(this.quoteDurationMonths) || 6,
-      proposedStartDate: this.quoteStart,
-      proposedEndDate: this.quoteEndDate,
-      validityDate: this.quoteValidity,
-      lineItems: this.draftLines(),
-      inclusions: this.inclusions(),
-      exclusions: this.exclusions(),
-    });
+    // Sync latest form state into local draft first (skipHttp avoids racing with submitQuotation's sequential create/patch+submit pipeline)
+    this.quotationsService.saveDraft(
+      tender.id,
+      {
+        durationMonths: Number(this.quoteDurationMonths) || 6,
+        proposedStartDate: this.quoteStart,
+        proposedEndDate: this.quoteEndDate,
+        validityDate: this.quoteValidity,
+        lineItems: this.draftLines(),
+        inclusions: this.inclusions(),
+        exclusions: this.exclusions(),
+      },
+      { skipHttp: true },
+    );
 
     const res = this.quotationsService.submitQuotation(
       tender.id,

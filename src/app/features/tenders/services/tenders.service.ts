@@ -88,6 +88,9 @@ export class TendersService {
     this.isLoading.set(true);
     this.errorMsg.set(null);
 
+    // Eagerly hydrate company profile so verification eligibility gate has real organisation state
+    this.companyService.loadCompanyProfile().catch(() => {});
+
     return this.http.get<{ items: any[] }>('/v1/contractor/tenders/inbox', { withCredentials: true }).pipe(
       map((res) => {
         this.isLoading.set(false);
@@ -116,7 +119,17 @@ export class TendersService {
             coverImageUrl: raw.coverImageUrl || 'assets/images/phase1/contractor_cover.png',
             ownerName: raw.ownerName || 'Project Owner',
             ownerUserId: raw.ownerUserId || '',
-            scope: raw.scope ?? null,
+            scope: raw.scope
+              ? {
+                  ...raw.scope,
+                  attachments: (raw.scope.attachments || []).filter(
+                    (att: any) =>
+                      att.name !== 'tender-description.txt' &&
+                      att.category !== 'CoverPhoto' &&
+                      att.category !== 'ScopeDescription',
+                  ),
+                }
+              : null,
           };
         });
         const filtered = orgId ? mapped.filter((i) => i.contractorOrgId === orgId) : mapped;

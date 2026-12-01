@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
 import { AuthContextService } from '../../../core/auth/auth-context.service';
 import {
   BoqLineItem,
@@ -196,11 +196,28 @@ export class QuotationsService {
       });
   }
 
+  private extractETag(res: any, fallback = '"1"'): string {
+    const raw = res?.eTag || res?.etag;
+    if (typeof raw === 'string' && raw.trim().length > 0) {
+      const trimmed = raw.trim();
+      return trimmed.startsWith('"') ? trimmed : `"${trimmed}"`;
+    }
+    if (res?.rowVersion != null && String(res.rowVersion).trim().length > 0) {
+      return `"${String(res.rowVersion).trim()}"`;
+    }
+    return fallback;
+  }
+
   private toWriteRequest(draft: QuotationDraft): QuotationCreateRequest {
+    const startDate = draft.proposedStartDate || new Date().toISOString().slice(0, 10);
+    const endDate =
+      draft.proposedEndDate && draft.proposedEndDate >= startDate
+        ? draft.proposedEndDate
+        : startDate;
     return {
       boqLines: draft.lineItems.map((li, idx) => ({
         itemCode: `BOQ-${idx + 1}`,
-        description: li.title,
+        description: (li.title || `BOQ Line ${idx + 1}`).trim().slice(0, 255),
         unit: 'LS',
         quantity: '1',
         rateMinorUnits: li.amountLkr != null ? String(Math.round(li.amountLkr * 100)) : undefined,
@@ -208,12 +225,14 @@ export class QuotationsService {
         isOptional: false,
         sortOrder: idx + 1,
       })) as any,
-      proposedDurationMonths: draft.durationMonths || 6,
-      estimatedDurationDays: monthsToEstimatedDays(draft.durationMonths || 6),
-      proposedStartDate: draft.proposedStartDate,
-      estimatedCompletionDate: draft.proposedEndDate,
+      proposedDurationMonths: Math.max(1, Math.round(Number(draft.durationMonths) || 6)),
+      proposedStartDate: startDate,
+      estimatedCompletionDate: endDate,
       validityDays: 14,
-      paymentTermsText: JSON.stringify({ inclusions: draft.inclusions, exclusions: draft.exclusions }),
+      paymentTermsText: JSON.stringify({
+        inclusions: draft.inclusions || [],
+        exclusions: draft.exclusions || [],
+      }),
     } as any;
   }
 
@@ -286,6 +305,7 @@ export class QuotationsService {
   saveDraft(
     tenderId: string,
     update: Partial<QuotationDraft>,
+    options?: { skipHttp?: boolean },
   ): { ok: boolean; draft?: QuotationDraft; error?: string } {
     this.errorMsgSignal.set(null);
     this.successMsgSignal.set(null);
@@ -323,24 +343,31 @@ export class QuotationsService {
 
     this.quotationsStore.update((map) => ({ ...map, [tenderId]: updatedDraft }));
     this.isSavingDraftSignal.set(false);
-    this.successMsgSignal.set(`Draft v${updatedDraft.version} saved successfully.`);
+    if (!options?.skipHttp) {
+      this.successMsgSignal.set(`Draft v${updatedDraft.version} saved successfully.`);
+    }
 
-    if (!this.useFixturesOnly && this.authContext.isAuthenticated()) {
+    if (!options?.skipHttp && !this.useFixturesOnly && this.authContext.isAuthenticated()) {
       const payload = this.toWriteRequest(updatedDraft);
-      const etag = (updatedDraft as any).eTag || '"1"';
+      const etag = this.extractETag(updatedDraft, '"1"');
       if (updatedDraft.id.startsWith('quote_')) {
         this.http
           .post<any>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/quotes`, payload, { withCredentials: true })
           .subscribe({
             next: (res) => {
               if (res?.quotationId) {
+                const nextEtag = this.extractETag(res, '"1"');
                 this.quotationsStore.update((m) => ({
                   ...m,
-                  [tenderId]: { ...updatedDraft, id: res.quotationId, eTag: res.eTag } as QuotationDraft,
+                  [tenderId]: { ...updatedDraft, id: res.quotationId, eTag: nextEtag } as QuotationDraft,
                 }));
               }
             },
-            error: () => undefined,
+            error: (err) => {
+              const detail = err?.error?.detail || err?.error?.title || err?.message || 'Failed to save draft to server.';
+              this.successMsgSignal.set(null);
+              this.errorMsgSignal.set(detail);
+            },
           });
       } else {
         this.http
@@ -350,14 +377,17 @@ export class QuotationsService {
           })
           .subscribe({
             next: (res) => {
-              if (res?.eTag) {
-                this.quotationsStore.update((m) => ({
-                  ...m,
-                  [tenderId]: { ...updatedDraft, eTag: res.eTag } as QuotationDraft,
-                }));
-              }
+              const nextEtag = this.extractETag(res, etag);
+              this.quotationsStore.update((m) => ({
+                ...m,
+                [tenderId]: { ...updatedDraft, eTag: nextEtag } as QuotationDraft,
+              }));
             },
-            error: () => undefined,
+            error: (err) => {
+              const detail = err?.error?.detail || err?.error?.title || err?.message || 'Failed to update draft on server.';
+              this.successMsgSignal.set(null);
+              this.errorMsgSignal.set(detail);
+            },
           });
       }
     }
@@ -427,35 +457,6 @@ export class QuotationsService {
       unpricedLinesCount: validation.unpricedCount,
     };
 
-    // Store immutable revision snapshot
-    const revisionRecord: QuotationRevisionRecord = {
-      version: submittedQuote.version,
-      quotationId: submittedQuote.id,
-      submittedAt: nowIso,
-      submittedBy: submitterName,
-      totalAmountLkr: submittedQuote.totalAmountLkr,
-      lineItemsCount: submittedQuote.lineItems.length,
-      unpricedLinesCount: validation.unpricedCount,
-      durationMonths: submittedQuote.durationMonths,
-      proposedStartDate: submittedQuote.proposedStartDate,
-      proposedEndDate: submittedQuote.proposedEndDate,
-      validityDate: submittedQuote.validityDate,
-      status: 'Submitted',
-      scopeVersion: submittedQuote.scopeVersion,
-      ownerFeedback: submittedQuote.ownerFeedback,
-      snapshot: { ...submittedQuote },
-    };
-
-    // Update active quote and history stores
-    this.quotationsStore.update((map) => ({ ...map, [tenderId]: submittedQuote }));
-    this.revisionHistoryStore.update((historyMap) => {
-      const existing = historyMap[tenderId] || [];
-      return { ...historyMap, [tenderId]: [revisionRecord, ...existing] };
-    });
-
-    this.isSubmittingSignal.set(false);
-    this.successMsgSignal.set(`Quotation v${submittedQuote.version} formally submitted to Project Owner.`);
-
     const receipt: QuotationReceipt = {
       quotationId: submittedQuote.id,
       version: submittedQuote.version,
@@ -465,24 +466,136 @@ export class QuotationsService {
       unpricedCount: validation.unpricedCount,
     };
 
+    const commitSubmittedLocally = (serverId: string, serverEtag?: string, serverSubmittedAt?: string) => {
+      const finalQuote: QuotationDraft = {
+        ...submittedQuote,
+        id: serverId || submittedQuote.id,
+        submittedAt: serverSubmittedAt || nowIso,
+        ...(serverEtag ? { eTag: serverEtag } : {}),
+      } as QuotationDraft;
+
+      const revisionRecord: QuotationRevisionRecord = {
+        version: finalQuote.version,
+        quotationId: finalQuote.id,
+        submittedAt: finalQuote.submittedAt || nowIso,
+        submittedBy: submitterName,
+        totalAmountLkr: finalQuote.totalAmountLkr,
+        lineItemsCount: finalQuote.lineItems.length,
+        unpricedLinesCount: validation.unpricedCount,
+        durationMonths: finalQuote.durationMonths,
+        proposedStartDate: finalQuote.proposedStartDate,
+        proposedEndDate: finalQuote.proposedEndDate,
+        validityDate: finalQuote.validityDate,
+        status: 'Submitted',
+        scopeVersion: finalQuote.scopeVersion,
+        ownerFeedback: finalQuote.ownerFeedback,
+        snapshot: { ...finalQuote },
+      };
+
+      this.quotationsStore.update((map) => ({ ...map, [tenderId]: finalQuote }));
+      this.revisionHistoryStore.update((historyMap) => {
+        const existing = (historyMap[tenderId] || []).filter((r) => r.quotationId !== finalQuote.id);
+        return { ...historyMap, [tenderId]: [revisionRecord, ...existing] };
+      });
+      this.isSubmittingSignal.set(false);
+      this.successMsgSignal.set(`Quotation v${finalQuote.version} formally submitted to Project Owner.`);
+    };
+
     if (!this.useFixturesOnly && this.authContext.isAuthenticated()) {
-      const etag = (current as any).eTag || '"1"';
-      this.http
-        .post<any>(`/v1/contractor/quotations/${encodeURIComponent(current.id)}/submit`, {}, {
-          withCredentials: true,
-          headers: { 'If-Match': etag },
-        })
+      const payload = this.toWriteRequest(submittedQuote);
+      const currentEtag = this.extractETag(current, '"1"');
+
+      const ensurePersistedDraft$: Observable<{ quotationId: string; eTag: string }> = current.id.startsWith('quote_')
+        ? this.http
+            .post<any>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/quotes`, payload, {
+              withCredentials: true,
+            })
+            .pipe(
+              map((created) => ({
+                quotationId: created?.quotationId || current.id,
+                eTag: this.extractETag(created, '"1"'),
+              })),
+              catchError((err) => {
+                // If a draft already exists on the server (409), fetch it, patch latest BOQ lines, and proceed to submit.
+                if (err?.status === 409) {
+                  return this.http
+                    .get<{ items?: any[] }>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/quotes`, {
+                      withCredentials: true,
+                    })
+                    .pipe(
+                      switchMap((listRes) => {
+                        const existingDraft = (listRes?.items ?? []).find((q) => q.status === 'Draft');
+                        if (!existingDraft?.quotationId) {
+                          return throwError(() => err);
+                        }
+                        const draftEtag = this.extractETag(existingDraft, '"1"');
+                        return this.http
+                          .patch<any>(
+                            `/v1/contractor/quotations/${encodeURIComponent(existingDraft.quotationId)}`,
+                            payload,
+                            {
+                              withCredentials: true,
+                              headers: { 'If-Match': draftEtag },
+                            },
+                          )
+                          .pipe(
+                            map((patched) => ({
+                              quotationId: patched?.quotationId || existingDraft.quotationId,
+                              eTag: this.extractETag(patched, draftEtag),
+                            })),
+                          );
+                      }),
+                    );
+                }
+                return throwError(() => err);
+              }),
+            )
+        : this.http
+            .patch<any>(`/v1/contractor/quotations/${encodeURIComponent(current.id)}`, payload, {
+              withCredentials: true,
+              headers: { 'If-Match': currentEtag },
+            })
+            .pipe(
+              map((patched) => ({
+                quotationId: patched?.quotationId || current.id,
+                eTag: this.extractETag(patched, currentEtag),
+              })),
+            );
+
+      ensurePersistedDraft$
+        .pipe(
+          switchMap(({ quotationId, eTag }) =>
+            this.http.post<any>(
+              `/v1/contractor/quotations/${encodeURIComponent(quotationId)}/submit`,
+              {},
+              {
+                withCredentials: true,
+                headers: { 'If-Match': eTag },
+              },
+            ),
+          ),
+        )
         .subscribe({
           next: (res) => {
-            if (res?.eTag) {
-              this.quotationsStore.update((m) => ({
-                ...m,
-                [tenderId]: { ...submittedQuote, eTag: res.eTag } as QuotationDraft,
-              }));
-            }
+            commitSubmittedLocally(
+              res?.quotationId || current.id,
+              this.extractETag(res, currentEtag),
+              res?.submittedAt,
+            );
           },
-          error: () => undefined,
+          error: (err) => {
+            const detail =
+              err?.error?.detail ||
+              err?.error?.title ||
+              err?.message ||
+              'Could not submit quotation to server. Please try again.';
+            this.isSubmittingSignal.set(false);
+            this.successMsgSignal.set(null);
+            this.errorMsgSignal.set(detail);
+          },
         });
+    } else {
+      commitSubmittedLocally(submittedQuote.id);
     }
 
     return { ok: true, receipt };
