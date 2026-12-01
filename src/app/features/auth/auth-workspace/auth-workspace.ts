@@ -87,7 +87,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   regLegalName = '';
   regTradingName = '';
   regBusinessRegNo = '';
-  regCidaGrade = 'C4';
+  regCidaGrade = '';
   regDistrict = 'Colombo';
   regHeadOfficeAddress = '';
   regPassword = '';
@@ -343,11 +343,6 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
 
     if (!this.regLegalName.trim()) {
       this.errorMsg.set(this.i18n.t('auth.errRegLegal'));
-      return;
-    }
-
-    if (!this.regBusinessRegNo.trim()) {
-      this.errorMsg.set(this.i18n.t('auth.errRegBrn'));
       return;
     }
 
