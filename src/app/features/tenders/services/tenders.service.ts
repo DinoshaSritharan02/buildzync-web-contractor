@@ -88,6 +88,9 @@ export class TendersService {
     this.isLoading.set(true);
     this.errorMsg.set(null);
 
+    // Eagerly hydrate company profile so verification eligibility gate has real organisation state
+    this.companyService.loadCompanyProfile().catch(() => {});
+
     return this.http.get<{ items: any[] }>('/v1/contractor/tenders/inbox', { withCredentials: true }).pipe(
       map((res) => {
         this.isLoading.set(false);
@@ -112,11 +115,22 @@ export class TendersService {
             awardClosesAt: raw.awardClosesAt || raw.submissionDeadline || new Date().toISOString(),
             status: raw.status === 'Invited' ? 'PendingResponse' : (raw.status || 'PendingResponse'),
             ownerBudgetDisclosedLkr: raw.ownerBudgetDisclosedLkr ?? null,
+            declineExplanation: raw.declineExplanation ?? undefined,
             addendumNotes: raw.addendumNotes || [],
             coverImageUrl: raw.coverImageUrl || 'assets/images/phase1/contractor_cover.png',
             ownerName: raw.ownerName || 'Project Owner',
             ownerUserId: raw.ownerUserId || '',
-            scope: raw.scope ?? null,
+            scope: raw.scope
+              ? {
+                  ...raw.scope,
+                  attachments: (raw.scope.attachments || []).filter(
+                    (att: any) =>
+                      att.name !== 'tender-description.txt' &&
+                      att.category !== 'CoverPhoto' &&
+                      att.category !== 'ScopeDescription',
+                  ),
+                }
+              : null,
           };
         });
         const filtered = orgId ? mapped.filter((i) => i.contractorOrgId === orgId) : mapped;
@@ -179,7 +193,11 @@ export class TendersService {
    */
   acknowledgeAddendum(tenderId: string, req: TenderAddendumAcknowledgeRequest): Observable<CommandReceipt> {
     return this.http
-      .post<CommandReceipt>(`/v1/contractor/tenders/${tenderId}/acknowledge-addendum`, req)
+      .post<CommandReceipt>(
+        `/v1/contractor/tenders/${encodeURIComponent(tenderId)}/acknowledge-addendum`,
+        req,
+        { withCredentials: true },
+      )
       .pipe(
         map((res) => {
           this.applyLocalAddendumAcknowledgment(tenderId, req.version);

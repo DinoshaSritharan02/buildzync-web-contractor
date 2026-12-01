@@ -69,7 +69,10 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
     await fixture.whenStable();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    sessionStorage.removeItem('buildzync_contractor_user');
+  });
 
   it('should create empty signin form unauthenticated by default', () => {
     expect(component).toBeTruthy();

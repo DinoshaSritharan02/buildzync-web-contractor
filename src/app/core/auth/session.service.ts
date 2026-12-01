@@ -43,6 +43,16 @@ export class SessionService {
     }
   }
 
+  /** Restores the in-memory access token from the HttpOnly refresh cookie on a page reload. */
+  async restoreSession(): Promise<void> {
+    if (!this.authContext.currentUser()) return;
+    try {
+      await firstValueFrom(this.refreshSession());
+    } catch {
+      this.authContext.clearSession();
+    }
+  }
+
   /**
    * Ensures a valid CSRF token is present in memory.
    * If missing, requests one from GET /v1/auth/session/csrf.

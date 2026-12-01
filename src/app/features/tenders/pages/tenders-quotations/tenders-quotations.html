@@ -282,7 +282,7 @@
                 <div class="bz-micro-lbl mb-2">{{ 'tenders.sharedDrawingsLbl' | t }}</div>
                 <div class="flex-row flex-wrap gap-2">
                   @for (att of inv.scope.attachments; track att.id) {
-                    <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="openDocPreview(att.name)">
+                    <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="openDocPreview(att)">
                       <app-bz-icon name="eye" [size]="14" /> {{ att.name }} ({{ att.sizeLabel }})
                     </button>
                   }
@@ -419,7 +419,7 @@
         }
 
         <!-- STRUCTURED BOQ QUOTATION COMPOSER (M2-10 WORKSPACE) -->
-        @if (inv.status === 'Accepted') {
+        @if (inv.status === 'Accepted' || inv.status === 'QuoteSubmitted' || inv.status === 'Awarded') {
           <div class="boq-workspace-container mb-4">
             <!-- Revision History Component -->
             @if (revisionHistory().length > 0) {
@@ -594,7 +594,12 @@
                               {{ 'tenders.badgeUnpriced' | t }}
                             </div>
                           } @else {
-                            <input type="number" class="bz-input flex-1" [(ngModel)]="li.amountLkr" />
+                            <input
+                              type="number"
+                              class="bz-input flex-1"
+                              [ngModel]="li.amountLkr"
+                              (ngModelChange)="onLineAmountChange(idx, $event)"
+                            />
                           }
                           <button
                             type="button"
@@ -814,7 +819,8 @@
   <app-document-preview-modal
     [title]="previewDoc()"
     [fileName]="previewDoc()"
-    (close)="previewDoc.set('')"
+    [fileAssetId]="previewDocAssetId()"
+    (close)="closeDocPreview()"
   />
 }
 

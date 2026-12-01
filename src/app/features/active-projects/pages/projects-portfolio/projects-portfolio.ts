@@ -68,10 +68,11 @@ export class ProjectsPortfolioComponent implements OnInit {
         return false;
       }
 
-      // Status filter
-      if (filter === 'ACTIVE' && p.status !== 'ACTIVE') return false;
-      if (filter === 'HANDOVER' && p.status !== 'HANDOVER') return false;
-      if (filter === 'PRIVATE' && p.status !== 'DRAFT') return false;
+      // Status filter (case-insensitive to handle both 'Active' and 'ACTIVE')
+      const normStatus = (p.status || '').toUpperCase();
+      if (filter === 'ACTIVE' && normStatus !== 'ACTIVE') return false;
+      if (filter === 'HANDOVER' && normStatus !== 'HANDOVER') return false;
+      if (filter === 'PRIVATE' && normStatus !== 'DRAFT') return false;
 
       // Search query
       if (q) {
@@ -90,8 +91,8 @@ export class ProjectsPortfolioComponent implements OnInit {
 
   public readonly portfolioStats = computed(() => {
     const list = this.allProjects();
-    const active = list.filter((p) => p.status === 'ACTIVE').length;
-    const handover = list.filter((p) => p.status === 'HANDOVER').length;
+    const active = list.filter((p) => (p.status || '').toUpperCase() === 'ACTIVE').length;
+    const handover = list.filter((p) => (p.status || '').toUpperCase() === 'HANDOVER').length;
     const totalCents = list.reduce((acc, p) => acc + (Number(p.contractValueMinorUnits) || 0), 0);
 
     return {
