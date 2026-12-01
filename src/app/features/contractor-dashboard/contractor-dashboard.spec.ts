@@ -88,7 +88,7 @@ describe('ContractorDashboard', () => {
   it('should render the operations command banner', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.bz-page-title')?.textContent).toContain(
-      'Contractor Command Dashboard',
+      'Projects, all in one place',
     );
     expect(compiled.querySelector('.bz-cmd-kicker')?.textContent).toContain(
       'Operations Overview',

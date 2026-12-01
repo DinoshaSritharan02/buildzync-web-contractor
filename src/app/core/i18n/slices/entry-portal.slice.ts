@@ -3,7 +3,7 @@ import { DeepTranslationTree } from '../i18n.types';
 export const ENTRY_PORTAL_EN = {
   dashboard: {
     bannerKicker: 'Operations Overview',
-    bannerTitle: 'Contractor Command Dashboard',
+    bannerTitle: 'Projects, all in one place',
     welcomeUserPrefix: 'Welcome back,',
     welcomeUserSuffix: 'Live execution, tenders & milestone payments',
     guestSubtitle: 'Sign in to manage projects, tenders & milestone payments',
@@ -444,7 +444,7 @@ export const ENTRY_PORTAL_EN = {
 export const ENTRY_PORTAL_TA: DeepTranslationTree<typeof ENTRY_PORTAL_EN> = {
   dashboard: {
     bannerKicker: 'செயல்பாட்டு சுருக்கம்',
-    bannerTitle: 'ஒப்பந்ததாரர் கட்டளை முகப்பு',
+    bannerTitle: 'உங்கள் திட்டங்கள் ஒரே இடத்தில்',
     welcomeUserPrefix: 'நல்வரவு,',
     welcomeUserSuffix: 'நேரடி செயல்பாடுகள், டெண்டர்கள் & மைல்கல் கொடுப்பனவுகள்',
     guestSubtitle: 'திட்டங்கள், டெண்டர்கள் மற்றும் மைல்கல் கொடுப்பனவுகளை நிர்வகிக்க உள்நுழைக',
@@ -886,7 +886,7 @@ export const ENTRY_PORTAL_TA: DeepTranslationTree<typeof ENTRY_PORTAL_EN> = {
 export const ENTRY_PORTAL_SI: DeepTranslationTree<typeof ENTRY_PORTAL_EN> = {
   dashboard: {
     bannerKicker: 'මෙහෙයුම් සාරාංශය',
-    bannerTitle: 'කොන්ත්‍රාත්කරු විධාන පුවරුව',
+    bannerTitle: 'ඔබේ ව්‍යාපෘති එකම තැනක',
     welcomeUserPrefix: 'සාදරයෙන් පිළිගනිමු,',
     welcomeUserSuffix: 'සජීවී ක්‍රියාත්මක කිරීම, ටෙන්ඩර් සහ සන්ධිස්ථාන ගෙවීම්',
     guestSubtitle: 'ව්‍යාපෘති, ටෙන්ඩර් සහ සන්ධිස්ථාන ගෙවීම් කළමනාකරණය කිරීමට පිවිසෙන්න',
