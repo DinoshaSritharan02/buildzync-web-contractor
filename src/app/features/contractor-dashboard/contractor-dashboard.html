@@ -14,20 +14,16 @@
       }
     </p>
     <div class="dashboard-hero__actions">
-      <a routerLink="/contractor/projects" class="dashboard-hero__primary-link">
-        {{ i18n.t('dashboard.viewAllProjects') }} <span aria-hidden="true">↗</span>
-      </a>
-      <a routerLink="/contractor/tenders" class="dashboard-hero__secondary-link">
+      <a routerLink="/contractor/tenders" class="dashboard-hero__primary-link">
         {{ i18n.t('dashboard.kpiOpenTenders') }} <span aria-hidden="true">→</span>
+      </a>
+      <a routerLink="/contractor/projects" class="dashboard-hero__secondary-link">
+        {{ i18n.t('dashboard.viewAllProjects') }} <span aria-hidden="true">↗</span>
       </a>
     </div>
   </div>
   <div class="dashboard-hero__visual" aria-hidden="true">
     <img src="/assets/images/contractor_dashboard_site_v2.jpg" alt="" fetchpriority="high" />
-    <div class="dashboard-hero__visual-caption">
-      <span class="dashboard-hero__visual-value">{{ isLoading() || loadError() ? '—' : projects().length }}</span>
-      <span>{{ i18n.t('dashboard.kpiActiveProjects') }}</span>
-    </div>
   </div>
 </section>
 
@@ -63,7 +59,7 @@
       <span class="bz-kpi-icon emerald"><app-bz-icon name="users" [size]="18" /></span>
     </div>
     <div class="bz-kpi-val dashboard-metric__value">
-      {{ isLoading() || loadError() ? '—' : activeStaffCount() }} <span class="bz-kpi-unit">{{ i18n.t('dashboard.kpiStaffUnit') }}</span>
+      {{ isLoading() || loadError() ? '—' : activeStaffCount() }}
     </div>
     <div class="bz-kpi-foot">
       {{ i18n.t('dashboard.kpiOpenIssuesFoot', { count: openIssuesCount() }) }}
