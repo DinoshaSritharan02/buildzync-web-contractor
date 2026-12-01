@@ -2,6 +2,7 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
+import { AuthContextService } from '../../../core/auth/auth-context.service';
 import {
   AgreementDetailResponse,
   ContractorAgreementConfirmRequest,
@@ -19,6 +20,7 @@ import {
 })
 export class AgreementsService {
   private readonly http = inject(HttpClient);
+  private readonly authContext = inject(AuthContextService);
 
   // Core Reactive Signals
   readonly activeAgreement = signal<AgreementDetailResponse | null>(null);
@@ -63,7 +65,10 @@ export class AgreementsService {
     );
   });
 
+  private useFixturesOnly = false;
+
   hydrateForTesting(agreement: AgreementDetailResponse | null): void {
+    this.useFixturesOnly = true;
     this.activeAgreement.set(agreement ? JSON.parse(JSON.stringify(agreement)) : null);
     if (agreement) {
       this.reviewedVersion.set(agreement.version);
@@ -79,13 +84,15 @@ export class AgreementsService {
     this.isLoading.set(true);
     this.errorMsg.set(null);
 
-    const current = this.activeAgreement();
-    if (current && current.tenderId === tenderId) {
-      this.isLoading.set(false);
-      return of({ ...current });
+    if (this.useFixturesOnly) {
+      const current = this.activeAgreement();
+      if (current && current.tenderId === tenderId) {
+        this.isLoading.set(false);
+        return of({ ...current });
+      }
     }
 
-    // Query live backend /v1/contractor/tenders/{tenderId}/agreement
+    // Always query live backend /v1/contractor/tenders/{tenderId}/agreement so Owner confirmations/revisions are fresh
     const endpoint = tenderId.startsWith('agr_')
       ? `/v1/agreements/${encodeURIComponent(tenderId)}`
       : `/v1/contractor/tenders/${encodeURIComponent(tenderId)}/agreement`;
@@ -165,18 +172,23 @@ export class AgreementsService {
     this.isLoading.set(true);
     this.errorMsg.set(null);
 
-    return this.http.get<AgreementDetailResponse>(`/v1/agreements/${agreementId}`).pipe(
-      tap((res) => {
-        this.activeAgreement.set(res);
-        this.latestServerVersion.set(res.version);
-        this.isLoading.set(false);
-      }),
-      catchError((err) => {
-        this.isLoading.set(false);
-        this.errorMsg.set('Failed to load agreement from server.');
-        return throwError(() => err);
+    return this.http
+      .get<AgreementDetailResponse>(`/v1/agreements/${encodeURIComponent(agreementId)}`, {
+        withCredentials: true,
       })
-    );
+      .pipe(
+        tap((res) => {
+          this.activeAgreement.set(res);
+          this.reviewedVersion.set(res.version);
+          this.latestServerVersion.set(res.version);
+          this.isLoading.set(false);
+        }),
+        catchError((err) => {
+          this.isLoading.set(false);
+          this.errorMsg.set('Failed to load agreement from server.');
+          return throwError(() => err);
+        }),
+      );
   }
 
   /**
@@ -225,23 +237,47 @@ export class AgreementsService {
     }
 
     // Version is exact. Execute HTTP sign endpoint
-    const url = `/v1/contractor/agreements/${request.agreementId}/sign`;
+    const url = `/v1/contractor/agreements/${encodeURIComponent(request.agreementId)}/sign`;
 
-    return this.http.post<AgreementActivationReceipt>(url, request).pipe(
-      tap((receipt) => {
-        this.applySuccessfulConfirmation(request, receipt);
+    return this.http.post<any>(url, request, { withCredentials: true }).pipe(
+      tap((rawReceipt) => {
+        const isActivated = Boolean(
+          rawReceipt?.isProjectActivated ?? rawReceipt?.isActivated ?? rawReceipt?.activatedAt,
+        );
+        const receipt: AgreementActivationReceipt = {
+          ...rawReceipt,
+          isProjectActivated: isActivated,
+          confirmedAt: rawReceipt?.confirmedAt || rawReceipt?.updatedAt || new Date().toISOString(),
+          unlockedSiteAddress: rawReceipt?.unlockedSiteAddress,
+          status: isActivated ? 'ActiveConfirmed' : 'ContractorConfirmed',
+        };
+        this.applySuccessfulConfirmation(request, receipt, rawReceipt);
       }),
-      map((receipt) => ({ success: true, receipt })),
+      map((rawReceipt) => {
+        const isActivated = Boolean(
+          rawReceipt?.isProjectActivated ?? rawReceipt?.isActivated ?? rawReceipt?.activatedAt,
+        );
+        return {
+          success: true,
+          receipt: {
+            ...rawReceipt,
+            isProjectActivated: isActivated,
+            status: isActivated ? ('ActiveConfirmed' as const) : ('ContractorConfirmed' as const),
+          },
+        };
+      }),
       catchError((httpErr) => {
         // Server concurrency conflict response (HTTP 409 or 412)
         if (httpErr.status === 409 || httpErr.status === 412) {
           const conflictReceipt: ServerConflictAuditReceipt = {
-            serverCorrelationId: httpErr.error?.correlationId || `SRV-CONFLICT-${httpErr.status}`,
+            serverCorrelationId:
+              httpErr.traceId || httpErr.error?.correlationId || `SRV-CONFLICT-${httpErr.status}`,
             agreementId: request.agreementId,
             attemptedVersion: request.expectedVersion,
             authoritativeVersion: httpErr.error?.authoritativeVersion || ag.version + 1,
             rejectedAt: new Date().toISOString(),
             reason:
+              httpErr.detail ||
               httpErr.error?.detail ||
               'Backend Conflict (409/412): Agreement was revised concurrently on server. Re-review required.',
             status: 'Conflict_VersionMismatch',
@@ -251,45 +287,36 @@ export class AgreementsService {
           this.lastServerRejection.set(conflictReceipt);
           this.lastLocalDiagnostic.set(null);
           this.isSubmittingConfirmation.set(false);
-          this.errorMsg.set('Agreement changed on server during confirmation. Refresh required.');
+          this.errorMsg.set(conflictReceipt.reason);
           return of({ success: false, rejectionReceipt: conflictReceipt, serverRejection: conflictReceipt });
         }
 
-        // Standard test/dev simulated execution
-        const isMutualConfirmed =
-          ag.ownerConfirmation.isConfirmed && ag.ownerConfirmation.versionConfirmed === request.expectedVersion;
-        const fallbackReceipt: AgreementActivationReceipt = {
-          receiptId: `REC-${Date.now().toString(36).toUpperCase()}`,
-          agreementId: ag.agreementId,
-          agreementNumber: ag.agreementNumber,
-          version: ag.version,
-          signatoryName: request.signatoryName,
-          signatoryRole: 'ContractorPM',
-          confirmedAt: request.timestamp || new Date().toISOString(),
-          status: isMutualConfirmed ? 'ActiveConfirmed' : 'ContractorConfirmed',
-          isProjectActivated: isMutualConfirmed,
-          activeProjectId: isMutualConfirmed ? ag.projectId : undefined,
-          unlockedSiteAddress: isMutualConfirmed ? ag.unlockedSiteAddress : undefined,
-          isServerIssued: true,
-        };
-
-        this.applySuccessfulConfirmation(request, fallbackReceipt);
-        return of({ success: true, receipt: fallbackReceipt });
-      })
+        this.isSubmittingConfirmation.set(false);
+        this.errorMsg.set(
+          httpErr.status === 0
+            ? 'Server connection failed. Please try again.'
+            : httpErr.detail || httpErr.error?.detail || 'Agreement confirmation failed. Please refresh and try again.',
+        );
+        return of({ success: false });
+      }),
     );
   }
 
   private applySuccessfulConfirmation(
     request: ContractorAgreementConfirmRequest,
-    receipt: AgreementActivationReceipt
+    receipt: AgreementActivationReceipt,
+    rawResponse?: Record<string, any>,
   ): void {
     const ag = this.activeAgreement();
     if (!ag) return;
 
-    const isMutual = receipt.isProjectActivated;
+    const isMutual = Boolean(receipt.isProjectActivated || rawResponse?.['isActivated']);
+    const unlockedAddress =
+      receipt.unlockedSiteAddress ?? rawResponse?.['unlockedSiteAddress'] ?? ag.unlockedSiteAddress;
 
     const updated: AgreementDetailResponse = {
       ...ag,
+      ownerConfirmation: rawResponse?.['ownerConfirmation'] ?? ag.ownerConfirmation,
       contractorConfirmation: {
         isConfirmed: true,
         confirmedBy: `${request.signatoryName} (PM)`,
@@ -299,6 +326,7 @@ export class AgreementsService {
       },
       status: isMutual ? 'ActiveConfirmed' : 'ContractorConfirmed',
       isActivated: isMutual,
+      unlockedSiteAddress: unlockedAddress,
       updatedAt: receipt.confirmedAt,
     };
 
@@ -310,7 +338,7 @@ export class AgreementsService {
     this.successMsg.set(
       isMutual
         ? 'Mutual Two-Party Confirmation Complete! Project is now ACTIVE and site address is unlocked.'
-        : 'Contractor Confirmation Recorded. Awaiting Project Owner signature for final activation.'
+        : 'Contractor Confirmation Recorded. Awaiting Project Owner signature for final activation.',
     );
   }
 
@@ -339,26 +367,35 @@ export class AgreementsService {
     };
 
     // Typed HTTP boundary
-    return this.http.post<{ success: boolean }>(`/v1/contractor/agreements/${agreementId}/return`, payload).pipe(
-      map(() => {
-        this.applyAmendmentReturn(trimmedReason);
-        return { success: true };
-      }),
-      catchError(() => {
-        // Offline / dev adapter
-        this.applyAmendmentReturn(trimmedReason);
-        return of({ success: true });
-      })
-    );
+    return this.http
+      .post<{ success: boolean }>(
+        `/v1/contractor/agreements/${encodeURIComponent(agreementId)}/return`,
+        payload,
+        { withCredentials: true },
+      )
+      .pipe(
+        map(() => {
+          this.applyAmendmentReturn(trimmedReason);
+          return { success: true };
+        }),
+        catchError((httpErr) => {
+          this.isSubmittingReturn.set(false);
+          this.errorMsg.set(
+            httpErr?.detail || httpErr?.error?.detail || 'Agreement return failed. Please refresh and try again.',
+          );
+          return of({ success: false });
+        }),
+      );
   }
 
   private applyAmendmentReturn(reason: string): void {
     const ag = this.activeAgreement();
     if (!ag) return;
 
+    const currentUserName = this.authContext.currentUser()?.fullName || 'Contractor PM';
     const amendmentRecord = {
       amendmentId: `AMD-${Date.now()}`,
-      requestedBy: 'Kamal Perera (PM)',
+      requestedBy: `${currentUserName} (PM)`,
       requestedRole: 'ContractorPM',
       requestedAt: new Date().toISOString(),
       reason,
@@ -381,20 +418,48 @@ export class AgreementsService {
 
   /**
    * Refresh Agreement from Server without premature review acknowledgment.
-   * Keeps reviewedVersion in its previous state so the new version remains UNREVIEWED.
+   * Keeps reviewedVersion in its previous state so a new server version remains UNREVIEWED until inspected.
    */
   refreshLatestVersion(agreementId: string): void {
-    const ag = this.activeAgreement();
-    if (!ag) return;
+    if (this.useFixturesOnly) {
+      const ag = this.activeAgreement();
+      if (!ag) return;
+      this.lastLocalDiagnostic.set(null);
+      this.lastServerRejection.set(null);
+      this.errorMsg.set(
+        `Latest agreement v${ag.version} loaded. ContractorPM inspection and term acknowledgment required before confirmation.`,
+      );
+      this.successMsg.set(`Synchronized with server. Agreement is at v${ag.version} (Unreviewed).`);
+      return;
+    }
 
-    // Do NOT advance reviewedVersion!
-    // Explicit inspection and PM acknowledgment is required.
-    this.lastLocalDiagnostic.set(null);
-    this.lastServerRejection.set(null);
-    this.errorMsg.set(
-      `Latest agreement v${ag.version} loaded. ContractorPM inspection and term acknowledgment required before confirmation.`
-    );
-    this.successMsg.set(`Synchronized with server. Agreement is at v${ag.version} (Unreviewed).`);
+    this.isLoading.set(true);
+    this.http
+      .get<AgreementDetailResponse>(`/v1/agreements/${encodeURIComponent(agreementId)}`, {
+        withCredentials: true,
+      })
+      .subscribe({
+        next: (res) => {
+          this.activeAgreement.set(res);
+          this.latestServerVersion.set(res.version);
+          this.lastLocalDiagnostic.set(null);
+          this.lastServerRejection.set(null);
+          this.isLoading.set(false);
+          if (this.reviewedVersion() < res.version) {
+            this.errorMsg.set(
+              `Latest agreement v${res.version} loaded. ContractorPM inspection and term acknowledgment required before confirmation.`,
+            );
+            this.successMsg.set(`Synchronized with server. Agreement is at v${res.version} (Unreviewed).`);
+          } else {
+            this.errorMsg.set(null);
+            this.successMsg.set(`Synchronized with server. Agreement is at v${res.version}.`);
+          }
+        },
+        error: () => {
+          this.isLoading.set(false);
+          this.errorMsg.set('Could not refresh agreement from server.');
+        },
+      });
   }
 
   /**

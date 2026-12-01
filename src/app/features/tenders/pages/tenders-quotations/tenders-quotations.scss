@@ -234,7 +234,7 @@
 .bz-schedule-bar { background: #F8FAFC; }
 .missing-scope-panel { background: #FFFDFD; border-color: #FECACA; border-left: 4px solid var(--bz-danger); }
 .bz-panel-kicker { font-size: 14.5px; font-weight: 800; color: var(--bz-navy); }
-.scope-summary-text { margin: 10px 0 16px; color: #334155; line-height: 1.65; font-size: 13.5px; }
+.scope-summary-text { margin: 10px 0 16px; color: #334155; line-height: 1.65; font-size: 13.5px; white-space: pre-wrap; }
 
 .bz-brief-grid {
   display: grid;

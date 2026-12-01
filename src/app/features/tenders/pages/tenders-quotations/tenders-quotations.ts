@@ -5,6 +5,7 @@ import { TendersService } from '../../services/tenders.service';
 import { QuotationsService } from '../../services/quotations.service';
 import { CompanyAiService } from '../../services/company-ai.service';
 import { AgreementsService } from '../../../agreements/services/agreements.service';
+import { CompanyProfileService } from '../../../company-profile/services/company-profile.service';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import {
   BidEligibilityStatus,
@@ -57,6 +58,7 @@ export class TendersQuotationsComponent implements OnInit {
   readonly companyAiService = inject(CompanyAiService);
   readonly agreementsService = inject(AgreementsService);
   readonly authContext = inject(AuthContextService);
+  readonly companyProfileService = inject(CompanyProfileService);
   readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
 
@@ -68,6 +70,7 @@ export class TendersQuotationsComponent implements OnInit {
 
   // UI state signals
   readonly previewDoc = signal<string>('');
+  readonly previewDocAssetId = signal<string>('');
   readonly decliningInv = signal<boolean>(false);
   readonly isAccepting = signal<boolean>(false);
   readonly isAcknowledging = signal<boolean>(false);
@@ -163,10 +166,13 @@ export class TendersQuotationsComponent implements OnInit {
     switch (code) {
       case 'CAPACITY_CONSTRAINTS':
         return this.i18n.t('tenders.declineCapacity');
+      case 'OUT_OF_GEOGRAPHIC_SCOPE':
       case 'OUTSIDE_OPERATING_DISTRICT':
         return this.i18n.t('tenders.declineLocation');
+      case 'SCOPE_OUTSIDE_SPECIALIZATION':
       case 'CIDA_GRADE_EXCEEDED':
         return this.i18n.t('tenders.declineScope');
+      case 'TIMELINE_MISALIGNMENT':
       case 'TIMELINE_UNREALISTIC':
         return this.i18n.t('tenders.declineTimeline');
       case 'OTHER':
@@ -223,12 +229,25 @@ export class TendersQuotationsComponent implements OnInit {
 
   ngOnInit(): void {
     const paramId = this.route.snapshot.paramMap.get('tenderId');
+    const agreementParamId = this.route.snapshot.paramMap.get('agreementId');
     const targetId = paramId || this.selectedTenderId();
     const orgId = this.authContext.currentUser()?.organisationId;
     if (orgId) {
       this.companyAiService.loadProfileForOrg(orgId);
     }
-    if (targetId) {
+    this.companyProfileService.loadCompanyProfile().catch(() => {});
+    if (agreementParamId) {
+      this.agreementsService.loadAgreement(agreementParamId).subscribe({
+        next: (ag) => {
+          if (ag?.tenderId) {
+            this.tendersService.selectTender(ag.tenderId);
+            this.quotationsService.setActiveTenderId(ag.tenderId);
+            this.quotationsService.loadQuotationFromServer(ag.tenderId);
+          }
+        },
+        error: () => undefined,
+      });
+    } else if (targetId) {
       this.tendersService.selectTender(targetId);
       this.quotationsService.setActiveTenderId(targetId);
       this.quotationsService.loadQuotationFromServer(targetId);
@@ -305,8 +324,27 @@ export class TendersQuotationsComponent implements OnInit {
     });
   }
 
-  openDocPreview(docName: string): void {
-    this.previewDoc.set(docName);
+  openDocPreview(doc: { name: string; fileAssetId?: string } | string): void {
+    if (typeof doc === 'string') {
+      this.previewDoc.set(doc);
+      this.previewDocAssetId.set('');
+    } else {
+      this.previewDoc.set(doc.name);
+      this.previewDocAssetId.set(doc.fileAssetId || '');
+    }
+  }
+
+  closeDocPreview(): void {
+    this.previewDoc.set('');
+    this.previewDocAssetId.set('');
+  }
+
+  onLineAmountChange(index: number, raw: number | string | null): void {
+    const parsed = raw === null || raw === '' ? 0 : Number(raw);
+    const safeVal = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+    this.draftLines.update((list) =>
+      list.map((item, i) => (i === index ? { ...item, amountLkr: safeVal } : item)),
+    );
   }
 
   // BOQ Line Item Operations
@@ -390,16 +428,20 @@ export class TendersQuotationsComponent implements OnInit {
     const current = this.activeQuote();
     if (!tender || !current) return;
 
-    // First save latest form state into the draft
-    this.quotationsService.saveDraft(tender.id, {
-      durationMonths: Number(this.quoteDurationMonths) || 6,
-      proposedStartDate: this.quoteStart,
-      proposedEndDate: this.quoteEndDate,
-      validityDate: this.quoteValidity,
-      lineItems: this.draftLines(),
-      inclusions: this.inclusions(),
-      exclusions: this.exclusions(),
-    });
+    // Sync latest form state into local draft first (skipHttp avoids racing with submitQuotation's sequential create/patch+submit pipeline)
+    this.quotationsService.saveDraft(
+      tender.id,
+      {
+        durationMonths: Number(this.quoteDurationMonths) || 6,
+        proposedStartDate: this.quoteStart,
+        proposedEndDate: this.quoteEndDate,
+        validityDate: this.quoteValidity,
+        lineItems: this.draftLines(),
+        inclusions: this.inclusions(),
+        exclusions: this.exclusions(),
+      },
+      { skipHttp: true },
+    );
 
     const res = this.quotationsService.submitQuotation(
       tender.id,

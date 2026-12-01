@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getTestBed, TestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 
@@ -19,10 +19,13 @@ describe('AuthContextService', () => {
   let service: AuthContextService;
 
   beforeEach(() => {
+    sessionStorage.removeItem('buildzync_contractor_user');
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({});
     service = TestBed.inject(AuthContextService);
   });
+
+  afterEach(() => sessionStorage.removeItem('buildzync_contractor_user'));
 
   it('should initialize unauthenticated by default', () => {
     expect(service.isAuthenticated()).toBe(false);
