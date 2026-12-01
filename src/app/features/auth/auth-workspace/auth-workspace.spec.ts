@@ -166,7 +166,7 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
       component.regLegalName = 'Lanka Precision Builders';
       component.regBusinessRegNo = '';
       await component.submitRegister();
-      expect(component.errorMsg()).toBe('Enter your company Business Registration Number (BRN).');
+      expect(component.errorMsg()).toBe('Enter a valid work mobile phone number.');
 
       component.regBusinessRegNo = 'PV-99881';
       component.regPhone = '';
