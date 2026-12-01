@@ -8,6 +8,8 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateTime } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import {
   ChatChannel,
@@ -19,13 +21,14 @@ import { CommunicationService } from '../../../../shared/services/communication.
 @Component({
   selector: 'app-project-chat-drawer',
   standalone: true,
-  imports: [CommonModule, FormsModule, BzIconComponent],
+  imports: [CommonModule, FormsModule, BzIconComponent, TranslatePipe],
   templateUrl: './project-chat-drawer.html',
   styleUrls: ['./project-chat-drawer.scss'],
 })
 export class ProjectChatDrawerComponent {
   public readonly comms = inject(CommunicationService);
   public readonly auth = inject(AuthContextService);
+  private readonly i18n = inject(I18nService);
 
   // Inputs
   public readonly projectId = input.required<string>();
@@ -102,7 +105,7 @@ export class ProjectChatDrawerComponent {
   public formalizeDraft(): void {
     const text = this.draftText().trim();
     if (!text) {
-      this.errorMessage.set('Enter draft text to translate or formalize.');
+      this.errorMessage.set(this.i18n.t('workspace.errFormalizeEmpty'));
       return;
     }
 
@@ -123,7 +126,7 @@ export class ProjectChatDrawerComponent {
     this.errorMessage.set('');
     const text = this.draftText().trim();
     if (!text) {
-      this.errorMessage.set('Message cannot be empty.');
+      this.errorMessage.set(this.i18n.t('workspace.errMessageEmpty'));
       return;
     }
 
@@ -140,7 +143,7 @@ export class ProjectChatDrawerComponent {
     if (result.ok) {
       this.draftText.set('');
     } else {
-      this.errorMessage.set(result.error || 'Failed to send message.');
+      this.errorMessage.set(result.error || this.i18n.t('workspace.errSendFailed'));
     }
   }
 

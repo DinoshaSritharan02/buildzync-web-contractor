@@ -10,8 +10,9 @@
  */
 
 import { CommonModule } from '@angular/common';
-import { Component, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { I18nService } from '../../../core/i18n/i18n.service';
 import { BzIconComponent } from '../bz-icon/bz-icon';
 
 @Component({
@@ -22,14 +23,16 @@ import { BzIconComponent } from '../bz-icon/bz-icon';
   styleUrls: ['./confirm-modal.scss'],
 })
 export class ConfirmModalComponent {
+  readonly i18n = inject(I18nService);
+
   readonly title = input.required<string>();
   readonly message = input.required<string>();
-  readonly confirmLabel = input<string>('Confirm');
+  readonly confirmLabel = input<string>('');
   readonly tone = input<'warning' | 'danger' | 'info' | 'success'>('warning');
   readonly bannerText = input<string>('');
   readonly requireReason = input<boolean>(false);
-  readonly reasonLabel = input<string>('Mandatory Governance / Audit Reason');
-  readonly reasonPlaceholder = input<string>('Enter concise explanation for immutable audit log...');
+  readonly reasonLabel = input<string>('');
+  readonly reasonPlaceholder = input<string>('');
   readonly minReasonLength = input<number>(5);
 
   readonly confirm = output<string>();
@@ -38,10 +41,22 @@ export class ConfirmModalComponent {
   reasonValue = '';
   readonly errorMsg = signal<string>('');
 
+  readonly resolvedConfirmLabel = computed(
+    () => this.confirmLabel() || this.i18n.t('shared.confirmDefault'),
+  );
+  readonly resolvedReasonLabel = computed(
+    () => this.reasonLabel() || this.i18n.t('shared.mandatoryAuditReason'),
+  );
+  readonly resolvedReasonPlaceholder = computed(
+    () => this.reasonPlaceholder() || this.i18n.t('shared.auditReasonPlaceholder'),
+  );
+
   handleConfirm(): void {
     const trimmed = this.reasonValue.trim();
     if (this.requireReason() && trimmed.length < this.minReasonLength()) {
-      this.errorMsg.set(`Enter at least ${this.minReasonLength()} characters for the mandatory audit reason.`);
+      this.errorMsg.set(
+        this.i18n.t('shared.auditReasonMinLength', { min: this.minReasonLength() }),
+      );
       return;
     }
     this.errorMsg.set('');

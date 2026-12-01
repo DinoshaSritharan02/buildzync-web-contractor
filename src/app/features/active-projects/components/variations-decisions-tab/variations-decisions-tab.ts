@@ -15,9 +15,11 @@
  */
 
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import {
@@ -33,14 +35,19 @@ import { VariationService } from '../../../../shared/services/variation.service'
 @Component({
   selector: 'app-variations-decisions-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, BzIconComponent, StatusBadgeComponent],
+  imports: [CommonModule, FormsModule, BzIconComponent, StatusBadgeComponent, TranslatePipe],
   templateUrl: './variations-decisions-tab.html',
   styleUrls: ['./variations-decisions-tab.scss'],
 })
-export class VariationsDecisionsTabComponent {
+export class VariationsDecisionsTabComponent implements OnInit {
   readonly projectId = input.required<string>();
   readonly variationService = inject(VariationService);
   private readonly auth = inject(AuthContextService);
+  private readonly i18n = inject(I18nService);
+
+  ngOnInit(): void {
+    this.variationService.loadProjectVariations(this.projectId());
+  }
 
   // Form Signals (Prototype matching)
   readonly varTitle = signal<string>('');
@@ -102,6 +109,23 @@ export class VariationsDecisionsTabComponent {
     { value: 'ValueEngineering', label: 'Value Engineering / Cost Optimization' },
   ];
 
+  reasonCategoryLabel(val: VariationReasonCategory | string): string {
+    switch (val) {
+      case 'ClientUpgrade':
+        return this.i18n.t('variations.catClientUpgrade');
+      case 'SiteCondition':
+        return this.i18n.t('variations.catSiteCondition');
+      case 'DesignOmission':
+        return this.i18n.t('variations.catDesignOmission');
+      case 'RegulatoryCompliance':
+        return this.i18n.t('variations.catRegulatory');
+      case 'ValueEngineering':
+        return this.i18n.t('variations.catValueEng');
+      default:
+        return String(val);
+    }
+  }
+
   setFilter(
     filter: 'ALL' | 'Draft' | 'Submitted' | 'Approved' | 'Rejected' | 'Returned' | 'AppliedToBaseline',
   ): void {
@@ -114,23 +138,22 @@ export class VariationsDecisionsTabComponent {
     this.clearAlerts();
 
     if (!this.varTitle().trim()) {
-      this.actionError.set('Work item title is required and cannot be blank.');
+      this.actionError.set(this.i18n.t('variations.errTitleBlank'));
       return;
     }
 
     if (this.varCost() === null || isNaN(this.varCost()!)) {
-      this.actionError.set('Cost impact must be a valid number in LKR.');
+      this.actionError.set(this.i18n.t('variations.errCostNumber'));
       return;
     }
 
     if (this.varDays() === null || !Number.isInteger(Number(this.varDays()))) {
-      this.actionError.set('Schedule impact must be a valid integer number of days.');
+      this.actionError.set(this.i18n.t('variations.errDaysInteger'));
       return;
     }
 
     const editId = this.editingVariationId();
     if (editId) {
-      // Update existing draft
       const res = this.variationService.updateDraft(editId, {
         title: this.varTitle().trim(),
         category: this.varCategory(),
@@ -143,13 +166,14 @@ export class VariationsDecisionsTabComponent {
       });
 
       if (res.ok) {
-        this.actionSuccess.set(`Draft "${res.data?.voNumber}" updated successfully.`);
+        this.actionSuccess.set(
+          this.i18n.t('variations.msgDraftUpdated', { vo: res.data?.voNumber ?? '' }),
+        );
         this.cancelEdit();
       } else {
-        this.actionError.set(res.error || 'Failed to update draft.');
+        this.actionError.set(res.error || this.i18n.t('variations.errDraftUpdateFailed'));
       }
     } else {
-      // Create new draft
       const dto: CreateVariationDraftDto = {
         projectId: this.projectId(),
         title: this.varTitle().trim(),
@@ -165,11 +189,14 @@ export class VariationsDecisionsTabComponent {
       const res = this.variationService.createDraft(dto);
       if (res.ok) {
         this.actionSuccess.set(
-          `Draft "${res.data?.voNumber} — ${res.data?.title}" saved successfully. Not submitted to Owner.`,
+          this.i18n.t('variations.msgDraftCreated', {
+            vo: res.data?.voNumber ?? '',
+            title: res.data?.title ?? '',
+          }),
         );
         this.resetForm();
       } else {
-        this.actionError.set(res.error || 'Failed to create variation draft.');
+        this.actionError.set(res.error || this.i18n.t('variations.errDraftCreateFailed'));
       }
     }
   }
@@ -178,21 +205,20 @@ export class VariationsDecisionsTabComponent {
     this.clearAlerts();
 
     if (!this.varTitle().trim()) {
-      this.actionError.set('Work item title is required.');
+      this.actionError.set(this.i18n.t('variations.errTitleReq'));
       return;
     }
 
     if (this.varCost() === null || isNaN(this.varCost()!)) {
-      this.actionError.set('Cost impact must be a valid number in LKR.');
+      this.actionError.set(this.i18n.t('variations.errCostNumber'));
       return;
     }
 
     if (this.varDays() === null || !Number.isInteger(Number(this.varDays()))) {
-      this.actionError.set('Schedule impact must be a valid integer number of days.');
+      this.actionError.set(this.i18n.t('variations.errDaysInteger'));
       return;
     }
 
-    // Save as draft first if new, then open confirm modal
     if (!this.editingVariationId()) {
       const dto: CreateVariationDraftDto = {
         projectId: this.projectId(),
@@ -211,7 +237,7 @@ export class VariationsDecisionsTabComponent {
         this.openSubmitModal(res.data);
         this.resetForm();
       } else {
-        this.actionError.set(res.error || 'Failed to save variation draft before submission.');
+        this.actionError.set(res.error || this.i18n.t('variations.errDraftSaveBeforeSubmit'));
       }
     } else {
       const editId = this.editingVariationId()!;
@@ -264,12 +290,12 @@ export class VariationsDecisionsTabComponent {
     this.clearAlerts();
     const res = this.variationService.discardDraft(vo.id);
     if (res.ok) {
-      this.actionSuccess.set(`Draft "${vo.voNumber}" discarded.`);
+      this.actionSuccess.set(this.i18n.t('variations.msgDraftDiscarded', { vo: vo.voNumber }));
       if (this.editingVariationId() === vo.id) {
         this.cancelEdit();
       }
     } else {
-      this.actionError.set(res.error || 'Failed to discard draft.');
+      this.actionError.set(res.error || this.i18n.t('variations.errDraftDiscardFailed'));
     }
   }
 
@@ -295,7 +321,7 @@ export class VariationsDecisionsTabComponent {
     }
 
     if (!this.confirmCheckbox()) {
-      this.actionError.set('You must confirm the submission acknowledgement checkbox.');
+      this.actionError.set(this.i18n.t('variations.errAckRequired'));
       return;
     }
 
@@ -304,10 +330,10 @@ export class VariationsDecisionsTabComponent {
 
     if (res.ok) {
       this.actionSuccess.set(
-        `Variation "${res.data?.voNumber}" formally submitted for Project Owner mobile sign-off. Baseline remains unchanged until Owner approves.`,
+        this.i18n.t('variations.msgVarSubmitted', { vo: res.data?.voNumber ?? '' }),
       );
     } else {
-      this.actionError.set(res.error || 'Failed to submit variation.');
+      this.actionError.set(res.error || this.i18n.t('variations.errVarSubmitFailed'));
     }
   }
 
@@ -335,7 +361,7 @@ export class VariationsDecisionsTabComponent {
     }
 
     if (!this.reworkJustification().trim()) {
-      this.actionError.set('Revised engineering justification is required before resubmitting.');
+      this.actionError.set(this.i18n.t('variations.errRevJustificationReq'));
       return;
     }
 
@@ -352,10 +378,13 @@ export class VariationsDecisionsTabComponent {
 
     if (res.ok) {
       this.actionSuccess.set(
-        `Revision version v${res.data?.currentVersion} for "${res.data?.voNumber}" resubmitted for Owner authorization.`,
+        this.i18n.t('variations.msgRevSubmitted', {
+          ver: res.data?.currentVersion ?? '',
+          vo: res.data?.voNumber ?? '',
+        }),
       );
     } else {
-      this.actionError.set(res.error || 'Failed to resubmit revised variation.');
+      this.actionError.set(res.error || this.i18n.t('variations.errRevFailed'));
     }
   }
 
@@ -375,16 +404,19 @@ export class VariationsDecisionsTabComponent {
 
   withdrawProposal(vo: VariationOrder): void {
     this.clearAlerts();
-    const reason = prompt(`Enter reason for withdrawing variation ${vo.voNumber}:`, 'Scope cancelled by agreement.');
+    const reason = prompt(
+      this.i18n.t('variations.withdrawPrompt', { vo: vo.voNumber }),
+      this.i18n.t('variations.withdrawDefaultReason'),
+    );
     if (reason === null) {
       return;
     }
 
     const res = this.variationService.withdrawVariation(vo.id, reason);
     if (res.ok) {
-      this.actionSuccess.set(`Variation "${vo.voNumber}" withdrawn.`);
+      this.actionSuccess.set(this.i18n.t('variations.msgWithdrawn', { vo: vo.voNumber }));
     } else {
-      this.actionError.set(res.error || 'Failed to withdraw variation.');
+      this.actionError.set(res.error || this.i18n.t('variations.errWithdrawFailed'));
     }
   }
 
@@ -403,10 +435,10 @@ export class VariationsDecisionsTabComponent {
 
   formatDays(days: number | null | undefined): string {
     if (days === null || days === undefined || isNaN(days)) {
-      return '0 Days';
+      return this.i18n.t('variations.daysFormatted', { days: 0 });
     }
     const sign = days >= 0 ? '+' : '';
-    return `${sign}${days} Days`;
+    return this.i18n.t('variations.daysFormatted', { days: `${sign}${days}` });
   }
 
   clearAlerts(): void {

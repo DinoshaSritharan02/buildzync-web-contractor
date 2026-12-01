@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
@@ -41,6 +42,7 @@ import { HttpClientsRepository } from '../../adapters/http-clients.repository';
 export class ClientsDirectoryComponent implements OnInit {
   private readonly clientsRepo = inject(CLIENTS_REPOSITORY);
   readonly authContext = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
 
   readonly formatDt = formatDateShort;
   readonly formatMoney = formatLkr;
@@ -104,7 +106,7 @@ export class ClientsDirectoryComponent implements OnInit {
 
     this.clientsRepo.getKpis().subscribe({
       next: (kpiData) => this.kpis.set(kpiData),
-      error: (err: Error) => this.error.set(err.message || 'Failed to load KPI metrics.'),
+      error: (err: Error) => this.error.set(err.message || this.i18n.t('clients.errLoadKpis')),
     });
 
     this.clientsRepo.getClients(this.filterMode(), this.searchQuery()).subscribe({
@@ -116,7 +118,7 @@ export class ClientsDirectoryComponent implements OnInit {
         this.loading.set(false);
       },
       error: (err: Error) => {
-        this.error.set(err.message || 'Unable to retrieve client directory.');
+        this.error.set(err.message || this.i18n.t('clients.errLoadClients'));
         this.loading.set(false);
       },
     });

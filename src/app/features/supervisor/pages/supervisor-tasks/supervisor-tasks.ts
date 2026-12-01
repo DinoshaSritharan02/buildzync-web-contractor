@@ -1,11 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
 import { formatDateShort } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Project, ProjectTask } from '../../../../shared/models/project.model';
@@ -32,17 +35,45 @@ export type TaskFilterStatus =
     BzIconComponent,
     StatusBadgeComponent,
     TaskEvidenceModalComponent,
+    StateFeedbackComponent,
+    TranslatePipe,
   ],
   templateUrl: './supervisor-tasks.html',
   styleUrls: ['./supervisor-tasks.scss'],
 })
-export class SupervisorTasksComponent {
+export class SupervisorTasksComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly router = inject(Router);
+  private readonly i18n = inject(I18nService);
+
+  ngOnInit(): void {
+    this.projectsService.loadProjects().subscribe((list) => {
+      const firstSite = list.find((p) => this.auth.hasProjectAccess(p.id));
+      if (firstSite) {
+        this.opsService.loadProjectOperations(firstSite.id);
+      }
+    });
+  }
 
   public readonly tasks = computed(() => this.opsService.tasks());
+  public readonly isLoading = computed(
+    () => this.projectsService.isLoading() || this.opsService.isLoading(),
+  );
+  public readonly loadError = computed(
+    () => this.projectsService.error() || this.opsService.loadError(),
+  );
+  public readonly skeletonSlots = [1, 2, 3] as const;
+
+  public retryLoad(): void {
+    this.projectsService.loadProjects().subscribe((list) => {
+      const target = list.find((p) => this.auth.hasProjectAccess(p.id));
+      if (target) {
+        this.opsService.loadProjectOperations(target.id);
+      }
+    });
+  }
   public readonly selectedSiteId = signal<string>('ALL');
   public readonly selectedStatusFilter = signal<TaskFilterStatus>('ALL');
   public readonly searchQuery = signal<string>('');
@@ -187,9 +218,9 @@ export class SupervisorTasksComponent {
     const supervisorName = this.auth.currentUser()?.fullName || 'Sunil Silva (Site Supervisor)';
     try {
       this.opsService.acknowledgeTask(taskId, supervisorName);
-      this.feedbackMessage.set(`Task "${taskId}" acknowledged and in progress.`);
+      this.feedbackMessage.set(this.i18n.t('supTasks.ackFeedback', { id: taskId }));
     } catch (err: any) {
-      this.feedbackMessage.set(err.message || 'Failed to acknowledge task.');
+      this.feedbackMessage.set(err.message || this.i18n.t('supTasks.ackError'));
     }
   }
 
@@ -205,9 +236,7 @@ export class SupervisorTasksComponent {
 
   public onEvidenceSubmitted(updatedTask: ProjectTask): void {
     this.closeEvidenceModal();
-    this.feedbackMessage.set(
-      `Task "${updatedTask.id}" completion evidence submitted. Status: Awaiting PM Review.`,
-    );
+    this.feedbackMessage.set(this.i18n.t('supTasks.evidenceFeedback', { id: updatedTask.id }));
   }
 
   public completeTask(taskId: string): void {
@@ -236,9 +265,9 @@ export class SupervisorTasksComponent {
 
     try {
       this.opsService.flagBlocker(taskId, this.selectedBlockerCategory(), reason);
-      this.feedbackMessage.set(`Blocker escalated for task "${taskId}".`);
+      this.feedbackMessage.set(this.i18n.t('supTasks.blockerFeedback', { id: taskId }));
     } catch (err: any) {
-      this.feedbackMessage.set(err.message || 'Failed to flag blocker.');
+      this.feedbackMessage.set(err.message || this.i18n.t('supTasks.blockerError'));
     }
 
     this.closeBlockerModal();
@@ -247,15 +276,15 @@ export class SupervisorTasksComponent {
   public resolveBlocker(taskId: string): void {
     try {
       this.opsService.resolveBlocker(taskId);
-      this.feedbackMessage.set(`Blocker resolved. Task "${taskId}" resumed in progress.`);
+      this.feedbackMessage.set(this.i18n.t('supTasks.resolveFeedback', { id: taskId }));
     } catch (err: any) {
-      this.feedbackMessage.set(err.message || 'Failed to resolve blocker.');
+      this.feedbackMessage.set(err.message || this.i18n.t('supTasks.resolveError'));
     }
   }
 
   public openLightbox(url: string, caption?: string): void {
     this.lightboxUrl.set(url);
-    this.lightboxCaption.set(caption || 'Field Verification Photo');
+    this.lightboxCaption.set(caption || this.i18n.t('supTasks.defaultLightboxCaption'));
   }
 
   public closeLightbox(): void {

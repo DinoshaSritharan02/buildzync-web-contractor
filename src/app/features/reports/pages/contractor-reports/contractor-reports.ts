@@ -2,7 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 
 export interface OrgAuditEvent {
@@ -27,17 +29,20 @@ export interface ReportsStats {
 @Component({
   selector: 'app-contractor-reports',
   standalone: true,
-  imports: [FormsModule, BzIconComponent, StatusBadgeComponent],
+  imports: [FormsModule, BzIconComponent, StatusBadgeComponent, StateFeedbackComponent],
   templateUrl: './contractor-reports.html',
   styleUrl: './contractor-reports.scss',
 })
 export class ContractorReportsComponent implements OnInit {
   readonly auth = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
   private readonly http = inject(HttpClient, { optional: true });
 
   readonly searchQuery = signal('');
   readonly selectedCategory = signal<string>('ALL');
   readonly isLoading = signal(false);
+  readonly loadError = signal<string | null>(null);
+  readonly skeletonSlots = [1, 2, 3, 4] as const;
 
   readonly stats = signal<ReportsStats>({
     projectsTracked: 0,
@@ -49,10 +54,15 @@ export class ContractorReportsComponent implements OnInit {
   readonly events = signal<OrgAuditEvent[]>([]);
 
   ngOnInit(): void {
+    this.loadAuditLogs();
+  }
+
+  loadAuditLogs(): void {
     if (!this.http || !this.auth.isAuthenticated()) {
       return;
     }
     this.isLoading.set(true);
+    this.loadError.set(null);
     this.http
       .get<{ stats?: ReportsStats; items?: OrgAuditEvent[] }>('/v1/contractor/reports/audit-logs', {
         withCredentials: true,
@@ -67,6 +77,7 @@ export class ContractorReportsComponent implements OnInit {
         },
         error: () => {
           this.events.set([]);
+          this.loadError.set(this.i18n.t('shared.serverUnavailableMsg'));
           this.isLoading.set(false);
         },
       });

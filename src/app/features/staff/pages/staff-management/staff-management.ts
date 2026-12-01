@@ -19,8 +19,11 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal';
+import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { Project } from '../../../../shared/models/project.model';
 import {
@@ -41,6 +44,8 @@ import { StaffService } from '../../services/staff.service';
     BzIconComponent,
     StatusBadgeComponent,
     ConfirmModalComponent,
+    StateFeedbackComponent,
+    TranslatePipe,
   ],
   templateUrl: './staff-management.html',
   styleUrls: ['./staff-management.scss'],
@@ -48,8 +53,17 @@ import { StaffService } from '../../services/staff.service';
 export class StaffManagementComponent implements OnInit {
   readonly staffService = inject(StaffService);
   private readonly auth = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
+
+  readonly isLoading = this.staffService.loading;
+  readonly directoryError = this.staffService.error;
+  readonly skeletonSlots = [1, 2, 3] as const;
 
   ngOnInit(): void {
+    this.retryDirectory();
+  }
+
+  retryDirectory(): void {
     if (this.isPm() && this.staffService.isHttpBacked) {
       void this.staffService.loadDirectory();
     }
@@ -95,6 +109,19 @@ export class StaffManagementComponent implements OnInit {
     return p ? p.name : projectId;
   }
 
+  presetDisplayText(preset: OperationalScopePreset): string {
+    if (preset.id === 'full-execution') {
+      return `${this.i18n.t('staff.presetFullName')} — ${this.i18n.t('staff.presetFullDesc')}`;
+    }
+    if (preset.id === 'civil-only') {
+      return `${this.i18n.t('staff.presetCivilName')} — ${this.i18n.t('staff.presetCivilDesc')}`;
+    }
+    if (preset.id === 'mep-finishing') {
+      return `${this.i18n.t('staff.presetMepName')} — ${this.i18n.t('staff.presetMepDesc')}`;
+    }
+    return `${preset.name} — ${preset.description}`;
+  }
+
   // --- Drawer Actions ---
   openRegisterDrawer(): void {
     this.formError.set(null);
@@ -127,17 +154,17 @@ export class StaffManagementComponent implements OnInit {
     const email = this.supEmail().trim();
 
     if (!name) {
-      this.formError.set('Supervisor full name is required and cannot be blank.');
+      this.formError.set(this.i18n.t('staff.errNameRequired'));
       return;
     }
 
     if (!email) {
-      this.formError.set('A valid work email address is required.');
+      this.formError.set(this.i18n.t('staff.errEmailRequired'));
       return;
     }
 
     if (this.selectedProjectIds().length === 0) {
-      this.formError.set('At least one construction project must be selected for assignment.');
+      this.formError.set(this.i18n.t('staff.errProjectRequired'));
       return;
     }
 
@@ -180,14 +207,17 @@ export class StaffManagementComponent implements OnInit {
         email: result.data.supervisor.email,
         deliveryStatus: result.data.deliveryStatus,
         assignedProjectCount,
-        message: `A secure one-time activation invitation has been dispatched to ${result.data.supervisor.email}. The supervisor must activate their account and set a personal password upon first login.`,
+        message: this.i18n.t('staff.inviteDispatchedMsg', { email: result.data.supervisor.email }),
         invitationToken: result.data.token,
       });
       this.successMessage.set(
-        `Site Supervisor "${result.data.supervisor.fullName}" registered and assigned to ${assignedProjectCount} site(s).`,
+        this.i18n.t('staff.registerSuccessMsg', {
+          name: result.data.supervisor.fullName,
+          count: assignedProjectCount,
+        }),
       );
     } else {
-      this.formError.set(result.error ?? 'Could not register Site Supervisor.');
+      this.formError.set(result.error ?? this.i18n.t('staff.registerErrorDefault'));
     }
   }
 
@@ -217,11 +247,11 @@ export class StaffManagementComponent implements OnInit {
         email,
         deliveryStatus: result.data.deliveryStatus,
         assignedProjectCount: this.staffService.activeAssignmentCountForUser(supervisorId),
-        message: `Fresh secure activation link dispatched to ${email}.`,
+        message: this.i18n.t('staff.resendMessage', { email }),
       });
-      this.successMessage.set(`Invitation resent to ${email}.`);
+      this.successMessage.set(this.i18n.t('staff.resendSuccess', { email }));
     } else {
-      this.errorMessage.set(result.error ?? 'Failed to resend invitation.');
+      this.errorMessage.set(result.error ?? this.i18n.t('staff.resendErrorDefault'));
     }
   }
 
@@ -252,10 +282,10 @@ export class StaffManagementComponent implements OnInit {
 
   private applyRevokeResult(result: { ok: boolean; error?: string }): void {
     if (result.ok) {
-      this.successMessage.set('Project access has been revoked and logged in the immutable audit record.');
+      this.successMessage.set(this.i18n.t('staff.revokeSuccess'));
       this.closeRevokeModal();
     } else {
-      this.errorMessage.set(result.error ?? 'Could not revoke project access.');
+      this.errorMessage.set(result.error ?? this.i18n.t('staff.revokeErrorDefault'));
     }
   }
 

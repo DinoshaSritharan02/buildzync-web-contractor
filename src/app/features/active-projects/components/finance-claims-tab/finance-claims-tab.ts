@@ -1,8 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort, formatDateTime, formatLkr } from '../../../../core/formatters';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
@@ -38,16 +40,22 @@ export interface AccruedPoolShift {
     BzIconComponent,
     StatusBadgeComponent,
     DocumentPreviewModalComponent,
+    TranslatePipe,
   ],
   templateUrl: './finance-claims-tab.html',
   styleUrls: ['./finance-claims-tab.scss'],
 })
-export class FinanceClaimsTabComponent {
+export class FinanceClaimsTabComponent implements OnInit {
   readonly projectId = input.required<string>();
 
   private readonly financeService = inject(FinanceService);
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly auth = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
+
+  ngOnInit(): void {
+    this.financeService.loadProjectFinance(this.projectId());
+  }
 
   readonly formatMoney = formatLkr;
   readonly formatDt = formatDateShort;
@@ -186,7 +194,7 @@ export class FinanceClaimsTabComponent {
   readonly totalActualAndAccruedCost = computed(() => {
     const directExpenses = this.financeService.getTotalActualSpent(this.projectId());
     const accruedSalaries = this.totalSalaryPoolAccrued();
-    const openPos = 1450000; // Lanwa Rebar open PO
+    const openPos = this.financeService.serverOpenPosCommitmentLkr() ?? 1450000;
     return directExpenses + accruedSalaries + openPos;
   });
 
@@ -212,13 +220,13 @@ export class FinanceClaimsTabComponent {
 
     return msList.map((ms) => {
       const weightPct = ms.id === 'ms-001' ? 30 : ms.id === 'ms-002' ? 40 : 30;
-      const agreedPriceLkr = Math.round(14100000 * (weightPct / 100));
+      const agreedPriceLkr = Math.round(this.quotationBaselineTotal() * (weightPct / 100));
       const percentComplete = ms.percentComplete ?? (ms.status === 'Completed' ? 100 : ms.status === 'InProgress' ? 65 : 0);
       const msExpenses = expenses.filter((e) => e.milestoneId === ms.id);
       const materialsDisbursedLkr = msExpenses
         .filter((e) => e.category === 'Materials' || e.category === 'VendorInvoice')
         .reduce((sum, e) => sum + e.amountLkr, 0);
-      const materialsCommittedPoLkr = ms.id === 'ms-002' ? 1450000 : 0;
+      const materialsCommittedPoLkr = ms.id === 'ms-002' ? (this.financeService.serverOpenPosCommitmentLkr() ?? 1450000) : 0;
       const materialsTotalLkr = materialsDisbursedLkr + materialsCommittedPoLkr;
       const salariesPaidLkr = msExpenses
         .filter((e) => e.category === 'Labor')
@@ -281,7 +289,7 @@ export class FinanceClaimsTabComponent {
 
     const title = this.claimTitle().trim();
     if (!title) {
-      this.claimError.set('Claim Title is required.');
+      this.claimError.set(this.i18n.t('finance.errClaimTitleReq'));
       return;
     }
 
@@ -303,14 +311,17 @@ export class FinanceClaimsTabComponent {
     });
 
     if (!res.ok) {
-      this.claimError.set(res.error || 'Failed to submit claim.');
+      this.claimError.set(res.error || this.i18n.t('finance.errClaimSubmitFailed'));
       return;
     }
 
     this.actionSuccess.set(
       isDraft
-        ? `Claim "${title}" saved as draft.`
-        : `Claim "${title}" (${this.formatMoney(base + variation + unforeseen)}) submitted to Owner.`,
+        ? this.i18n.t('finance.msgClaimDraftSaved', { title })
+        : this.i18n.t('finance.msgClaimSubmitted', {
+            title,
+            amount: this.formatMoney(base + variation + unforeseen),
+          }),
     );
 
     this.claimTitle.set('');
@@ -341,7 +352,7 @@ export class FinanceClaimsTabComponent {
 
     const actual = Number(this.verifyAmountInput()) || 0;
     if (actual <= 0) {
-      this.actionError.set('Actual verified bank credit must be greater than zero LKR.');
+      this.actionError.set(this.i18n.t('finance.errBankCreditZero'));
       return;
     }
 
@@ -358,14 +369,21 @@ export class FinanceClaimsTabComponent {
     this.targetRemittance.set(null);
 
     if (!res.ok) {
-      this.actionError.set(res.error || 'Failed to verify bank credit.');
+      this.actionError.set(res.error || this.i18n.t('finance.errVerifyFailed'));
       return;
     }
 
     this.actionSuccess.set(
       actual === rem.amountSentLkr
-        ? `Verified incoming bank credit of ${this.formatMoney(actual)} (Ref: ${rem.referenceNumber}). Official Receipt ${res.data?.officialReceiptNumber} issued.`
-        : `Recorded partial payment / discrepancy: ${this.formatMoney(actual)} verified vs ${this.formatMoney(rem.amountSentLkr)} sent.`,
+        ? this.i18n.t('finance.msgVerifiedCreditFull', {
+            amount: this.formatMoney(actual),
+            ref: rem.referenceNumber,
+            receipt: res.data?.officialReceiptNumber ?? '',
+          })
+        : this.i18n.t('finance.msgVerifiedCreditPartial', {
+            actual: this.formatMoney(actual),
+            sent: this.formatMoney(rem.amountSentLkr),
+          }),
     );
   }
 
@@ -389,7 +407,7 @@ export class FinanceClaimsTabComponent {
 
     const notes = this.disputeNotesInput().trim();
     if (!notes) {
-      this.actionError.set('A dispute reason must be provided.');
+      this.actionError.set(this.i18n.t('finance.errDisputeReasonReq'));
       return;
     }
 
@@ -404,11 +422,11 @@ export class FinanceClaimsTabComponent {
     this.targetDisputeRemittance.set(null);
 
     if (!res.ok) {
-      this.actionError.set(res.error || 'Failed to record dispute.');
+      this.actionError.set(res.error || this.i18n.t('finance.errDisputeFailed'));
       return;
     }
 
-    this.actionSuccess.set(`Remittance ${rem.referenceNumber} flagged as Disputed.`);
+    this.actionSuccess.set(this.i18n.t('finance.msgRemittanceDisputed', { ref: rem.referenceNumber }));
   }
 
   previewSlip(title: string, fileName?: string, url?: string): void {
@@ -431,7 +449,7 @@ export class FinanceClaimsTabComponent {
     const total = days * rate;
 
     if (!desc || !vendor || total <= 0) {
-      this.actionError.set('Please provide valid equipment name, vendor, and daily rate.');
+      this.actionError.set(this.i18n.t('finance.errRentalInputsReq'));
       return;
     }
 
@@ -445,11 +463,13 @@ export class FinanceClaimsTabComponent {
     );
 
     if (!res.ok) {
-      this.actionError.set(res.error || 'Failed to log machinery rental.');
+      this.actionError.set(res.error || this.i18n.t('finance.errRentalFailed'));
       return;
     }
 
-    this.actionSuccess.set(`Equipment rental "${desc}" (${this.formatMoney(total)}) logged.`);
+    this.actionSuccess.set(
+      this.i18n.t('finance.msgRentalLogged', { desc, amount: this.formatMoney(total) }),
+    );
     this.rentalDesc.set('');
     this.rentalVendor.set('');
   }
@@ -468,7 +488,7 @@ export class FinanceClaimsTabComponent {
   requestLabourDrawFromPool(): void {
     const total = this.selectedSalaryPoolTotal();
     if (total <= 0) {
-      this.poolError.set('Select at least one attendance shift from the pool.');
+      this.poolError.set(this.i18n.t('finance.errSelectShiftPool'));
       return;
     }
 
@@ -477,13 +497,13 @@ export class FinanceClaimsTabComponent {
       projectId: this.projectId(),
       milestoneId: 'ms-002',
       claimCategory: 'LabourDraw',
-      title: `Site Crew Wages Draw (${count} Shifts)`,
-      supportingEvidenceTitle: `Verified Muster & Roll Call Attendance Records`,
+      title: this.i18n.t('finance.labourDrawClaimTitle', { count }),
+      supportingEvidenceTitle: this.i18n.t('finance.labourDrawEvidenceTitle'),
       plannedBaseCostLkr: total,
     });
 
     if (!res.ok) {
-      this.poolError.set(res.error || 'Failed to request labour draw.');
+      this.poolError.set(res.error || this.i18n.t('finance.errLabourDrawFailed'));
       return;
     }
 
@@ -492,7 +512,7 @@ export class FinanceClaimsTabComponent {
     this.salaryPoolShifts.update((list) => list.filter((s) => !claimed.has(s.id)));
     this.selectedPoolShiftIds.set([]);
     this.actionSuccess.set(
-      `Labour Advance Draw of ${this.formatMoney(total)} submitted to Owner.`,
+      this.i18n.t('finance.msgLabourDrawSubmitted', { amount: this.formatMoney(total) }),
     );
   }
 }

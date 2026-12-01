@@ -11,6 +11,7 @@ import {
   ServerConflictAuditReceipt,
   ChangedVersionAuditReceipt,
   AgreementStatus,
+  PartyConfirmationRecord,
 } from '../models/agreements.model';
 
 @Injectable({
@@ -84,13 +85,68 @@ export class AgreementsService {
       return of({ ...current });
     }
 
-    // Query live backend /v1/agreements/{id}
-    const targetId = projectId || tenderId;
-    return this.http.get<AgreementDetailResponse>(`/v1/agreements/${targetId}`, { withCredentials: true }).pipe(
+    // The tender lookup has its own endpoint; a project or tender ID is not an agreement ID.
+    const endpoint = tenderId.startsWith('agr_')
+      ? `/v1/agreements/${encodeURIComponent(tenderId)}`
+      : `/v1/contractor/tenders/${encodeURIComponent(tenderId)}/agreement`;
+    return this.http.get<Record<string, any>>(endpoint, { withCredentials: true }).pipe(
+      map((raw) => {
+        if (!raw) return null;
+        const ver = Number(raw['version'] ?? raw['currentVersion'] ?? 1);
+        const ownerConf: PartyConfirmationRecord = raw['ownerConfirmation'] ?? {
+          isConfirmed: Boolean(raw['ownerConfirmed']),
+          role: 'ProjectOwner',
+          versionConfirmed: ver,
+          confirmedBy: raw['ownerConfirmedBy'] ?? raw['ownerName'] ?? 'Project Owner',
+          confirmedAt: raw['ownerConfirmedAt'],
+        };
+        const contractorConf: PartyConfirmationRecord = raw['contractorConfirmation'] ?? {
+          isConfirmed: Boolean(raw['contractorConfirmed']),
+          role: 'ContractorPM',
+          versionConfirmed: ver,
+          confirmedBy: raw['contractorConfirmedBy'] ?? 'Contractor PM',
+          confirmedAt: raw['contractorConfirmedAt'],
+        };
+        const nowIso = new Date().toISOString();
+        const agreement: AgreementDetailResponse = {
+          agreementId: raw['agreementId'] ?? raw['id'] ?? (projectId || tenderId),
+          agreementNumber: raw['agreementNumber'] ?? `AGR-${(raw['agreementId'] ?? tenderId).toString().slice(-6).toUpperCase()}`,
+          tenderId: raw['tenderId'] || tenderId,
+          projectId: raw['projectId'] || projectId || '',
+          projectTitle: raw['projectTitle'] || 'Agreed Project Scope',
+          contractorOrgId: raw['contractorOrgId'] || '',
+          contractorName: raw['contractorName'] || 'Contractor Organisation',
+          ownerName: raw['ownerName'] || 'Project Owner',
+          selectedQuotationId: raw['selectedQuotationId'] || '',
+          selectedQuotationVersion: Number(raw['selectedQuotationVersion'] ?? ver),
+          version: ver,
+          contractSumLkr: Number(raw['contractSumLkr'] ?? raw['agreedTotalLkr'] ?? 0),
+          currency: raw['currency'] || 'LKR',
+          durationMonths: Number(raw['durationMonths'] ?? 8),
+          proposedStartDate: raw['proposedStartDate'] || '',
+          proposedEndDate: raw['proposedEndDate'] || '',
+          retentionPercentage: Number(raw['retentionPercentage'] ?? 10),
+          defectLiabilityMonths: Number(raw['defectLiabilityMonths'] ?? 12),
+          agreementDocumentName: raw['agreementDocumentName'] || 'Construction-Contract-Agreement.pdf',
+          agreementDocumentUrl: raw['agreementDocumentUrl'],
+          paymentScheduleSummary: Array.isArray(raw['paymentScheduleSummary']) ? raw['paymentScheduleSummary'] : [],
+          contractorConfirmation: contractorConf,
+          ownerConfirmation: ownerConf,
+          status: (raw['status'] || 'PendingConfirmation') as AgreementStatus,
+          isActivated: Boolean(raw['isActivated'] ?? raw['activatedAt']),
+          unlockedSiteAddress: raw['unlockedSiteAddress'] ?? undefined,
+          createdAt: raw['createdAt'] || nowIso,
+          updatedAt: raw['updatedAt'] || nowIso,
+          amendmentHistory: Array.isArray(raw['amendmentHistory']) ? raw['amendmentHistory'] : [],
+        };
+        return agreement;
+      }),
       tap((res) => {
         this.activeAgreement.set(res);
-        this.reviewedVersion.set(res.version);
-        this.latestServerVersion.set(res.version);
+        if (res) {
+          this.reviewedVersion.set(res.version);
+          this.latestServerVersion.set(res.version);
+        }
         this.isLoading.set(false);
       }),
       catchError(() => {
@@ -173,9 +229,19 @@ export class AgreementsService {
 
     return this.http.post<AgreementActivationReceipt>(url, request).pipe(
       tap((receipt) => {
+        receipt = {
+          ...receipt,
+          status: receipt.isProjectActivated ? 'ActiveConfirmed' : 'ContractorConfirmed',
+        };
         this.applySuccessfulConfirmation(request, receipt);
       }),
-      map((receipt) => ({ success: true, receipt })),
+      map((receipt) => ({
+        success: true,
+        receipt: {
+          ...receipt,
+          status: receipt.isProjectActivated ? 'ActiveConfirmed' as const : 'ContractorConfirmed' as const,
+        },
+      })),
       catchError((httpErr) => {
         // Server concurrency conflict response (HTTP 409 or 412)
         if (httpErr.status === 409 || httpErr.status === 412) {
@@ -199,26 +265,11 @@ export class AgreementsService {
           return of({ success: false, rejectionReceipt: conflictReceipt, serverRejection: conflictReceipt });
         }
 
-        // Standard test/dev simulated execution
-        const isMutualConfirmed =
-          ag.ownerConfirmation.isConfirmed && ag.ownerConfirmation.versionConfirmed === request.expectedVersion;
-        const fallbackReceipt: AgreementActivationReceipt = {
-          receiptId: `REC-${Date.now().toString(36).toUpperCase()}`,
-          agreementId: ag.agreementId,
-          agreementNumber: ag.agreementNumber,
-          version: ag.version,
-          signatoryName: request.signatoryName,
-          signatoryRole: 'ContractorPM',
-          confirmedAt: request.timestamp || new Date().toISOString(),
-          status: isMutualConfirmed ? 'ActiveConfirmed' : 'ContractorConfirmed',
-          isProjectActivated: isMutualConfirmed,
-          activeProjectId: isMutualConfirmed ? ag.projectId : undefined,
-          unlockedSiteAddress: isMutualConfirmed ? ag.unlockedSiteAddress : undefined,
-          isServerIssued: true,
-        };
-
-        this.applySuccessfulConfirmation(request, fallbackReceipt);
-        return of({ success: true, receipt: fallbackReceipt });
+        this.isSubmittingConfirmation.set(false);
+        this.errorMsg.set(httpErr.status === 0
+          ? 'Server connection failed. Please try again.'
+          : 'Agreement confirmation failed. Please refresh and try again.');
+        return of({ success: false });
       })
     );
   }
@@ -289,9 +340,9 @@ export class AgreementsService {
         return { success: true };
       }),
       catchError(() => {
-        // Offline / dev adapter
-        this.applyAmendmentReturn(trimmedReason);
-        return of({ success: true });
+        this.isSubmittingReturn.set(false);
+        this.errorMsg.set('Agreement return failed. Please refresh and try again.');
+        return of({ success: false });
       })
     );
   }

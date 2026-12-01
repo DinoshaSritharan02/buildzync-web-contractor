@@ -3,8 +3,11 @@ import { Component, OnInit, computed, inject, input, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ImageUploadDropzoneComponent } from '../../../../shared/components/image-upload-dropzone/image-upload-dropzone';
+import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import {
   ExternalPurchaseOrder,
@@ -33,6 +36,8 @@ export interface GateDeliveryFormState {
     BzIconComponent,
     StatusBadgeComponent,
     ImageUploadDropzoneComponent,
+    StateFeedbackComponent,
+    TranslatePipe,
   ],
   templateUrl: './supervisor-gate-receipts.html',
   styleUrls: ['./supervisor-gate-receipts.scss'],
@@ -45,11 +50,28 @@ export class SupervisorGateReceiptsComponent implements OnInit {
   private readonly opsService = inject(SupervisorOperationsService);
   private readonly auth = inject(AuthContextService);
   private readonly route = inject(ActivatedRoute);
+  private readonly i18n = inject(I18nService);
 
   readonly activeSubTab = signal<'deliveries' | 'requests'>('deliveries');
   readonly siteFilter = signal<string>('ALL');
   readonly errorMsg = signal<string | null>(null);
   readonly successMsg = signal<string | null>(null);
+  readonly isLoading = computed(
+    () => this.projectsService.isLoading() || this.opsService.isLoading(),
+  );
+  readonly loadError = computed(
+    () => this.projectsService.error() || this.opsService.loadError(),
+  );
+  readonly skeletonSlots = [1, 2] as const;
+
+  retryLoad(): void {
+    this.projectsService.loadProjects().subscribe((list) => {
+      const target = list.find((p) => this.auth.hasProjectAccess(p.id));
+      if (target) {
+        this.opsService.loadProjectOperations(target.id);
+      }
+    });
+  }
 
   // Forms per PO id
   private readonly forms: Record<string, GateDeliveryFormState> = {};
@@ -124,11 +146,29 @@ export class SupervisorGateReceiptsComponent implements OnInit {
     } else if (this.assignedProjects().length > 0) {
       this.reqProjId.set(this.assignedProjects()[0].id);
     }
+
+    const initialProj = this.lockedProjectId() || (siteQuery && siteQuery !== 'ALL' ? siteQuery : '');
+    if (initialProj) {
+      this.procurementService.loadProjectProcurement(initialProj);
+      this.opsService.loadProjectOperations(initialProj);
+    }
+
+    this.projectsService.loadProjects().subscribe((list) => {
+      const accessible = list.filter((p) => this.auth.hasProjectAccess(p.id));
+      const pid = this.lockedProjectId() || (siteQuery && siteQuery !== 'ALL' ? siteQuery : accessible[0]?.id);
+      if (pid && !this.lockedProjectId() && !siteQuery) {
+        this.reqProjId.set(pid);
+      }
+      if (pid) {
+        this.procurementService.loadProjectProcurement(pid);
+        this.opsService.loadProjectOperations(pid);
+      }
+    });
   }
 
   projectTitle(projectId: string): string {
     const p = this.projectsService.projects().find((proj) => proj.id === projectId);
-    return p ? p.name : 'Assigned Construction Site';
+    return p ? p.name : this.i18n.t('supReceipts.fallbackSiteName');
   }
 
   receivedForPo(poId: string): number {
@@ -164,17 +204,17 @@ export class SupervisorGateReceiptsComponent implements OnInit {
     const f = this.formFor(poId, orderedQty);
 
     if (!f.deliveryNoteNo || !f.deliveryNoteNo.trim()) {
-      this.errorMsg.set('Physical delivery note number (docket) is mandatory.');
+      this.errorMsg.set(this.i18n.t('supReceipts.errDocketRequired'));
       return;
     }
 
     if ((Number(f.acceptedQty) || 0) + (Number(f.damagedQty) || 0) <= 0) {
-      this.errorMsg.set('Enter positive accepted or damaged quantities.');
+      this.errorMsg.set(this.i18n.t('supReceipts.errPositiveQty'));
       return;
     }
 
     if (!f.photoUrls || f.photoUrls.length === 0) {
-      this.errorMsg.set('Delivery note or weighbridge photo proof is mandatory.');
+      this.errorMsg.set(this.i18n.t('supReceipts.errPhotoRequired'));
       return;
     }
 
@@ -190,11 +230,14 @@ export class SupervisorGateReceiptsComponent implements OnInit {
 
     if (res.ok && res.data) {
       this.successMsg.set(
-        `Gate receipt for ${res.data.poNumber} (${res.data.deliveryNoteNo}) recorded successfully.`,
+        this.i18n.t('supReceipts.msgAttestSuccess', {
+          po: res.data.poNumber,
+          docket: res.data.deliveryNoteNo,
+        }),
       );
       delete this.forms[poId];
     } else {
-      this.errorMsg.set(res.error || 'Failed to confirm gate receipt.');
+      this.errorMsg.set(res.error || this.i18n.t('supReceipts.errAttestFailed'));
     }
   }
 
@@ -204,17 +247,17 @@ export class SupervisorGateReceiptsComponent implements OnInit {
 
     const projId = this.lockedProjectId() || this.reqProjId() || this.assignedProjects()[0]?.id;
     if (!projId) {
-      this.errorMsg.set('Please select an assigned construction site.');
+      this.errorMsg.set(this.i18n.t('supReceipts.errSelectSite'));
       return;
     }
 
     if (!this.reqMatName().trim()) {
-      this.errorMsg.set('Material description is required.');
+      this.errorMsg.set(this.i18n.t('supReceipts.errMatRequired'));
       return;
     }
 
     if (this.reqQty() <= 0) {
-      this.errorMsg.set('Requisition quantity must be greater than zero.');
+      this.errorMsg.set(this.i18n.t('supReceipts.errReqQtyPositive'));
       return;
     }
 
@@ -230,12 +273,16 @@ export class SupervisorGateReceiptsComponent implements OnInit {
 
     if (res.ok && res.data) {
       this.successMsg.set(
-        `Requisition for ${res.data.materialName} (${res.data.requestedQty} ${res.data.unit}) sent to Contractor PM.`,
+        this.i18n.t('supReceipts.msgReqSuccess', {
+          mat: res.data.materialName,
+          qty: res.data.requestedQty,
+          unit: res.data.unit,
+        }),
       );
       this.reqMatName.set('');
       this.reqNotes.set('');
     } else {
-      this.errorMsg.set(res.error || 'Failed to submit material requisition.');
+      this.errorMsg.set(res.error || this.i18n.t('supReceipts.errReqFailed'));
     }
   }
 

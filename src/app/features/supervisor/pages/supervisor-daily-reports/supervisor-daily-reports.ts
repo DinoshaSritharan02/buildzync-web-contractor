@@ -3,6 +3,8 @@ import { Component, computed, inject, input, OnInit, signal } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { I18nService } from '../../../../core/i18n/i18n.service';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ImageUploadDropzoneComponent } from '../../../../shared/components/image-upload-dropzone/image-upload-dropzone';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
@@ -36,6 +38,7 @@ export interface ParsedVoiceDailyLog {
     StatusBadgeComponent,
     StateFeedbackComponent,
     ImageUploadDropzoneComponent,
+    TranslatePipe,
   ],
   templateUrl: './supervisor-daily-reports.html',
   styleUrls: ['./supervisor-daily-reports.scss'],
@@ -45,6 +48,7 @@ export class SupervisorDailyReportsComponent implements OnInit {
   public readonly opsService = inject(SupervisorOperationsService);
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly route = inject(ActivatedRoute);
+  private readonly i18n = inject(I18nService);
 
   public readonly lockedProjectId = input<string | null>(null);
 
@@ -105,11 +109,32 @@ export class SupervisorDailyReportsComponent implements OnInit {
       this.selectedProjId.set(this.assignedProjects()[0].id);
     }
 
+    const initialProj = this.lockedProjectId() || this.selectedProjId();
+    if (initialProj) {
+      this.opsService.loadProjectOperations(initialProj);
+    }
+
+    this.projectsService.loadProjects().subscribe((list) => {
+      const user = this.authService.currentUser();
+      const assignedIds = new Set(user?.assignedProjectIds || []);
+      const accessible = list.filter((p) => assignedIds.size === 0 || assignedIds.has(p.id));
+      const pid = this.lockedProjectId() || this.selectedProjId() || accessible[0]?.id;
+      if (pid && !this.selectedProjId()) {
+        this.selectedProjId.set(pid);
+      }
+      if (pid) {
+        this.opsService.loadProjectOperations(pid);
+      }
+    });
+
     this.checkAndRestoreDraft();
   }
 
   onProjectChange(projectId: string): void {
     this.selectedProjId.set(projectId);
+    if (projectId) {
+      this.opsService.loadProjectOperations(projectId);
+    }
     this.errorMessage.set(null);
     this.successMessage.set(null);
     this.checkAndRestoreDraft();
@@ -201,7 +226,7 @@ export class SupervisorDailyReportsComponent implements OnInit {
       photos: this.photos(),
     });
 
-    this.draftSavedMessage.set('Draft saved locally.');
+    this.draftSavedMessage.set(this.i18n.t('supReports.msgDraftSaved'));
     setTimeout(() => {
       this.draftSavedMessage.set(null);
     }, 2500);
@@ -213,7 +238,7 @@ export class SupervisorDailyReportsComponent implements OnInit {
 
     const summary = this.workSummary().trim();
     if (!summary) {
-      this.errorMessage.set('Work summary is required before submitting the daily report.');
+      this.errorMessage.set(this.i18n.t('supReports.errSummaryRequired'));
       return;
     }
 
@@ -232,7 +257,8 @@ export class SupervisorDailyReportsComponent implements OnInit {
         delayHours: Number(this.delayHours()) || 0,
         headcount: 14,
         workSummary: summary,
-        quantitiesCompleted: this.quantitiesCompleted().trim() || 'General site execution',
+        quantitiesCompleted:
+          this.quantitiesCompleted().trim() || this.i18n.t('supReports.defaultQtyFallback'),
         blockerNotes: this.blockerNotes().trim() || undefined,
         safetyNotes: this.safetyNotes().trim() || undefined,
         photos: this.photos(),
@@ -242,11 +268,11 @@ export class SupervisorDailyReportsComponent implements OnInit {
       });
 
       this.successMessage.set(
-        `Daily Site Report for ${this.reportDate()} submitted to Contractor PM successfully.`,
+        this.i18n.t('supReports.msgSubmitSuccess', { date: this.reportDate() }),
       );
       this.resetForm();
     } catch (err: any) {
-      this.errorMessage.set(err.message || 'Failed to submit daily report.');
+      this.errorMessage.set(err.message || this.i18n.t('supReports.errSubmitFailed'));
     }
   }
 
@@ -263,7 +289,9 @@ export class SupervisorDailyReportsComponent implements OnInit {
     this.photos.set([...report.photos]);
 
     this.errorMessage.set(null);
-    this.successMessage.set(`Loaded returned report for ${report.reportDate} into editor.`);
+    this.successMessage.set(
+      this.i18n.t('supReports.msgLoadedReturned', { date: report.reportDate }),
+    );
   }
 
   private resetForm(): void {

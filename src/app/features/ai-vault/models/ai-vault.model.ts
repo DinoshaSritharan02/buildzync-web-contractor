@@ -13,6 +13,8 @@ export interface CompanyAiVaultDocument {
   docType: KnowledgeDocType;
   fileName: string;
   sizeLabel: string;
+  fileAssetId?: string | null;
+  downloadUrl?: string | null;
   uploadedAt: string;
   parsedSummary: string;
   isIndexed: boolean;
@@ -44,6 +46,7 @@ export interface UploadKnowledgeDocRequest {
   fileName: string;
   sizeLabel: string;
   customNotes?: string;
+  fileAssetId?: string | null;
 }
 
 export interface VaultKpiSummary {

@@ -4,17 +4,17 @@
     <div>
       <div class="role-kicker flex-row gap-2 text-xs font-bold text-orange-600 mb-1">
         <app-bz-icon name="hardhat" [size]="14" />
-        <span>SCOPED PORTAL · SITE SUPERVISOR & FIELD ENGINEER</span>
+        <span>{{ 'supSites.kicker' | t }}</span>
       </div>
-      <h1 class="page-title">My Assigned Construction Sites</h1>
+      <h1 class="page-title">{{ 'supSites.title' | t }}</h1>
       <p class="page-subtitle text-sm text-muted">
-        Select a site from your authorized construction portfolio ({{ assignedSites().length }} Assigned Sites).
+        {{ 'supSites.subtitle' | t: { count: assignedSites().length } }}
       </p>
     </div>
 
     <div class="role-scope-badge flex-row gap-2">
       <app-bz-icon name="shield" [size]="14" />
-      <span>Zero Commercial & Rate Visibility</span>
+      <span>{{ 'supSites.zeroCommercialBadge' | t }}</span>
     </div>
   </header>
 
@@ -25,7 +25,7 @@
       <input
         type="text"
         class="search-input"
-        placeholder="Search assigned sites by project name or location..."
+        [placeholder]="'supSites.searchPlaceholder' | t"
         [ngModel]="searchQuery()"
         (ngModelChange)="searchQuery.set($event)"
       />
@@ -47,7 +47,7 @@
         [class.active]="selectedDistrict() === 'ALL'"
         (click)="setDistrict('ALL')"
       >
-        All Districts
+        {{ 'supSites.allDistricts' | t }}
       </button>
       <button
         type="button"
@@ -61,12 +61,35 @@
     </div>
   </section>
 
-  <!-- Sites Grid (Desktop 2-Col, Mobile 1-Col) -->
-  <div class="sites-grid bz-grid bz-grid-2" *ngIf="filteredSites().length > 0; else emptySitesTpl">
+  <!-- Loading / Error / Sites Grid (Desktop 2-Col, Mobile 1-Col) -->
+  @if (isLoading() && assignedSites().length === 0) {
+    <div class="sites-grid bz-grid bz-grid-2" aria-busy="true">
+      @for (slot of skeletonSlots; track slot) {
+        <div class="bz-skeleton-card">
+          <div class="flex-between">
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--sm"></div>
+            <div class="bz-skeleton bz-skeleton-pill"></div>
+          </div>
+          <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+          <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+          <div class="bz-skeleton bz-skeleton-metric-box"></div>
+        </div>
+      }
+    </div>
+  } @else if (errorMessage() && assignedSites().length === 0) {
+    <app-state-feedback
+      state="error"
+      [title]="'shared.serverUnavailableTitle' | t"
+      [message]="errorMessage()!"
+      [retryable]="true"
+      (retry)="retryLoad()"
+    />
+  } @else {
+    <div class="sites-grid bz-grid bz-grid-2" *ngIf="filteredSites().length > 0; else emptySitesTpl">
     <div class="site-card" *ngFor="let site of filteredSites()">
       <div class="site-card-header flex-between mb-2">
         <span class="district-badge text-xs font-bold text-muted uppercase">
-          {{ site.district }} REGION
+          {{ site.district }} {{ 'supSites.regionSuffix' | t }}
         </span>
         <app-status-badge [status]="site.status" />
       </div>
@@ -79,14 +102,14 @@
         </p>
 
         <div class="client-summary-box mb-3 text-xs">
-          <span class="text-muted">Project Client:</span>
+          <span class="text-muted">{{ 'supSites.projectClient' | t }}</span>
           <strong>{{ site.clientName }}</strong>
         </div>
 
         <!-- Progress Bar -->
         <div class="progress-box mb-2">
           <div class="flex-between text-xs mb-1">
-            <span class="text-muted">Reported Field Progress</span>
+            <span class="text-muted">{{ 'supSites.reportedProgress' | t }}</span>
             <strong class="tabular-nums">{{ site.progressPercentage }}%</strong>
           </div>
           <app-dual-progress-bar
@@ -98,7 +121,7 @@
 
       <div class="site-card-footer flex-between pt-3 border-top">
         <div class="date-meta text-xs text-muted">
-          <span>Target Handover:</span>
+          <span>{{ 'supSites.targetHandover' | t }}</span>
           <strong class="d-block">{{ formatDate(site.targetCompletionDate) }}</strong>
         </div>
 
@@ -107,7 +130,7 @@
           class="bz-btn bz-btn-primary bz-btn-sm"
           (click)="openSite(site.id)"
         >
-          Open Site Execution Hub →
+          {{ 'supSites.openHubBtn' | t }}
         </button>
       </div>
     </div>
@@ -116,12 +139,12 @@
   <ng-template #emptySitesTpl>
     <div class="empty-state-card text-center p-5">
       <app-bz-icon name="building" [size]="40" />
-      <h3 class="mt-2 mb-1">No Construction Sites Found</h3>
+      <h3 class="mt-2 mb-1">{{ 'supSites.emptyTitle' | t }}</h3>
       <p class="text-xs text-muted mb-3" *ngIf="searchQuery()">
-        No assigned site matches "{{ searchQuery() }}". Try clearing your search filter.
+        {{ 'supSites.emptySearch' | t: { query: searchQuery() } }}
       </p>
       <p class="text-xs text-muted mb-3" *ngIf="!searchQuery()">
-        You currently have zero assigned construction projects. Please contact your Contractor PM to assign your user account to an active project.
+        {{ 'supSites.emptyNoProjects' | t }}
       </p>
       <button
         type="button"
@@ -129,8 +152,9 @@
         *ngIf="searchQuery()"
         (click)="searchQuery.set(''); selectedDistrict.set('ALL')"
       >
-        Reset Filters
+        {{ 'supSites.resetFilters' | t }}
       </button>
     </div>
   </ng-template>
+  }
 </div>

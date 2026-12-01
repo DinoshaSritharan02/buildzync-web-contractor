@@ -9,12 +9,12 @@
     <div class="bz-modal-header">
       <div class="flex-row gap-2 align-center">
         <app-bz-icon name="shield" [size]="20" class="text-orange" />
-        <h3 id="submit-modal-title" class="bz-modal-title">Confirm Quotation Submission</h3>
+        <h3 id="submit-modal-title" class="bz-modal-title">{{ 'tenders.submitModalTitle' | t }}</h3>
       </div>
       <button
         type="button"
         class="bz-modal-close"
-        aria-label="Close dialog"
+        [attr.aria-label]="'shared.closeDialog' | t"
         (click)="cancel.emit()"
       >
         <app-bz-icon name="x" [size]="16" />
@@ -23,29 +23,29 @@
 
     <div class="bz-modal-body">
       <p class="text-sm text-secondary mb-3">
-        You are about to formally submit quotation <strong>v{{ version }}</strong> to the Project Owner for:
+        {{ 'tenders.submitModalLead' | t: { ver: version } }}
       </p>
 
       <div class="project-summary-box mb-3">
         <div class="project-title">{{ projectTitle }}</div>
-        <div class="text-xs text-muted mt-1">Scope Version: v{{ scopeVersion }}</div>
+        <div class="text-xs text-muted mt-1">{{ 'tenders.submitModalScopeVer' | t: { ver: scopeVersion } }}</div>
       </div>
 
       <div class="bz-grid bz-grid-2 mb-3 stats-grid">
         <div class="stat-cell">
-          <span class="stat-label">Total Quoted Amount</span>
+          <span class="stat-label">{{ 'tenders.submitModalTotalAmount' | t }}</span>
           <strong class="stat-value text-navy bz-money">{{ formatMoney(totalAmountLkr) }}</strong>
         </div>
         <div class="stat-cell">
-          <span class="stat-label">BOQ Line Items</span>
-          <strong class="stat-value">{{ lineItemsCount }} Items</strong>
+          <span class="stat-label">{{ 'tenders.submitModalBoqLines' | t }}</span>
+          <strong class="stat-value">{{ 'tenders.itemsCount' | t: { count: lineItemsCount } }}</strong>
         </div>
         <div class="stat-cell">
-          <span class="stat-label">Proposed Duration</span>
-          <strong class="stat-value">{{ durationMonths }} Months</strong>
+          <span class="stat-label">{{ 'tenders.submitModalProposedDuration' | t }}</span>
+          <strong class="stat-value">{{ 'tenders.monthsUnit' | t: { count: durationMonths } }}</strong>
         </div>
         <div class="stat-cell">
-          <span class="stat-label">Bid Validity Date</span>
+          <span class="stat-label">{{ 'tenders.submitModalValidityDate' | t }}</span>
           <strong class="stat-value">{{ formatDt(validityDate) }}</strong>
         </div>
       </div>
@@ -54,8 +54,8 @@
         <div class="bz-banner bz-banner--warning mb-3">
           <app-bz-icon name="alert" [size]="18" />
           <div class="text-xs">
-            <strong>Unpriced Items Notice:</strong>
-            {{ unpricedCount }} trade line item(s) are marked as <strong>Unpriced (null)</strong>. The Owner will see an explicit Unpriced indicator rather than LKR 0.
+            <strong>{{ 'tenders.unpricedNoticeTitle' | t }}</strong>
+            {{ 'tenders.unpricedNoticeBody' | t: { count: unpricedCount } }}
           </div>
         </div>
       }
@@ -63,10 +63,10 @@
       <div class="immutability-warning-box mb-3">
         <div class="flex-row gap-2 align-center">
           <app-bz-icon name="lock" [size]="16" />
-          <strong class="text-xs">Immutable Revision Notice:</strong>
+          <strong class="text-xs">{{ 'tenders.immutableNoticeTitle' | t }}</strong>
         </div>
         <p class="text-xs text-secondary mt-1 mb-0">
-          Once submitted, this revision is frozen and permanently audited. Any further rate or scope changes will require composing a new version (v{{ version + 1 }}).
+          {{ 'tenders.immutableNoticeBody' | t: { nextVer: version + 1 } }}
         </p>
       </div>
     </div>
@@ -77,7 +77,7 @@
         class="bz-btn bz-btn-secondary bz-btn-sm"
         (click)="cancel.emit()"
       >
-        Cancel
+        {{ 'tenders.cancel' | t }}
       </button>
       <button
         type="button"
@@ -86,9 +86,9 @@
         (click)="confirm.emit()"
       >
         @if (isSubmitting) {
-          Submitting...
+          {{ 'tenders.submitting' | t }}
         } @else {
-          Confirm &amp; Submit v{{ version }}
+          {{ 'tenders.confirmSubmitBtn' | t: { ver: version } }}
         }
       </button>
     </div>

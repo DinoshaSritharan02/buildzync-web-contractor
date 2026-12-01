@@ -30,6 +30,7 @@ export interface DocumentRevision {
   revision: string;
   fileName: string;
   fileUrl: string;
+  fileAssetId?: string | null;
   fileSizeBytes?: number;
   fileMimeType?: string;
   uploadedByUserId: string;
@@ -82,6 +83,7 @@ export interface UploadDocumentRevisionDto {
   fileSizeBytes?: number;
   fileMimeType?: string;
   fileUrl?: string;
+  fileAssetId?: string | null;
   requiresAcknowledgement?: boolean;
   publishImmediately?: boolean;
 }

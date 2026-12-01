@@ -1,13 +1,13 @@
 <!-- Operations Command Banner -->
 <div class="bz-cmd-banner mb-4">
   <div>
-    <div class="bz-cmd-kicker">Operations Overview</div>
-    <h1 class="bz-page-title">Contractor Command Dashboard</h1>
+    <div class="bz-cmd-kicker">{{ i18n.t('dashboard.bannerKicker') }}</div>
+    <h1 class="bz-page-title">{{ i18n.t('dashboard.bannerTitle') }}</h1>
     <p class="bz-page-sub">
       @if (auth.currentUser(); as user) {
-        Welcome back, <strong>{{ user.fullName }}</strong> &middot; Live execution, tenders &amp; milestone payments
+        {{ i18n.t('dashboard.welcomeUserPrefix') }} <strong>{{ user.fullName }}</strong> &middot; {{ i18n.t('dashboard.welcomeUserSuffix') }}
       } @else {
-        Sign in to manage projects, tenders &amp; milestone payments
+        {{ i18n.t('dashboard.guestSubtitle') }}
       }
     </p>
   </div>
@@ -17,36 +17,36 @@
 <div class="bz-grid bz-grid-3 mb-4">
   <div class="bz-kpi-card bz-kpi-card--navy">
     <div class="flex-between" style="align-items: flex-start;">
-      <span class="bz-kpi-label">Active Managed Projects</span>
+      <span class="bz-kpi-label">{{ i18n.t('dashboard.kpiActiveProjects') }}</span>
       <span class="bz-kpi-icon navy"><app-bz-icon name="building" [size]="18" /></span>
     </div>
     <div class="bz-kpi-val">{{ projects().length }}</div>
     <div class="bz-kpi-foot">
-      {{ ownerLinkedCount() }} Owner-Linked &middot; {{ awaitingCount() }} Awaiting App Link
+      {{ i18n.t('dashboard.kpiOwnerLinkedSummary', { owner: ownerLinkedCount(), awaiting: awaitingCount() }) }}
     </div>
   </div>
 
   <div class="bz-kpi-card bz-kpi-card--orange">
     <div class="flex-between" style="align-items: flex-start;">
-      <span class="bz-kpi-label">Open Tenders &amp; Requests</span>
+      <span class="bz-kpi-label">{{ i18n.t('dashboard.kpiOpenTenders') }}</span>
       <span class="bz-kpi-icon orange"><app-bz-icon name="tender" [size]="18" /></span>
     </div>
     <div class="bz-kpi-val" style="color: var(--bz-orange-hover);">{{ openTendersCount() }}</div>
     <div class="bz-kpi-foot">
-      {{ pendingAgreementsCount() }} Agreement(s) awaiting confirmation
+      {{ i18n.t('dashboard.kpiPendingAgreements', { count: pendingAgreementsCount() }) }}
     </div>
   </div>
 
   <div class="bz-kpi-card bz-kpi-card--emerald">
     <div class="flex-between" style="align-items: flex-start;">
-      <span class="bz-kpi-label">Site Team &amp; Open Issues</span>
+      <span class="bz-kpi-label">{{ i18n.t('dashboard.kpiSiteTeamIssues') }}</span>
       <span class="bz-kpi-icon emerald"><app-bz-icon name="users" [size]="18" /></span>
     </div>
     <div class="bz-kpi-val">
-      {{ activeStaffCount() }} <span class="bz-kpi-unit">Staff</span>
+      {{ activeStaffCount() }} <span class="bz-kpi-unit">{{ i18n.t('dashboard.kpiStaffUnit') }}</span>
     </div>
     <div class="bz-kpi-foot">
-      {{ openIssuesCount() }} Open Issue &middot; 0 Receipt Alerts
+      {{ i18n.t('dashboard.kpiOpenIssuesFoot', { count: openIssuesCount() }) }}
     </div>
   </div>
 </div>
@@ -57,66 +57,87 @@
   <div class="bz-card">
     <div class="bz-card-header">
       <div>
-        <h2 class="bz-card-title">Project Execution Portfolio</h2>
-        <p class="bz-card-subtitle">Contractor-reported completion vs. Owner-accepted progress tracked independently.</p>
+        <h2 class="bz-card-title">{{ i18n.t('dashboard.portfolioTitle') }}</h2>
+        <p class="bz-card-subtitle">{{ i18n.t('dashboard.portfolioSubtitle') }}</p>
       </div>
-      <a routerLink="/contractor/projects" class="bz-btn bz-btn-secondary bz-btn-sm">View All Projects</a>
+      <a routerLink="/contractor/projects" class="bz-btn bz-btn-secondary bz-btn-sm">{{ i18n.t('dashboard.viewAllProjects') }}</a>
     </div>
 
     <div style="display: grid; gap: 14px;">
-      @for (p of projects(); track p.id) {
-        <div
-          class="bz-project-tile"
-          [style.borderLeftColor]="p.originType === 'ContractorOriginated' ? 'var(--bz-blue)' : 'var(--bz-orange)'"
-        >
-          <div class="bz-tile-thumb">
-            <img [src]="p.coverImage" [alt]="p.title" />
+      @if (isLoading()) {
+        @for (slot of skeletonSlots; track slot) {
+          <div class="bz-skeleton-card" aria-busy="true">
+            <div class="flex-between">
+              <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+              <div class="bz-skeleton bz-skeleton-pill"></div>
+            </div>
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+            <div class="bz-skeleton bz-skeleton-line"></div>
           </div>
+        }
+      } @else if (loadError()) {
+        <app-state-feedback
+          state="error"
+          [title]="i18n.t('shared.serverUnavailableTitle')"
+          [message]="loadError()!"
+          [retryable]="true"
+          (retry)="loadDashboard()"
+        />
+      } @else {
+        @for (p of projects(); track p.id) {
+          <div
+            class="bz-project-tile"
+            [style.borderLeftColor]="p.originType === 'ContractorOriginated' ? 'var(--bz-blue)' : 'var(--bz-orange)'"
+          >
+            <div class="bz-tile-thumb">
+              <img [src]="safeCoverUrl(p.coverImage)" [alt]="p.title" (error)="onCoverImgError($event)" />
+            </div>
 
-          <div class="bz-tile-body">
-            <div>
-              <div class="flex-between mb-2">
-                <div>
-                  <a [routerLink]="['/contractor/projects', p.id]" class="bz-project-title-link">
-                    {{ p.title }}
-                  </a>
-                  <div class="flex-row mt-1" style="gap: 8px;">
-                    <span class="text-xs text-muted">{{ p.district }}</span>
-                    <span class="text-xs text-muted">&middot;</span>
-                    <span
-                      class="text-xs font-bold"
-                      [style.color]="p.originType === 'ContractorOriginated' ? 'var(--bz-blue-dark)' : 'var(--bz-orange-hover)'"
-                    >
-                      {{ p.originType === 'ContractorOriginated' ? 'Contractor Originated' : 'Owner Project' }}
-                    </span>
+            <div class="bz-tile-body">
+              <div>
+                <div class="flex-between mb-2">
+                  <div>
+                    <a [routerLink]="['/contractor/projects', p.id]" class="bz-project-title-link">
+                      {{ p.title }}
+                    </a>
+                    <div class="flex-row mt-1" style="gap: 8px;">
+                      <span class="text-xs text-muted">{{ p.district }}</span>
+                      <span class="text-xs text-muted">&middot;</span>
+                      <span
+                        class="text-xs font-bold"
+                        [style.color]="p.originType === 'ContractorOriginated' ? 'var(--bz-blue-dark)' : 'var(--bz-orange-hover)'"
+                      >
+                        {{ p.originType === 'ContractorOriginated' ? i18n.t('dashboard.originContractor') : i18n.t('dashboard.originOwner') }}
+                      </span>
+                    </div>
                   </div>
+                  <app-status-badge [status]="p.status" />
                 </div>
-                <app-status-badge [status]="p.status" />
+
+                <app-dual-progress-bar
+                  [reported]="p.reportedProgress"
+                  [accepted]="p.acceptedProgress"
+                />
               </div>
 
-              <app-dual-progress-bar
-                [reported]="p.reportedProgress"
-                [accepted]="p.acceptedProgress"
-              />
-            </div>
-
-            <div class="flex-between mt-3 pt-2 bz-tile-footer">
-              <span class="text-xs text-muted bz-money">
-                Contract: <strong class="bz-contract-amt">{{ p.contractAmount }}</strong> &middot; Target {{ p.targetDate }}
-              </span>
-              <a [routerLink]="['/contractor/projects', p.id]" class="bz-btn bz-btn-navy bz-btn-sm">
-                Open Workspace &rarr;
-              </a>
+              <div class="flex-between mt-3 pt-2 bz-tile-footer">
+                <span class="text-xs text-muted bz-money">
+                  {{ i18n.t('dashboard.contractLabel') }} <strong class="bz-contract-amt">{{ p.contractAmount }}</strong> &middot; {{ i18n.t('dashboard.targetPrefix') }} {{ p.targetDate }}
+                </span>
+                <a [routerLink]="['/contractor/projects', p.id]" class="bz-btn bz-btn-navy bz-btn-sm">
+                  {{ i18n.t('dashboard.openWorkspace') }}
+                </a>
+              </div>
             </div>
           </div>
-        </div>
-      } @empty {
-        <app-state-feedback
-          state="empty"
-          title="No active projects loaded"
-          message="Projects will appear here once backend API integration is active."
-          emptyIcon="building"
-        />
+        } @empty {
+          <app-state-feedback
+            state="empty"
+            [title]="i18n.t('dashboard.emptyProjectsTitle')"
+            [message]="i18n.t('dashboard.emptyProjectsMessage')"
+            emptyIcon="building"
+          />
+        }
       }
     </div>
   </div>
@@ -125,14 +146,14 @@
   <div style="display: flex; flex-direction: column; gap: 16px;">
     <div class="bz-card">
       <div class="bz-card-header">
-        <h2 class="bz-card-title">Immediate Action Queue</h2>
+        <h2 class="bz-card-title">{{ i18n.t('dashboard.actionQueueTitle') }}</h2>
         <span class="bz-badge bz-badge--orange">{{ actionQueueCount() }}</span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 10px;">
         <app-state-feedback
           state="empty"
-          title="Live Queue Synchronized"
-          message="Action items reflect active tender invitations and milestone reviews."
+          [title]="i18n.t('dashboard.actionQueueEmptyTitle')"
+          [message]="i18n.t('dashboard.actionQueueEmptyMessage')"
           emptyIcon="check"
         />
       </div>

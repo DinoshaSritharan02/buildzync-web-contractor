@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthContextService } from '../../core/auth/auth-context.service';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { BzIconComponent } from '../../shared/components/bz-icon/bz-icon';
 import { StateFeedbackComponent } from '../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge';
@@ -46,9 +47,13 @@ interface DashboardApiResponse {
 })
 export class ContractorDashboard implements OnInit {
   readonly auth = inject(AuthContextService);
+  readonly i18n = inject(I18nService);
   private readonly http = inject(HttpClient, { optional: true });
 
   readonly projects = signal<DashboardProjectSummary[]>([]);
+  readonly isLoading = signal<boolean>(false);
+  readonly loadError = signal<string | null>(null);
+  readonly skeletonSlots = [1, 2] as const;
   readonly ownerLinkedCount = signal<number>(0);
   readonly awaitingCount = signal<number>(0);
   readonly openTendersCount = signal<number>(0);
@@ -58,9 +63,16 @@ export class ContractorDashboard implements OnInit {
   readonly actionQueueCount = signal<number>(0);
 
   ngOnInit(): void {
+    this.loadDashboard();
+  }
+
+  loadDashboard(): void {
     if (!this.http || !this.auth.isAuthenticated()) {
       return;
     }
+
+    this.isLoading.set(true);
+    this.loadError.set(null);
 
     this.http
       .get<DashboardApiResponse>('/v1/contractor/dashboard', { withCredentials: true })
@@ -74,10 +86,25 @@ export class ContractorDashboard implements OnInit {
           this.activeStaffCount.set(res?.activeStaffCount ?? 0);
           this.openIssuesCount.set(res?.openIssuesCount ?? 0);
           this.actionQueueCount.set(res?.actionQueueCount ?? 0);
+          this.isLoading.set(false);
         },
         error: () => {
           this.projects.set([]);
+          this.loadError.set(this.i18n.t('shared.serverUnavailableMsg'));
+          this.isLoading.set(false);
         },
       });
+  }
+
+  safeCoverUrl(url?: string | null): string {
+    return url && url.trim() ? url : '/assets/images/phase1/portfolio_1.png';
+  }
+
+  onCoverImgError(event: Event): void {
+    const img = event.target as HTMLImageElement | null;
+    const fallback = '/assets/images/phase1/portfolio_1.png';
+    if (img && !img.src.endsWith(fallback)) {
+      img.src = fallback;
+    }
   }
 }

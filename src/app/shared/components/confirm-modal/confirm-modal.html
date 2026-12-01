@@ -18,7 +18,7 @@
       <button
         type="button"
         class="bz-btn-close"
-        aria-label="Close dialog"
+        [attr.aria-label]="i18n.t('shared.closeDialog')"
         (click)="cancel.emit()"
       >
         <app-bz-icon name="x" [size]="18" />
@@ -41,13 +41,13 @@
       @if (requireReason()) {
         <div class="bz-field mt-3">
           <label class="bz-label">
-            {{ reasonLabel() }} <span class="req">*</span>
+            {{ resolvedReasonLabel() }} <span class="req">*</span>
           </label>
           <textarea
             class="bz-textarea"
             rows="3"
             [(ngModel)]="reasonValue"
-            [placeholder]="reasonPlaceholder()"
+            [placeholder]="resolvedReasonPlaceholder()"
             aria-required="true"
           ></textarea>
           @if (errorMsg()) {
@@ -64,14 +64,14 @@
         class="bz-btn bz-btn-secondary bz-btn-sm"
         (click)="cancel.emit()"
       >
-        Cancel
+        {{ i18n.t('shared.cancel') }}
       </button>
       <button
         type="button"
         [class]="tone() === 'danger' ? 'bz-btn bz-btn-danger bz-btn-sm' : 'bz-btn bz-btn-primary bz-btn-sm'"
         (click)="handleConfirm()"
       >
-        {{ confirmLabel() }}
+        {{ resolvedConfirmLabel() }}
       </button>
     </div>
   </div>

@@ -4,7 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
+import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
@@ -19,6 +21,8 @@ import { Project } from '../../../../shared/models/project.model';
     BzIconComponent,
     StatusBadgeComponent,
     DualProgressBarComponent,
+    StateFeedbackComponent,
+    TranslatePipe,
   ],
   templateUrl: './supervisor-sites.html',
   styleUrls: ['./supervisor-sites.scss'],
@@ -32,6 +36,7 @@ export class SupervisorSitesComponent implements OnInit {
   public readonly selectedDistrict = signal<string>('ALL');
   public readonly isLoading = this.projectsService.isLoading;
   public readonly errorMessage = this.projectsService.error;
+  public readonly skeletonSlots = [1, 2] as const;
 
   public readonly isSupervisor = computed(() => this.auth.isSupervisor());
 
@@ -40,6 +45,10 @@ export class SupervisorSitesComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.retryLoad();
+  }
+
+  public retryLoad(): void {
     this.projectsService.loadProjects().subscribe();
   }
 

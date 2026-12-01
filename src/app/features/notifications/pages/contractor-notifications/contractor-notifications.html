@@ -4,13 +4,13 @@
   <header class="bz-page-head flex-between mb-4">
     <div class="header-left">
       <div class="flex-row gap-2 align-center mb-1">
-        <h1 class="bz-page-title">Notifications Center</h1>
+        <h1 class="bz-page-title">{{ i18n.t('notifications.title') }}</h1>
         <span class="unread-counter-badge" *ngIf="unreadCount() > 0">
-          {{ unreadCount() }} Unread
+          {{ i18n.t('notifications.unreadBadge', { count: unreadCount() }) }}
         </span>
       </div>
       <p class="bz-page-sub text-sm text-muted">
-        Operational alerts, client milestone updates &amp; platform announcements.
+        {{ i18n.t('notifications.subtitle') }}
       </p>
     </div>
 
@@ -22,7 +22,7 @@
         (click)="markAllRead()"
       >
         <app-bz-icon name="check" [size]="16" />
-        <span>Mark All Read</span>
+        <span>{{ i18n.t('notifications.markAllRead') }}</span>
       </button>
     </div>
   </header>
@@ -31,16 +31,16 @@
   <div class="role-scope-notice mb-3">
     <span class="role-pill supervisor-pill" *ngIf="isSupervisor()">
       <app-bz-icon name="user" [size]="13" />
-      Site Supervisor Feed &middot; Zero Commercial / Financial Alerts
+      {{ i18n.t('notifications.supervisorFeedBadge') }}
     </span>
     <span class="role-pill pm-pill" *ngIf="!isSupervisor()">
       <app-bz-icon name="briefcase" [size]="13" />
-      Contractor PM Commercial &amp; Site Operations Inbox
+      {{ i18n.t('notifications.pmFeedBadge') }}
     </span>
   </div>
 
   <!-- Category Filter Pills Strip -->
-  <nav class="category-filters-strip mb-4" aria-label="Notification Categories">
+  <nav class="category-filters-strip mb-4" [attr.aria-label]="i18n.t('notifications.categoriesAria')">
     <button
       *ngFor="let cat of availableCategories()"
       type="button"
@@ -48,7 +48,7 @@
       [class.active]="selectedCategory() === cat"
       (click)="selectCategory(cat)"
     >
-      {{ cat === 'ALL' ? 'All Alerts' : cat }}
+      {{ categoryLabel(cat) }}
     </button>
   </nav>
 
@@ -63,12 +63,12 @@
       <div class="notification-content">
         <div class="notification-meta flex-row mb-1">
           <span class="bz-badge" [ngClass]="'category-' + n.category.toLowerCase()">
-            {{ n.category }}
+            {{ categoryLabel(n.category) }}
           </span>
           <span class="notification-time text-xs text-muted">
             {{ n.time || formatTimestamp(n.timestamp) }}
           </span>
-          <span *ngIf="!n.isRead" class="unread-indicator-dot" title="Unread notification"></span>
+          <span *ngIf="!n.isRead" class="unread-indicator-dot" [title]="i18n.t('notifications.unreadDotTitle')"></span>
         </div>
 
         <h3 class="notification-title">{{ n.title }}</h3>
@@ -80,9 +80,9 @@
           type="button"
           class="bz-btn bz-btn-navy bz-btn-sm open-btn flex-row gap-1 align-center"
           (click)="open(n)"
-          title="Open related project screen"
+          [title]="i18n.t('notifications.openBtnTitle')"
         >
-          <span>Open</span>
+          <span>{{ i18n.t('notifications.openBtn') }}</span>
           <app-bz-icon name="arrow-right" [size]="12" />
         </button>
       </div>
@@ -91,9 +91,9 @@
     <!-- Empty State -->
     <div *ngIf="filteredNotifications().length === 0" class="notifications-empty-state">
       <div class="empty-icon">🔔</div>
-      <h3 class="empty-title">No notifications in this category</h3>
+      <h3 class="empty-title">{{ i18n.t('notifications.emptyTitle') }}</h3>
       <p class="empty-sub text-sm text-muted">
-        You are all caught up on alerts and updates for the selected scope.
+        {{ i18n.t('notifications.emptySub') }}
       </p>
     </div>
   </main>

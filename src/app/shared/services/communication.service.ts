@@ -39,16 +39,36 @@ export class CommunicationService {
 
   // --- Notifications State Signals ---
   public readonly notifications = signal<AppNotification[]>([]);
+  private useFixturesOnly = false;
 
-  public loadProjectChat(projectId: string): void {
-    if (!this.http || !projectId) return;
+  public loadNotifications(): void {
+    if (this.useFixturesOnly || !this.http || !(this.auth?.isAuthenticated?.() ?? false)) return;
     this.http
-      .get<{ items: ChatMessage[] }>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/chat`, {
+      .get<{ items?: AppNotification[] } | AppNotification[]>('/v1/contractor/notifications', {
         withCredentials: true,
       })
       .subscribe({
         next: (res) => {
-          if (res?.items) this.messages.set(res.items);
+          const items = Array.isArray(res) ? res : (res?.items ?? []);
+          this.notifications.set(items);
+        },
+        error: () => {
+          /* keep existing empty/loaded state */
+        },
+      });
+  }
+
+  public loadProjectChat(projectId: string): void {
+    if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
+    this.http
+      .get<{ items?: ChatMessage[]; messages?: ChatMessage[] }>(
+        `/v1/contractor/projects/${encodeURIComponent(projectId)}/chat`,
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (res) => {
+          const items = res?.items ?? res?.messages;
+          if (Array.isArray(items)) this.messages.set(items);
         },
         error: () => {
           /* keep existing empty/loaded state */
@@ -57,6 +77,7 @@ export class CommunicationService {
   }
 
   public hydrateForTesting(messages: ChatMessage[], notifications: AppNotification[] = []): void {
+    this.useFixturesOnly = true;
     this.messages.set([...messages]);
     this.notifications.set([...notifications]);
   }
@@ -194,6 +215,28 @@ export class CommunicationService {
     // Append-only chronological insertion
     this.messages.update((list) => [...list, newMsg]);
 
+    if (!this.useFixturesOnly && this.http) {
+      this.http
+        .post<{ message?: ChatMessage; data?: ChatMessage } | ChatMessage>(
+          `/v1/contractor/projects/${encodeURIComponent(dto.projectId)}/chat/messages`,
+          { channel: dto.channel, text: trimmed, isFormalized: false },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (res) => {
+            const persisted = (res as any)?.data ?? (res as any)?.message ?? res;
+            if (persisted?.id) {
+              this.messages.update((list) =>
+                list.map((m) => (m.id === newMsg.id ? { ...newMsg, ...persisted, text: persisted.text ?? newMsg.text } : m)),
+              );
+            }
+          },
+          error: () => {
+            // Keep optimistic local message in offline tests
+          },
+        });
+    }
+
     return { ok: true, data: newMsg };
   }
 
@@ -245,6 +288,11 @@ export class CommunicationService {
     this.notifications.update((list) =>
       list.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
     );
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post(`/v1/contractor/notifications/${encodeURIComponent(id)}/read`, {}, { withCredentials: true })
+        .subscribe({ error: () => undefined });
+    }
   }
 
   /**
@@ -255,6 +303,11 @@ export class CommunicationService {
     this.notifications.update((list) =>
       list.map((n) => (roleScopedIds.has(n.id) ? { ...n, isRead: true } : n)),
     );
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .post('/v1/contractor/notifications/read-all', {}, { withCredentials: true })
+        .subscribe({ error: () => undefined });
+    }
   }
 
   /**

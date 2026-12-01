@@ -11,10 +11,27 @@ describe('ContractorSettingsComponent', () => {
   let authContext: AuthContextService;
 
   beforeEach(async () => {
+    TestBed.resetTestingModule();
+    if (typeof globalThis.localStorage?.getItem !== 'function') {
+      const store = new Map<string, string>();
+      Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: {
+          getItem: (k: string) => store.get(k) ?? null,
+          setItem: (k: string, v: string) => { store.set(k, String(v)); },
+          removeItem: (k: string) => { store.delete(k); },
+          clear: () => { store.clear(); },
+          key: (i: number) => Array.from(store.keys())[i] ?? null,
+          get length() { return store.size; },
+        },
+      });
+    }
+
     await TestBed.configureTestingModule({
       imports: [ContractorSettingsComponent],
       providers: [
-        provideRouter([]),        AuthContextService,
+        provideRouter([]),
+        AuthContextService,
       ],
     }).compileComponents();
 

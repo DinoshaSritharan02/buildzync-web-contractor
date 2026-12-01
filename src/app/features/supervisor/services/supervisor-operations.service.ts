@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import { AuthContextService } from '../../../core/auth/auth-context.service';
 import { UserRole } from '../../../core/auth/auth.models';
 import {
   ProjectTask,
@@ -33,19 +34,30 @@ export interface TaskCompletionInput {
 })
 export class SupervisorOperationsService {
   private readonly http = inject(HttpClient, { optional: true });
+  private readonly auth = inject(AuthContextService, { optional: true });
+  private useFixturesOnly = false;
 
   readonly workers = signal<SiteWorker[]>([]);
   readonly attendance = signal<WorkerAttendanceRecord[]>([]);
   readonly musterRecords = signal<MorningMusterRecord[]>([]);
   readonly dailyReports = signal<DailySiteReportRecord[]>([]);
   readonly tasks = signal<ProjectTask[]>([]);
+  readonly isLoading = signal<boolean>(false);
+  readonly loadError = signal<string | null>(null);
+
+  private canSyncWithServer(): boolean {
+    return !this.useFixturesOnly && !!this.http && (this.auth?.isAuthenticated?.() ?? false);
+  }
 
   loadProjectOperations(projectId: string): void {
-    if (!this.http || !projectId) return;
+    if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
+    this.isLoading.set(true);
+    this.loadError.set(null);
     this.http
       .get<{
         workers: SiteWorker[];
         attendance: WorkerAttendanceRecord[];
+        musterRecords?: MorningMusterRecord[];
         dailyReports: DailySiteReportRecord[];
         tasks: ProjectTask[];
       }>(`/v1/supervisor/projects/${encodeURIComponent(projectId)}/operations`, {
@@ -55,11 +67,14 @@ export class SupervisorOperationsService {
         next: (res) => {
           if (res?.workers) this.workers.set(res.workers);
           if (res?.attendance) this.attendance.set(res.attendance);
+          if (res?.musterRecords) this.musterRecords.set(res.musterRecords);
           if (res?.dailyReports) this.dailyReports.set(res.dailyReports);
           if (res?.tasks) this.tasks.set(res.tasks);
+          this.isLoading.set(false);
         },
         error: () => {
-          /* keep current state */
+          this.isLoading.set(false);
+          this.loadError.set('Unable to load site operations from server.');
         },
       });
   }
@@ -71,6 +86,7 @@ export class SupervisorOperationsService {
     dailyReports: DailySiteReportRecord[],
     tasks: ProjectTask[],
   ): void {
+    this.useFixturesOnly = true;
     this.workers.set([...workers]);
     this.attendance.set([...attendance]);
     this.musterRecords.set([...musterRecords]);
@@ -119,6 +135,28 @@ export class SupervisorOperationsService {
     };
 
     this.workers.update((list) => [...list, newWorker]);
+    if (this.canSyncWithServer()) {
+      this.http!
+        .post<SiteWorker>(
+          `/v1/supervisor/projects/${encodeURIComponent(projectId)}/workers`,
+          {
+            fullName: newWorker.fullName,
+            trade: newWorker.trade,
+            phone: newWorker.phone,
+          },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (saved) => {
+            if (saved?.id) {
+              this.workers.update((list) => list.map((w) => (w.id === newWorker.id ? saved : w)));
+            }
+          },
+          error: () => {
+            /* keep local worker record */
+          },
+        });
+    }
     return newWorker;
   }
 
@@ -137,6 +175,7 @@ export class SupervisorOperationsService {
     status: AttendanceStatus,
     recordedByName: string,
     auditNote?: string,
+    syncServer = true,
   ): WorkerAttendanceRecord {
     const hoursWorked = status === 'Present' ? 8 : status === 'HalfDay' ? 4 : 0;
     const existingIndex = this.attendance().findIndex(
@@ -164,6 +203,10 @@ export class SupervisorOperationsService {
         return copy;
       });
 
+      if (syncServer) {
+        this.syncAttendanceRecord(projectId, updatedRecord.id, workerId, date, status, auditNote);
+      }
+
       return updatedRecord;
     }
 
@@ -182,6 +225,9 @@ export class SupervisorOperationsService {
     };
 
     this.attendance.update((list) => [...list, newRecord]);
+    if (syncServer) {
+      this.syncAttendanceRecord(projectId, newRecord.id, workerId, date, status, auditNote);
+    }
     return newRecord;
   }
 
@@ -198,8 +244,64 @@ export class SupervisorOperationsService {
         'Present',
         recordedByName,
         note,
+        false,
       );
     }
+    if (this.canSyncWithServer()) {
+      this.http!
+        .post<{ items?: WorkerAttendanceRecord[] }>(
+          `/v1/supervisor/projects/${encodeURIComponent(projectId)}/attendance/mark-all`,
+          { date, auditNote: note },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (res) => {
+            if (Array.isArray(res?.items) && res.items.length > 0) {
+              this.attendance.update((list) => [
+                ...list.filter((a) => !(a.projectId === projectId && a.date === date)),
+                ...res.items!,
+              ]);
+            } else {
+              this.loadProjectOperations(projectId);
+            }
+          },
+          error: () => {
+            /* keep local records */
+          },
+        });
+    }
+  }
+
+  private syncAttendanceRecord(
+    projectId: string,
+    localId: string,
+    workerId: string,
+    date: string,
+    status: AttendanceStatus,
+    auditNote?: string,
+  ): void {
+    if (!this.canSyncWithServer()) return;
+    this.http!
+      .post<WorkerAttendanceRecord>(
+        `/v1/supervisor/projects/${encodeURIComponent(projectId)}/attendance`,
+        {
+          workerId,
+          date,
+          status,
+          auditNote: auditNote?.trim() || undefined,
+        },
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (saved) => {
+          if (saved?.id) {
+            this.attendance.update((list) => list.map((a) => (a.id === localId ? saved : a)));
+          }
+        },
+        error: () => {
+          /* keep local attendance record */
+        },
+      });
   }
 
   // --- Morning Muster Photo ---
@@ -240,6 +342,7 @@ export class SupervisorOperationsService {
         return copy;
       });
 
+      this.syncMusterSubmit(projectId, updated.id, date, photoDataUrl, updated.photoFileName, notes ?? existing.notes);
       return updated;
     }
 
@@ -255,7 +358,35 @@ export class SupervisorOperationsService {
     };
 
     this.musterRecords.update((list) => [...list, newMuster]);
+    this.syncMusterSubmit(projectId, newMuster.id, date, photoDataUrl, newMuster.photoFileName, notes);
     return newMuster;
+  }
+
+  private syncMusterSubmit(
+    projectId: string,
+    localId: string,
+    date: string,
+    photoUrl: string,
+    fileName?: string,
+    notes?: string,
+  ): void {
+    if (!this.canSyncWithServer()) return;
+    this.http!
+      .post<MorningMusterRecord>(
+        `/v1/supervisor/projects/${encodeURIComponent(projectId)}/attendance/muster-photo`,
+        { date, photoUrl, fileName, notes },
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (saved) => {
+          if (saved?.id) {
+            this.musterRecords.update((list) => list.map((m) => (m.id === localId ? saved : m)));
+          }
+        },
+        error: () => {
+          /* keep local muster state */
+        },
+      });
   }
 
   // --- Daily Site Reports ---
@@ -327,6 +458,25 @@ export class SupervisorOperationsService {
       return copy;
     });
 
+    if (this.canSyncWithServer()) {
+      this.http!
+        .post<MorningMusterRecord>(
+          `/v1/supervisor/projects/${encodeURIComponent(projectId)}/attendance/muster-photo/verify`,
+          { date, approve, pmNotes },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (saved) => {
+            if (saved?.id) {
+              this.musterRecords.update((list) => list.map((m) => (m.id === updated.id ? saved : m)));
+            }
+          },
+          error: () => {
+            /* keep local muster state */
+          },
+        });
+    }
+
     return updated;
   }
 
@@ -379,6 +529,7 @@ export class SupervisorOperationsService {
       return copy;
     });
 
+    this.syncDailyReportAction(projectId, reportId, 'pm-review', { notes: reviewNotes });
     return updated;
   }
 
@@ -433,6 +584,7 @@ export class SupervisorOperationsService {
       return copy;
     });
 
+    this.syncDailyReportAction(projectId, reportId, 'pm-return', { reason: returnReason.trim() });
     return updated;
   }
 
@@ -487,7 +639,35 @@ export class SupervisorOperationsService {
       return copy;
     });
 
+    this.syncDailyReportAction(projectId, reportId, 'pm-publish', {});
     return updated;
+  }
+
+  private syncDailyReportAction(
+    projectId: string,
+    reportId: string,
+    action: 'pm-review' | 'pm-return' | 'pm-publish',
+    body: Record<string, unknown>,
+  ): void {
+    if (!this.canSyncWithServer()) return;
+    this.http!
+      .post<DailySiteReportRecord>(
+        `/v1/supervisor/projects/${encodeURIComponent(projectId)}/daily-reports/${encodeURIComponent(reportId)}/${action}`,
+        body,
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (saved) => {
+          if (saved?.id) {
+            this.dailyReports.update((list) =>
+              list.map((r) => (r.id === reportId ? { ...saved, history: saved.history?.length ? saved.history : r.history } : r)),
+            );
+          }
+        },
+        error: () => {
+          /* keep local report state */
+        },
+      });
   }
 
   submitDailyReport(
@@ -535,6 +715,7 @@ export class SupervisorOperationsService {
       });
 
       this.clearReportDraft(projectId, reportData.reportDate);
+      this.syncDailyReportSubmission(projectId, updatedReport.id, reportData);
       return updatedReport;
     }
 
@@ -564,11 +745,49 @@ export class SupervisorOperationsService {
 
     this.dailyReports.update((list) => [newReport, ...list]);
     this.clearReportDraft(projectId, reportData.reportDate);
+    this.syncDailyReportSubmission(projectId, newReport.id, reportData);
     return newReport;
+  }
+
+  private syncDailyReportSubmission(
+    projectId: string,
+    localId: string,
+    reportData: Omit<DailySiteReportRecord, 'id' | 'version' | 'pmReviewStatus'>,
+  ): void {
+    if (!this.canSyncWithServer()) return;
+    this.http!
+      .post<DailySiteReportRecord>(
+        `/v1/supervisor/projects/${encodeURIComponent(projectId)}/daily-reports/submit-log`,
+        {
+          reportDate: reportData.reportDate,
+          weatherCondition: reportData.weather,
+          summaryOfWork: reportData.workSummary,
+          labourHeadcount: reportData.headcount,
+          machineryOnSite: reportData.quantitiesCompleted || undefined,
+          delaysOrStoppages: reportData.blockerNotes || undefined,
+          safetyIncidents: reportData.safetyNotes || undefined,
+          photos: reportData.photos,
+          submittedByName: reportData.submittedByName,
+        },
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (saved) => {
+          if (saved?.id) {
+            this.dailyReports.update((list) =>
+              list.map((r) => (r.id === localId ? { ...saved, history: saved.history?.length ? saved.history : r.history } : r)),
+            );
+          }
+        },
+        error: () => {
+          /* keep local report state */
+        },
+      });
   }
 
   private loadDraftsFromStorage(): void {
     try {
+      if (typeof localStorage === 'undefined' || typeof localStorage.getItem !== 'function') return;
       const raw = localStorage.getItem('bz_supervisor_daily_report_drafts');
       if (raw) {
         this.drafts.set(JSON.parse(raw));
@@ -580,6 +799,7 @@ export class SupervisorOperationsService {
 
   private persistDraftsToStorage(drafts: Record<string, Partial<DailySiteReportRecord>>): void {
     try {
+      if (typeof localStorage === 'undefined' || typeof localStorage.setItem !== 'function') return;
       localStorage.setItem('bz_supervisor_daily_report_drafts', JSON.stringify(drafts));
     } catch {
       // Ignore storage quota or access issues
@@ -613,6 +833,7 @@ export class SupervisorOperationsService {
     };
 
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    this.syncTaskAction(task.projectId, taskId, 'acknowledge', {});
     return updated;
   }
 
@@ -638,6 +859,7 @@ export class SupervisorOperationsService {
     };
 
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    this.syncTaskAction(task.projectId, taskId, 'blocker', { category, reason: reason.trim() });
     return updated;
   }
 
@@ -655,6 +877,7 @@ export class SupervisorOperationsService {
     };
 
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    this.syncTaskAction(task.projectId, taskId, 'resolve-blocker', {});
     return updated;
   }
 
@@ -723,6 +946,10 @@ export class SupervisorOperationsService {
     };
 
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    this.syncTaskAction(task.projectId, taskId, 'submit-completion', {
+      photos: input.photos,
+      notes: input.notes?.trim() || undefined,
+    });
     return updated;
   }
 
@@ -765,6 +992,7 @@ export class SupervisorOperationsService {
     };
 
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    this.syncTaskAction(task.projectId, taskId, 'pm-return', { reason: reason.trim() });
     return updated;
   }
 
@@ -808,6 +1036,32 @@ export class SupervisorOperationsService {
     };
 
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
+    this.syncTaskAction(task.projectId, taskId, 'pm-publish', {});
     return updated;
+  }
+
+  private syncTaskAction(
+    projectId: string,
+    taskId: string,
+    action: 'acknowledge' | 'blocker' | 'resolve-blocker' | 'submit-completion' | 'pm-return' | 'pm-publish',
+    body: Record<string, unknown>,
+  ): void {
+    if (!this.canSyncWithServer() || !projectId) return;
+    this.http!
+      .post<ProjectTask>(
+        `/v1/supervisor/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/${action}`,
+        body,
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (saved) => {
+          if (saved?.id) {
+            this.tasks.update((list) => list.map((t) => (t.id === taskId ? saved : t)));
+          }
+        },
+        error: () => {
+          /* keep local task state */
+        },
+      });
   }
 }

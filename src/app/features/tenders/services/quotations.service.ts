@@ -41,16 +41,180 @@ export class QuotationsService {
 
   // Historical immutable revisions store (keyed by tenderId)
   private readonly revisionHistoryStore = signal<Record<string, QuotationRevisionRecord[]>>({});
+  private useFixturesOnly = false;
+
+  readonly isFixturesOnly = (): boolean => this.useFixturesOnly;
 
   hydrateForTesting(
     quotations: Record<string, QuotationDraft>,
     revisions: Record<string, QuotationRevisionRecord[]> = {},
     activeTenderId: string | null = null,
   ): void {
+    this.useFixturesOnly = true;
     this.quotationsStore.set(JSON.parse(JSON.stringify(quotations)));
     this.revisionHistoryStore.set(JSON.parse(JSON.stringify(revisions)));
     this.activeTenderIdSignal.set(activeTenderId);
     this.inspectedRevision.set(null);
+  }
+
+  loadQuotationFromServer(tenderId: string): void {
+    if (this.useFixturesOnly || !tenderId || !this.authContext.isAuthenticated()) return;
+    this.http
+      .get<{ items?: any[] }>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/quotes`, {
+        withCredentials: true,
+      })
+      .subscribe({
+        next: (res) => {
+          const list = res?.items ?? [];
+          if (list.length === 0) return;
+          const sorted = [...list].sort((a, b) => Number(b.versionNo ?? 0) - Number(a.versionNo ?? 0));
+          const latest = sorted[0];
+          const history: QuotationRevisionRecord[] = sorted
+            .filter((q) => q.status === 'Submitted')
+            .map((q) => {
+              const durationMonths = Number(q.proposedDurationMonths ?? 6);
+              const totalAmountLkr = Math.round(Number(q.totalBidMinorUnits ?? 0) / 100);
+              const startDate = q.proposedStartDate ?? '2026-12-01';
+              const endDate = q.estimatedCompletionDate ?? '2027-06-01';
+              const ver = Number(q.versionNo ?? 1);
+              const submittedAt = q.submittedAt ?? new Date().toISOString();
+              const submittedBy = q.submittedByUserId ?? 'Contractor PM';
+              const snap: QuotationDraft = {
+                id: q.quotationId,
+                tenderId,
+                projectId: q.projectId ?? '',
+                contractorOrgId: q.contractorOrgId ?? '',
+                version: ver,
+                status: 'Submitted',
+                scopeVersion: 1,
+                durationMonths,
+                estimatedDurationDays: monthsToEstimatedDays(durationMonths),
+                proposedStartDate: startDate,
+                proposedEndDate: endDate,
+                validityDate: '2026-12-31',
+                totalAmountLkr,
+                unpricedLinesCount: 0,
+                lineItems: [],
+                inclusions: [],
+                exclusions: [],
+                clarifications: [],
+                submittedAt,
+                submittedBy,
+              };
+              return {
+                quotationId: q.quotationId,
+                version: ver,
+                status: 'Submitted',
+                submittedAt,
+                submittedBy,
+                totalAmountLkr,
+                lineItemsCount: 0,
+                unpricedLinesCount: 0,
+                durationMonths,
+                estimatedDurationDays: monthsToEstimatedDays(durationMonths),
+                proposedStartDate: startDate,
+                proposedEndDate: endDate,
+                validityDate: '2026-12-31',
+                scopeVersion: 1,
+                snapshot: snap,
+              };
+            });
+          if (history.length > 0) {
+            this.revisionHistoryStore.update((m) => ({ ...m, [tenderId]: history }));
+          }
+          const qId = latest.quotationId;
+          this.http
+            .get<any>(`/v1/quotations/${encodeURIComponent(qId)}/boq-lines`, { withCredentials: true })
+            .subscribe({
+              next: (detail) => {
+                const lines: BoqLineItem[] = (detail?.lines ?? []).map((ln: any, idx: number) => ({
+                  id: ln.lineId || `li_${idx + 1}`,
+                  title: ln.description || ln.itemCode || `BOQ Line ${idx + 1}`,
+                  description: ln.itemCode || '',
+                  amountLkr: ln.amountMinorUnits != null ? Math.round(Number(ln.amountMinorUnits) / 100) : null,
+                }));
+                let inclusions: string[] = [];
+                let exclusions: string[] = [];
+                try {
+                  const parsed = JSON.parse(detail?.paymentTermsText || '{}');
+                  if (Array.isArray(parsed.inclusions)) inclusions = parsed.inclusions;
+                  if (Array.isArray(parsed.exclusions)) exclusions = parsed.exclusions;
+                } catch {
+                  // plain payment terms text
+                }
+                const mappedDraft: QuotationDraft & { eTag?: string } = {
+                  id: detail?.quotationId || qId,
+                  tenderId,
+                  projectId: detail?.projectId || latest?.projectId || '',
+                  contractorOrgId: detail?.contractorOrgId || latest?.contractorOrgId || '',
+                  version: Number(detail?.versionNo ?? latest.versionNo ?? 1),
+                  status: (detail?.status || latest.status || 'Draft') as QuotationDraft['status'],
+                  scopeVersion: 1,
+                  durationMonths: Number(detail?.proposedDurationMonths ?? latest.proposedDurationMonths ?? 6),
+                  estimatedDurationDays: monthsToEstimatedDays(Number(detail?.proposedDurationMonths ?? 6)),
+                  proposedStartDate: detail?.proposedStartDate || '2026-12-01',
+                  proposedEndDate: detail?.estimatedCompletionDate || '2027-06-01',
+                  validityDate: '2026-12-31',
+                  totalAmountLkr: calculateQuoteTotal(lines),
+                  unpricedLinesCount: countUnpricedLines(lines),
+                  lineItems: lines,
+                  inclusions,
+                  exclusions,
+                  clarifications: [],
+                  submittedAt: detail?.submittedAt,
+                  submittedBy: detail?.submittedByUserId,
+                  eTag: detail?.eTag || detail?.etag || latest?.eTag,
+                };
+                this.quotationsStore.update((map) => ({ ...map, [tenderId]: mappedDraft }));
+                this.getClarificationsApi(qId).subscribe((clrs: any) => {
+                  const items = Array.isArray(clrs) ? clrs : (clrs?.items ?? []);
+                  this.quotationsStore.update((map) => {
+                    const cur = map[tenderId];
+                    if (!cur) return map;
+                    return {
+                      ...map,
+                      [tenderId]: {
+                        ...cur,
+                        clarifications: items.map((c: any) => ({
+                          id: c.id,
+                          quotationId: c.quotationId,
+                          scopeVersion: c.scopeVersion ?? 1,
+                          senderRole: c.senderRole || 'ContractorPM',
+                          senderName: c.senderName || 'Participant',
+                          message: c.message || c.messageText || '',
+                          timestamp: c.timestamp || c.sentAt || new Date().toISOString(),
+                        })),
+                      },
+                    };
+                  });
+                });
+              },
+              error: () => undefined,
+            });
+        },
+        error: () => undefined,
+      });
+  }
+
+  private toWriteRequest(draft: QuotationDraft): QuotationCreateRequest {
+    return {
+      boqLines: draft.lineItems.map((li, idx) => ({
+        itemCode: `BOQ-${idx + 1}`,
+        description: li.title,
+        unit: 'LS',
+        quantity: '1',
+        rateMinorUnits: li.amountLkr != null ? String(Math.round(li.amountLkr * 100)) : undefined,
+        amountMinorUnits: li.amountLkr != null ? String(Math.round(li.amountLkr * 100)) : undefined,
+        isOptional: false,
+        sortOrder: idx + 1,
+      })) as any,
+      proposedDurationMonths: draft.durationMonths || 6,
+      estimatedDurationDays: monthsToEstimatedDays(draft.durationMonths || 6),
+      proposedStartDate: draft.proposedStartDate,
+      estimatedCompletionDate: draft.proposedEndDate,
+      validityDays: 14,
+      paymentTermsText: JSON.stringify({ inclusions: draft.inclusions, exclusions: draft.exclusions }),
+    } as any;
   }
 
   // Selected revision for read-only historical inspection (null = active editable quote)
@@ -160,6 +324,44 @@ export class QuotationsService {
     this.quotationsStore.update((map) => ({ ...map, [tenderId]: updatedDraft }));
     this.isSavingDraftSignal.set(false);
     this.successMsgSignal.set(`Draft v${updatedDraft.version} saved successfully.`);
+
+    if (!this.useFixturesOnly && this.authContext.isAuthenticated()) {
+      const payload = this.toWriteRequest(updatedDraft);
+      const etag = (updatedDraft as any).eTag || '"1"';
+      if (updatedDraft.id.startsWith('quote_')) {
+        this.http
+          .post<any>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/quotes`, payload, { withCredentials: true })
+          .subscribe({
+            next: (res) => {
+              if (res?.quotationId) {
+                this.quotationsStore.update((m) => ({
+                  ...m,
+                  [tenderId]: { ...updatedDraft, id: res.quotationId, eTag: res.eTag } as QuotationDraft,
+                }));
+              }
+            },
+            error: () => undefined,
+          });
+      } else {
+        this.http
+          .patch<any>(`/v1/contractor/quotations/${encodeURIComponent(updatedDraft.id)}`, payload, {
+            withCredentials: true,
+            headers: { 'If-Match': etag },
+          })
+          .subscribe({
+            next: (res) => {
+              if (res?.eTag) {
+                this.quotationsStore.update((m) => ({
+                  ...m,
+                  [tenderId]: { ...updatedDraft, eTag: res.eTag } as QuotationDraft,
+                }));
+              }
+            },
+            error: () => undefined,
+          });
+      }
+    }
+
     return { ok: true, draft: updatedDraft };
   }
 
@@ -263,6 +465,26 @@ export class QuotationsService {
       unpricedCount: validation.unpricedCount,
     };
 
+    if (!this.useFixturesOnly && this.authContext.isAuthenticated()) {
+      const etag = (current as any).eTag || '"1"';
+      this.http
+        .post<any>(`/v1/contractor/quotations/${encodeURIComponent(current.id)}/submit`, {}, {
+          withCredentials: true,
+          headers: { 'If-Match': etag },
+        })
+        .subscribe({
+          next: (res) => {
+            if (res?.eTag) {
+              this.quotationsStore.update((m) => ({
+                ...m,
+                [tenderId]: { ...submittedQuote, eTag: res.eTag } as QuotationDraft,
+              }));
+            }
+          },
+          error: () => undefined,
+        });
+    }
+
     return { ok: true, receipt };
   }
 
@@ -313,6 +535,27 @@ export class QuotationsService {
     this.isCreatingRevisionSignal.set(false);
     this.successMsgSignal.set(`Editable Revision v${nextVersion} created based on v${current.version}.`);
 
+    if (!this.useFixturesOnly && this.authContext.isAuthenticated()) {
+      this.http
+        .post<any>(`/v1/contractor/quotations/${encodeURIComponent(current.id)}/revisions`, {}, { withCredentials: true })
+        .subscribe({
+          next: (res) => {
+            if (res?.quotationId) {
+              this.quotationsStore.update((m) => ({
+                ...m,
+                [tenderId]: {
+                  ...newDraft,
+                  id: res.quotationId,
+                  version: Number(res.versionNo ?? newDraft.version),
+                  eTag: res.eTag,
+                } as QuotationDraft,
+              }));
+            }
+          },
+          error: () => undefined,
+        });
+    }
+
     return { ok: true, newDraft };
   }
 
@@ -344,6 +587,11 @@ export class QuotationsService {
     const updated = { ...current, clarifications: updatedClarifications };
 
     this.quotationsStore.update((map) => ({ ...map, [tenderId]: updated }));
+    if (!this.useFixturesOnly && this.authContext.isAuthenticated() && !current.id.startsWith('quote_')) {
+      this.http
+        .post('/v1/tender-clarifications', { quotationId: current.id, messageText: message.trim() }, { withCredentials: true })
+        .subscribe({ error: () => undefined });
+    }
     return { ok: true, clarification: newClarification };
   }
 
@@ -364,10 +612,6 @@ export class QuotationsService {
       .pipe(
         tap((draft) => {
           this.quotationsStore.update((map) => ({ ...map, [tenderId]: draft }));
-        }),
-        catchError(() => {
-          const local = this.loadQuotationForTender(tenderId);
-          return of(local);
         }),
       );
   }
