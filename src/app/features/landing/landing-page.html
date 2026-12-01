@@ -66,40 +66,41 @@
       </p>
 
       <div class="flex-row lp-cta-group mb-4">
-        <button type="button" class="bz-btn bz-btn-primary bz-btn-touch" (click)="openConnectModal(null)">
-          <app-bz-icon name="download" [size]="16" /> {{ i18n.t('landing.ctaDownloadApp') }}
-        </button>
         <a href="#top-contractors" class="bz-btn bz-btn-navy bz-btn-touch">
           {{ i18n.t('landing.ctaExploreContractors') }}
         </a>
-        <a routerLink="/auth" [queryParams]="{ mode: 'register' }" class="bz-btn bz-btn-secondary bz-btn-touch">
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-touch" (click)="openConnectModal(null)">
+          <app-bz-icon name="download" [size]="16" /> {{ i18n.t('landing.ctaDownloadApp') }}
+        </button>
+        <a routerLink="/auth" [queryParams]="{ mode: 'register' }" class="lp-cta-text">
           {{ i18n.t('landing.ctaContractorSignUp') }}
+          <span aria-hidden="true">→</span>
         </a>
       </div>
 
       <div class="lp-stats-row">
-        <div class="lp-stat">
-          <strong>4.8 &#9733;</strong>
-          <span>{{ i18n.t('landing.statRatingLabel') }}</span>
+        <div class="lp-trust-item">
+          <span class="lp-trust-icon"><app-bz-icon name="shield" [size]="19" /></span>
+          <span>{{ i18n.t('landing.feat1Title') }}</span>
         </div>
-        <div class="lp-stat">
-          <strong>97%</strong>
-          <span>{{ i18n.t('landing.statOnTimeLabel') }}</span>
+        <div class="lp-trust-item">
+          <span class="lp-trust-icon"><app-bz-icon name="clipboard" [size]="19" /></span>
+          <span>{{ i18n.t('landing.feat2Title') }}</span>
         </div>
-        <div class="lp-stat">
-          <strong>{{ i18n.t('landing.statIslandwide') }}</strong>
-          <span>{{ i18n.t('landing.statNetworkLabel') }}</span>
+        <div class="lp-trust-item">
+          <span class="lp-trust-icon"><app-bz-icon name="building" [size]="19" /></span>
+          <span>{{ i18n.t('landing.feat3Title') }}</span>
         </div>
       </div>
     </div>
 
-    <!-- Hero Visual Collage with Floating Shine Cards -->
+    <!-- Construction collaboration imagery -->
     <div class="lp-hero-visual">
       <div class="lp-hero-main-img">
-        <img src="/assets/images/phase1/hero_villa.png" [alt]="i18n.t('landing.heroMainAlt')" />
+        <img src="/assets/images/hero_team.jpg" [alt]="i18n.t('landing.heroMainAlt')" fetchpriority="high" />
       </div>
       <div class="lp-hero-sub-img">
-        <img src="/assets/images/phase1/portfolio_1.png" [alt]="i18n.t('landing.heroSubAlt')" />
+        <img src="/assets/images/site_survey.jpg" [alt]="i18n.t('landing.heroSubAlt')" />
       </div>
 
       <div class="lp-float-card lp-float-top bz-glass">
@@ -107,7 +108,7 @@
           <app-bz-icon name="check" [size]="16" />
         </div>
         <div>
-          <div class="lp-float-title">{{ i18n.t('landing.floatVerifiedTitle') }}</div>
+          <div class="lp-float-title">{{ i18n.t('landing.feat1Title') }}</div>
           <div class="text-xs text-muted">{{ i18n.t('landing.floatVerifiedSub') }}</div>
         </div>
       </div>
