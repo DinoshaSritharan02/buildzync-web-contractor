@@ -1,6 +1,9 @@
 export type InvitationStatus =
   | 'PendingResponse'
   | 'Accepted'
+  | 'QuoteSubmitted'
+  | 'Awarded'
+  | 'NotSelected'
   | 'Declined'
   | 'Expired'
   | 'Withdrawn'
@@ -48,6 +51,7 @@ export interface CommandReceipt {
 
 export interface TenderAttachment {
   id: string;
+  fileAssetId?: string;
   name: string;
   sizeLabel: string;
   type?: string;

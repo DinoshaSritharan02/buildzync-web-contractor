@@ -115,6 +115,7 @@ export class TendersService {
             awardClosesAt: raw.awardClosesAt || raw.submissionDeadline || new Date().toISOString(),
             status: raw.status === 'Invited' ? 'PendingResponse' : (raw.status || 'PendingResponse'),
             ownerBudgetDisclosedLkr: raw.ownerBudgetDisclosedLkr ?? null,
+            declineExplanation: raw.declineExplanation ?? undefined,
             addendumNotes: raw.addendumNotes || [],
             coverImageUrl: raw.coverImageUrl || 'assets/images/phase1/contractor_cover.png',
             ownerName: raw.ownerName || 'Project Owner',
@@ -192,7 +193,11 @@ export class TendersService {
    */
   acknowledgeAddendum(tenderId: string, req: TenderAddendumAcknowledgeRequest): Observable<CommandReceipt> {
     return this.http
-      .post<CommandReceipt>(`/v1/contractor/tenders/${tenderId}/acknowledge-addendum`, req)
+      .post<CommandReceipt>(
+        `/v1/contractor/tenders/${encodeURIComponent(tenderId)}/acknowledge-addendum`,
+        req,
+        { withCredentials: true },
+      )
       .pipe(
         map((res) => {
           this.applyLocalAddendumAcknowledgment(tenderId, req.version);
