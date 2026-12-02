@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort, formatLkr } from '../../../../core/formatters';
@@ -9,6 +9,11 @@ import { StateFeedbackComponent } from '../../../../shared/components/state-feed
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { DocumentService } from '../../../../shared/services/document.service';
+import { FinanceService } from '../../../../shared/services/finance.service';
+import { HandoverService } from '../../../../shared/services/handover.service';
+import { ProcurementService } from '../../../../shared/services/procurement.service';
+import { VariationService } from '../../../../shared/services/variation.service';
 import { Milestone, Project, ProjectTask } from '../../../../shared/models/project.model';
 import { SiteOpsWorkforceTabComponent } from '../../components/site-ops-workforce-tab/site-ops-workforce-tab';
 import { MaterialsPurchasingTabComponent } from '../../components/materials-purchasing-tab/materials-purchasing-tab';
@@ -52,12 +57,18 @@ export type WorkspaceTab =
   templateUrl: './project-workspace.html',
   styleUrls: ['./project-workspace.scss'],
 })
-export class ProjectWorkspaceComponent implements OnInit {
+export class ProjectWorkspaceComponent implements OnInit, OnDestroy {
   public readonly auth = inject(AuthContextService);
   public readonly comms = inject(CommunicationService);
   private readonly projectsService = inject(ContractorProjectsService);
+  private readonly financeService = inject(FinanceService);
+  private readonly variationService = inject(VariationService);
+  private readonly documentService = inject(DocumentService);
+  private readonly procurementService = inject(ProcurementService);
+  private readonly handoverService = inject(HandoverService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private liveSyncTimer: ReturnType<typeof setInterval> | null = null;
 
   public readonly projectId = signal<string>('');
   public readonly activeTab = signal<WorkspaceTab>('planning');
@@ -116,6 +127,39 @@ export class ProjectWorkspaceComponent implements OnInit {
     if (tabParam && this.isValidTabForRole(tabParam)) {
       this.activeTab.set(tabParam);
     }
+
+    // Live-sync active workspace across Owner, PM, and Site Supervisor actions (15s interval)
+    this.liveSyncTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      this.syncActiveWorkspace();
+    }, 15000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.liveSyncTimer !== null) {
+      clearInterval(this.liveSyncTimer);
+      this.liveSyncTimer = null;
+    }
+  }
+
+  private syncActiveWorkspace(): void {
+    const pid = this.projectId();
+    if (!pid || !this.auth.isAuthenticated()) return;
+    this.projectsService.loadProjectWorkspace(pid).subscribe();
+    this.comms.loadProjectChat(pid);
+    this.comms.loadNotifications();
+    const tab = this.activeTab();
+    if (tab === 'finance' && !this.isSupervisor()) {
+      this.financeService.loadProjectFinance(pid);
+    } else if (tab === 'variations' && !this.isSupervisor()) {
+      this.variationService.loadProjectVariations(pid);
+    } else if (tab === 'documents') {
+      this.documentService.loadProjectDocuments(pid);
+    } else if (tab === 'materials') {
+      this.procurementService.loadProjectProcurement(pid);
+    } else if (tab === 'quality') {
+      this.handoverService.loadProjectHandover(pid);
+    }
   }
 
   public retryLoad(): void {
@@ -123,6 +167,7 @@ export class ProjectWorkspaceComponent implements OnInit {
     if (!pid) return;
     this.projectsService.loadProjectWorkspace(pid).subscribe();
     this.comms.loadProjectChat(pid);
+    this.comms.loadNotifications();
   }
 
   public setTab(tab: WorkspaceTab): void {

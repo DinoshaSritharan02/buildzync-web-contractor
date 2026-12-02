@@ -12,6 +12,8 @@ describe('CompanyAiVaultComponent (CON-SCR-031)', () => {
   let fixture: ComponentFixture<CompanyAiVaultComponent>;
 
   beforeEach(async () => {
+    sessionStorage.removeItem('buildzync_contractor_user');
+    TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [CompanyAiVaultComponent],
       providers: [

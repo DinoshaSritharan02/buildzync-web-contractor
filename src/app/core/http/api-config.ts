@@ -1,17 +1,17 @@
 import { InjectionToken } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 export interface ApiConfig {
   /**
    * API prefix aligned with BuildZync API v2.4 register (`/v1/...`).
-   * Override via Angular DI provider per deployment environment.
-   * Final runtime host/prefix confirmation remains part of M0-16 cross-team alignment with Dev1.
+   * Uses `/v1` via proxy in local dev and full cloud API URL in production builds.
    */
   baseUrl: string;
   timeoutMs: number;
 }
 
 export const DEFAULT_API_CONFIG: ApiConfig = {
-  baseUrl: '/v1',
+  baseUrl: environment.apiBaseUrl,
   timeoutMs: 30000,
 };
 

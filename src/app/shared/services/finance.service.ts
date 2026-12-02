@@ -26,12 +26,21 @@ export class FinanceService {
 
   private receiptCounter = 3;
   private useFixturesOnly = false;
+  private readonly hasLiveProjectContext = signal<boolean>(false);
+  private loadedProjectId: string | null = null;
   readonly serverBaselineContractLkr = signal<number | null>(null);
   readonly serverApprovedAddonsLkr = signal<number | null>(null);
   readonly serverOpenPosCommitmentLkr = signal<number | null>(null);
 
   loadProjectFinance(projectId: string): void {
     if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
+    this.hasLiveProjectContext.set(true);
+    if (this.loadedProjectId !== projectId) {
+      this.loadedProjectId = projectId;
+      this.serverBaselineContractLkr.set(null);
+      this.serverApprovedAddonsLkr.set(null);
+      this.serverOpenPosCommitmentLkr.set(null);
+    }
     this.http
       .get<{
         claims: MilestoneClaim[];
@@ -47,7 +56,7 @@ export class FinanceService {
         next: (res) => {
           if (res?.claims) this.claims.set(res.claims);
           if (res?.expenses) this.expenses.set(res.expenses);
-          if (typeof res?.baselineContractLkr === 'number' && res.baselineContractLkr > 0) {
+          if (typeof res?.baselineContractLkr === 'number' && res.baselineContractLkr >= 0) {
             this.serverBaselineContractLkr.set(res.baselineContractLkr);
           }
           if (typeof res?.approvedVariationsLkr === 'number') {
@@ -126,7 +135,7 @@ export class FinanceService {
    * Financial KPI Calculations
    */
   getQuotationBaselineTotal(projectId: string): number {
-    return this.serverBaselineContractLkr() ?? 14100000;
+    return this.serverBaselineContractLkr() ?? (this.hasLiveProjectContext() ? 0 : 14100000);
   }
 
   getApprovedAddonsTotal(projectId: string): number {

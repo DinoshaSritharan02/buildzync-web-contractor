@@ -58,10 +58,27 @@ export class AuthService {
     return e?.detail || e?.error?.detail || e?.title || e?.error?.title || e?.message || fallback;
   }
 
+  private isSessionLimitError(err: unknown, message: string): boolean {
+    const e = err as {
+      code?: string;
+      errorCode?: string;
+      error?: { code?: string; errorCode?: string };
+    } | null;
+    const code = e?.code || e?.errorCode || e?.error?.errorCode || e?.error?.code;
+    if (code === 'SESSION_ACTIVE_FAMILY_LIMIT_REACHED') {
+      return true;
+    }
+    return /active family limit reached|session limit exceeded/i.test(message);
+  }
+
   /**
    * Contractor & Staff Sign-In (CON-SCR-002)
    */
-  async signInContractor(email: string, password: string): Promise<SignInResponse> {
+  async signInContractor(
+    email: string,
+    password: string,
+    replaceOldestSession = false,
+  ): Promise<SignInResponse> {
     const normalized = email.trim().toLowerCase();
     if (!normalized || !password.trim()) {
       return { ok: false, error: 'Enter your registered email address and password.' };
@@ -75,13 +92,18 @@ export class AuthService {
             {
               email: normalized,
               password,
+              ...(replaceOldestSession ? { replaceOldestSession: true } : {}),
             },
             { withCredentials: true },
           )
           .pipe(
             catchError((err) => {
               const msg = this.extractErrorMessage(err, 'Sign in failed.');
-              return of({ ok: false, error: msg } as SignInResponse);
+              return of({
+                ok: false,
+                error: msg,
+                sessionLimitReached: this.isSessionLimitError(err, msg),
+              } as SignInResponse);
             }),
           ),
       );
@@ -299,9 +321,11 @@ export class AuthService {
             shouldRefreshOverlay = !mapped.ok && !mapped.onboardingTicket;
             onResult(mapped);
           } catch (err: unknown) {
+            const msg = this.extractErrorMessage(err, 'Google authentication failed.');
             onResult({
               ok: false,
-              error: this.extractErrorMessage(err, 'Google authentication failed.'),
+              error: msg,
+              sessionLimitReached: this.isSessionLimitError(err, msg),
             });
           } finally {
             onLoadingChange(false);
@@ -370,7 +394,10 @@ export class AuthService {
     return { ok: false, error: 'Google sign-in did not establish an active session.' };
   }
 
-  async continueWithGoogle(_buttonHostOrHint?: string | HTMLElement | null): Promise<SignInResponse> {
+  async continueWithGoogle(
+    _buttonHostOrHint?: string | HTMLElement | null,
+    replaceOldestSession = false,
+  ): Promise<SignInResponse> {
     const gsi = this.readGoogleSdk() ?? (await this.waitForGoogleSdk());
     if (!gsi) {
       return {
@@ -425,13 +452,16 @@ export class AuthService {
         state: attempt.state,
         clientPlatform: 'AngularContractor',
         proof: { idToken },
+        ...(replaceOldestSession ? { replaceOldestSession: true } : {}),
       });
 
       return this.mapGoogleExchangeResult(exchange, idToken);
     } catch (err) {
+      const msg = this.extractErrorMessage(err, 'Google authentication failed.');
       return {
         ok: false,
-        error: this.extractErrorMessage(err, 'Google authentication failed.'),
+        error: msg,
+        sessionLimitReached: this.isSessionLimitError(err, msg),
       };
     }
   }

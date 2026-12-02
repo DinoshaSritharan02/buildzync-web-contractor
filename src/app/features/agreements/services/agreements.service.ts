@@ -80,9 +80,15 @@ export class AgreementsService {
   /**
    * Load Agreement for a given Tender Invitation or Project
    */
-  loadAgreementForTender(tenderId: string, projectId?: string): Observable<AgreementDetailResponse | null> {
-    this.isLoading.set(true);
-    this.errorMsg.set(null);
+  loadAgreementForTender(
+    tenderId: string,
+    projectId?: string,
+    options?: { silent?: boolean }
+  ): Observable<AgreementDetailResponse | null> {
+    if (!options?.silent) {
+      this.isLoading.set(true);
+      this.errorMsg.set(null);
+    }
 
     if (this.useFixturesOnly) {
       const current = this.activeAgreement();
@@ -97,72 +103,83 @@ export class AgreementsService {
       ? `/v1/agreements/${encodeURIComponent(tenderId)}`
       : `/v1/contractor/tenders/${encodeURIComponent(tenderId)}/agreement`;
     return this.http.get<Record<string, any>>(endpoint, { withCredentials: true }).pipe(
-      map((raw) => {
-        if (!raw) return null;
-        const ver = Number(raw['version'] ?? raw['currentVersion'] ?? 1);
-        const ownerConf: PartyConfirmationRecord = raw['ownerConfirmation'] ?? {
-          isConfirmed: Boolean(raw['ownerConfirmed']),
-          role: 'ProjectOwner',
-          versionConfirmed: ver,
-          confirmedBy: raw['ownerConfirmedBy'] ?? raw['ownerName'] ?? 'Project Owner',
-          confirmedAt: raw['ownerConfirmedAt'],
-        };
-        const contractorConf: PartyConfirmationRecord = raw['contractorConfirmation'] ?? {
-          isConfirmed: Boolean(raw['contractorConfirmed']),
-          role: 'ContractorPM',
-          versionConfirmed: ver,
-          confirmedBy: raw['contractorConfirmedBy'] ?? 'Contractor PM',
-          confirmedAt: raw['contractorConfirmedAt'],
-        };
-        const nowIso = new Date().toISOString();
-        const agreement: AgreementDetailResponse = {
-          agreementId: raw['agreementId'] ?? raw['id'] ?? (projectId || tenderId),
-          agreementNumber: raw['agreementNumber'] ?? `AGR-${(raw['agreementId'] ?? tenderId).toString().slice(-6).toUpperCase()}`,
-          tenderId: raw['tenderId'] || tenderId,
-          projectId: raw['projectId'] || projectId || '',
-          projectTitle: raw['projectTitle'] || 'Agreed Project Scope',
-          contractorOrgId: raw['contractorOrgId'] || '',
-          contractorName: raw['contractorName'] || 'Contractor Organisation',
-          ownerName: raw['ownerName'] || 'Project Owner',
-          selectedQuotationId: raw['selectedQuotationId'] || '',
-          selectedQuotationVersion: Number(raw['selectedQuotationVersion'] ?? ver),
-          version: ver,
-          contractSumLkr: Number(raw['contractSumLkr'] ?? raw['agreedTotalLkr'] ?? 0),
-          currency: raw['currency'] || 'LKR',
-          durationMonths: Number(raw['durationMonths'] ?? 8),
-          proposedStartDate: raw['proposedStartDate'] || '',
-          proposedEndDate: raw['proposedEndDate'] || '',
-          retentionPercentage: Number(raw['retentionPercentage'] ?? 10),
-          defectLiabilityMonths: Number(raw['defectLiabilityMonths'] ?? 12),
-          agreementDocumentName: raw['agreementDocumentName'] || 'Construction-Contract-Agreement.pdf',
-          agreementDocumentUrl: raw['agreementDocumentUrl'],
-          paymentScheduleSummary: Array.isArray(raw['paymentScheduleSummary']) ? raw['paymentScheduleSummary'] : [],
-          contractorConfirmation: contractorConf,
-          ownerConfirmation: ownerConf,
-          status: (raw['status'] || 'PendingConfirmation') as AgreementStatus,
-          isActivated: Boolean(raw['isActivated'] ?? raw['activatedAt']),
-          unlockedSiteAddress: raw['unlockedSiteAddress'] ?? undefined,
-          createdAt: raw['createdAt'] || nowIso,
-          updatedAt: raw['updatedAt'] || nowIso,
-          amendmentHistory: Array.isArray(raw['amendmentHistory']) ? raw['amendmentHistory'] : [],
-        };
-        return agreement;
-      }),
+      map((raw) => this.mapRawAgreement(raw, tenderId, projectId)),
       tap((res) => {
+        const prev = this.activeAgreement();
         this.activeAgreement.set(res);
         if (res) {
-          this.reviewedVersion.set(res.version);
           this.latestServerVersion.set(res.version);
+          if (!prev || prev.agreementId !== res.agreementId) {
+            this.reviewedVersion.set(res.version);
+          }
         }
         this.isLoading.set(false);
       }),
       catchError(() => {
-        // No awarded agreement yet
-        this.activeAgreement.set(null);
+        // No awarded agreement yet (404) or transient error
+        if (!options?.silent) {
+          this.activeAgreement.set(null);
+        }
         this.isLoading.set(false);
         return of(null);
       })
     );
+  }
+
+  private mapRawAgreement(
+    raw: Record<string, any> | null,
+    fallbackTenderId: string,
+    projectId?: string
+  ): AgreementDetailResponse | null {
+    if (!raw) return null;
+    const ver = Number(raw['version'] ?? raw['currentVersion'] ?? 1);
+    const ownerConf: PartyConfirmationRecord = raw['ownerConfirmation'] ?? {
+      isConfirmed: Boolean(raw['ownerConfirmed']),
+      role: 'ProjectOwner',
+      versionConfirmed: ver,
+      confirmedBy: raw['ownerConfirmedBy'] ?? raw['ownerName'] ?? 'Project Owner',
+      confirmedAt: raw['ownerConfirmedAt'],
+    };
+    const contractorConf: PartyConfirmationRecord = raw['contractorConfirmation'] ?? {
+      isConfirmed: Boolean(raw['contractorConfirmed']),
+      role: 'ContractorPM',
+      versionConfirmed: ver,
+      confirmedBy: raw['contractorConfirmedBy'] ?? 'Contractor PM',
+      confirmedAt: raw['contractorConfirmedAt'],
+    };
+    const nowIso = new Date().toISOString();
+    const isActivated = Boolean(raw['isActivated'] ?? raw['isProjectActivated'] ?? raw['activatedAt']);
+    return {
+      agreementId: raw['agreementId'] ?? raw['id'] ?? (projectId || fallbackTenderId),
+      agreementNumber: raw['agreementNumber'] ?? `AGR-${(raw['agreementId'] ?? fallbackTenderId).toString().slice(-6).toUpperCase()}`,
+      tenderId: raw['tenderId'] || fallbackTenderId,
+      projectId: raw['projectId'] || projectId || '',
+      projectTitle: raw['projectTitle'] || 'Agreed Project Scope',
+      contractorOrgId: raw['contractorOrgId'] || '',
+      contractorName: raw['contractorName'] || 'Contractor Organisation',
+      ownerName: raw['ownerName'] || 'Project Owner',
+      selectedQuotationId: raw['selectedQuotationId'] || '',
+      selectedQuotationVersion: Number(raw['selectedQuotationVersion'] ?? ver),
+      version: ver,
+      contractSumLkr: Number(raw['contractSumLkr'] ?? raw['agreedTotalLkr'] ?? 0),
+      currency: raw['currency'] || 'LKR',
+      durationMonths: Number(raw['durationMonths'] ?? 8),
+      proposedStartDate: raw['proposedStartDate'] || '',
+      proposedEndDate: raw['proposedEndDate'] || '',
+      retentionPercentage: Number(raw['retentionPercentage'] ?? 10),
+      defectLiabilityMonths: Number(raw['defectLiabilityMonths'] ?? 12),
+      agreementDocumentName: raw['agreementDocumentName'] || 'Construction-Contract-Agreement.pdf',
+      agreementDocumentUrl: raw['agreementDocumentUrl'],
+      paymentScheduleSummary: Array.isArray(raw['paymentScheduleSummary']) ? raw['paymentScheduleSummary'] : [],
+      contractorConfirmation: contractorConf,
+      ownerConfirmation: ownerConf,
+      status: (raw['status'] || 'PendingConfirmation') as AgreementStatus,
+      isActivated,
+      unlockedSiteAddress: raw['unlockedSiteAddress'] ?? undefined,
+      createdAt: raw['createdAt'] || nowIso,
+      updatedAt: raw['updatedAt'] || nowIso,
+      amendmentHistory: Array.isArray(raw['amendmentHistory']) ? raw['amendmentHistory'] : [],
+    };
   }
 
   /**
@@ -173,10 +190,11 @@ export class AgreementsService {
     this.errorMsg.set(null);
 
     return this.http
-      .get<AgreementDetailResponse>(`/v1/agreements/${encodeURIComponent(agreementId)}`, {
+      .get<Record<string, any>>(`/v1/agreements/${encodeURIComponent(agreementId)}`, {
         withCredentials: true,
       })
       .pipe(
+        map((raw) => this.mapRawAgreement(raw, agreementId) as AgreementDetailResponse),
         tap((res) => {
           this.activeAgreement.set(res);
           this.reviewedVersion.set(res.version);
@@ -316,7 +334,6 @@ export class AgreementsService {
 
     const updated: AgreementDetailResponse = {
       ...ag,
-      ownerConfirmation: rawResponse?.['ownerConfirmation'] ?? ag.ownerConfirmation,
       contractorConfirmation: {
         isConfirmed: true,
         confirmedBy: `${request.signatoryName} (PM)`,
@@ -324,10 +341,13 @@ export class AgreementsService {
         role: 'ContractorPM',
         versionConfirmed: ag.version,
       },
+      ownerConfirmation: rawResponse?.['ownerConfirmation'] ?? (isMutual
+        ? { ...ag.ownerConfirmation, isConfirmed: true }
+        : ag.ownerConfirmation),
       status: isMutual ? 'ActiveConfirmed' : 'ContractorConfirmed',
       isActivated: isMutual,
       unlockedSiteAddress: unlockedAddress,
-      updatedAt: receipt.confirmedAt,
+      updatedAt: receipt.confirmedAt || new Date().toISOString(),
     };
 
     this.activeAgreement.set(updated);
@@ -435,9 +455,10 @@ export class AgreementsService {
 
     this.isLoading.set(true);
     this.http
-      .get<AgreementDetailResponse>(`/v1/agreements/${encodeURIComponent(agreementId)}`, {
+      .get<Record<string, any>>(`/v1/agreements/${encodeURIComponent(agreementId)}`, {
         withCredentials: true,
       })
+      .pipe(map((raw) => this.mapRawAgreement(raw, agreementId) as AgreementDetailResponse))
       .subscribe({
         next: (res) => {
           this.activeAgreement.set(res);
