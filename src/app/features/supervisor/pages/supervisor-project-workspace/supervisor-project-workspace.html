@@ -111,7 +111,7 @@
         <div class="bz-progress-box">
           <app-dual-progress-bar
             [reported]="project()?.progressPercentage || 0"
-            [accepted]="(project()?.progressPercentage || 0) > 20 ? (project()?.progressPercentage || 0) - 10 : 0"
+            [accepted]="acceptedProgressPct()"
           ></app-dual-progress-bar>
         </div>
       </div>
@@ -286,6 +286,9 @@
                 <div class="bz-task-card-header">
                   <div class="bz-task-title-group">
                     <span class="bz-task-id">{{ task.id }}</span>
+                    @if (task.isRectificationTask) {
+                      <span class="bz-tag bz-tag-returned">Rectification</span>
+                    }
                     @if (task.version && task.version > 1) {
                       <span class="bz-version-pill">v{{ task.version }}</span>
                     }
@@ -293,7 +296,9 @@
                   </div>
 
                   <!-- STATUS BADGES: PM Status takes priority for field clarity -->
-                  @if (task.pmReviewStatus === 'Returned') {
+                  @if (task.status === 'Accepted') {
+                    <app-status-badge status="Accepted"></app-status-badge>
+                  } @else if (task.pmReviewStatus === 'Returned') {
                     <span class="bz-tag bz-tag-returned">
                       <app-bz-icon name="alert-triangle" [size]="12"></app-bz-icon>
                       <span>{{ 'supWs.returnedForRework' | t }}</span>

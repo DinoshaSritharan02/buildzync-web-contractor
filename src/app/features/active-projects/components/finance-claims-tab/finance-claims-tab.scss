@@ -11,10 +11,12 @@
 
 /* Header & 4 Executive Commercial KPIs */
 .fin-sector-header {
-  background: linear-gradient(135deg, #0b1329, #1e293b, #0f2744);
-  border-radius: 12px;
-  padding: 16px 20px;
+  background: linear-gradient(135deg, #0b1324 0%, #16243d 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 20px 24px;
   color: #fff;
+  box-shadow: 0 14px 32px -22px rgba(11, 19, 36, 0.5);
 }
 
 .header-meta-row {

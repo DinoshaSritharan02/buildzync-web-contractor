@@ -65,11 +65,15 @@ export class SupervisorOperationsService {
       })
       .subscribe({
         next: (res) => {
-          if (res?.workers) this.workers.set(res.workers);
-          if (res?.attendance) this.attendance.set(res.attendance);
-          if (res?.musterRecords) this.musterRecords.set(res.musterRecords);
-          if (res?.dailyReports) this.dailyReports.set(res.dailyReports);
-          if (res?.tasks) this.tasks.set(res.tasks);
+          const mergeByProject = <T extends { projectId: string }>(prev: T[], incoming: T[]): T[] => [
+            ...prev.filter((item) => item.projectId !== projectId),
+            ...incoming,
+          ];
+          if (res?.workers) this.workers.update((prev) => mergeByProject(prev, res.workers));
+          if (res?.attendance) this.attendance.update((prev) => mergeByProject(prev, res.attendance));
+          if (res?.musterRecords) this.musterRecords.update((prev) => mergeByProject(prev, res.musterRecords!));
+          if (res?.dailyReports) this.dailyReports.update((prev) => mergeByProject(prev, res.dailyReports));
+          if (res?.tasks) this.tasks.update((prev) => mergeByProject(prev, res.tasks));
           this.isLoading.set(false);
         },
         error: () => {

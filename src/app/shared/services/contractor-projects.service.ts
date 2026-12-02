@@ -21,6 +21,7 @@ export class ContractorProjectsService {
   private readonly http = inject(HttpClient, { optional: true });
   private readonly auth = inject(AuthContextService, { optional: true });
   private useFixturesOnly = false;
+  readonly isFixturesOnlyMode = signal<boolean>(false);
 
   readonly projects = signal<Project[]>([]);
   readonly milestones = signal<Milestone[]>([]);
@@ -108,6 +109,7 @@ export class ContractorProjectsService {
   /** Test-only hydration hook used by unit specs importing from src/testing/. */
   hydrateForTesting(projects: Project[], milestones: Milestone[] = [], tasks: ProjectTask[] = []): void {
     this.useFixturesOnly = true;
+    this.isFixturesOnlyMode.set(true);
     this.projects.set([...projects]);
     this.milestones.set([...milestones]);
     this.tasks.set([...tasks]);
@@ -163,11 +165,17 @@ export class ContractorProjectsService {
 
   publishTaskToOwner(projectId: string, taskId: string): void {
     this.tasks.update((list) =>
-      list.map((t) =>
-        t.id === taskId
-          ? { ...t, publishedPercentage: t.reportedPercentage, publishedToOwner: true, status: t.reportedPercentage === 100 ? 'Published' : t.status }
-          : t,
-      ),
+      list.map((t) => {
+        if (t.id !== taskId) return t;
+        const wasFlagged = t.status === 'Flagged' || t.status === 'FlaggedIssue' || !!t.ownerIssueNote;
+        return {
+          ...t,
+          publishedPercentage: t.reportedPercentage,
+          publishedToOwner: true,
+          pmReviewStatus: 'Published',
+          status: wasFlagged ? 'ReinspectionRequired' : (t.reportedPercentage === 100 ? 'Published' : t.status),
+        };
+      }),
     );
     if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
       this.http
@@ -178,7 +186,7 @@ export class ContractorProjectsService {
               this.tasks.update((list) => list.map((t) => (t.id === taskId ? { ...t, ...persisted } : t)));
             }
           },
-          error: () => undefined,
+          error: () => this.error.set('Failed to publish task to Owner. Please try again.'),
         });
     }
   }
@@ -187,7 +195,14 @@ export class ContractorProjectsService {
     this.tasks.update((list) =>
       list.map((t) =>
         t.id === taskId
-          ? { ...t, status: 'InProgress', publishedPercentage: Math.max(0, t.publishedPercentage - 20) }
+          ? {
+              ...t,
+              status: 'InProgress',
+              publishedToOwner: false,
+              pmReviewStatus: 'Returned',
+              pmReturnReason: reason,
+              publishedPercentage: Math.max(0, t.publishedPercentage - 20),
+            }
           : t,
       ),
     );
@@ -200,9 +215,39 @@ export class ContractorProjectsService {
               this.tasks.update((list) => list.map((t) => (t.id === taskId ? { ...t, ...persisted } : t)));
             }
           },
-          error: () => undefined,
+          error: () => this.error.set('Failed to return task to Supervisor.'),
         });
     }
+  }
+
+  runMilestoneVisualPrecheck(
+    projectId: string,
+    milestoneId: string,
+    stageHint?: string,
+    photoAssetIds?: string[],
+  ): Observable<{
+    readinessScore: number;
+    summary: string;
+    stageContextAlignment?: string;
+    checkItems: { category: string; observation: string; passed: boolean }[];
+    disclaimer: string;
+  } | null> {
+    if (this.useFixturesOnly || !this.http || !this.auth?.isAuthenticated()) {
+      return of(null);
+    }
+    return this.http
+      .post<{
+        readinessScore: number;
+        summary: string;
+        stageContextAlignment?: string;
+        checkItems: { category: string; observation: string; passed: boolean }[];
+        disclaimer: string;
+      }>(
+        `/v1/contractor/projects/${encodeURIComponent(projectId)}/milestones/${encodeURIComponent(milestoneId)}/ai/visual-precheck`,
+        { stageHint, photoAssetIds },
+        { withCredentials: true },
+      )
+      .pipe(catchError(() => of(null)));
   }
 
   dispatchRectificationTask(projectId: string, parentTaskId: string, rectTask: ProjectTask): void {
