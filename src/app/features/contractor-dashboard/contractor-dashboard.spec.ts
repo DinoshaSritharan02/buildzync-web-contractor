@@ -115,6 +115,7 @@ describe('ContractorDashboard', () => {
       imports: [ContractorDashboard],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), AuthContextService],
     });
+    TestBed.inject(AuthContextService).clearSession();
     const prodFixture = TestBed.createComponent(ContractorDashboard);
     prodFixture.detectChanges();
 

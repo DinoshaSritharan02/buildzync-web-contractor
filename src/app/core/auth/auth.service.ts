@@ -130,14 +130,13 @@ export class AuthService {
       !data.fullName.trim() ||
       !email ||
       !data.phone.trim() ||
-      !data.legalName.trim() ||
-      !data.businessRegNo.trim()
+      !data.legalName.trim()
     ) {
       return {
         ok: false,
         requiresOtp: false,
         email,
-        error: 'Please complete your name, work email, mobile phone, legal firm name, and BRN.',
+        error: 'Please complete your name, work email, mobile phone, and legal firm name.',
       };
     }
 

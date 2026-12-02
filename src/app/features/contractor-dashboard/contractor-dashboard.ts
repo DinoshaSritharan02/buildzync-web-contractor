@@ -97,12 +97,12 @@ export class ContractorDashboard implements OnInit {
   }
 
   safeCoverUrl(url?: string | null): string {
-    return url && url.trim() ? url : '/assets/images/phase1/portfolio_1.png';
+    return url && url.trim() ? url : '/assets/images/blueprint_bg.jpg';
   }
 
   onCoverImgError(event: Event): void {
     const img = event.target as HTMLImageElement | null;
-    const fallback = '/assets/images/phase1/portfolio_1.png';
+    const fallback = '/assets/images/blueprint_bg.jpg';
     if (img && !img.src.endsWith(fallback)) {
       img.src = fallback;
     }

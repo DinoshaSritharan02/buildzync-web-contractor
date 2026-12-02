@@ -280,12 +280,13 @@
               </div>
               <div class="bz-grid bz-grid-2">
                 <div class="bz-field">
-                  <label class="bz-label">{{ i18n.t('auth.brnLabel') }} <span class="req">*</span></label>
+                  <label class="bz-label">{{ i18n.t('auth.brnLabel') }}</label>
                   <input class="bz-input" [(ngModel)]="regBusinessRegNo" name="regBusinessRegNo" [placeholder]="i18n.t('auth.sampleBrnPlaceholder')" />
                 </div>
                 <div class="bz-field">
-                  <label class="bz-label">{{ i18n.t('auth.cidaGradeLabel') }} <span class="req">*</span></label>
+                  <label class="bz-label">{{ i18n.t('auth.cidaGradeLabel') }}</label>
                   <select class="bz-select" [(ngModel)]="regCidaGrade" name="regCidaGrade">
+                    <option value="">{{ i18n.t('auth.cidaSelectPlaceholder') }}</option>
                     <option value="CS2">CS2</option>
                     <option value="CS1">CS1</option>
                     <option value="C1">C1</option>
