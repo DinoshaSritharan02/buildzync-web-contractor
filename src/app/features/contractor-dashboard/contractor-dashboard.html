@@ -1,4 +1,6 @@
 <section class="bz-cmd-banner dashboard-hero mb-4" aria-labelledby="dashboard-title">
+  <img src="/assets/images/landing/hero_architecture.jpg" alt="" aria-hidden="true" fetchpriority="high" class="dashboard-hero__bg" />
+  <div class="dashboard-hero__scrim" aria-hidden="true"></div>
   <div class="dashboard-hero__content">
     <div class="bz-cmd-kicker dashboard-hero__kicker">
       <span class="dashboard-hero__pulse" aria-hidden="true"></span>
@@ -13,21 +15,14 @@
         {{ i18n.t('dashboard.guestSubtitle') }}
       }
     </p>
-    <div class="dashboard-hero__actions">
-      <a routerLink="/contractor/projects" class="dashboard-hero__primary-link">
-        {{ i18n.t('dashboard.viewAllProjects') }} <span aria-hidden="true">↗</span>
-      </a>
-      <a routerLink="/contractor/tenders" class="dashboard-hero__secondary-link">
-        {{ i18n.t('dashboard.kpiOpenTenders') }} <span aria-hidden="true">→</span>
-      </a>
-    </div>
   </div>
-  <div class="dashboard-hero__visual" aria-hidden="true">
-    <img src="/assets/images/contractor_banner_cover.jpg" alt="" fetchpriority="high" />
-    <div class="dashboard-hero__visual-caption">
-      <span class="dashboard-hero__visual-value">{{ isLoading() || loadError() ? '—' : projects().length }}</span>
-      <span>{{ i18n.t('dashboard.kpiActiveProjects') }}</span>
-    </div>
+  <div class="dashboard-hero__actions">
+    <a routerLink="/contractor/tenders" class="dashboard-hero__primary-link">
+      {{ i18n.t('dashboard.kpiOpenTenders') }} <span aria-hidden="true">→</span>
+    </a>
+    <a routerLink="/contractor/projects" class="dashboard-hero__secondary-link">
+      {{ i18n.t('dashboard.viewAllProjects') }} <span aria-hidden="true">↗</span>
+    </a>
   </div>
 </section>
 

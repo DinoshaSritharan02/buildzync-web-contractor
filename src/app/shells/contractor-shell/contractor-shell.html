@@ -72,7 +72,7 @@
           <app-bz-icon name="menu" [size]="18" />
         </button>
         <div>
-          <div class="bz-topbar-title">{{ portalTitle() }}</div>
+          <div class="bz-topbar-title">{{ organisationDisplayName() }}</div>
           <div class="bz-topbar-subtitle">{{ portalSubtitle() }}</div>
         </div>
       </div>
@@ -100,10 +100,9 @@
           class="bz-icon-profile-btn"
           (click)="profileMenuOpen.set(!profileMenuOpen()); notifOpen.set(false)"
           [attr.aria-label]="i18n.t('shell.profileMenuAria')"
-          [title]="i18n.t('shell.profileTitle')"
+          [title]="authContext.currentUser()?.fullName || i18n.t('shell.profileTitle')"
         >
-          <span class="bz-avatar-chip orange" style="width: 32px; height: 32px; font-size: 11px;">{{ userInitials() }}</span>
-          <span class="bz-profile-name">{{ authContext.currentUser()?.fullName || i18n.t('shell.signInFallback') }}</span>
+          <span class="bz-avatar-chip orange" style="width: 34px; height: 34px; font-size: 12px;">{{ userInitials() }}</span>
         </button>
 
         <!-- Profile Dropdown Menu -->
@@ -122,9 +121,6 @@
               @if (authContext.isPM()) {
                 <a routerLink="/contractor/profile" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
                   <app-bz-icon name="shield" [size]="15" /> {{ i18n.t('shell.menuCompanyProfile') }}
-                </a>
-                <a routerLink="/contractor/reports" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
-                  <app-bz-icon name="clipboard" [size]="15" /> {{ i18n.t('shell.menuOrgAudit') }}
                 </a>
               }
               <a routerLink="/contractor/settings" class="bz-profile-item" (click)="profileMenuOpen.set(false)">

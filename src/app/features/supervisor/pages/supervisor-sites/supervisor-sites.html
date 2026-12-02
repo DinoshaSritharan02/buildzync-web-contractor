@@ -1,20 +1,24 @@
 <div class="supervisor-sites-container">
   <!-- Top Command Bar -->
-  <header class="sites-header flex-between mb-4">
-    <div>
-      <div class="role-kicker flex-row gap-2 text-xs font-bold text-orange-600 mb-1">
-        <app-bz-icon name="hardhat" [size]="14" />
-        <span>{{ 'supSites.kicker' | t }}</span>
+  <header class="sup-hero mb-4">
+    <img src="/assets/images/landing/promo_showcase.jpg" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+    <div class="sup-hero__scrim" aria-hidden="true"></div>
+    <div class="sup-hero__content flex-between flex-wrap gap-3">
+      <div>
+        <div class="bz-cmd-kicker flex-row gap-2 mb-1">
+          <app-bz-icon name="hardhat" [size]="14" />
+          <span>{{ 'supSites.kicker' | t }}</span>
+        </div>
+        <h1 class="bz-page-title">{{ 'supSites.title' | t }}</h1>
+        <p class="page-subtitle">
+          {{ 'supSites.subtitle' | t: { count: assignedSites().length } }}
+        </p>
       </div>
-      <h1 class="page-title">{{ 'supSites.title' | t }}</h1>
-      <p class="page-subtitle text-sm text-muted">
-        {{ 'supSites.subtitle' | t: { count: assignedSites().length } }}
-      </p>
-    </div>
 
-    <div class="role-scope-badge flex-row gap-2">
-      <app-bz-icon name="shield" [size]="14" />
-      <span>{{ 'supSites.zeroCommercialBadge' | t }}</span>
+      <div class="sup-shield-pill">
+        <app-bz-icon name="shield" [size]="14" />
+        <span>{{ 'supSites.zeroCommercialBadge' | t }}</span>
+      </div>
     </div>
   </header>
 

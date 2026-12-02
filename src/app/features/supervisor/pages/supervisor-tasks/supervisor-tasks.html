@@ -1,23 +1,29 @@
 <div class="bz-supervisor-tasks-page">
   <!-- PAGE HEADER -->
-  <header class="bz-page-header">
-    <div class="bz-header-content">
-      <div class="bz-title-group">
-        <h1 class="bz-page-title">{{ 'supTasks.title' | t }}</h1>
-        <p class="bz-page-sub">
-          {{ 'supTasks.subtitle' | t }}
-        </p>
-      </div>
-      <div class="bz-header-badges">
-        <span class="bz-field-badge">
-          <app-bz-icon name="shield" [size]="14"></app-bz-icon>
-          <span>{{ 'supTasks.zeroCommercialBadge' | t }}</span>
-        </span>
+  <header class="sup-hero mb-4">
+    <img src="/assets/images/landing/hero_studio.jpg" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+    <div class="sup-hero__scrim" aria-hidden="true"></div>
+    <div class="sup-hero__content">
+      <div class="bz-header-content">
+        <div class="bz-title-group">
+          <div class="bz-cmd-kicker">FIELD EXECUTION &amp; EVIDENCE</div>
+          <h1 class="bz-page-title">{{ 'supTasks.title' | t }}</h1>
+          <p class="bz-page-sub">
+            {{ 'supTasks.subtitle' | t }}
+          </p>
+        </div>
+        <div class="bz-header-badges">
+          <span class="sup-shield-pill">
+            <app-bz-icon name="shield" [size]="14"></app-bz-icon>
+            <span>{{ 'supTasks.zeroCommercialBadge' | t }}</span>
+          </span>
+        </div>
       </div>
     </div>
+  </header>
 
-    <!-- SUMMARY METRICS ROW -->
-    <div class="bz-metrics-row">
+  <!-- SUMMARY METRICS ROW -->
+  <div class="bz-metrics-row mb-4">
       <div class="bz-metric-card" (click)="setStatusFilter('ALL')">
         <span class="bz-metric-label">{{ 'supTasks.metricTotal' | t }}</span>
         <span class="bz-metric-val">{{ totalTasksCount() }}</span>
@@ -42,8 +48,7 @@
         <span class="bz-metric-label">{{ 'supTasks.metricBlocked' | t }}</span>
         <span class="bz-metric-val">{{ blockedCount() }}</span>
       </div>
-    </div>
-  </header>
+  </div>
 
   <!-- FEEDBACK TOAST / BANNER -->
   @if (feedbackMessage()) {

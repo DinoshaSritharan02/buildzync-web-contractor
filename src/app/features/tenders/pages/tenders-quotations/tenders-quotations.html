@@ -1,26 +1,12 @@
-<header class="bz-cmd-banner mb-4">
-  <div class="bz-cmd-kicker">{{ 'tenders.kicker' | t }}</div>
-  <div class="flex-between flex-wrap gap-3">
-    <div>
-      <h1 class="bz-page-title">{{ 'tenders.pageTitle' | t }}</h1>
-      <p class="bz-page-sub">
-        {{ 'tenders.pageSub' | t }}
-      </p>
-    </div>
-    <div class="bz-cmd-stats">
-      <div class="cmd-stat-pill">
-        <span class="cmd-stat-num">{{ tendersService.allInvitations().length }}</span>
-        <span class="cmd-stat-lbl">{{ 'tenders.statInvitations' | t }}</span>
-      </div>
-      <div class="cmd-stat-pill orange">
-        <span class="cmd-stat-num">{{ pendingInvitationsCount() }}</span>
-        <span class="cmd-stat-lbl">{{ 'tenders.statPending' | t }}</span>
-      </div>
-      <div class="cmd-stat-pill emerald">
-        <span class="cmd-stat-num">{{ acceptedInvitationsCount() }}</span>
-        <span class="cmd-stat-lbl">{{ 'tenders.statAccepted' | t }}</span>
-      </div>
-    </div>
+<header class="bz-cmd-banner tenders-hero mb-4">
+  <img src="/assets/images/landing/hero_studio.jpg" alt="" aria-hidden="true" fetchpriority="high" class="tenders-hero__bg" />
+  <div class="tenders-hero__scrim" aria-hidden="true"></div>
+  <div class="tenders-hero__content">
+    <div class="bz-cmd-kicker">{{ 'tenders.kicker' | t }}</div>
+    <h1 class="bz-page-title">{{ 'tenders.pageTitle' | t }}</h1>
+    <p class="bz-page-sub">
+      {{ 'tenders.pageSub' | t }}
+    </p>
   </div>
 </header>
 

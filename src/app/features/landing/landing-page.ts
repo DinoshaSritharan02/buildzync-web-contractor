@@ -11,7 +11,7 @@ import { StateFeedbackComponent } from '../../shared/components/state-feedback/s
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge';
 import { DirectoryOrganisation } from './models/directory-contractor.model';
 
-const DEFAULT_COVER_IMAGE = '/assets/images/phase1/contractor_cover.png';
+const DEFAULT_COVER_IMAGE = '/assets/images/landing/hero_architecture.jpg';
 
 @Component({
   selector: 'app-landing-page',
@@ -73,6 +73,9 @@ export class LandingPage implements OnInit {
   readonly isLoading = signal<boolean>(false);
   readonly loadError = signal<string | null>(null);
   readonly skeletonSlots = [1, 2, 3] as const;
+  readonly heroPreviewImg = '/assets/images/landing/hero_architecture.jpg';
+  readonly heroStudioImg = '/assets/images/landing/hero_studio.jpg';
+  readonly promoShowcaseImg = '/assets/images/landing/promo_showcase.jpg';
 
   ngOnInit(): void {
     this.loadContractors();
@@ -108,7 +111,7 @@ export class LandingPage implements OnInit {
               ratingAvg: Number(item['ratingAvg'] ?? item['rating'] ?? 4.8),
               reviewCount: Number(item['reviewCount'] ?? 0),
               bio: String(item['bio'] ?? ''),
-              coverImageUrl: String(item['coverImageUrl'] ?? '/assets/images/phase1/contractor_cover.png'),
+              coverImageUrl: String(item['coverImageUrl'] ?? '/assets/images/landing/hero_architecture.jpg'),
               verificationState:
                 (item['verificationState'] as DirectoryOrganisation['verificationState']) ??
                 (item['verified'] === true ? 'Verified' : 'Pending Review'),

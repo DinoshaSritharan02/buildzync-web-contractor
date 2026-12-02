@@ -1,24 +1,29 @@
 <div class="supervisor-receipts-container">
   @if (!lockedProjectId()) {
-    <header class="bz-page-head flex-between mb-4">
-      <div>
-        <h1 class="bz-page-title">{{ 'supReceipts.title' | t }}</h1>
-        <p class="bz-page-sub text-xs text-muted">
-          {{ 'supReceipts.subtitle' | t }}
-        </p>
-      </div>
+    <header class="sup-hero mb-4">
+      <img src="/assets/images/landing/hero_studio.jpg" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+      <div class="sup-hero__scrim" aria-hidden="true"></div>
+      <div class="sup-hero__content flex-between flex-wrap gap-3">
+        <div>
+          <div class="bz-cmd-kicker">MATERIAL &amp; GATE ATTESTATION</div>
+          <h1 class="bz-page-title">{{ 'supReceipts.title' | t }}</h1>
+          <p class="bz-page-sub">
+            {{ 'supReceipts.subtitle' | t }}
+          </p>
+        </div>
 
-      <div class="site-selector-wrap">
-        <select
-          class="bz-select"
-          [ngModel]="siteFilter()"
-          (ngModelChange)="siteFilter.set($event)"
-        >
-          <option value="ALL">{{ 'supReceipts.allAssignedSites' | t }}</option>
-          @for (p of assignedProjects(); track p.id) {
-            <option [value]="p.id">{{ p.name }}</option>
-          }
-        </select>
+        <div class="site-selector-wrap">
+          <select
+            class="bz-select"
+            [ngModel]="siteFilter()"
+            (ngModelChange)="siteFilter.set($event)"
+          >
+            <option value="ALL">{{ 'supReceipts.allAssignedSites' | t }}</option>
+            @for (p of assignedProjects(); track p.id) {
+              <option [value]="p.id">{{ p.name }}</option>
+            }
+          </select>
+        </div>
       </div>
     </header>
   }

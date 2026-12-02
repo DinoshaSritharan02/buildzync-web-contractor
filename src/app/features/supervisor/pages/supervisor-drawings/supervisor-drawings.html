@@ -1,31 +1,33 @@
 <div class="supervisor-drawings-container">
   @if (!lockedProjectId()) {
     <!-- Top Command Header (Standalone /supervisor/drawings route) -->
-    <div class="bz-page-head flex-between flex-wrap mb-4" style="gap: 16px;">
-      <div>
-        <div class="flex-row" style="gap: 8px; align-items: center;">
-          <app-bz-icon name="file" [size]="22" style="color: var(--bz-orange, #ff6b00);" />
-          <h1 class="bz-page-title" style="margin: 0;">{{ 'supDrawings.title' | t }}</h1>
+    <header class="sup-hero mb-4">
+      <img src="/assets/images/landing/hero_architecture.jpg" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+      <div class="sup-hero__scrim" aria-hidden="true"></div>
+      <div class="sup-hero__content flex-between flex-wrap" style="gap: 16px;">
+        <div>
+          <div class="bz-cmd-kicker">ISSUED FOR CONSTRUCTION</div>
+          <h1 class="bz-page-title">{{ 'supDrawings.title' | t }}</h1>
+          <p class="bz-page-sub">
+            {{ 'supDrawings.subtitle' | t }}
+          </p>
         </div>
-        <p class="bz-page-sub" style="margin: 4px 0 0;">
-          {{ 'supDrawings.subtitle' | t }}
-        </p>
-      </div>
 
-      <div style="min-width: 220px;">
-        <select
-          class="bz-select"
-          style="width: 100%;"
-          [ngModel]="siteFilter()"
-          (ngModelChange)="siteFilter.set($event)"
-        >
-          <option value="ALL">{{ 'supDrawings.allAssignedSites' | t }}</option>
-          @for (p of assignedProjects(); track p.id) {
-            <option [value]="p.id">{{ p.name }}</option>
-          }
-        </select>
+        <div style="min-width: 220px;">
+          <select
+            class="bz-select"
+            style="width: 100%;"
+            [ngModel]="siteFilter()"
+            (ngModelChange)="siteFilter.set($event)"
+          >
+            <option value="ALL">{{ 'supDrawings.allAssignedSites' | t }}</option>
+            @for (p of assignedProjects(); track p.id) {
+              <option [value]="p.id">{{ p.name }}</option>
+            }
+          </select>
+        </div>
       </div>
-    </div>
+    </header>
   }
 
   <!-- Governance & Privacy Safeguard Banner -->

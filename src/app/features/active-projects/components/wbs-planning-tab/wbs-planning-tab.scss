@@ -17,10 +17,11 @@
 
 /* Inline form drawer */
 .inline-form-card {
-  background: var(--bz-surface-subtle);
-  border: 1px solid var(--bz-border-strong);
-  border-radius: var(--bz-radius-md);
-  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 8px 24px -18px rgba(11, 19, 36, 0.14);
 }
 
 .form-title {

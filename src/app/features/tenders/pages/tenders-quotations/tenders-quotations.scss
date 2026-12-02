@@ -2,6 +2,38 @@
 // TENDERS, DIRECT REQUESTS & AGREEMENTS — HIGH-END COMMERCIAL SAAS STYLES
 // ============================================================================
 
+.tenders-hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.tenders-hero__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  pointer-events: none;
+}
+
+.tenders-hero__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    95deg,
+    rgba(11, 19, 36, 0.92) 0%,
+    rgba(11, 19, 36, 0.78) 55%,
+    rgba(11, 19, 36, 0.45) 100%
+  );
+  pointer-events: none;
+}
+
+.tenders-hero__content {
+  position: relative;
+  z-index: 1;
+}
+
 .tenders-filter-row {
   display: flex;
   align-items: center;
@@ -217,10 +249,10 @@
 .inclusions-card,
 .exclusions-card,
 .bz-thread-card {
-  border-radius: 14px;
-  background: #FFF;
-  border: 1px solid var(--bz-border);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 8px 24px -18px rgba(11, 19, 36, 0.16);
 }
 
 .bz-section-panel,
@@ -228,24 +260,40 @@
 .bz-boq-actions,
 .inclusions-card,
 .exclusions-card {
-  padding: 18px 20px;
+  padding: 20px 22px;
 }
 
-.bz-schedule-bar { background: #F8FAFC; }
-.missing-scope-panel { background: #FFFDFD; border-color: #FECACA; border-left: 4px solid var(--bz-danger); }
-.bz-panel-kicker { font-size: 14.5px; font-weight: 800; color: var(--bz-navy); }
-.scope-summary-text { margin: 10px 0 16px; color: #334155; line-height: 1.65; font-size: 13.5px; white-space: pre-wrap; }
+.bz-boq-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bz-schedule-bar { background: #f8fafc; }
+.missing-scope-panel { background: #fffdfd; border-color: #fecaca; border-left: 4px solid var(--bz-danger); }
+.bz-panel-kicker { font-size: 15px; font-weight: 800; color: #0b1324; letter-spacing: -0.015em; }
+.scope-summary-text { margin: 10px 0 18px; color: #334155; line-height: 1.65; font-size: 13.5px; white-space: pre-wrap; }
 
 .bz-brief-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 16px;
-  background: #F8FAFC;
-  border-radius: 12px;
-  border: 1px solid var(--bz-border);
+  gap: 10px;
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.07);
 
-  > div { display: flex; flex-direction: column; gap: 3px; }
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 13px;
+    background: #ffffff;
+    border-radius: 10px;
+    border: 1px solid rgba(15, 23, 42, 0.06);
+  }
 }
 
 .bz-micro-lbl {
@@ -301,22 +349,67 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  padding: 8px 18px;
+  padding: 10px 18px;
   border-radius: 14px;
-  background: var(--bz-orange-soft);
-  border: 1px solid var(--bz-orange-border);
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border: 1px solid #fed7aa;
 
   span {
     font-size: 10.5px;
     font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--bz-orange);
+    letter-spacing: 0.06em;
+    color: #c2410c;
   }
   strong {
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 800;
-    color: var(--bz-navy);
+    color: #0b1324;
+  }
+}
+
+.bz-ai-panel {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f8faff 0%, #ffffff 100%);
+  border: 1px solid #dbe4ff;
+  box-shadow: 0 8px 22px -18px rgba(67, 56, 202, 0.25);
+
+  .flex-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .ai-badge {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .ai-strategy-select {
+    min-width: 230px;
+    border-radius: 10px;
+  }
+
+  label {
+    white-space: nowrap;
+  }
+
+  .ai-btn {
+    border-radius: 10px;
+    padding: 9px 18px;
+    font-weight: 700;
+    white-space: nowrap;
+    margin-left: auto;
   }
 }
 
@@ -360,6 +453,13 @@
 
 .inclusions-card { border-top: 3px solid var(--bz-success); }
 .exclusions-card { border-top: 3px solid var(--bz-danger); }
+
+.inclusions-card .flex-row,
+.exclusions-card .flex-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
 .chip-list { display: flex; flex-direction: column; gap: 6px; }
 

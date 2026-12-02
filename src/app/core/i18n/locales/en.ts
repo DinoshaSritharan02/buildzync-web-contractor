@@ -99,11 +99,10 @@ export const EN_TRANSLATIONS = {
     roleContractorPm: 'Contractor PM',
     roleGuest: 'Guest',
     portalTitleSupervisor: 'Site Operations & Execution Portal',
-    portalTitleContractor: 'Contractor Commercial & Operations Portal',
+    portalTitleContractor: 'Contractor Workspace',
     portalSubtitleSupervisor:
       'Assigned site execution, work tasks, crew attendance, daily logs & gate material receipts',
-    portalSubtitleContractor:
-      'Sri Lankan LKR commercial tenders, project execution, staff management & claims',
+    portalSubtitleContractor: 'Projects, tender requests and site operations',
     navSupervisorDashboard: 'Supervisor Dashboard',
     navAssignedSites: 'Assigned Sites',
     navFieldTasks: 'Field Tasks',

@@ -56,13 +56,6 @@
     <div class="flex-row gap-2 justify-end">
       <button
         type="button"
-        class="bz-btn bz-btn-ghost bz-btn-sm"
-        (click)="showAddMilestone.set(false)"
-      >
-        {{ 'wbs.cancel' | t }}
-      </button>
-      <button
-        type="button"
         class="bz-btn bz-btn-primary bz-btn-sm"
         [disabled]="!newMsTitle.trim()"
         (click)="createMilestone()"
@@ -170,12 +163,6 @@
                 }
               </select>
             </div>
-            <label class="form-label text-xs font-bold text-muted">{{ 'wbs.assigneeLbl' | t }}</label>
-            <select class="form-select" [(ngModel)]="newTaskAssignee">
-              @for (sup of availableSupervisors(); track sup.id) {
-                <option [value]="sup.name">{{ sup.name }}</option>
-              }
-            </select>
           </div>
           <div class="form-group">
             <label class="form-label text-xs font-bold text-muted">{{ 'wbs.scopeDescLbl' | t }}</label>
@@ -202,13 +189,6 @@
         </div>
 
         <div class="flex-row gap-2 justify-end">
-          <button
-            type="button"
-            class="bz-btn bz-btn-ghost bz-btn-sm"
-            (click)="showAddTask.set(false)"
-          >
-            {{ 'wbs.cancel' | t }}
-          </button>
           <button
             type="button"
             class="bz-btn bz-btn-primary bz-btn-sm"
@@ -331,8 +311,8 @@
             <p class="defect-note text-xs mb-0">{{ task.ownerIssueNote }}</p>
           </div>
 
-          <!-- AI Visual Pre-Check Box -->
-          <div class="ai-precheck-section mb-3">
+          <!-- AI Visual Pre-Check Box (shown when evidence photos exist) -->
+          <div class="ai-precheck-section mb-3" *ngIf="task.evidencePhotos && task.evidencePhotos.length > 0">
             <div class="ai-header flex-between mb-2">
               <div class="flex-row gap-2">
                 <span class="ai-kicker text-xs font-bold">
@@ -388,9 +368,10 @@
 
           <!-- PM Quality Gate Control Bar -->
           <div class="task-gate-bar flex-between pt-2 border-top" *ngIf="isPm()">
-            <div class="assignee-meta text-xs text-muted">
+            <div class="assignee-meta text-xs text-muted" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
               <span>{{ 'wbs.assignedToLbl' | t }} <strong>{{ task.assigneeName }}</strong></span>
-              <span class="ms-2">{{ 'wbs.dueLbl' | t }} <strong>{{ formatDate(task.dueDate) }}</strong></span>
+              <span aria-hidden="true">&middot;</span>
+              <span>{{ 'wbs.dueLbl' | t }} <strong>{{ formatDate(task.dueDate) }}</strong></span>
             </div>
 
             <div class="gate-actions flex-row gap-2">

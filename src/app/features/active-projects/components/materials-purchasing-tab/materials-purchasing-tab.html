@@ -19,56 +19,6 @@
       </div>
     </div>
 
-    <!-- Pipeline Filter Pills -->
-    <nav class="mat-pipeline-nav" [attr.aria-label]="'materials.navAria' | t">
-      <button
-        type="button"
-        class="mat-nav-pill"
-        [class.active]="activeFilter() === 'requests'"
-        (click)="setFilter('requests')"
-      >
-        <span class="pill-step-num">01</span>
-        <app-bz-icon name="clipboard" [size]="14" />
-        <span>{{ 'materials.step1Title' | t }}</span>
-        <span class="pill-count-badge">{{ matRequests().length }}</span>
-      </button>
-
-      <button
-        type="button"
-        class="mat-nav-pill"
-        [class.active]="activeFilter() === 'decisions'"
-        (click)="setFilter('decisions')"
-      >
-        <span class="pill-step-num">02</span>
-        <app-bz-icon name="spark" [size]="14" />
-        <span>{{ 'materials.step2Title' | t }}</span>
-        <span class="pill-count-badge">1</span>
-      </button>
-
-      <button
-        type="button"
-        class="mat-nav-pill"
-        [class.active]="activeFilter() === 'pos'"
-        (click)="setFilter('pos')"
-      >
-        <span class="pill-step-num">03</span>
-        <app-bz-icon name="file" [size]="14" />
-        <span>{{ 'materials.step3Title' | t }}</span>
-        <span class="pill-count-badge">{{ purchaseOrders().length }}</span>
-      </button>
-
-      <button
-        type="button"
-        class="mat-nav-pill"
-        [class.active]="activeFilter() === 'receipts'"
-        (click)="setFilter('receipts')"
-      >
-        <span class="pill-step-num">04</span>
-        <app-bz-icon name="truck" [size]="14" />
-        <span>{{ 'materials.step4Title' | t }}</span>
-        <span class="pill-count-badge">{{ receipts().length }}</span>
-      </button>
-    </nav>
   </header>
 
   <!-- KPI Summary Ribbon -->

@@ -101,11 +101,10 @@ export const TA_TRANSLATIONS: DeepTranslationTree<typeof EN_TRANSLATIONS> = {
     roleContractorPm: 'ஒப்பந்ததாரர் திட்ட மேலாளர்',
     roleGuest: 'விருந்தினர்',
     portalTitleSupervisor: 'தள செயல்பாடுகள் மற்றும் நிறைவேற்றத் தளம்',
-    portalTitleContractor: 'ஒப்பந்ததாரர் வணிக மற்றும் செயல்பாட்டுத் தளம்',
+    portalTitleContractor: 'ஒப்பந்ததாரர் பணித்தளம்',
     portalSubtitleSupervisor:
       'ஒதுக்கப்பட்ட தள செயல்பாடு, பணிகள், தொழிலாளர் வருகை, தினசரிப் பதிவுகள் மற்றும் பொருள் வரவுகள்',
-    portalSubtitleContractor:
-      'இலங்கை LKR வணிக டெண்டர்கள், திட்ட செயல்பாடு, பணியாளர் நிர்வாகம் மற்றும் கோரிக்கைகள்',
+    portalSubtitleContractor: 'திட்டங்கள், டெண்டர் கோரிக்கைகள் மற்றும் தளப் பணிகள்',
     navSupervisorDashboard: 'மேற்பார்வையாளர் முகப்பு',
     navAssignedSites: 'ஒதுக்கப்பட்ட தளங்கள்',
     navFieldTasks: 'களப் பணிகள்',

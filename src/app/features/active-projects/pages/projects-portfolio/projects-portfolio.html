@@ -1,19 +1,23 @@
 <div class="portfolio-container">
   <!-- Command Header -->
-  <header class="bz-cmd-banner mb-4">
-    <div class="bz-cmd-kicker">{{ 'portfolio.kicker' | t }}</div>
-    <div class="flex-between">
-      <div>
-        <h1 class="bz-page-title">{{ 'portfolio.pageTitle' | t }}</h1>
-        <p class="bz-page-sub">
-          {{ 'portfolio.pageSub' | t }}
-        </p>
-      </div>
-      <div class="header-badge" *ngIf="auth.isSupervisor()">
-        <span class="supervisor-pill">
-          <app-bz-icon name="user" [size]="14" />
-          {{ 'portfolio.supervisorModeBadge' | t }}
-        </span>
+  <header class="bz-cmd-banner portfolio-hero mb-4">
+    <img src="/assets/images/landing/promo_showcase.jpg" alt="" aria-hidden="true" fetchpriority="high" class="portfolio-hero__bg" />
+    <div class="portfolio-hero__scrim" aria-hidden="true"></div>
+    <div class="portfolio-hero__content">
+      <div class="bz-cmd-kicker">{{ 'portfolio.kicker' | t }}</div>
+      <div class="flex-between">
+        <div>
+          <h1 class="bz-page-title">{{ 'portfolio.pageTitle' | t }}</h1>
+          <p class="bz-page-sub">
+            {{ 'portfolio.pageSub' | t }}
+          </p>
+        </div>
+        <div class="header-badge" *ngIf="auth.isSupervisor()">
+          <span class="supervisor-pill">
+            <app-bz-icon name="user" [size]="14" />
+            {{ 'portfolio.supervisorModeBadge' | t }}
+          </span>
+        </div>
       </div>
     </div>
   </header>
