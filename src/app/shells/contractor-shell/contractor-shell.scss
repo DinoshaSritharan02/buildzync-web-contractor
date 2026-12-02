@@ -191,58 +191,58 @@
 }
 
 .bz-topbar {
-  border-bottom: 1px solid var(--bz-border);
-  padding: 12px 24px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+  padding: 12px 26px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--bz-glass);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 4px 22px -18px rgba(11, 19, 36, 0.18);
 }
 
 .bz-topbar-title {
   font-weight: 800;
-  color: var(--bz-navy);
-  font-size: 15px;
-  letter-spacing: -0.015em;
+  color: #0b1324;
+  font-size: 15.5px;
+  letter-spacing: -0.02em;
   line-height: 1.25;
 }
 
 .bz-topbar-subtitle {
-  font-size: var(--bz-font-size-xs);
-  color: var(--bz-text-muted);
+  font-size: 12px;
+  color: #64748b;
   margin-top: 2px;
 }
 
 .bz-topbar-divider {
   width: 1px;
-  height: 22px;
-  background: var(--bz-border-strong);
-  opacity: 0.6;
+  height: 20px;
+  background: rgba(15, 23, 42, 0.12);
 }
 
 .bz-icon-notif-btn {
   position: relative;
   width: 36px;
   height: 36px;
-  border-radius: 9px;
-  border: 1px solid var(--bz-border);
-  background: var(--bz-surface);
-  color: var(--bz-text-secondary);
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #334155;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
 
   &:hover {
-    background: var(--bz-surface-subtle);
-    color: var(--bz-navy);
-    border-color: var(--bz-border-strong);
+    transform: translateY(-1px);
+    background: rgba(15, 23, 42, 0.06);
+    color: #0b1324;
   }
 }
 
@@ -267,17 +267,17 @@
 .bz-icon-profile-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 3px 10px 3px 4px;
-  border-radius: var(--bz-radius-full);
-  border: 1px solid var(--bz-border);
-  background: var(--bz-surface);
+  justify-content: center;
+  padding: 2px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
-    border-color: var(--bz-border-strong);
-    background: var(--bz-surface-subtle);
+    transform: translateY(-1px);
+    box-shadow: 0 0 0 3px rgba(233, 91, 12, 0.16);
   }
 }
 
