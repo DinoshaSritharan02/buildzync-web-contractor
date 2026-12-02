@@ -68,7 +68,7 @@ describe('Server Data States (Loading Skeletons, Error Retry & Empty Fallbacks)'
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('.bz-skeleton-card').length).toBe(2);
+    expect(el.querySelectorAll('.bz-skeleton-card').length).toBe(4);
 
     const req = httpTesting.expectOne('/v1/contractor/dashboard');
     req.flush({ error: 'Down' }, { status: 500, statusText: 'Server Error' });
