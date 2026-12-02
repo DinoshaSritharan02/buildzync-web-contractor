@@ -18,13 +18,7 @@
   box-shadow: 0 14px 32px -22px rgba(11, 19, 36, 0.5);
   display: flex;
   flex-direction: column;
-  gap: 14px;
-
-  @media (min-width: 1024px) {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-  }
+  gap: 16px;
 }
 
 .mat-icon-circle {
@@ -74,45 +68,48 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
 }
 
 .mat-nav-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
+  gap: 7px;
+  padding: 7px 14px;
   font-size: 0.8125rem;
   font-weight: 600;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.08);
   color: #e2e8f0;
   cursor: pointer;
   transition: all 0.15s ease;
 
   &:hover {
-    background: #f8fafc;
-    border-color: #cbd5e1;
-    color: #0f172a;
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ffffff;
   }
 
   &.active {
-    background: #0f172a;
-    color: #fff;
-    border-color: #0f172a;
+    background: #ea580c;
+    color: #ffffff;
+    border-color: #ea580c;
 
-    .pill-step-num { background: rgba(255, 255, 255, 0.2); color: #fff; }
-    .pill-count-badge { background: #fff; color: #0f172a; }
+    .pill-step-num { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    .pill-count-badge { background: #ffffff; color: #ea580c; }
   }
 }
 
 .pill-step-num, .pill-count-badge {
   font-size: 0.6875rem;
   font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #f1f5f9;
-  color: #64748b;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
 }
 
 .kpi-grid {
