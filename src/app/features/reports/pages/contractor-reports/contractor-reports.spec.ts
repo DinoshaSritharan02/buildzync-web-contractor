@@ -67,6 +67,7 @@ describe('ContractorReportsComponent', () => {
   let httpTesting: HttpTestingController;
 
   const setupComponent = async (authenticated = true) => {
+    sessionStorage.removeItem('buildzync_contractor_user');
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [ContractorReportsComponent],

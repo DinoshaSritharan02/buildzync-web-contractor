@@ -244,4 +244,27 @@ describe('AgreementsService (M3-04)', () => {
     expect(service.isDualConfirmed()).toBe(false);
     expect(service.successMsg()).toContain('Awaiting Project Owner signature');
   });
+
+  it('should surface real HTTP 500 errors on confirmAgreement instead of fabricating fake activation', async () => {
+    await firstValueFrom(service.loadAgreementForTender('inv_apex_lakeside'));
+
+    const request: ContractorAgreementConfirmRequest = {
+      agreementId: 'agr_lake_2026_01',
+      expectedVersion: 1,
+      signatoryName: 'Kamal Perera',
+      timestamp: new Date().toISOString(),
+      legalAcknowledgment: true,
+    };
+
+    const promise = firstValueFrom(service.confirmAgreement(request));
+
+    const req = httpTesting.expectOne('/v1/contractor/agreements/agr_lake_2026_01/sign');
+    expect(req.request.withCredentials).toBe(true);
+    req.flush({ detail: 'Database transaction failed' }, { status: 500, statusText: 'Server Error' });
+
+    const res = await promise;
+    expect(res.success).toBe(false);
+    expect(service.activeAgreement()?.isActivated).toBe(false);
+    expect(service.errorMsg()).toContain('Database transaction failed');
+  });
 });

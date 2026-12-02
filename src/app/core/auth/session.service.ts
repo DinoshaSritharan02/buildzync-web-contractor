@@ -133,7 +133,7 @@ export class SessionService {
    */
   async signOut(): Promise<void> {
     try {
-      const csrf = this._csrfToken();
+      const csrf = this._csrfToken() ?? (await firstValueFrom(this.ensureCsrf()));
       const headers: Record<string, string> = {};
       if (csrf) {
         headers['X-CSRF-Token'] = csrf;

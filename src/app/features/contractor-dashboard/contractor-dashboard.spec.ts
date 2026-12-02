@@ -79,6 +79,7 @@ describe('ContractorDashboard', () => {
 
   afterEach(() => {
     httpTesting.verify();
+    sessionStorage.removeItem('buildzync_contractor_user');
   });
 
   it('should create', () => {
@@ -108,6 +109,7 @@ describe('ContractorDashboard', () => {
   });
 
   it('should render empty state and no mock projects or fake user identity when unauthenticated', () => {
+    sessionStorage.removeItem('buildzync_contractor_user');
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [ContractorDashboard],

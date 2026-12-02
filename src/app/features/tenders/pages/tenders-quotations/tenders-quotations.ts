@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TendersService } from '../../services/tenders.service';
@@ -52,7 +52,7 @@ import { AgreementConfirmModalComponent } from '../../../agreements/components/a
   templateUrl: './tenders-quotations.html',
   styleUrl: './tenders-quotations.scss',
 })
-export class TendersQuotationsComponent implements OnInit {
+export class TendersQuotationsComponent implements OnInit, OnDestroy {
   readonly tendersService = inject(TendersService);
   readonly quotationsService = inject(QuotationsService);
   readonly companyAiService = inject(CompanyAiService);
@@ -61,6 +61,12 @@ export class TendersQuotationsComponent implements OnInit {
   readonly companyProfileService = inject(CompanyProfileService);
   readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
+  private livePollHandle: ReturnType<typeof setInterval> | null = null;
+  private readonly visibilityHandler = (): void => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+      this.silentLiveSync();
+    }
+  };
 
   readonly formatDt = formatDateShort;
   readonly formatMoney = formatLkr;
@@ -261,6 +267,32 @@ export class TendersQuotationsComponent implements OnInit {
         this.agreementsService.loadAgreementForTender(nextId).subscribe();
       }
     });
+
+    // Live polling every 12 seconds so Owner awards & dual agreement signatures reflect in real time
+    if (typeof window !== 'undefined' && this.authContext.isAuthenticated()) {
+      this.livePollHandle = setInterval(() => this.silentLiveSync(), 12000);
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', this.visibilityHandler);
+      }
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.livePollHandle) {
+      clearInterval(this.livePollHandle);
+      this.livePollHandle = null;
+    }
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.visibilityHandler);
+    }
+  }
+
+  private silentLiveSync(): void {
+    if (!this.authContext.isAuthenticated()) return;
+    const activeId = this.selectedTenderId();
+    if (activeId) {
+      this.agreementsService.loadAgreementForTender(activeId, undefined, { silent: true }).subscribe();
+    }
   }
 
   selectInvitation(id: string): void {

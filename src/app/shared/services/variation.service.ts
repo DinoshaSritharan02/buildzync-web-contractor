@@ -39,19 +39,46 @@ export class VariationService {
   // Reactive state
   readonly variations = signal<VariationOrder[]>([]);
   readonly serverBaselineContractLkr = signal<number | null>(null);
+  readonly serverOriginalDurationDays = signal<number | null>(null);
+  readonly serverOriginalTargetDate = signal<string | null>(null);
+  private readonly hasLiveProjectContext = signal<boolean>(false);
+  private loadedProjectId: string | null = null;
   private useFixturesOnly = false;
 
   loadProjectVariations(projectId: string): void {
     if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
+    this.hasLiveProjectContext.set(true);
+    if (this.loadedProjectId !== projectId) {
+      this.loadedProjectId = projectId;
+      this.serverBaselineContractLkr.set(null);
+      this.serverOriginalDurationDays.set(null);
+      this.serverOriginalTargetDate.set(null);
+    }
     this.http
-      .get<{ items?: VariationOrder[]; baselineContractLkr?: number }>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/variations`, {
+      .get<{
+        items?: VariationOrder[];
+        originalContractValueLkr?: number;
+        baselineContractLkr?: number;
+        originalDurationDays?: number;
+        originalTargetCompletionDate?: string;
+      }>(`/v1/contractor/projects/${encodeURIComponent(projectId)}/variations`, {
         withCredentials: true,
       })
       .subscribe({
         next: (res) => {
           if (res?.items) this.variations.set(res.items);
-          if (typeof res?.baselineContractLkr === 'number' && res.baselineContractLkr > 0) {
-            this.serverBaselineContractLkr.set(res.baselineContractLkr);
+          const contractVal =
+            typeof res?.originalContractValueLkr === 'number'
+              ? res.originalContractValueLkr
+              : res?.baselineContractLkr;
+          if (typeof contractVal === 'number' && contractVal >= 0) {
+            this.serverBaselineContractLkr.set(contractVal);
+          }
+          if (typeof res?.originalDurationDays === 'number' && res.originalDurationDays > 0) {
+            this.serverOriginalDurationDays.set(res.originalDurationDays);
+          }
+          if (typeof res?.originalTargetCompletionDate === 'string' && res.originalTargetCompletionDate.trim()) {
+            this.serverOriginalTargetDate.set(res.originalTargetCompletionDate.trim());
           }
         },
         error: () => {
@@ -98,14 +125,23 @@ export class VariationService {
       0,
     );
 
-    const baselineLkr = this.serverBaselineContractLkr() ?? this.originalContractValueLkr;
+    const baselineLkr =
+      this.serverBaselineContractLkr() ??
+      (this.hasLiveProjectContext() ? 0 : this.originalContractValueLkr);
+    const baseDurationDays =
+      this.serverOriginalDurationDays() ?? this.originalDurationDays;
+    const baseTargetDate =
+      this.serverOriginalTargetDate() ?? this.originalTargetCompletionDate;
+
     const revisedContractValueLkr = baselineLkr + approvedVariationsCostLkr;
-    const revisedDurationDays = this.originalDurationDays + approvedScheduleExtensionDays;
+    const revisedDurationDays = baseDurationDays + approvedScheduleExtensionDays;
 
     // Calculate revised target date by adding days to original target date
-    const origDate = new Date(this.originalTargetCompletionDate);
+    const origDate = new Date(baseTargetDate);
     origDate.setDate(origDate.getDate() + approvedScheduleExtensionDays);
-    const revisedTargetCompletionDate = origDate.toISOString().slice(0, 10);
+    const revisedTargetCompletionDate = Number.isNaN(origDate.getTime())
+      ? baseTargetDate
+      : origDate.toISOString().slice(0, 10);
 
     const pendingOwnerDecisionsCount = list.filter((v) => v.status === 'Submitted').length;
     const draftCount = list.filter((v) => v.status === 'Draft').length;
@@ -114,10 +150,10 @@ export class VariationService {
       originalContractValueLkr: baselineLkr,
       approvedVariationsCostLkr,
       revisedContractValueLkr,
-      originalDurationDays: this.originalDurationDays,
+      originalDurationDays: baseDurationDays,
       approvedScheduleExtensionDays,
       revisedDurationDays,
-      originalTargetCompletionDate: this.originalTargetCompletionDate,
+      originalTargetCompletionDate: baseTargetDate,
       revisedTargetCompletionDate,
       appliedVariationsCount: appliedVariations.length,
       pendingOwnerDecisionsCount,

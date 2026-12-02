@@ -42,6 +42,7 @@ describe('Auth and Role Guards', () => {
   };
 
   beforeEach(() => {
+    sessionStorage.removeItem('buildzync_contractor_user');
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), AuthContextService],

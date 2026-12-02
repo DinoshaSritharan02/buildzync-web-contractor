@@ -13,12 +13,14 @@ describe('ContractorShell', () => {
   let authContext: AuthContextService;
 
   beforeEach(async () => {
+    sessionStorage.removeItem('buildzync_contractor_user');
     await TestBed.configureTestingModule({
       imports: [ContractorShell],
       providers: [
         provideRouter([]),
         provideHttpClient(),
-        provideHttpClientTesting(),        AuthContextService,
+        provideHttpClientTesting(),
+        AuthContextService,
       ],
     }).compileComponents();
 
@@ -28,6 +30,10 @@ describe('ContractorShell', () => {
     authContext.setUser(TEST_CONTRACTOR_PM_USER);
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    sessionStorage.removeItem('buildzync_contractor_user');
   });
 
   it('should create', () => {
@@ -95,11 +101,13 @@ describe('ContractorShell', () => {
   });
 
   it('should not render mock notifications or fallback PM identity when unauthenticated in prod mode', () => {
+    sessionStorage.removeItem('buildzync_contractor_user');
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [ContractorShell],
       providers: [
-        provideRouter([]),        AuthContextService,
+        provideRouter([]),
+        AuthContextService,
       ],
     });
     const prodFixture = TestBed.createComponent(ContractorShell);

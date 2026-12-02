@@ -47,6 +47,7 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
   };
 
   beforeEach(async () => {
+    sessionStorage.removeItem('buildzync_contractor_user');
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [AuthWorkspaceComponent],

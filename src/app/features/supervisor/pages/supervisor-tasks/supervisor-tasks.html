@@ -155,7 +155,7 @@
 
   <!-- TASK CARDS LIST -->
   <main class="bz-tasks-content">
-    @if (isLoading() && filteredTasks().length === 0) {
+    @if (isLoading() && siteScopedTasks().length === 0) {
       <div class="bz-tasks-grid" aria-busy="true">
         @for (slot of skeletonSlots; track slot) {
           <div class="bz-skeleton-card">
@@ -169,7 +169,7 @@
           </div>
         }
       </div>
-    } @else if (loadError() && filteredTasks().length === 0) {
+    } @else if (loadError() && siteScopedTasks().length === 0) {
       <app-state-feedback
         state="error"
         [title]="'shared.serverUnavailableTitle' | t"
