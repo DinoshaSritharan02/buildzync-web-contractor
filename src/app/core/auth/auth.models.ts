@@ -55,6 +55,7 @@ export interface GoogleExchangeRequest {
   idToken?: string;
   code?: string;
   nonce?: string;
+  replaceOldestSession?: boolean;
 }
 
 export interface GoogleExchangeResponse {
@@ -112,6 +113,7 @@ export interface SignInResponse {
   userId?: string;
   redirectTo?: string;
   error?: string;
+  sessionLimitReached?: boolean;
   activated?: boolean;
   onboardingTicket?: string;
   onboardingEmail?: string;

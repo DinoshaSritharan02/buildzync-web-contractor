@@ -160,7 +160,7 @@
 
   <!-- TASK CARDS LIST -->
   <main class="bz-tasks-content">
-    @if (isLoading() && filteredTasks().length === 0) {
+    @if (isLoading() && siteScopedTasks().length === 0) {
       <div class="bz-tasks-grid" aria-busy="true">
         @for (slot of skeletonSlots; track slot) {
           <div class="bz-skeleton-card">

@@ -35,7 +35,7 @@
 
 <!-- Top Live Calibration Summary KPIs -->
 <div class="bz-grid bz-grid-4 vault-kpi-grid mb-4">
-  <div class="vault-kpi-card vault-kpi-card--navy">
+  <div class="bz-card-compact vault-kpi-card vault-kpi-card--navy">
     <div class="bz-micro-lbl">{{ 'aiVault.kpiBaseRate' | t }}</div>
     <div class="vault-kpi-val" style="color: #0b1324;">
       {{ formatMoney(baseRatePerSqFt()) }}<span class="text-xs text-muted">{{ 'aiVault.perSqFt' | t }}</span>
@@ -43,7 +43,7 @@
     <div class="text-xs text-muted mt-1">{{ pricingStyleLabel() }}</div>
   </div>
 
-  <div class="vault-kpi-card vault-kpi-card--orange">
+  <div class="bz-card-compact vault-kpi-card vault-kpi-card--orange">
     <div class="bz-micro-lbl">{{ 'aiVault.kpiTargetMargin' | t }}</div>
     <div class="vault-kpi-val" style="color: #ea580c;">
       {{ rateCardForm.controls.overheadPct.value }}% + {{ rateCardForm.controls.targetProfitMarginPct.value }}%
@@ -51,7 +51,7 @@
     <div class="text-xs text-muted mt-1">{{ 'aiVault.netMarginStrategy' | t }}</div>
   </div>
 
-  <div class="vault-kpi-card vault-kpi-card--indigo">
+  <div class="bz-card-compact vault-kpi-card vault-kpi-card--indigo">
     <div class="bz-micro-lbl">{{ 'aiVault.kpiIndexedDocs' | t }}</div>
     <div class="vault-kpi-val" style="color: #4338ca;">
       {{ 'aiVault.filesCount' | t: { count: indexedDocsCount() } }}
@@ -59,7 +59,7 @@
     <div class="text-xs text-muted mt-1">{{ 'aiVault.pastBoqsRateCards' | t }}</div>
   </div>
 
-  <div class="vault-kpi-card vault-kpi-card--emerald">
+  <div class="bz-card-compact vault-kpi-card vault-kpi-card--emerald">
     <div class="bz-micro-lbl">{{ 'aiVault.kpiSampleDraft' | t }}</div>
     <div class="vault-kpi-val" style="color: #059669;">
       {{ formatCompact(sampleQuotePreviewLkr()) }}

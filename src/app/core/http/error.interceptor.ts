@@ -15,10 +15,17 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const sessionService = inject(SessionService);
   const apiConfig = inject(API_CONFIG);
 
+  const trimmedBaseUrl = apiConfig.baseUrl.replace(/\/+$/, '');
+  const isAbsoluteBaseUrl =
+    trimmedBaseUrl.startsWith('http://') || trimmedBaseUrl.startsWith('https://');
+  const apiOrigin = isAbsoluteBaseUrl ? trimmedBaseUrl.replace(/\/v1$/, '') : '';
+
   const shouldPrependBaseUrl =
     !req.url.startsWith('http://') &&
     !req.url.startsWith('https://') &&
     !req.url.startsWith('/');
+  const shouldPrependOriginToV1 =
+    isAbsoluteBaseUrl && (req.url === '/v1' || req.url.startsWith('/v1/'));
 
   const token = authContext.accessToken();
   const isAuthPublicEndpoint =
@@ -27,11 +34,15 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     req.url.includes('/auth/google/') ||
     req.url.includes('/auth/recovery/');
 
-  let normalizedReq = shouldPrependBaseUrl
+  let normalizedReq = shouldPrependOriginToV1
     ? req.clone({
-        url: `${apiConfig.baseUrl.replace(/\/+$/, '')}/${req.url.replace(/^\/+/, '')}`,
+        url: `${apiOrigin}${req.url}`,
       })
-    : req;
+    : shouldPrependBaseUrl
+      ? req.clone({
+          url: `${trimmedBaseUrl}/${req.url.replace(/^\/+/, '')}`,
+        })
+      : req;
 
   if (token && !normalizedReq.headers.has('Authorization') && !isAuthPublicEndpoint) {
     normalizedReq = normalizedReq.clone({

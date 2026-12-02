@@ -46,6 +46,7 @@ describe('SessionService', () => {
 
   afterEach(() => {
     httpTestingController.verify();
+    sessionStorage.removeItem('buildzync_contractor_user');
   });
 
   it('bootstrapCsrf should issue GET /v1/auth/session/csrf with withCredentials: true and cache the token', async () => {
@@ -134,6 +135,27 @@ describe('SessionService', () => {
     expect(signoutReq.request.method).toBe('POST');
     expect(signoutReq.request.withCredentials).toBe(true);
     expect(signoutReq.request.headers.get('X-CSRF-Token')).toBe('signout_csrf');
+    signoutReq.flush({});
+
+    await signOutPromise;
+    expect(authContext.isAuthenticated()).toBe(false);
+    expect(service.csrfToken()).toBeNull();
+  });
+
+  it('signOut should bootstrap CSRF when unprimed before calling POST /v1/auth/sign-out', async () => {
+    const signOutPromise = service.signOut();
+
+    const csrfReq = httpTestingController.expectOne('/v1/auth/session/csrf');
+    expect(csrfReq.request.method).toBe('GET');
+    expect(csrfReq.request.withCredentials).toBe(true);
+    csrfReq.flush({ csrfToken: 'lazy_signout_csrf' });
+
+    await Promise.resolve();
+
+    const signoutReq = httpTestingController.expectOne('/v1/auth/sign-out');
+    expect(signoutReq.request.method).toBe('POST');
+    expect(signoutReq.request.withCredentials).toBe(true);
+    expect(signoutReq.request.headers.get('X-CSRF-Token')).toBe('lazy_signout_csrf');
     signoutReq.flush({});
 
     await signOutPromise;

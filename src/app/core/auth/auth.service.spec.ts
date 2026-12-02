@@ -36,6 +36,7 @@ describe('AuthService — Production Google Boundary & Cookie Credentials', () =
   let http: HttpTestingController;
 
   beforeEach(() => {
+    sessionStorage.removeItem('buildzync_contractor_user');
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -54,7 +55,10 @@ describe('AuthService — Production Google Boundary & Cookie Credentials', () =
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    sessionStorage.removeItem('buildzync_contractor_user');
+  });
 
   it('does not send an email-derived fake attempt or Google token outside dev mode', async () => {
     const result = await service.continueWithGoogle('person@example.com');

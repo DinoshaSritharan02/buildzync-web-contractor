@@ -164,9 +164,23 @@
           }
         } @else {
           @if (errorMsg()) {
-            <div class="bz-banner bz-banner--danger mb-3">
+            <div class="bz-banner bz-banner--danger mb-3" style="align-items: flex-start;">
               <app-bz-icon name="alert" [size]="18" />
-              <div>{{ errorMsg() }}</div>
+              <div style="flex: 1;">
+                <div>{{ errorMsg() }}</div>
+                @if (sessionLimitReached() && mode() === 'signin') {
+                  <div style="margin-top: 10px;">
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-navy bz-btn-sm"
+                      [disabled]="isSubmitting() || isGoogleLoading()"
+                      (click)="replaceOldestSessionAndSignIn()"
+                    >
+                      {{ (isSubmitting() || isGoogleLoading()) ? 'Signing out oldest device…' : 'Sign out oldest device & sign in' }}
+                    </button>
+                  </div>
+                }
+              </div>
             </div>
           }
           @if (infoMsg()) {

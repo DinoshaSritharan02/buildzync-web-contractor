@@ -28,6 +28,12 @@ export class ContractorProjectsService {
   readonly isLoading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
 
+  private normalizeProject(p: Project): Project {
+    const raw = (p?.status ?? 'ACTIVE').toString().trim().toUpperCase();
+    const status = (raw === 'AGREEMENT_PENDING' ? 'AGREEMENT' : raw) as Project['status'];
+    return { ...p, status };
+  }
+
   loadProjects(): Observable<Project[]> {
     if (!this.http) {
       return of(this.projects());
@@ -35,7 +41,7 @@ export class ContractorProjectsService {
     this.isLoading.set(true);
     this.error.set(null);
     return this.http.get<ProjectsListResponse>('/v1/contractor/projects', { withCredentials: true }).pipe(
-      map((res) => res?.items ?? []),
+      map((res) => (res?.items ?? []).map((p) => this.normalizeProject(p))),
       tap((items) => {
         this.projects.set(items);
         this.isLoading.set(false);
@@ -61,11 +67,12 @@ export class ContractorProjectsService {
       .pipe(
         tap((res) => {
           if (res?.project) {
+            const normalized = this.normalizeProject(res.project);
             this.projects.update((list) => {
-              const exists = list.some((p) => p.id === res.project.id);
+              const exists = list.some((p) => p.id === normalized.id);
               return exists
-                ? list.map((p) => (p.id === res.project.id ? res.project : p))
-                : [res.project, ...list];
+                ? list.map((p) => (p.id === normalized.id ? normalized : p))
+                : [normalized, ...list];
             });
           }
           if (res?.milestones) {

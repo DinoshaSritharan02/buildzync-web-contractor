@@ -248,5 +248,63 @@ describe('QuotationsService (M2-10 BOQ & Quotations Engine)', () => {
       expect(getReq.request.method).toBe('GET');
       getReq.flush([{ id: 'c1', quotationId: 'q_test_1', messageText: 'Delivery confirmed' }]);
     });
+
+    it('should omit estimatedDurationDays and chain saveDraft -> submitQuotation with real server quotationId in live mode', async () => {
+      // Fresh non-fixture service instance
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          QuotationsService,
+          AuthContextService,
+          provideHttpClient(),
+          provideHttpClientTesting(),
+        ],
+      });
+      const liveService = TestBed.inject(QuotationsService);
+      const liveAuth = TestBed.inject(AuthContextService);
+      const liveHttp = TestBed.inject(HttpTestingController);
+      liveAuth.setUser(TEST_CONTRACTOR_PM_USER);
+
+      liveService.setActiveTenderId('tin_live_001');
+      liveService.saveDraft(
+        'tin_live_001',
+        {
+          durationMonths: 8,
+          proposedStartDate: '2026-12-15',
+          proposedEndDate: '2027-08-15',
+          validityDate: '2026-12-30',
+          lineItems: [{ id: 'li_1', title: 'Substructure', description: 'Piling', amountLkr: 350000 }],
+        },
+        { skipHttp: true },
+      );
+      liveService.submitQuotation('tin_live_001', 1, 1);
+
+      const createReq = liveHttp.expectOne('/v1/contractor/tenders/tin_live_001/quotes');
+      expect(createReq.request.method).toBe('POST');
+      expect(createReq.request.body.estimatedDurationDays).toBeUndefined();
+      expect(createReq.request.body.proposedDurationMonths).toBe(8);
+      createReq.flush({ quotationId: 'quo_server_999', versionNo: 1, eTag: '"1"', status: 'Draft' });
+
+      await Promise.resolve();
+      await Promise.resolve();
+      await new Promise((r) => setTimeout(r, 0));
+
+      const submitReq = liveHttp.expectOne('/v1/contractor/quotations/quo_server_999/submit');
+      expect(submitReq.request.method).toBe('POST');
+      expect(submitReq.request.headers.get('If-Match')).toBe('"1"');
+      submitReq.flush({
+        quotationId: 'quo_server_999',
+        versionNo: 1,
+        status: 'Submitted',
+        eTag: '"2"',
+        submittedAt: '2026-12-01T01:00:00Z',
+      });
+
+      await new Promise((r) => setTimeout(r, 0));
+      expect(liveService.currentQuotation()?.id).toBe('quo_server_999');
+      expect(liveService.currentQuotation()?.status).toBe('Submitted');
+      expect(liveService.successMsg()).toContain('formally submitted');
+      liveHttp.verify();
+    });
   });
 });

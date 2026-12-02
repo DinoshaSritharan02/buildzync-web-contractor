@@ -32,7 +32,7 @@ export function parseHttpError(status: number, errorBody: unknown): ApiError {
       status,
       title: (err['title'] as string) || getDefaultTitleForStatus(status),
       detail: (err['detail'] as string) || (err['message'] as string),
-      code: err['code'] as string | undefined,
+      code: (err['errorCode'] as string | undefined) || (err['code'] as string | undefined),
       traceId: (err['traceId'] as string | undefined) || (err['trace_id'] as string | undefined),
       type: err['type'] as string | undefined,
       instance: err['instance'] as string | undefined,

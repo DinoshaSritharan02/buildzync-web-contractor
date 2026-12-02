@@ -27,6 +27,8 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   readonly mode = signal<AuthMode>('signin');
   readonly errorMsg = signal('');
   readonly infoMsg = signal('');
+  readonly sessionLimitReached = signal(false);
+  readonly sessionLimitSource = signal<'password' | 'google'>('password');
   readonly isSubmitting = signal(false);
   readonly isGoogleLoading = signal(false);
 
@@ -169,6 +171,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   switchMode(next: AuthMode): void {
     this.errorMsg.set('');
     this.infoMsg.set('');
+    this.sessionLimitReached.set(false);
     this.mode.set(next);
     if (next === 'otp') {
       this.editingOtpEmail.set(false);
@@ -221,20 +224,26 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         void this.router.navigateByUrl(res.redirectTo);
         return;
       }
+      this.sessionLimitReached.set(!!res.sessionLimitReached);
+      if (res.sessionLimitReached) {
+        this.sessionLimitSource.set('google');
+      }
       this.errorMsg.set(res.error || this.i18n.t('auth.errGoogleFailed'));
       return;
     }
+    this.sessionLimitReached.set(false);
     if (res.redirectTo) {
       void this.router.navigateByUrl(res.redirectTo);
     }
   }
 
-  async startGoogleSignIn(): Promise<void> {
+  async startGoogleSignIn(replaceOldestSession = false): Promise<void> {
     this.errorMsg.set('');
     this.infoMsg.set('');
+    this.sessionLimitReached.set(false);
     this.isGoogleLoading.set(true);
     try {
-      const res = await this.authService.continueWithGoogle();
+      const res = await this.authService.continueWithGoogle(undefined, replaceOldestSession);
       this.handleGoogleResult(res);
     } finally {
       this.isGoogleLoading.set(false);
@@ -279,9 +288,10 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     }
   }
 
-  async submitSignIn(): Promise<void> {
+  async submitSignIn(replaceOldestSession = false): Promise<void> {
     this.errorMsg.set('');
     this.infoMsg.set('');
+    this.sessionLimitReached.set(false);
 
     if (!this.loginEmail.trim() || !this.loginEmail.includes('@')) {
       this.errorMsg.set(this.i18n.t('auth.errValidEmail'));
@@ -295,7 +305,11 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
 
     this.isSubmitting.set(true);
     try {
-      const res = await this.authService.signInContractor(this.loginEmail, this.loginPassword);
+      const res = await this.authService.signInContractor(
+        this.loginEmail,
+        this.loginPassword,
+        replaceOldestSession,
+      );
       if (res.redirectTo) {
         void this.router.navigateByUrl(res.redirectTo);
         return;
@@ -319,12 +333,24 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         return;
       }
       if (!res.ok) {
+        this.sessionLimitReached.set(!!res.sessionLimitReached);
+        if (res.sessionLimitReached) {
+          this.sessionLimitSource.set('password');
+        }
         this.errorMsg.set(res.error || this.i18n.t('auth.errSignInFailed'));
         return;
       }
     } finally {
       this.isSubmitting.set(false);
     }
+  }
+
+  async replaceOldestSessionAndSignIn(): Promise<void> {
+    if (this.sessionLimitSource() === 'google') {
+      await this.startGoogleSignIn(true);
+      return;
+    }
+    await this.submitSignIn(true);
   }
 
   async submitRegister(): Promise<void> {
