@@ -1,61 +1,67 @@
-<div class="bz-page-head">
-  <div>
-    <div class="flex-row mb-2" style="gap: 8px;">
-      <span class="bz-badge" style="background: #EEF2FF; color: #4338CA; border: 1px solid #C7D2FE;">
-        <app-bz-icon name="spark" [size]="12" /> {{ 'aiVault.privateVaultBadge' | t }}
-      </span>
-      <span class="bz-badge bz-badge--success">
-        <app-bz-icon name="lock" [size]="12" /> {{ 'aiVault.tenantIsolatedBadge' | t: { org: orgName() } }}
-      </span>
+<header class="bz-cmd-banner vault-hero mb-4">
+  <img src="/assets/images/landing/ai_vault_banner.jpg" alt="" aria-hidden="true" fetchpriority="high" class="vault-hero__bg" />
+  <div class="vault-hero__scrim" aria-hidden="true"></div>
+  <div class="vault-hero__content">
+    <div class="flex-between flex-wrap gap-3">
+      <div>
+        <div class="flex-row mb-2" style="gap: 8px; flex-wrap: wrap;">
+          <span class="bz-badge vault-badge-indigo">
+            <app-bz-icon name="spark" [size]="12" /> {{ 'aiVault.privateVaultBadge' | t }}
+          </span>
+          <span class="bz-badge vault-badge-emerald">
+            <app-bz-icon name="lock" [size]="12" /> {{ 'aiVault.tenantIsolatedBadge' | t: { org: orgName() } }}
+          </span>
+        </div>
+        <h1 class="bz-page-title">{{ 'aiVault.pageTitle' | t }}</h1>
+        <p class="bz-page-sub">
+          {{ 'aiVault.pageSubPrefix' | t }} <strong>{{ 'aiVault.pageSubHighlight' | t }}</strong> {{ 'aiVault.pageSubSuffix' | t }}
+        </p>
+      </div>
+      <a routerLink="/contractor/tenders" class="bz-btn bz-btn-primary bz-btn-sm vault-hero-btn">
+        {{ 'aiVault.openTendersBtn' | t }}
+      </a>
     </div>
-    <h1 class="bz-page-title">{{ 'aiVault.pageTitle' | t }}</h1>
-    <p class="bz-page-sub">
-      {{ 'aiVault.pageSubPrefix' | t }} <strong>{{ 'aiVault.pageSubHighlight' | t }}</strong> {{ 'aiVault.pageSubSuffix' | t }}
-    </p>
   </div>
-  <a routerLink="/contractor/tenders" class="bz-btn bz-btn-navy bz-btn-sm">
-    {{ 'aiVault.openTendersBtn' | t }}
-  </a>
-</div>
+</header>
 
 <!-- Isolation & Non-Sharing Guarantee Banner -->
-<div class="bz-banner mb-4" style="background: #EEF2FF; border: 1px solid #C7D2FE; color: #1E1B4B;">
+<div class="vault-guarantee-bar mb-4">
   <app-bz-icon name="shield" [size]="18" />
-  <div class="text-xs" style="line-height: 1.45;">
+  <div class="text-xs" style="line-height: 1.5;">
     <strong>{{ 'aiVault.confidentialityTitle' | t }}</strong> {{ 'aiVault.confidentialityMiddle' | t }}
     <strong>{{ orgName() }}</strong> (<code>{{ orgId() }}</code>){{ 'aiVault.confidentialityEnd' | t }}
   </div>
 </div>
 
 <!-- Top Live Calibration Summary KPIs -->
-<div class="bz-grid bz-grid-4 mb-4">
-  <div class="bz-card-compact">
+<div class="bz-grid bz-grid-4 vault-kpi-grid mb-4">
+  <div class="vault-kpi-card vault-kpi-card--navy">
     <div class="bz-micro-lbl">{{ 'aiVault.kpiBaseRate' | t }}</div>
-    <div class="font-bold bz-money" style="font-size: 20px; color: var(--bz-navy);">
+    <div class="vault-kpi-val" style="color: #0b1324;">
       {{ formatMoney(baseRatePerSqFt()) }}<span class="text-xs text-muted">{{ 'aiVault.perSqFt' | t }}</span>
     </div>
     <div class="text-xs text-muted mt-1">{{ pricingStyleLabel() }}</div>
   </div>
 
-  <div class="bz-card-compact">
+  <div class="vault-kpi-card vault-kpi-card--orange">
     <div class="bz-micro-lbl">{{ 'aiVault.kpiTargetMargin' | t }}</div>
-    <div class="font-bold bz-money" style="font-size: 20px; color: var(--bz-orange);">
+    <div class="vault-kpi-val" style="color: #ea580c;">
       {{ rateCardForm.controls.overheadPct.value }}% + {{ rateCardForm.controls.targetProfitMarginPct.value }}%
     </div>
     <div class="text-xs text-muted mt-1">{{ 'aiVault.netMarginStrategy' | t }}</div>
   </div>
 
-  <div class="bz-card-compact">
+  <div class="vault-kpi-card vault-kpi-card--indigo">
     <div class="bz-micro-lbl">{{ 'aiVault.kpiIndexedDocs' | t }}</div>
-    <div class="font-bold bz-money" style="font-size: 20px; color: #4338CA;">
+    <div class="vault-kpi-val" style="color: #4338ca;">
       {{ 'aiVault.filesCount' | t: { count: indexedDocsCount() } }}
     </div>
     <div class="text-xs text-muted mt-1">{{ 'aiVault.pastBoqsRateCards' | t }}</div>
   </div>
 
-  <div class="bz-card-compact" style="background: #F8FAFC;">
+  <div class="vault-kpi-card vault-kpi-card--emerald">
     <div class="bz-micro-lbl">{{ 'aiVault.kpiSampleDraft' | t }}</div>
-    <div class="font-bold bz-money" style="font-size: 20px; color: var(--bz-success);">
+    <div class="vault-kpi-val" style="color: #059669;">
       {{ formatCompact(sampleQuotePreviewLkr()) }}
     </div>
     <div class="text-xs text-muted mt-1">{{ 'aiVault.liveVaultEstimate' | t }}</div>
