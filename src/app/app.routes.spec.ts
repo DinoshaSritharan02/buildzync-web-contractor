@@ -14,7 +14,8 @@ describe('App Routing Smoke Tests', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       providers: [
-        provideRouter(routes),        AuthContextService,
+        provideRouter(routes),
+        AuthContextService,
       ],
     }).compileComponents();
 
@@ -117,18 +118,6 @@ describe('App Routing Smoke Tests', () => {
     const canNavSup = await router.navigate(['/contractor/settings']);
     expect(canNavSup).toBe(true);
     expect(location.path()).toBe('/contractor/settings');
-  });
-
-  it('should navigate to "/contractor/reports" for ContractorPM and redirect SiteSupervisor to "/contractor/projects"', async () => {
-    authContext.setUser(TEST_CONTRACTOR_PM_USER);
-    const canNavPm = await router.navigate(['/contractor/reports']);
-    expect(canNavPm).toBe(true);
-    expect(location.path()).toBe('/contractor/reports');
-
-    await router.navigate(['']);
-    authContext.setUser(TEST_SUPERVISOR_USER);
-    await router.navigate(['/contractor/reports']);
-    expect(location.path()).toBe('/contractor/projects');
   });
 
   it('should navigate to "/staff-invite/:token" and load staff onboarding route', async () => {

@@ -1,12 +1,12 @@
 <div class="bz-daily-reports-page">
   <!-- Page Header (Only when standalone) -->
   @if (!lockedProjectId()) {
-    <header class="bz-page-header">
-      <div>
-        <div class="bz-breadcrumb">
-          <span>{{ 'supReports.breadcrumbParent' | t }}</span>
-          <span class="separator">/</span>
-          <span class="active">{{ 'supReports.breadcrumbCurrent' | t }}</span>
+    <header class="sup-hero mb-4">
+      <img src="/assets/images/landing/promo_showcase.jpg" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+      <div class="sup-hero__scrim" aria-hidden="true"></div>
+      <div class="sup-hero__content">
+        <div class="bz-cmd-kicker">
+          {{ 'supReports.breadcrumbParent' | t }} / {{ 'supReports.breadcrumbCurrent' | t }}
         </div>
         <h1 class="bz-page-title">{{ 'supReports.title' | t }}</h1>
         <p class="bz-page-subtitle">

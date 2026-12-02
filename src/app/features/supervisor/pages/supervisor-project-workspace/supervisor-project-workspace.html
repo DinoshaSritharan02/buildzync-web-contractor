@@ -68,7 +68,10 @@
     }
 
     <!-- PERMITTED SUPERVISOR EXECUTION WORKSPACE -->
-    <header class="bz-workspace-hero">
+    <header class="bz-workspace-hero sup-hero mb-4">
+      <img src="/assets/images/landing/promo_showcase.jpg" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+      <div class="sup-hero__scrim" aria-hidden="true"></div>
+      <div class="sup-hero__content">
       <div class="bz-hero-top">
         <nav class="bz-breadcrumbs" aria-label="Breadcrumb">
           <a routerLink="/supervisor/sites" class="bz-breadcrumb-link">{{ 'supWs.breadcrumbSites' | t }}</a>
@@ -76,7 +79,7 @@
           <span class="bz-breadcrumb-current">{{ project()?.name }}</span>
         </nav>
         <div class="bz-hero-badges">
-          <span class="bz-field-badge">
+          <span class="sup-shield-pill">
             <app-bz-icon name="shield" [size]="14"></app-bz-icon>
             <span>{{ 'supWs.zeroCommercialBadge' | t }}</span>
           </span>
@@ -182,6 +185,7 @@
             <div class="bz-action-sub">{{ 'supWs.cardReceiptsSub' | t }}</div>
           </div>
         </div>
+      </div>
       </div>
     </header>
 

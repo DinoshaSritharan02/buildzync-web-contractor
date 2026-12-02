@@ -141,14 +141,7 @@ export const routes: Routes = [
             (m) => m.SETTINGS_ROUTES,
           ),
       },
-      {
-        path: 'reports',
-        canActivate: [roleGuard([UserRole.ContractorPM])],
-        loadChildren: () =>
-          import('./features/reports/reports.routes').then(
-            (m) => m.REPORTS_ROUTES,
-          ),
-      },
+
     ],
   },
   {

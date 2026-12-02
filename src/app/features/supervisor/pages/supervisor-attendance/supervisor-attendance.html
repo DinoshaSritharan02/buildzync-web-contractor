@@ -1,23 +1,25 @@
 <div class="bz-attendance-page">
   <!-- Page Header (Only when standalone) -->
   @if (!lockedProjectId()) {
-    <header class="bz-page-header">
-      <div>
-        <div class="bz-breadcrumb">
-          <span>{{ 'supAtt.breadcrumbParent' | t }}</span>
-          <span class="separator">/</span>
-          <span class="active">{{ 'supAtt.breadcrumbCurrent' | t }}</span>
+    <header class="sup-hero mb-4">
+      <img src="/assets/images/landing/hero_architecture.jpg" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+      <div class="sup-hero__scrim" aria-hidden="true"></div>
+      <div class="sup-hero__content flex-between flex-wrap gap-3">
+        <div>
+          <div class="bz-cmd-kicker">
+            {{ 'supAtt.breadcrumbParent' | t }} / {{ 'supAtt.breadcrumbCurrent' | t }}
+          </div>
+          <h1 class="bz-page-title">{{ 'supAtt.title' | t }}</h1>
+          <p class="bz-page-subtitle">
+            {{ 'supAtt.subtitle' | t }}
+          </p>
         </div>
-        <h1 class="bz-page-title">{{ 'supAtt.title' | t }}</h1>
-        <p class="bz-page-subtitle">
-          {{ 'supAtt.subtitle' | t }}
-        </p>
-      </div>
-      <div class="bz-header-actions">
-        <button type="button" class="bz-btn bz-btn-outline" (click)="openWorkerDrawer()">
-          <app-bz-icon name="plus" [size]="16"></app-bz-icon>
-          <span>{{ 'supAtt.registerSiteWorkerBtn' | t }}</span>
-        </button>
+        <div class="bz-header-actions">
+          <button type="button" class="bz-btn bz-btn-primary" (click)="openWorkerDrawer()">
+            <app-bz-icon name="plus" [size]="16"></app-bz-icon>
+            <span>{{ 'supAtt.registerSiteWorkerBtn' | t }}</span>
+          </button>
+        </div>
       </div>
     </header>
   }
