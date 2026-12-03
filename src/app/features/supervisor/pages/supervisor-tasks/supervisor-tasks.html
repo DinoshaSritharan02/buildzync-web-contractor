@@ -213,6 +213,12 @@
                   <span>{{ getSiteName(task.projectId) }}</span>
                 </span>
                 <span class="bz-task-code">{{ task.id }}</span>
+                @if (task.isRectificationTask) {
+                  <span class="bz-tag bz-tag-returned">
+                    <app-bz-icon name="shield" [size]="11"></app-bz-icon>
+                    Rectification
+                  </span>
+                }
                 @if (task.version && task.version > 1) {
                   <span class="bz-version-pill">v{{ task.version }}</span>
                 }
@@ -220,7 +226,9 @@
 
               <!-- AUTHORITATIVE STATUS DISPLAY -->
               <div class="bz-status-display">
-                @if (task.pmReviewStatus === 'Returned') {
+                @if (task.status === 'Accepted') {
+                  <app-status-badge status="Accepted"></app-status-badge>
+                } @else if (task.pmReviewStatus === 'Returned') {
                   <span class="bz-tag bz-tag-returned">
                     <app-bz-icon name="undo" [size]="12"></app-bz-icon>
                     {{ 'supTasks.returnedTag' | t }}

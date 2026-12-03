@@ -179,7 +179,7 @@ describe('SiteOpsWorkforceTabComponent (CON-SCR-019 / M5-07)', () => {
       expect(component.activeReportForAction()).toBeNull();
     });
 
-    it('should successfully publish daily report to Owner', () => {
+    it('should verify & lock daily report as internal site log without exposing Published to Owner text', () => {
       // Find or create an InReview report
       let targetReport = component.allReports().find((r) => r.pmReviewStatus === 'InReview');
       if (!targetReport) {
@@ -190,9 +190,11 @@ describe('SiteOpsWorkforceTabComponent (CON-SCR-019 / M5-07)', () => {
 
       component.openPublishModal(targetReport);
       component.confirmPublishToOwner();
+      fixture.detectChanges();
 
       expect(component.publishModalOpen()).toBe(false);
-      expect(component.actionMessage()).toContain('successfully published to Project Owner');
+      expect(component.actionMessage()).toContain('verified & locked as internal site log');
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Published to Owner');
 
       const published = opsService.getDailyReports('proj-active-001').find((r) => r.id === targetReport!.id);
       expect(published?.pmReviewStatus).toBe('Published');
@@ -316,6 +318,52 @@ describe('SiteOpsWorkforceTabComponent (CON-SCR-019 / M5-07)', () => {
       component.newWorkerName.set('   ');
       component.addLabourer();
       expect(component.workers().length).toBe(initialCount);
+    });
+
+    it('should persist custom dailyRateLkr when Contractor PM registers a labourer, and omit it for non-PM roles', () => {
+      component.newWorkerName.set('PM Rated Mason');
+      component.newWorkerTrade.set('Mason & Bricklayer');
+      component.newWorkerRate.set(6200);
+      component.addLabourer();
+
+      const pmCreated = component.workers().find((w) => w.fullName === 'PM Rated Mason');
+      expect(pmCreated?.dailyRateLkr).toBe(6200);
+
+      authService.setUser(TEST_SUPERVISOR_USER);
+      component.newWorkerName.set('Supervisor Unrated Helper');
+      component.newWorkerRate.set(6200);
+      component.addLabourer();
+
+      const supCreated = component.workers().find((w) => w.fullName === 'Supervisor Unrated Helper');
+      expect(supCreated?.dailyRateLkr).toBeUndefined();
+    });
+
+    it('should navigate dates cleanly with changeDate and setToday', () => {
+      component.selectedDate.set('2026-04-10');
+      component.changeDate(-1);
+      expect(component.selectedDate()).toBe('2026-04-09');
+
+      component.changeDate(2);
+      expect(component.selectedDate()).toBe('2026-04-11');
+
+      component.setToday();
+      expect(component.selectedDate()).toBe(component.todayIso);
+    });
+
+    it('should lock attendance mutations when day muster is VerifiedLocked and record audit notes when unlocked', () => {
+      const worker = component.workers()[0];
+      component.setCorrectionReason(worker.id, 'Late afternoon overtime half shift');
+      component.markAttendance(worker.id, 'HalfDay');
+      expect(component.recordFor(worker.id)?.auditNote).toBe('Late afternoon overtime half shift');
+      expect(component.workerEarnedWageLkr(worker)).toBe(Math.round((worker.dailyRateLkr || 4800) / 2));
+
+      opsService.submitMusterPhoto('proj-active-001', component.selectedDate(), 'data:image/jpeg;base64,abc', 'm.jpg');
+      component.verifyMuster(true);
+      expect(component.isDayLocked()).toBe(true);
+
+      component.markAttendance(worker.id, 'Absent');
+      expect(component.recordFor(worker.id)?.status).toBe('HalfDay');
+      expect(component.actionError()).toContain('locked');
     });
   });
 });

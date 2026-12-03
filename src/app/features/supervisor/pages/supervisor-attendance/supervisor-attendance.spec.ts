@@ -179,4 +179,42 @@ describe('SupervisorAttendanceComponent (CON-SCR-029)', () => {
 
     expect(component.registrationError()).toBe('Worker full name is required.');
   });
+
+  it('should populate #work-stage dropdown dynamically from loaded project milestones', () => {
+    const projectsSvc = TestBed.inject(ContractorProjectsService);
+    projectsSvc.hydrateForTesting(
+      [],
+      [
+        {
+          id: 'ms-dyn-1',
+          projectId: component.effectiveProjId(),
+          title: 'Foundation Piling & Pile Caps',
+          orderIndex: 1,
+          targetCompletionDate: '2026-06-01',
+          percentComplete: 100,
+          status: 'Completed',
+          tasks: [],
+        },
+        {
+          id: 'ms-dyn-2',
+          projectId: component.effectiveProjId(),
+          title: 'Upper Slab Shuttering',
+          orderIndex: 2,
+          targetCompletionDate: '2026-07-01',
+          percentComplete: 40,
+          status: 'InProgress',
+          tasks: [],
+        },
+      ],
+      [],
+    );
+    fixture.detectChanges();
+
+    const options = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('#work-stage option'),
+    ).map((opt) => opt.textContent?.trim());
+
+    expect(options).toContain('Foundation Piling & Pile Caps');
+    expect(options).toContain('Upper Slab Shuttering');
+  });
 });

@@ -19,6 +19,7 @@ import { DailySiteReportRecord } from '../models/daily-report.model';
 export interface RegisterWorkerInput {
   fullName: string;
   trade: string;
+  dailyRateLkr?: number;
   phone?: string;
 }
 
@@ -65,11 +66,15 @@ export class SupervisorOperationsService {
       })
       .subscribe({
         next: (res) => {
-          if (res?.workers) this.workers.set(res.workers);
-          if (res?.attendance) this.attendance.set(res.attendance);
-          if (res?.musterRecords) this.musterRecords.set(res.musterRecords);
-          if (res?.dailyReports) this.dailyReports.set(res.dailyReports);
-          if (res?.tasks) this.tasks.set(res.tasks);
+          const mergeByProject = <T extends { projectId: string }>(prev: T[], incoming: T[]): T[] => [
+            ...prev.filter((item) => item.projectId !== projectId),
+            ...incoming,
+          ];
+          if (res?.workers) this.workers.update((prev) => mergeByProject(prev, res.workers));
+          if (res?.attendance) this.attendance.update((prev) => mergeByProject(prev, res.attendance));
+          if (res?.musterRecords) this.musterRecords.update((prev) => mergeByProject(prev, res.musterRecords!));
+          if (res?.dailyReports) this.dailyReports.update((prev) => mergeByProject(prev, res.dailyReports));
+          if (res?.tasks) this.tasks.update((prev) => mergeByProject(prev, res.tasks));
           this.isLoading.set(false);
         },
         error: () => {
@@ -130,6 +135,7 @@ export class SupervisorOperationsService {
       projectId,
       fullName: input.fullName.trim(),
       trade: input.trade.trim(),
+      dailyRateLkr: input.dailyRateLkr,
       phone: input.phone?.trim() || undefined,
       createdAt: new Date().toISOString(),
     };
@@ -142,6 +148,7 @@ export class SupervisorOperationsService {
           {
             fullName: newWorker.fullName,
             trade: newWorker.trade,
+            dailyRateLkr: newWorker.dailyRateLkr,
             phone: newWorker.phone,
           },
           { withCredentials: true },

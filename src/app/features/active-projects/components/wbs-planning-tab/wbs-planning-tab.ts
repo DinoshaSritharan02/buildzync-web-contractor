@@ -61,13 +61,21 @@ export class WbsPlanningTabComponent {
       if (!this.selectedMilestoneId() && list.length > 0) {
         this.selectedMilestoneId.set(list[0].id);
       }
+      const sups = this.availableSupervisors();
+      if (!this.newTaskAssignee && sups.length > 0) {
+        this.newTaskAssignee = sups[0].name;
+      }
     });
   }
 
   public readonly showAddMilestone = signal<boolean>(false);
   public readonly showAddTask = signal<boolean>(false);
   public readonly showRectificationModal = signal<boolean>(false);
+  public readonly returnModalTask = signal<ProjectTask | null>(null);
+  public returnReasonDraft = '';
   public readonly previewPhoto = signal<string | null>(null);
+  public readonly aiLoadingTaskId = signal<string | null>(null);
+  public readonly aiErrorByTask = signal<Record<string, string>>({});
 
   // Available staff supervisors for task assignment
   public readonly availableSupervisors = computed(() => {
@@ -179,8 +187,46 @@ export class WbsPlanningTabComponent {
     this.projectsService.publishTaskToOwner(this.projectId(), taskId);
   }
 
-  public returnTaskForCorrection(taskId: string): void {
-    this.projectsService.returnTaskForCorrection(this.projectId(), taskId);
+  public returnTaskForCorrection(taskId: string, reason?: string): void {
+    this.projectsService.returnTaskForCorrection(
+      this.projectId(),
+      taskId,
+      reason || 'Returned by PM for site rework',
+    );
+  }
+
+  public openReturnModal(task: ProjectTask): void {
+    this.returnModalTask.set(task);
+    this.returnReasonDraft = task.pmReturnReason || '';
+  }
+
+  public confirmReturnForCorrection(): void {
+    const t = this.returnModalTask();
+    if (!t || !this.returnReasonDraft.trim()) return;
+    this.returnTaskForCorrection(t.id, this.returnReasonDraft.trim());
+    this.returnModalTask.set(null);
+    this.returnReasonDraft = '';
+  }
+
+  public getMilestoneAcceptedPct(ms: Milestone): number {
+    const msTasks = this.tasks().filter((t) => t.milestoneId === ms.id);
+    if (ms.status === 'QualityAccepted') return 100;
+    if (msTasks.length === 0) return 0;
+    const sum = msTasks.reduce((acc, t) => acc + (t.status === 'Accepted' ? 100 : (t.acceptedPercentage ?? 0)), 0);
+    return Math.round(sum / msTasks.length);
+  }
+
+  public getLinkedRectificationTask(parentTaskId: string): ProjectTask | undefined {
+    return this.tasks().find((t) => t.parentTaskId === parentTaskId && t.isRectificationTask);
+  }
+
+  public getWorkflowStageIndex(task: ProjectTask): number {
+    if (task.status === 'Accepted' || task.acceptedPercentage >= 100) return 5;
+    if (task.status === 'Flagged' || task.status === 'FlaggedIssue' || !!task.ownerIssueNote) return 4;
+    if (task.publishedToOwner) return 4;
+    if (task.status === 'ReportedComplete' || (task.evidencePhotos && task.evidencePhotos.length > 0)) return 3;
+    if (task.status === 'InProgress' || !!task.acknowledgedAt) return 2;
+    return 1;
   }
 
   public openRectification(task: ProjectTask): void {
@@ -221,23 +267,65 @@ export class WbsPlanningTabComponent {
   }
 
   public runAiVisualCheck(taskId: string): void {
-    const assessment: AiVisualAssessment = {
-      readinessScore: 88,
-      stageMatch: this.i18n.t('wbs.aiStageMatchText'),
-      checks: [
-        { label: this.i18n.t('wbs.aiCheck1Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck1Detail') },
-        { label: this.i18n.t('wbs.aiCheck2Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck2Detail') },
-        { label: this.i18n.t('wbs.aiCheck3Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck3Detail') },
-        { label: this.i18n.t('wbs.aiCheck4Lbl'), pass: false, detail: this.i18n.t('wbs.aiCheck4Detail') },
-      ],
-      suggestedNote: this.i18n.t('wbs.aiSuggestedNote'),
-      disclaimer: this.i18n.t('wbs.aiDisclaimer'),
-    };
+    const task = this.tasks().find((t) => t.id === taskId);
+    const ms = this.selectedMilestone();
 
-    this.aiAssessments.update((current) => ({
-      ...current,
-      [taskId]: assessment,
-    }));
+    if (this.projectsService.isFixturesOnlyMode() || !this.auth.isAuthenticated()) {
+      const assessment: AiVisualAssessment = {
+        readinessScore: 88,
+        stageMatch: this.i18n.t('wbs.aiStageMatchText'),
+        checks: [
+          { label: this.i18n.t('wbs.aiCheck1Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck1Detail') },
+          { label: this.i18n.t('wbs.aiCheck2Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck2Detail') },
+          { label: this.i18n.t('wbs.aiCheck3Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck3Detail') },
+          { label: this.i18n.t('wbs.aiCheck4Lbl'), pass: false, detail: this.i18n.t('wbs.aiCheck4Detail') },
+        ],
+        suggestedNote: this.i18n.t('wbs.aiSuggestedNote'),
+        disclaimer: this.i18n.t('wbs.aiDisclaimer'),
+      };
+      this.aiAssessments.update((current) => ({ ...current, [taskId]: assessment }));
+      return;
+    }
+
+    const milestoneId = task?.milestoneId || ms?.id;
+    if (!milestoneId) return;
+
+    this.aiLoadingTaskId.set(taskId);
+    this.aiErrorByTask.update((prev) => {
+      const next = { ...prev };
+      delete next[taskId];
+      return next;
+    });
+
+    this.projectsService
+      .runMilestoneVisualPrecheck(
+        this.projectId(),
+        milestoneId,
+        `${ms?.phaseName || ms?.title || ''} — ${task?.title || ''}`,
+        task?.evidencePhotos ?? task?.photoUrls,
+      )
+      .subscribe((res) => {
+        this.aiLoadingTaskId.set(null);
+        if (!res) {
+          this.aiErrorByTask.update((prev) => ({
+            ...prev,
+            [taskId]: 'AI Visual Pre-Check service is unavailable right now. Please retry.',
+          }));
+          return;
+        }
+        const assessment: AiVisualAssessment = {
+          readinessScore: res.readinessScore,
+          stageMatch: res.stageContextAlignment || res.summary,
+          checks: (res.checkItems ?? []).map((item) => ({
+            label: item.category,
+            pass: item.passed,
+            detail: item.observation,
+          })),
+          suggestedNote: res.summary,
+          disclaimer: res.disclaimer,
+        };
+        this.aiAssessments.update((current) => ({ ...current, [taskId]: assessment }));
+      });
   }
 
   public openLightbox(url: string): void {

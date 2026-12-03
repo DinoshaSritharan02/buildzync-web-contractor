@@ -150,7 +150,14 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
   });
 
   public readonly openTasksCount = computed(() => {
-    return this.projectTasks().filter((t) => t.status !== 'Completed').length;
+    return this.projectTasks().filter((t) => t.status !== 'Completed' && t.status !== 'Accepted').length;
+  });
+
+  public readonly acceptedProgressPct = computed(() => {
+    const list = this.projectTasks();
+    if (list.length === 0) return 0;
+    const sum = list.reduce((acc, t) => acc + (t.status === 'Accepted' ? 100 : (t.acceptedPercentage ?? 0)), 0);
+    return Math.round(sum / list.length);
   });
 
   public readonly blockedTasksCount = computed(() => {

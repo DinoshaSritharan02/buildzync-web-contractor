@@ -406,7 +406,6 @@
 }
 
 .ai-btn {
-  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%) !important;
   background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
   color: #FFFFFF !important;
   border: none !important;
@@ -421,49 +420,74 @@
   border-radius: 8px !important;
   transition: all 0.2s ease !important;
 
-  span {
+  span, app-bz-icon {
     color: #FFFFFF !important;
     font-weight: 700 !important;
-  }
-
-  app-bz-icon {
-    color: #FFFFFF !important;
     display: inline-flex;
     align-items: center;
   }
 
-  ::ng-deep svg {
-    stroke: #FFFFFF !important;
-  }
+  ::ng-deep svg { stroke: #FFFFFF !important; }
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: linear-gradient(135deg, #4338CA 0%, #3730A3 100%) !important;
-    color: #FFFFFF !important;
     transform: translateY(-1px);
     box-shadow: 0 4px 14px rgba(79, 70, 229, 0.45) !important;
   }
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
-  display: inline-flex;
-  align-items: center;
+
+  &:disabled { opacity: 0.65; cursor: wait; }
+}
+
+.task-flow-stepper {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  cursor: pointer;
-  padding: 6px 14px !important;
-  border-radius: 8px !important;
-  transition: all 0.2s ease !important;
+}
 
-  span,
-  app-bz-icon,
-  app-bz-icon svg {
-    color: #FFFFFF !important;
-    fill: currentColor !important;
+.flow-step {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #64748B;
+  border: 1px solid #E2E8F0;
+
+  &.done {
+    background: #ECFDF5;
+    color: #047857;
+    border-color: #A7F3D0;
   }
 
-  &:hover {
-    background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%) !important;
-    color: #FFFFFF !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+  &.active {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border-color: #93C5FD;
+    font-weight: 700;
   }
+
+  &.flagged {
+    background: #FEF2F2;
+    color: #DC2626;
+    border-color: #FECACA;
+    font-weight: 700;
+  }
+}
+
+.awaiting-evidence-tag {
+  background: #FEF3C7;
+  color: #92400E;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.rect-linked-pill {
+  background: #FFFBEB;
+  color: #92400E;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #FDE68A;
 }
 
 .ai-results-card {
