@@ -335,6 +335,28 @@
               <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="selectAllShifts()">
                 {{ 'finance.selectAllBtn' | t: { count: salaryPoolShifts().length } }}
               </button>
+              <select
+                class="form-select"
+                style="font-size: 12px; padding: 5px 10px; max-width: 240px;"
+                [ngModel]="selectedLabourDrawMsId()"
+                (ngModelChange)="selectedLabourDrawMsId.set($event)"
+                aria-label="Target milestone for labour draw"
+              >
+                @for (m of milestones(); track m.id) {
+                  <option [value]="m.id">{{ m.title }}</option>
+                }
+              </select>
+              @if (labourDrawGateStatus(); as gate) {
+                @if (gate.totalCount > 0) {
+                  <span
+                    class="fin-pill-badge"
+                    [class.badge-success]="gate.eligible"
+                    [class.badge-overrun]="!gate.eligible"
+                  >
+                    {{ gate.eligible ? ('Task Progress Verified (' + gate.completedCount + '/' + gate.totalCount + ' tasks)') : ('Task Gate Locked (0/' + gate.totalCount + ' tasks done)') }}
+                  </span>
+                }
+              }
               <div class="text-xs" style="color: #334155;">
                 {{ 'finance.selectedShiftsMeta' | t }} <strong>{{ selectedPoolShiftIds().length }}</strong> {{ 'finance.shiftsLabel' | t }} &middot; {{ 'finance.wagesLabel' | t }}
                 <strong class="bz-money" style="color: #c2410c; font-size: 13px;">{{ formatMoney(selectedSalaryPoolTotal()) }}</strong>
@@ -344,7 +366,7 @@
             <button
               type="button"
               class="bz-btn bz-btn-primary bz-btn-sm"
-              [disabled]="selectedPoolShiftIds().length === 0"
+              [disabled]="selectedPoolShiftIds().length === 0 || !labourDrawGateStatus().eligible"
               (click)="requestLabourDrawFromPool()"
             >
               <app-bz-icon name="wallet" [size]="13" />

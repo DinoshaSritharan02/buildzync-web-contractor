@@ -64,6 +64,10 @@ export class FinanceClaimsTabComponent implements OnInit {
         if (!ids.has(this.rentalStageId())) {
           this.rentalStageId.set(msList[0].id);
         }
+        if (!ids.has(this.selectedLabourDrawMsId())) {
+          const readyMs = msList.find((m) => m.status === 'InProgress' || (m.percentComplete ?? 0) > 0) ?? msList[0];
+          this.selectedLabourDrawMsId.set(readyMs.id);
+        }
       }
       const syncErr = this.financeService.lastSyncError();
       if (syncErr) {
@@ -131,6 +135,29 @@ export class FinanceClaimsTabComponent implements OnInit {
   // Accrued Salary Pool State (populated from attendance/finance backend endpoints)
   readonly salaryPoolShifts = signal<AccruedPoolShift[]>([]);
   readonly selectedPoolShiftIds = signal<string[]>([]);
+  readonly selectedLabourDrawMsId = signal<string>('ms-002');
+
+  readonly labourDrawGateStatus = computed(() => {
+    const msId = this.selectedLabourDrawMsId();
+    const allTasks = this.projectsService.getTasksForProject(this.projectId());
+    const msTasks = allTasks.filter((t) => t.milestoneId === msId);
+    if (msTasks.length === 0) {
+      return { eligible: true, completedCount: 0, totalCount: 0 };
+    }
+    const progressedCount = msTasks.filter(
+      (t) =>
+        t.reportedPercentage > 0 ||
+        t.publishedToOwner ||
+        t.status === 'ReportedComplete' ||
+        t.status === 'Accepted' ||
+        t.status === 'Completed',
+    ).length;
+    return {
+      eligible: progressedCount > 0,
+      completedCount: progressedCount,
+      totalCount: msTasks.length,
+    };
+  });
 
   // Permissions
   readonly isPm = computed(() => this.auth.isPM());
@@ -534,16 +561,26 @@ export class FinanceClaimsTabComponent implements OnInit {
   }
 
   requestLabourDrawFromPool(): void {
+    this.poolError.set(null);
     const total = this.selectedSalaryPoolTotal();
     if (total <= 0) {
       this.poolError.set(this.i18n.t('finance.errSelectShiftPool'));
       return;
     }
 
+    const gate = this.labourDrawGateStatus();
+    if (!gate.eligible) {
+      this.poolError.set(
+        'Selected milestone has no Supervisor-reported or verified task progress yet. Complete at least one task before requesting a Labour Salary Draw.',
+      );
+      return;
+    }
+
     const count = this.selectedPoolShiftIds().length;
     const targetMsId =
-      this.milestones().find((m) => m.id === 'ms-002' || m.status === 'InProgress')?.id ??
-      this.milestones()[0]?.id ??
+      this.selectedLabourDrawMsId() ||
+      this.milestones().find((m) => m.id === 'ms-002' || m.status === 'InProgress')?.id ||
+      this.milestones()[0]?.id ||
       'ms-002';
     const res = this.financeService.createClaim({
       projectId: this.projectId(),

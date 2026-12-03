@@ -19,6 +19,7 @@ import { DailySiteReportRecord } from '../models/daily-report.model';
 export interface RegisterWorkerInput {
   fullName: string;
   trade: string;
+  dailyRateLkr?: number;
   phone?: string;
 }
 
@@ -134,6 +135,7 @@ export class SupervisorOperationsService {
       projectId,
       fullName: input.fullName.trim(),
       trade: input.trade.trim(),
+      dailyRateLkr: input.dailyRateLkr,
       phone: input.phone?.trim() || undefined,
       createdAt: new Date().toISOString(),
     };
@@ -146,6 +148,7 @@ export class SupervisorOperationsService {
           {
             fullName: newWorker.fullName,
             trade: newWorker.trade,
+            dailyRateLkr: newWorker.dailyRateLkr,
             phone: newWorker.phone,
           },
           { withCredentials: true },

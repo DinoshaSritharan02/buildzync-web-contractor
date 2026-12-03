@@ -109,10 +109,16 @@
           (ngModelChange)="selectedStage.set($event)"
         >
           <option value="Auto-detect Active Stage">{{ 'supAtt.stageAuto' | t }}</option>
-          <option value="Substructure & Foundations">{{ 'supAtt.stageSubstructure' | t }}</option>
-          <option value="Ground Floor Structure">{{ 'supAtt.stageGroundFloor' | t }}</option>
-          <option value="First Floor Slab & Columns">{{ 'supAtt.stageFirstFloor' | t }}</option>
-          <option value="Finishes & MEP Rough-in">{{ 'supAtt.stageFinishes' | t }}</option>
+          @if (projectMilestones().length > 0) {
+            @for (ms of projectMilestones(); track ms.id) {
+              <option [value]="ms.title">{{ ms.title }}</option>
+            }
+          } @else {
+            <option value="Substructure & Foundations">{{ 'supAtt.stageSubstructure' | t }}</option>
+            <option value="Ground Floor Structure">{{ 'supAtt.stageGroundFloor' | t }}</option>
+            <option value="First Floor Slab & Columns">{{ 'supAtt.stageFirstFloor' | t }}</option>
+            <option value="Finishes & MEP Rough-in">{{ 'supAtt.stageFinishes' | t }}</option>
+          }
         </select>
       </div>
     </div>

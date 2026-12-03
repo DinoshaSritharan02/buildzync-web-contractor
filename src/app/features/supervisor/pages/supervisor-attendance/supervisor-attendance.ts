@@ -108,6 +108,10 @@ export class SupervisorAttendanceComponent implements OnInit {
     return this.dayMuster()?.status === 'VerifiedLocked';
   });
 
+  public readonly projectMilestones = computed(() => {
+    return this.projectsService.getMilestonesForProject(this.effectiveProjId());
+  });
+
   public readonly isOnline = computed(() => {
     return this.opsService.isOnline();
   });
@@ -135,6 +139,9 @@ export class SupervisorAttendanceComponent implements OnInit {
     const initialProj = this.lockedProjectId() || this.selectedProjId();
     if (initialProj) {
       this.opsService.loadProjectOperations(initialProj);
+      if (this.projectsService.getMilestonesForProject(initialProj).length === 0) {
+        this.projectsService.loadProjectWorkspace(initialProj).subscribe();
+      }
     }
 
     this.projectsService.loadProjects().subscribe((list) => {
@@ -147,6 +154,9 @@ export class SupervisorAttendanceComponent implements OnInit {
       }
       if (pid) {
         this.opsService.loadProjectOperations(pid);
+        if (this.projectsService.getMilestonesForProject(pid).length === 0) {
+          this.projectsService.loadProjectWorkspace(pid).subscribe();
+        }
       }
     });
 
@@ -160,6 +170,9 @@ export class SupervisorAttendanceComponent implements OnInit {
     this.selectedProjId.set(projectId);
     if (projectId) {
       this.opsService.loadProjectOperations(projectId);
+      if (this.projectsService.getMilestonesForProject(projectId).length === 0) {
+        this.projectsService.loadProjectWorkspace(projectId).subscribe();
+      }
     }
     this.actionMessage.set(null);
     this.actionError.set(null);

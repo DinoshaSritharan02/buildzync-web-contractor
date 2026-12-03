@@ -21,6 +21,8 @@ import {
   ReportReviewStatus,
 } from '../../../supervisor/models/daily-report.model';
 import { SupervisorOperationsService } from '../../../supervisor/services/supervisor-operations.service';
+import { ProjectTask } from '../../../../shared/models/project.model';
+import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 
 export type ReportFilterTab = 'ALL' | 'Submitted' | 'InReview' | 'Returned' | 'Published';
 
@@ -43,6 +45,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
 
   public readonly authService = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
+  private readonly projectsService = inject(ContractorProjectsService);
   readonly i18n = inject(I18nService);
 
   // Date and Filter State
@@ -76,6 +79,10 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
   public readonly newWorkerRate = signal<number>(4800);
   public readonly newWorkerPhone = signal<string>('');
 
+  // Attendance Audit Note Controls (matching CON-SCR-019 prototype)
+  public readonly expandedCorrections = signal<Record<string, boolean>>({});
+  public readonly correctionReasons = signal<Record<string, string>>({});
+
   // Role Computeds
   public readonly isPm = computed(() => this.authService.isPM());
   public readonly isSupervisor = computed(() => this.authService.isSupervisor());
@@ -93,6 +100,55 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
 
   public readonly dayMuster = computed<MorningMusterRecord | undefined>(() => {
     return this.opsService.getMuster(this.projectId(), this.selectedDate());
+  });
+
+  public readonly isDayLocked = computed<boolean>(() => {
+    return this.dayMuster()?.status === 'VerifiedLocked';
+  });
+
+  public readonly todayIso = new Date().toISOString().split('T')[0];
+
+  public readonly isSelectedToday = computed<boolean>(() => {
+    return this.selectedDate() === this.todayIso;
+  });
+
+  public readonly formattedSelectedDate = computed<string>(() => {
+    const raw = this.selectedDate();
+    if (!raw) return '';
+    const parsed = new Date(`${raw}T12:00:00Z`);
+    if (Number.isNaN(parsed.getTime())) return raw;
+    return parsed.toLocaleDateString('en-LK', {
+      timeZone: 'UTC',
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  });
+
+  public readonly completedTasksWithPhotos = computed<ProjectTask[]>(() => {
+    const date = this.selectedDate();
+    const tasks = this.projectsService.getTasksForProject(this.projectId());
+    const completed = tasks.filter(
+      (t) =>
+        t.status === 'ReportedComplete' ||
+        t.status === 'Completed' ||
+        t.status === 'Published' ||
+        t.status === 'Accepted' ||
+        (t.evidencePhotos?.length ?? 0) > 0 ||
+        (t.photoUrls?.length ?? 0) > 0,
+    );
+    const matchingDate = completed.filter(
+      (t) => t.completedAt?.startsWith(date) || t.pmPublishedAt?.startsWith(date),
+    );
+    return matchingDate.length > 0 ? matchingDate : completed;
+  });
+
+  public readonly hasDateSpecificCompletedTasks = computed<boolean>(() => {
+    const date = this.selectedDate();
+    return this.projectsService
+      .getTasksForProject(this.projectId())
+      .some((t) => t.completedAt?.startsWith(date) || t.pmPublishedAt?.startsWith(date));
   });
 
   public readonly isOnline = computed<boolean>(() => {
@@ -158,6 +214,12 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
 
   ngOnInit(): void {
     this.opsService.loadProjectOperations(this.projectId());
+    if (
+      this.projectsService.getMilestonesForProject(this.projectId()).length === 0 &&
+      this.projectsService.getTasksForProject(this.projectId()).length === 0
+    ) {
+      this.projectsService.loadProjectWorkspace(this.projectId()).subscribe();
+    }
     // If today has no reports, default selected date to the latest report's date if available
     const latest = this.allReports()[0];
     if (latest && !this.allReports().some((r) => r.reportDate === this.selectedDate())) {
@@ -165,15 +227,77 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     }
   }
 
+  changeDate(deltaDays: number): void {
+    const parts = this.selectedDate().split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return;
+    const [y, m, d] = parts;
+    const shifted = new Date(Date.UTC(y, m - 1, d + deltaDays));
+    if (Number.isNaN(shifted.getTime())) return;
+    this.selectedDate.set(shifted.toISOString().split('T')[0]);
+    this.actionMessage.set(null);
+    this.actionError.set(null);
+  }
+
+  setToday(): void {
+    this.selectedDate.set(this.todayIso);
+    this.actionMessage.set(null);
+    this.actionError.set(null);
+  }
+
   // Attendance Helpers
   recordFor(workerId: string): WorkerAttendanceRecord | undefined {
     return this.attendanceRecords().find((a) => a.workerId === workerId);
   }
 
+  workerEarnedWageLkr(worker: SiteWorker): number {
+    if (!this.isPm()) return 0;
+    const rec = this.recordFor(worker.id);
+    if (!rec) return 0;
+    const rate = worker.dailyRateLkr || 4800;
+    if (rec.status === 'Present') return rate;
+    if (rec.status === 'HalfDay') return Math.round(rate / 2);
+    return 0;
+  }
+
+  toggleCorrection(workerId: string): void {
+    this.expandedCorrections.update((curr) => ({
+      ...curr,
+      [workerId]: !curr[workerId],
+    }));
+  }
+
+  setCorrectionReason(workerId: string, reason: string): void {
+    this.correctionReasons.update((curr) => ({
+      ...curr,
+      [workerId]: reason,
+    }));
+  }
+
+  taskPhotos(task: ProjectTask): string[] {
+    const primary = task.evidencePhotos?.filter(Boolean) ?? [];
+    if (primary.length > 0) return primary;
+    return task.photoUrls?.filter(Boolean) ?? [];
+  }
+
+  milestoneTitleFor(milestoneId: string): string {
+    return (
+      this.projectsService
+        .getMilestonesForProject(this.projectId())
+        .find((m) => m.id === milestoneId)?.title || ''
+    );
+  }
+
   markAttendance(workerId: string, status: AttendanceStatus): void {
+    if (this.isDayLocked()) {
+      this.actionError.set(this.i18n.t('siteOps.attendanceLockedErr'));
+      return;
+    }
+
     const worker = this.workers().find((w) => w.id === workerId);
     if (!worker) return;
 
+    const note =
+      this.correctionReasons()[workerId]?.trim() || 'Attendance marked by Contractor PM';
     const pmName = this.currentUser()?.fullName || 'Ruwan Jayasinghe (Contractor PM)';
     try {
       this.opsService.markAttendance(
@@ -184,14 +308,25 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
         worker.trade,
         status,
         pmName,
-        'Attendance marked by Contractor PM',
+        note,
       );
+      if (this.correctionReasons()[workerId]?.trim()) {
+        const nextReasons = { ...this.correctionReasons() };
+        delete nextReasons[workerId];
+        this.correctionReasons.set(nextReasons);
+        this.expandedCorrections.update((curr) => ({ ...curr, [workerId]: false }));
+      }
     } catch (err: any) {
       this.actionError.set(err.message || this.i18n.t('siteOps.errUpdateAttendance'));
     }
   }
 
   markAllRemainingPresent(): void {
+    if (this.isDayLocked()) {
+      this.actionError.set(this.i18n.t('siteOps.attendanceLockedErr'));
+      return;
+    }
+
     const pmName = this.currentUser()?.fullName || 'Ruwan Jayasinghe (Contractor PM)';
     try {
       this.opsService.markAllPresent(
@@ -389,6 +524,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
       this.opsService.registerWorker(this.projectId(), {
         fullName: name,
         trade: this.newWorkerTrade(),
+        dailyRateLkr: this.isPm() ? Math.max(0, Number(this.newWorkerRate()) || 4500) : undefined,
         phone: this.newWorkerPhone().trim() || undefined,
       });
 
