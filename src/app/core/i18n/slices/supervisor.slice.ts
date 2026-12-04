@@ -304,7 +304,7 @@ export const SUPERVISOR_EN = {
     breadcrumbCurrent: 'Daily Site Reports',
     title: 'Daily Site Reports & Field Diary',
     subtitle:
-      'Submit daily construction progress quantities, weather delays, safety notes, and progress photos to Contractor PM for review and publication.',
+      'Submit daily construction progress quantities, weather delays, safety notes, and progress photos to Contractor PM for internal verification and payroll audit.',
     offlineTitle: 'Offline Mode Active:',
     offlineBody:
       'Daily log drafts and photos are safely stored locally. Submissions will transmit when connectivity is restored.',

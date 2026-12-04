@@ -31,7 +31,9 @@ export type TaskStatus =
   | 'Completed'
   | 'Published'
   | 'Accepted'
-  | 'Flagged';
+  | 'Flagged'
+  | 'FlaggedIssue'
+  | 'ReinspectionRequired';
 
 export interface TaskEvidenceHistoryEvent {
   id: string;

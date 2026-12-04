@@ -107,7 +107,6 @@ export class ContractorShell implements OnInit {
       return [
         { label: this.i18n.t('shell.navSupervisorDashboard'), route: '/supervisor/dashboard', icon: 'dashboard' },
         { label: this.i18n.t('shell.navAssignedSites'), route: '/supervisor/sites', icon: 'building' },
-        { label: this.i18n.t('shell.navFieldTasks'), route: '/supervisor/tasks', icon: 'clipboard' },
       ];
     }
 

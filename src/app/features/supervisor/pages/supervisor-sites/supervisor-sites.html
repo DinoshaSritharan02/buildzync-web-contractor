@@ -1,19 +1,15 @@
 <div class="supervisor-sites-container">
-  <!-- Top Command Bar -->
-  <header class="sites-header flex-between mb-4">
+  <!-- Clean Light Page Header matching Prototype (CON-SCR-026) -->
+  <header class="bz-page-head flex-between flex-wrap gap-3 mb-4">
     <div>
-      <div class="role-kicker flex-row gap-2 text-xs font-bold text-orange-600 mb-1">
-        <app-bz-icon name="hardhat" [size]="14" />
-        <span>{{ 'supSites.kicker' | t }}</span>
-      </div>
-      <h1 class="page-title">{{ 'supSites.title' | t }}</h1>
-      <p class="page-subtitle text-sm text-muted">
+      <h1 class="bz-page-title">{{ 'supSites.title' | t }}</h1>
+      <p class="bz-page-sub">
         {{ 'supSites.subtitle' | t: { count: assignedSites().length } }}
       </p>
     </div>
 
-    <div class="role-scope-badge flex-row gap-2">
-      <app-bz-icon name="shield" [size]="14" />
+    <div class="role-scope-badge">
+      <app-bz-icon name="shield" [size]="13" />
       <span>{{ 'supSites.zeroCommercialBadge' | t }}</span>
     </div>
   </header>
@@ -87,51 +83,61 @@
   } @else {
     <div class="sites-grid bz-grid bz-grid-2" *ngIf="filteredSites().length > 0; else emptySitesTpl">
     <div class="site-card" *ngFor="let site of filteredSites()">
-      <div class="site-card-header flex-between mb-2">
-        <span class="district-badge text-xs font-bold text-muted uppercase">
-          {{ site.district }} {{ 'supSites.regionSuffix' | t }}
-        </span>
-        <app-status-badge [status]="site.status" />
-      </div>
-
-      <div class="site-card-body mb-3">
-        <h3 class="site-title">{{ site.name }}</h3>
-        <p class="site-loc text-xs text-muted mb-2">
-          <app-bz-icon name="building" [size]="13" />
-          {{ site.location }}
-        </p>
-
-        <div class="client-summary-box mb-3 text-xs">
-          <span class="text-muted">{{ 'supSites.projectClient' | t }}</span>
-          <strong>{{ site.clientName }}</strong>
-        </div>
-
-        <!-- Progress Bar -->
-        <div class="progress-box mb-2">
-          <div class="flex-between text-xs mb-1">
-            <span class="text-muted">{{ 'supSites.reportedProgress' | t }}</span>
-            <strong class="tabular-nums">{{ site.progressPercentage }}%</strong>
+      <div class="site-photo-banner">
+        <img [src]="getCoverImage(site)" [alt]="site.name" class="site-banner-img" />
+        <div class="site-banner-scrim" aria-hidden="true"></div>
+        <div class="site-banner-content">
+          <div class="site-banner-top flex-between">
+            <span class="site-district-pill">
+              {{ site.district }} {{ 'supSites.regionSuffix' | t }}
+            </span>
+            <app-status-badge [status]="site.status" />
           </div>
-          <app-dual-progress-bar
-            [reported]="site.progressPercentage"
-            [accepted]="site.progressPercentage > 20 ? site.progressPercentage - 10 : 0"
-          />
+          <div class="site-banner-bottom">
+            <h3 class="site-title">{{ site.name }}</h3>
+            <p class="site-loc">
+              <app-bz-icon name="map-pin" [size]="12" />
+              {{ site.location }}
+            </p>
+          </div>
         </div>
       </div>
 
-      <div class="site-card-footer flex-between pt-3 border-top">
-        <div class="date-meta text-xs text-muted">
-          <span>{{ 'supSites.targetHandover' | t }}</span>
-          <strong class="d-block">{{ formatDate(site.targetCompletionDate) }}</strong>
+      <div class="site-card-inner">
+        <div class="site-card-body mb-3">
+          <div class="client-summary-box mb-3 text-xs">
+            <span class="text-muted">{{ 'supSites.projectClient' | t }}</span>
+            <strong>{{ site.clientName }}</strong>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="progress-box mb-2">
+            <div class="flex-between text-xs mb-1">
+              <span class="text-muted">{{ 'supSites.reportedProgress' | t }}</span>
+              <strong class="tabular-nums">{{ site.progressPercentage }}%</strong>
+            </div>
+            <app-dual-progress-bar
+              [reported]="site.progressPercentage"
+              [accepted]="site.progressPercentage > 20 ? site.progressPercentage - 10 : 0"
+            />
+          </div>
         </div>
 
-        <button
-          type="button"
-          class="bz-btn bz-btn-primary bz-btn-sm"
-          (click)="openSite(site.id)"
-        >
-          {{ 'supSites.openHubBtn' | t }}
-        </button>
+        <div class="site-card-footer">
+          <div class="date-meta text-xs text-muted flex-between mb-3">
+            <span>{{ 'supSites.targetHandover' | t }}</span>
+            <strong>{{ formatDate(site.targetCompletionDate) }}</strong>
+          </div>
+
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary site-open-btn"
+            (click)="openSite(site.id)"
+          >
+            <app-bz-icon name="building" [size]="15" />
+            <span>{{ 'supSites.openHubBtn' | t }}</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

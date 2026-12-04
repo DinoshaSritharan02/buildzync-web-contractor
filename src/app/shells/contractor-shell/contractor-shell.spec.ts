@@ -64,21 +64,18 @@ describe('ContractorShell', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const navLinks = compiled.querySelectorAll('.nav-item');
-    expect(navLinks.length).toBe(3);
+    expect(navLinks.length).toBe(2);
 
     const navText = compiled.querySelector('.bz-nav')?.textContent ?? '';
     expect(navText).toContain('Supervisor Dashboard');
     expect(navText).toContain('Assigned Sites');
-    expect(navText).toContain('Field Tasks');
     expect(navText).not.toContain('Contractor Dashboard');
     expect(navText).not.toContain('Tenders & Direct Req');
     expect(navText).not.toContain('Company AI Vault');
     expect(navText).not.toContain('Staff Management');
     expect(navText).not.toContain('Clients');
 
-    expect(compiled.querySelector('.bz-topbar-title')?.textContent).toContain(
-      'Site Operations & Execution Portal',
-    );
+    expect(component.portalTitle()).toContain('Site Operations & Execution Portal');
   });
 
   it('should display current user full name and role', () => {
@@ -87,10 +84,10 @@ describe('ContractorShell', () => {
     expect(compiled.querySelector('.user-role')?.textContent).toContain('ContractorPM');
   });
 
-  it('should render portal topbar title', () => {
+  it('should render organisation name in topbar title', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.bz-topbar-title')?.textContent).toContain(
-      'Contractor Commercial & Operations Portal',
+      'Lanka Crest Builders (Pvt) Ltd',
     );
   });
 

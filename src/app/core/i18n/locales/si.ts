@@ -101,11 +101,10 @@ export const SI_TRANSLATIONS: DeepTranslationTree<typeof EN_TRANSLATIONS> = {
     roleContractorPm: 'කොන්ත්‍රාත්කරු ව්‍යාපෘති කළමනාකරු',
     roleGuest: 'ආගන්තුක',
     portalTitleSupervisor: 'වැඩබිම් මෙහෙයුම් සහ ක්‍රියාත්මක කිරීමේ ද්වාරය',
-    portalTitleContractor: 'කොන්ත්‍රාත්කරු වාණිජ හා මෙහෙයුම් ද්වාරය',
+    portalTitleContractor: 'කොන්ත්‍රාත්කරු වැඩබිම',
     portalSubtitleSupervisor:
       'පවරා ඇති වැඩබිම් ක්‍රියාත්මක කිරීම, කාර්යයන්, සේවක පැමිණීම, දෛනික සටහන් සහ ද්‍රව්‍ය ලැබීම්',
-    portalSubtitleContractor:
-      'ශ්‍රී ලංකා රුපියල් (LKR) වාණිජ ටෙන්ඩර්, ව්‍යාපෘති ක්‍රියාත්මක කිරීම, කාර්ය මණ්ඩල කළමනාකරණය සහ හිමිකම්',
+    portalSubtitleContractor: 'ව්‍යාපෘති, ටෙන්ඩර් ඉල්ලීම් සහ වැඩබිම් කටයුතු',
     navSupervisorDashboard: 'පරීක්ෂක පුවරුව',
     navAssignedSites: 'පවරා ඇති වැඩබිම්',
     navFieldTasks: 'ක්ෂේත්‍ර කාර්යයන්',

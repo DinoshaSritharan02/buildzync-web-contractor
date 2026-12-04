@@ -1,14 +1,12 @@
 <div class="workspace-container">
-  <!-- Back Breadcrumb -->
-  <div class="breadcrumb-bar mb-3">
-    <a routerLink="/contractor/projects" class="back-link flex-row">
-      <app-bz-icon name="arrow-left" [size]="16" />
-      <span>{{ 'workspace.backToPortfolio' | t }}</span>
-    </a>
-  </div>
-
   <!-- Access Denied State (Supervisor Unassigned Project) -->
   @if (!hasAccess()) {
+    <div class="breadcrumb-bar mb-3">
+      <a routerLink="/contractor/projects" class="back-link flex-row">
+        <app-bz-icon name="arrow-left" [size]="16" />
+        <span>{{ 'workspace.backToPortfolio' | t }}</span>
+      </a>
+    </div>
     <div class="access-denied-card">
       <div class="denied-icon-wrap">
         <app-bz-icon name="lock" [size]="36" />
@@ -32,6 +30,12 @@
       <div class="bz-skeleton bz-skeleton-metric-box"></div>
     </div>
   } @else if (loadError() && !hasLoadedProject()) {
+    <div class="breadcrumb-bar mb-3">
+      <a routerLink="/contractor/projects" class="back-link flex-row">
+        <app-bz-icon name="arrow-left" [size]="16" />
+        <span>{{ 'workspace.backToPortfolio' | t }}</span>
+      </a>
+    </div>
     <app-state-feedback
       state="error"
       [title]="'shared.serverUnavailableTitle' | t"
@@ -42,85 +46,74 @@
   } @else {
     <!-- Project Hero Header Card (CON-SCR-017) -->
     <header class="project-hero-card mb-4">
-      <div class="hero-top flex-between mb-3">
-        <div class="hero-identity flex-row">
-          <div class="hero-badge-wrap">
-            <app-status-badge [status]="project().status" />
-          </div>
-          <span class="district-badge flex-row">
-            <app-bz-icon name="building" [size]="13" />
-            {{ project().district }}
-          </span>
-        </div>
+      <img [src]="coverImageUrl()" alt="" aria-hidden="true" class="hero-cover-bg" />
+      <div class="hero-cover-scrim" aria-hidden="true"></div>
+      <div class="hero-cover-content">
+        <div class="hero-top-grid mb-3">
+          <div class="hero-left">
+            <div class="hero-pills-row">
+              <a routerLink="/contractor/projects" class="hero-back-pill">
+                <app-bz-icon name="arrow-left" [size]="14" />
+                <span>{{ 'workspace.backToPortfolio' | t }}</span>
+              </a>
+              <span class="supervisor-mode-pill" *ngIf="isSupervisor()">
+                <app-bz-icon name="user" [size]="13" />
+                {{ 'workspace.supervisorHubPill' | t }}
+              </span>
+              <span class="pm-mode-pill" *ngIf="!isSupervisor()">
+                <app-bz-icon name="briefcase" [size]="13" />
+                {{ 'workspace.pmCommandPill' | t }}
+              </span>
+              <app-status-badge [status]="project().status" />
+            </div>
 
-        <div class="hero-actions flex-row" style="gap: 10px; align-items: center;">
-          <button
-            type="button"
-            class="bz-btn bz-btn-secondary bz-btn-sm project-chat-btn flex-row"
-            (click)="showChatDrawer.set(true)"
-            [title]="'workspace.chatDrawerTitleAttr' | t"
-          >
-            <app-bz-icon name="chat" [size]="14" />
-            <span>{{ 'workspace.projectChatBtn' | t }}</span>
-            <span class="chat-count-pill" *ngIf="projectMessagesCount() > 0">{{ projectMessagesCount() }}</span>
-          </button>
-
-          <div class="hero-role-indicator">
-            <span class="supervisor-mode-pill" *ngIf="isSupervisor()">
+            <h1 class="hero-title">{{ project().name }}</h1>
+            <p class="hero-location">
+              <app-bz-icon name="building" [size]="14" />
+              <span>{{ project().district }} · {{ project().location }}</span>
+              <span class="hero-sep">·</span>
               <app-bz-icon name="user" [size]="14" />
-              {{ 'workspace.supervisorHubPill' | t }}
-            </span>
-            <span class="pm-mode-pill" *ngIf="!isSupervisor()">
-              <app-bz-icon name="briefcase" [size]="14" />
-              {{ 'workspace.pmCommandPill' | t }}
-            </span>
+              <span>{{ 'workspace.clientOwnerLbl' | t }} <strong>{{ project().clientName }}</strong></span>
+            </p>
+          </div>
+
+          <div class="hero-right-cards">
+            <button
+              type="button"
+              class="hero-glass-card project-chat-btn"
+              (click)="showChatDrawer.set(true)"
+              [title]="'workspace.chatDrawerTitleAttr' | t"
+            >
+              <div class="glass-card-top">
+                <span class="glass-kicker glass-kicker--amber">
+                  <app-bz-icon name="chat" [size]="13" />
+                  <span>{{ 'workspace.projectChatBtn' | t }}</span>
+                </span>
+                <span class="chat-count-pill" *ngIf="projectMessagesCount() > 0">{{ projectMessagesCount() }}</span>
+              </div>
+              <div class="glass-action-title">{{ 'workspace.chatDrawerTitleAttr' | t }} →</div>
+              <div class="glass-sub">{{ 'workspace.clientOwnerLbl' | t }} {{ project().clientName }}</div>
+            </button>
+
+            <div class="hero-glass-card hero-finance" *ngIf="!isSupervisor()">
+              <span class="glass-kicker">{{ 'workspace.agreedContractSum' | t }}</span>
+              <span class="finance-amount bz-money">{{ formatProjectValue(project().contractValueMinorUnits) }}</span>
+              <span class="glass-sub">
+                {{ 'workspace.targetHandoverLbl' | t }}
+                <strong>{{ formatDate(project().targetCompletionDate) }}</strong>
+              </span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="hero-main flex-between mb-4">
-        <div>
-          <h1 class="hero-title">{{ project().name }}</h1>
-          <p class="hero-location text-sm text-muted">
-            <app-bz-icon name="map-pin" [size]="14" />
-            {{ project().location }}
-          </p>
-        </div>
-
-        <div class="hero-finance" *ngIf="!isSupervisor()">
-          <span class="finance-label text-xs text-muted">{{ 'workspace.agreedContractSum' | t }}</span>
-          <span class="finance-amount bz-money">{{ formatProjectValue(project().contractValueMinorUnits) }}</span>
-        </div>
-      </div>
-
-      <!-- Hero Progress & Dates Bar -->
-      <div class="hero-meta-bar bz-grid bz-grid-2-1">
-        <div class="progress-box">
-          <div class="flex-between text-xs mb-1">
-            <span class="font-bold">{{ 'workspace.executionProgress' | t }}</span>
-            <span class="tabular-nums font-bold">{{ 'workspace.percentComplete' | t: { pct: project().progressPercentage } }}</span>
-          </div>
+        <!-- Dark Frosted Dual Progress Track -->
+        <div class="hero-meta-bar">
           <app-dual-progress-bar
+            [dark]="true"
+            [sideBySide]="true"
             [reported]="project().progressPercentage"
             [accepted]="project().status === 'COMPLETED' ? 100 : (project().progressPercentage > 20 ? project().progressPercentage - 10 : 0)"
           />
-        </div>
-
-        <div class="dates-box flex-between text-xs">
-          <div class="date-chip">
-            <span class="text-muted flex-row gap-1">
-              <app-bz-icon name="user" [size]="12" />
-              {{ 'workspace.clientOwnerLbl' | t }}
-            </span>
-            <strong class="d-block">{{ project().clientName }}</strong>
-          </div>
-          <div class="date-chip">
-            <span class="text-muted flex-row gap-1">
-              <app-bz-icon name="calendar" [size]="12" />
-              {{ 'workspace.targetHandoverLbl' | t }}
-            </span>
-            <strong class="d-block">{{ formatDate(project().targetCompletionDate) }}</strong>
-          </div>
         </div>
       </div>
     </header>

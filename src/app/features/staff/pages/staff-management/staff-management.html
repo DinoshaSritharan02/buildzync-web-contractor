@@ -14,25 +14,23 @@
     </p>
   </div>
 } @else {
-  <!-- Page Header (Prototype Fidelity CON-SCR-013) -->
-  <div class="bz-page-head flex-between mb-4">
+  <!-- Page Header -->
+  <header class="bz-page-head flex-between flex-wrap mb-4" style="gap: 16px;">
     <div>
       <h1 class="bz-page-title">{{ 'staff.pageTitle' | t }}</h1>
-      <p class="bz-page-sub text-sm text-muted">
+      <p class="bz-page-sub">
         {{ 'staff.pageSub' | t }}
       </p>
     </div>
-    <div class="flex-row">
-      <button
-        type="button"
-        class="bz-btn bz-btn-primary bz-btn-touch"
-        (click)="openRegisterDrawer()"
-      >
-        <app-bz-icon name="plus" [size]="16" />
-        <span>{{ 'staff.registerSupervisorBtn' | t }}</span>
-      </button>
-    </div>
-  </div>
+    <button
+      type="button"
+      class="bz-btn bz-btn-primary bz-btn-touch staff-cta-btn"
+      (click)="openRegisterDrawer()"
+    >
+      <app-bz-icon name="plus" [size]="16" />
+      <span>{{ 'staff.registerSupervisorBtn' | t }}</span>
+    </button>
+  </header>
 
   <!-- Success & Error Alert Banners -->
   @if (successMessage()) {
@@ -333,7 +331,9 @@
         }
 
         <div class="bz-banner bz-banner--info mb-3 text-xs">
-          {{ 'staff.drawerRoleBannerPrefix' | t }} <strong>{{ 'staff.roleSupervisorBadge' | t }}</strong> &middot; {{ 'staff.drawerRoleBannerText' | t }}
+          <div style="line-height: 1.5;">
+            {{ 'staff.drawerRoleBannerPrefix' | t }} <strong>{{ 'staff.roleSupervisorBadge' | t }}</strong> &middot; {{ 'staff.drawerRoleBannerText' | t }}
+          </div>
         </div>
 
         <!-- Full Name -->
@@ -370,22 +370,6 @@
               [placeholder]="'staff.mobilePlaceholder' | t"
             />
           </div>
-        </div>
-
-        <!-- Operational Scope Presets -->
-        <div class="form-group mb-3">
-          <label class="form-label text-xs">{{ 'staff.scopePresetLabel' | t }}</label>
-          <select
-            class="bz-select"
-            [ngModel]="selectedScopePreset()"
-            (ngModelChange)="selectedScopePreset.set($event)"
-          >
-            @for (preset of operationalScopePresets; track preset.id) {
-              <option [value]="preset.id">
-                {{ presetDisplayText(preset) }}
-              </option>
-            }
-          </select>
         </div>
 
         <!-- Assign to Construction Projects Checkboxes -->

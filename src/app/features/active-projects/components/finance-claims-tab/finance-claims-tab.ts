@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort, formatDateTime, formatLkr } from '../../../../core/formatters';
@@ -52,6 +52,29 @@ export class FinanceClaimsTabComponent implements OnInit {
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly auth = inject(AuthContextService);
   readonly i18n = inject(I18nService);
+
+  constructor() {
+    effect(() => {
+      const msList = this.milestones();
+      if (msList.length > 0) {
+        const ids = new Set(msList.map((m) => m.id));
+        if (!ids.has(this.claimMsId())) {
+          this.claimMsId.set(msList.find((m) => m.status === 'InProgress')?.id ?? msList[0].id);
+        }
+        if (!ids.has(this.rentalStageId())) {
+          this.rentalStageId.set(msList[0].id);
+        }
+        if (!ids.has(this.selectedLabourDrawMsId())) {
+          const readyMs = msList.find((m) => m.status === 'InProgress' || (m.percentComplete ?? 0) > 0) ?? msList[0];
+          this.selectedLabourDrawMsId.set(readyMs.id);
+        }
+      }
+      const syncErr = this.financeService.lastSyncError();
+      if (syncErr) {
+        this.actionError.set(syncErr);
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.financeService.loadProjectFinance(this.projectId());
@@ -112,6 +135,29 @@ export class FinanceClaimsTabComponent implements OnInit {
   // Accrued Salary Pool State (populated from attendance/finance backend endpoints)
   readonly salaryPoolShifts = signal<AccruedPoolShift[]>([]);
   readonly selectedPoolShiftIds = signal<string[]>([]);
+  readonly selectedLabourDrawMsId = signal<string>('ms-002');
+
+  readonly labourDrawGateStatus = computed(() => {
+    const msId = this.selectedLabourDrawMsId();
+    const allTasks = this.projectsService.getTasksForProject(this.projectId());
+    const msTasks = allTasks.filter((t) => t.milestoneId === msId);
+    if (msTasks.length === 0) {
+      return { eligible: true, completedCount: 0, totalCount: 0 };
+    }
+    const progressedCount = msTasks.filter(
+      (t) =>
+        t.reportedPercentage > 0 ||
+        t.publishedToOwner ||
+        t.status === 'ReportedComplete' ||
+        t.status === 'Accepted' ||
+        t.status === 'Completed',
+    ).length;
+    return {
+      eligible: progressedCount > 0,
+      completedCount: progressedCount,
+      totalCount: msTasks.length,
+    };
+  });
 
   // Permissions
   readonly isPm = computed(() => this.auth.isPM());
@@ -194,7 +240,9 @@ export class FinanceClaimsTabComponent implements OnInit {
   readonly totalActualAndAccruedCost = computed(() => {
     const directExpenses = this.financeService.getTotalActualSpent(this.projectId());
     const accruedSalaries = this.totalSalaryPoolAccrued();
-    const openPos = this.financeService.serverOpenPosCommitmentLkr() ?? 1450000;
+    const openPos =
+      this.financeService.serverOpenPosCommitmentLkr() ??
+      (this.financeService.isLiveContext() ? 0 : 1450000);
     return directExpenses + accruedSalaries + openPos;
   });
 
@@ -217,21 +265,48 @@ export class FinanceClaimsTabComponent implements OnInit {
     const msList = this.milestones();
     const claims = this.claims();
     const expenses = this.expenses();
+    const shifts = this.salaryPoolShifts();
+    const isFixtureMilestones = msList.some((m) => m.id === 'ms-001' || m.id === 'ms-002');
+    const openPosTotal =
+      this.financeService.serverOpenPosCommitmentLkr() ??
+      (this.financeService.isLiveContext() ? 0 : 1450000);
+    const activePoTargetId =
+      (isFixtureMilestones ? 'ms-002' : null) ??
+      msList.find((m) => m.status === 'InProgress')?.id ??
+      msList[0]?.id;
+    const msCount = msList.length;
 
-    return msList.map((ms) => {
-      const weightPct = ms.id === 'ms-001' ? 30 : ms.id === 'ms-002' ? 40 : 30;
+    return msList.map((ms, idx) => {
+      let weightPct: number;
+      if (isFixtureMilestones) {
+        weightPct = ms.id === 'ms-001' ? 30 : ms.id === 'ms-002' ? 40 : 30;
+      } else {
+        const baseWeight = msCount > 0 ? Math.floor(100 / msCount) : 100;
+        const remainder = msCount > 0 ? 100 - baseWeight * msCount : 0;
+        weightPct = baseWeight + (idx === msCount - 1 ? remainder : 0);
+      }
+
       const agreedPriceLkr = Math.round(this.quotationBaselineTotal() * (weightPct / 100));
       const percentComplete = ms.percentComplete ?? (ms.status === 'Completed' ? 100 : ms.status === 'InProgress' ? 65 : 0);
       const msExpenses = expenses.filter((e) => e.milestoneId === ms.id);
       const materialsDisbursedLkr = msExpenses
         .filter((e) => e.category === 'Materials' || e.category === 'VendorInvoice')
         .reduce((sum, e) => sum + e.amountLkr, 0);
-      const materialsCommittedPoLkr = ms.id === 'ms-002' ? (this.financeService.serverOpenPosCommitmentLkr() ?? 1450000) : 0;
+      const materialsCommittedPoLkr = ms.id === activePoTargetId ? openPosTotal : 0;
       const materialsTotalLkr = materialsDisbursedLkr + materialsCommittedPoLkr;
       const salariesPaidLkr = msExpenses
         .filter((e) => e.category === 'Labor')
         .reduce((sum, e) => sum + e.amountLkr, 0);
-      const salariesAccruedLkr = ms.id === 'ms-002' ? this.totalSalaryPoolAccrued() : 0;
+      const matchedShifts = shifts.filter((s) => s.milestoneId === ms.id);
+      const unmatchedShifts =
+        idx === 0
+          ? shifts.filter((s) => !msList.some((m) => m.id === s.milestoneId))
+          : [];
+      const salariesAccruedLkr = isFixtureMilestones
+        ? ms.id === 'ms-002'
+          ? this.totalSalaryPoolAccrued()
+          : 0
+        : [...matchedShifts, ...unmatchedShifts].reduce((sum, s) => sum + s.calculatedWageLkr, 0);
       const salariesTotalLkr = salariesPaidLkr + salariesAccruedLkr;
       const machineryLkr = msExpenses
         .filter((e) => e.category === 'Equipment')
@@ -486,16 +561,30 @@ export class FinanceClaimsTabComponent implements OnInit {
   }
 
   requestLabourDrawFromPool(): void {
+    this.poolError.set(null);
     const total = this.selectedSalaryPoolTotal();
     if (total <= 0) {
       this.poolError.set(this.i18n.t('finance.errSelectShiftPool'));
       return;
     }
 
+    const gate = this.labourDrawGateStatus();
+    if (!gate.eligible) {
+      this.poolError.set(
+        'Selected milestone has no Supervisor-reported or verified task progress yet. Complete at least one task before requesting a Labour Salary Draw.',
+      );
+      return;
+    }
+
     const count = this.selectedPoolShiftIds().length;
+    const targetMsId =
+      this.selectedLabourDrawMsId() ||
+      this.milestones().find((m) => m.id === 'ms-002' || m.status === 'InProgress')?.id ||
+      this.milestones()[0]?.id ||
+      'ms-002';
     const res = this.financeService.createClaim({
       projectId: this.projectId(),
-      milestoneId: 'ms-002',
+      milestoneId: targetMsId,
       claimCategory: 'LabourDraw',
       title: this.i18n.t('finance.labourDrawClaimTitle', { count }),
       supportingEvidenceTitle: this.i18n.t('finance.labourDrawEvidenceTitle'),

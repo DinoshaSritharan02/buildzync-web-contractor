@@ -81,8 +81,8 @@ describe('Settings & Shell Live Localization (en / ta / si)', () => {
     expect(fixture.nativeElement.querySelector('.bz-nav')?.textContent).toContain(
       'ஒப்பந்ததாரர் முகப்பு',
     );
-    expect(fixture.nativeElement.querySelector('.bz-topbar-title')?.textContent).toContain(
-      'ஒப்பந்ததாரர் வணிக மற்றும் செயல்பாட்டுத் தளம்',
+    expect(fixture.componentInstance.portalTitle()).toContain(
+      'ஒப்பந்ததாரர் பணித்தளம்',
     );
 
     auth.setUser(TEST_SUPERVISOR_USER);
@@ -91,7 +91,7 @@ describe('Settings & Shell Live Localization (en / ta / si)', () => {
     expect(fixture.nativeElement.querySelector('.bz-nav')?.textContent).toContain(
       'පරීක්ෂක පුවරුව',
     );
-    expect(fixture.nativeElement.querySelector('.bz-topbar-title')?.textContent).toContain(
+    expect(fixture.componentInstance.portalTitle()).toContain(
       'වැඩබිම් මෙහෙයුම් සහ ක්‍රියාත්මක කිරීමේ ද්වාරය',
     );
   });

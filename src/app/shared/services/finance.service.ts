@@ -27,6 +27,8 @@ export class FinanceService {
   private receiptCounter = 3;
   private useFixturesOnly = false;
   private readonly hasLiveProjectContext = signal<boolean>(false);
+  readonly isLiveContext = this.hasLiveProjectContext.asReadonly();
+  readonly lastSyncError = signal<string | null>(null);
   private loadedProjectId: string | null = null;
   readonly serverBaselineContractLkr = signal<number | null>(null);
   readonly serverApprovedAddonsLkr = signal<number | null>(null);
@@ -139,7 +141,7 @@ export class FinanceService {
   }
 
   getApprovedAddonsTotal(projectId: string): number {
-    return this.serverApprovedAddonsLkr() ?? 300000;
+    return this.serverApprovedAddonsLkr() ?? (this.hasLiveProjectContext() ? 0 : 300000);
   }
 
   getRevisedContractValue(projectId: string): number {
@@ -271,11 +273,14 @@ export class FinanceService {
         }, { withCredentials: true })
         .subscribe({
           next: (persisted) => {
+            this.lastSyncError.set(null);
             if (persisted?.id) {
               this.claims.update((list) => list.map((c) => (c.id === newClaim.id ? { ...newClaim, ...persisted } : c)));
             }
           },
-          error: () => undefined,
+          error: (err) => {
+            this.lastSyncError.set(err?.error?.error || 'Claim saved locally; server sync failed.');
+          },
         });
     }
     return { ok: true, data: newClaim };

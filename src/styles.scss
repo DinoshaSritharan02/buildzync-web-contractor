@@ -1245,34 +1245,39 @@ select {
   .bz-tab-header-row {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 14px;
+    gap: 16px;
+    padding: 20px 24px;
+    border-radius: 16px;
+    background: linear-gradient(125deg, #0b1324 0%, #16243d 100%);
+    color: #ffffff;
+    box-shadow: 0 14px 32px -22px rgba(11, 19, 36, 0.5);
   }
 
   .bz-tag-pm {
-    background: #EFF6FF;
-    color: #1D4ED8;
-    border: 1px solid #BFDBFE;
+    background: rgba(56, 189, 248, 0.18);
+    color: #bae6fd;
+    border: 1px solid rgba(125, 211, 252, 0.34);
     font-size: 11px;
     font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 20px;
+    padding: 4px 11px;
+    border-radius: 9999px;
     display: inline-flex;
     align-items: center;
   }
 
   .bz-tab-title {
-    font-size: 22px;
+    font-size: 21px;
     font-weight: 800;
-    color: #0F172A;
+    color: #ffffff;
     letter-spacing: -0.02em;
-    margin: 0 0 4px;
+    margin: 4px 0;
   }
 
   .bz-tab-subtitle {
-    font-size: 13.5px;
-    color: #64748B;
+    font-size: 13px;
+    color: #cbd5e1;
     line-height: 1.5;
     margin: 0;
     max-width: 820px;
@@ -1281,21 +1286,62 @@ select {
   .bz-date-picker-wrap {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 10px;
-    padding: 6px 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 12px;
+    padding: 7px 12px;
     font-size: 13px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    box-shadow: 0 6px 18px -12px rgba(11, 19, 36, 0.4);
+
+    .bz-date-nav-btn,
+    .bz-date-today-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+
+      &:hover {
+        background: #F1F5F9;
+        border-color: #94A3B8;
+      }
+    }
+
+    .bz-date-today-btn {
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border-color: #BFDBFE;
+    }
+
+    .bz-date-formatted-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+      background: #F1F5F9;
+      padding: 4px 8px;
+      border-radius: 9999px;
+      white-space: nowrap;
+    }
 
     .bz-date-label {
       font-weight: 600;
       color: #475569;
       font-size: 12px;
+      white-space: nowrap;
     }
 
     .bz-date-input {
+      width: auto;
+      min-width: 136px;
+      flex: 0 0 auto;
       padding: 4px 8px;
       border: 1px solid #CBD5E1;
       border-radius: 6px;
@@ -1315,28 +1361,33 @@ select {
 
   .bz-kpi-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 14px;
 
     &.is-pm {
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
     }
 
-    @media (max-width: 1100px) {
+    @media (max-width: 1280px) {
+      grid-template-columns: repeat(3, 1fr) !important;
+    }
+
+    @media (max-width: 768px) {
       grid-template-columns: repeat(2, 1fr) !important;
     }
 
-    @media (max-width: 600px) {
+    @media (max-width: 520px) {
       grid-template-columns: 1fr !important;
     }
   }
 
   .bz-kpi-card {
     background: #FFFFFF;
-    border: 1px solid #E2E8F0;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-top: 3px solid #0b1324;
     border-radius: 14px;
-    padding: 16px 18px;
-    box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04);
+    padding: 15px 18px;
+    box-shadow: 0 8px 22px -18px rgba(11, 19, 36, 0.16);
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     display: flex;
     flex-direction: column;
@@ -1551,6 +1602,198 @@ select {
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .bz-muster-awaiting-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1.5px dashed #CBD5E1;
+    background: #F8FAFC;
+
+    .bz-awaiting-copy {
+      strong {
+        display: block;
+        font-size: 13px;
+        color: #1E293B;
+        margin-bottom: 3px;
+      }
+
+      p {
+        margin: 0;
+        font-size: 12px;
+        color: #64748B;
+        line-height: 1.45;
+      }
+    }
+  }
+
+  .bz-worker-card {
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid #CBD5E1;
+    border-radius: 10px;
+    background: #FFFFFF;
+    transition: all 0.16s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    overflow: hidden;
+
+    &:hover {
+      border-color: #CBD5E1;
+      background: #F8FAFC;
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+    }
+
+    &.is-present {
+      border-left-color: #16A34A;
+    }
+
+    .bz-worker-row {
+      border: none;
+      border-left: none;
+      border-radius: 0;
+      box-shadow: none;
+      background: transparent;
+      flex-wrap: wrap;
+      gap: 10px;
+
+      &:hover {
+        transform: none;
+        box-shadow: none;
+        background: transparent;
+      }
+    }
+
+    .worker-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bz-worker-status-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: #F1F5F9;
+      color: #64748B;
+
+      &.is-present {
+        background: #DCFCE7;
+        color: #166534;
+      }
+
+      &.is-half {
+        background: #FEF3C7;
+        color: #92400E;
+      }
+
+      &.is-absent {
+        background: #FEE2E2;
+        color: #991B1B;
+      }
+    }
+
+    .wage-earned {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1D4ED8;
+      background: #EFF6FF;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .bz-worker-audit-trail {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px 8px;
+      font-size: 11.5px;
+      color: #475569;
+      background: #F8FAFC;
+      border-top: 1px dashed #E2E8F0;
+    }
+
+    .bz-worker-correction-row {
+      padding: 8px 14px 10px;
+      background: #F8FAFC;
+      border-top: 1px solid #E2E8F0;
+    }
+  }
+
+  .bz-completed-tasks-panel {
+    border-top: 1px solid #E2E8F0;
+    padding-top: 16px;
+
+    .bz-completed-tasks-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .completed-tasks-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #0F172A;
+      margin: 0 0 2px;
+    }
+
+    .completed-tasks-sub,
+    .completed-tasks-empty {
+      font-size: 12px;
+      color: #64748B;
+      margin: 0;
+    }
+
+    .bz-completed-tasks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bz-completed-task-card {
+      padding: 12px 14px;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      background: #F8FAFC;
+
+      .completed-task-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #0F172A;
+      }
+
+      .completed-task-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 11.5px;
+        color: #64748B;
+        margin-top: 4px;
+      }
+
+      .task-ms-chip {
+        background: #E0F2FE;
+        color: #0369A1;
+        padding: 1px 7px;
+        border-radius: 6px;
+        font-weight: 600;
+      }
+
+      .completed-task-note {
+        font-size: 12px;
+        color: #334155;
+        margin: 6px 0;
+      }
+    }
   }
 
   .bz-worker-row {
@@ -2223,6 +2466,108 @@ select {
   border-radius: 10px;
   background: #FFFFFF;
 }
+
+/* ============================================================================
+ * SUPERVISOR PORTAL — UNIFIED ARCHITECTURAL DESIGN SYSTEM
+ * ============================================================================ */
+.sup-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 20px 26px;
+  background: #0b1324;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 36px -24px rgba(11, 19, 36, 0.55);
+
+  .bz-page-title {
+    color: #ffffff;
+    font-size: clamp(20px, 1.8vw, 24px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin: 4px 0;
+  }
+
+  .bz-page-sub,
+  .bz-page-subtitle,
+  .page-subtitle {
+    color: #cbd5e1;
+    font-size: 13.5px;
+    margin: 0;
+  }
+
+  .bz-cmd-kicker {
+    color: #fdba74;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+}
+
+.sup-hero__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  pointer-events: none;
+}
+
+.sup-hero__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    95deg,
+    rgba(11, 19, 36, 0.94) 0%,
+    rgba(11, 19, 36, 0.8) 55%,
+    rgba(11, 19, 36, 0.48) 100%
+  );
+  pointer-events: none;
+}
+
+.sup-hero__content {
+  position: relative;
+  z-index: 1;
+}
+
+.sup-shield-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(125, 211, 252, 0.34);
+  color: #bae6fd;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.supervisor-dashboard-container,
+.supervisor-sites-container,
+.bz-supervisor-tasks-page,
+.bz-attendance-page,
+.bz-daily-reports-page,
+.supervisor-receipts-container,
+.supervisor-drawings-container,
+.bz-supervisor-workspace-page {
+  .bz-card,
+  .toolbar-card,
+  .site-card,
+  .bz-filter-bar,
+  .bz-task-card,
+  .bz-metric-card,
+  .receipt-card,
+  .drawing-card {
+    border-radius: 16px;
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow: 0 10px 26px -18px rgba(11, 19, 36, 0.14);
+  }
+}
+
 
 
 

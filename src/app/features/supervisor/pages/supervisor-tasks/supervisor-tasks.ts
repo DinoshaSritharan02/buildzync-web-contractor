@@ -50,9 +50,9 @@ export class SupervisorTasksComponent implements OnInit {
 
   ngOnInit(): void {
     this.projectsService.loadProjects().subscribe((list) => {
-      const firstSite = list.find((p) => this.auth.hasProjectAccess(p.id));
-      if (firstSite) {
-        this.opsService.loadProjectOperations(firstSite.id);
+      const assigned = list.filter((p) => this.auth.hasProjectAccess(p.id));
+      for (const site of assigned) {
+        this.opsService.loadProjectOperations(site.id);
       }
     });
   }
@@ -68,9 +68,9 @@ export class SupervisorTasksComponent implements OnInit {
 
   public retryLoad(): void {
     this.projectsService.loadProjects().subscribe((list) => {
-      const target = list.find((p) => this.auth.hasProjectAccess(p.id));
-      if (target) {
-        this.opsService.loadProjectOperations(target.id);
+      const assigned = list.filter((p) => this.auth.hasProjectAccess(p.id));
+      for (const site of assigned) {
+        this.opsService.loadProjectOperations(site.id);
       }
     });
   }

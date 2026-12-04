@@ -17,10 +17,11 @@
 
 /* Inline form drawer */
 .inline-form-card {
-  background: var(--bz-surface-subtle);
-  border: 1px solid var(--bz-border-strong);
-  border-radius: var(--bz-radius-md);
-  padding: 16px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 8px 24px -18px rgba(11, 19, 36, 0.14);
 }
 
 .form-title {
@@ -405,7 +406,6 @@
 }
 
 .ai-btn {
-  background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%) !important;
   background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%) !important;
   color: #FFFFFF !important;
   border: none !important;
@@ -420,49 +420,74 @@
   border-radius: 8px !important;
   transition: all 0.2s ease !important;
 
-  span {
+  span, app-bz-icon {
     color: #FFFFFF !important;
     font-weight: 700 !important;
-  }
-
-  app-bz-icon {
-    color: #FFFFFF !important;
     display: inline-flex;
     align-items: center;
   }
 
-  ::ng-deep svg {
-    stroke: #FFFFFF !important;
-  }
+  ::ng-deep svg { stroke: #FFFFFF !important; }
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: linear-gradient(135deg, #4338CA 0%, #3730A3 100%) !important;
-    color: #FFFFFF !important;
     transform: translateY(-1px);
     box-shadow: 0 4px 14px rgba(79, 70, 229, 0.45) !important;
   }
-  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);
-  display: inline-flex;
-  align-items: center;
+
+  &:disabled { opacity: 0.65; cursor: wait; }
+}
+
+.task-flow-stepper {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  cursor: pointer;
-  padding: 6px 14px !important;
-  border-radius: 8px !important;
-  transition: all 0.2s ease !important;
+}
 
-  span,
-  app-bz-icon,
-  app-bz-icon svg {
-    color: #FFFFFF !important;
-    fill: currentColor !important;
+.flow-step {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #64748B;
+  border: 1px solid #E2E8F0;
+
+  &.done {
+    background: #ECFDF5;
+    color: #047857;
+    border-color: #A7F3D0;
   }
 
-  &:hover {
-    background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%) !important;
-    color: #FFFFFF !important;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+  &.active {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border-color: #93C5FD;
+    font-weight: 700;
   }
+
+  &.flagged {
+    background: #FEF2F2;
+    color: #DC2626;
+    border-color: #FECACA;
+    font-weight: 700;
+  }
+}
+
+.awaiting-evidence-tag {
+  background: #FEF3C7;
+  color: #92400E;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.rect-linked-pill {
+  background: #FFFBEB;
+  color: #92400E;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #FDE68A;
 }
 
 .ai-results-card {
@@ -506,6 +531,93 @@
 
 .synced-tag {
   color: #059669;
+}
+
+.wbs-chat-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &.is-open {
+    background: #1d4ed8;
+    color: #ffffff;
+    border-color: #1d4ed8;
+  }
+}
+
+.wbs-task-chat-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0284c7;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.wbs-inline-chat {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.wbs-inline-chat__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.wbs-inline-chat__feed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.wbs-chat-msg {
+  align-self: flex-end;
+  max-width: 88%;
+  background: #eff6ff;
+  border: 1px solid #bae6fd;
+  border-radius: 10px;
+  padding: 8px 12px;
+
+  &.is-owner {
+    align-self: flex-start;
+    background: #ffffff;
+    border-color: #cbd5e1;
+  }
+}
+
+.wbs-inline-chat__compose {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wbs-chat-input {
+  flex: 1;
+  min-width: 0;
 }
 
 /* Modal Dialog */

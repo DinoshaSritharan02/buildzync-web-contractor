@@ -1,27 +1,8 @@
-<header class="bz-cmd-banner mb-4">
-  <div class="bz-cmd-kicker">{{ 'tenders.kicker' | t }}</div>
-  <div class="flex-between flex-wrap gap-3">
-    <div>
-      <h1 class="bz-page-title">{{ 'tenders.pageTitle' | t }}</h1>
-      <p class="bz-page-sub">
-        {{ 'tenders.pageSub' | t }}
-      </p>
-    </div>
-    <div class="bz-cmd-stats">
-      <div class="cmd-stat-pill">
-        <span class="cmd-stat-num">{{ tendersService.allInvitations().length }}</span>
-        <span class="cmd-stat-lbl">{{ 'tenders.statInvitations' | t }}</span>
-      </div>
-      <div class="cmd-stat-pill orange">
-        <span class="cmd-stat-num">{{ pendingInvitationsCount() }}</span>
-        <span class="cmd-stat-lbl">{{ 'tenders.statPending' | t }}</span>
-      </div>
-      <div class="cmd-stat-pill emerald">
-        <span class="cmd-stat-num">{{ acceptedInvitationsCount() }}</span>
-        <span class="cmd-stat-lbl">{{ 'tenders.statAccepted' | t }}</span>
-      </div>
-    </div>
-  </div>
+<header class="bz-page-head mb-3">
+  <h1 class="bz-page-title">{{ 'tenders.pageTitle' | t }}</h1>
+  <p class="bz-page-sub">
+    {{ 'tenders.pageSub' | t }}
+  </p>
 </header>
 
 <!-- Filter Tabs & Search Bar -->
@@ -705,11 +686,13 @@
               @if (activeQuote(); as q) {
                 <div class="bz-thread-card mb-4">
                   <div class="bz-thread-head">
-                    <div class="flex-row gap-2 align-center">
-                      <app-bz-icon name="chat" [size]="16" />
-                      <strong class="text-xs text-navy font-bold">{{ 'tenders.clarificationsTitle' | t }}</strong>
+                    <div class="thread-title-group">
+                      <span class="thread-title-icon">
+                        <app-bz-icon name="chat" [size]="15" />
+                      </span>
+                      <strong class="thread-title-text">{{ 'tenders.clarificationsTitle' | t }}</strong>
                     </div>
-                    <div class="flex-row gap-2">
+                    <div class="thread-head-badges">
                       <span class="bz-badge bz-badge--info">{{ 'tenders.scopeVersionBadge' | t: { ver: q.scopeVersion } }}</span>
                       <span class="bz-badge bz-badge--neutral">{{ 'tenders.msgsCount' | t: { count: q.clarifications.length } }}</span>
                     </div>
@@ -718,17 +701,22 @@
                   <div class="bz-thread-feed">
                     @for (c of q.clarifications; track c.id) {
                       <div class="bz-msg" [class.is-contractor]="c.senderRole !== 'Owner'">
-                        <div class="flex-between mb-1 gap-2">
-                          <div class="flex-row gap-1 align-center">
-                            <strong class="text-xs text-navy">{{ c.senderName }}</strong>
-                            <span class="text-xs text-muted">({{ c.senderRole }})</span>
+                        <span class="msg-avatar" [class.is-owner]="c.senderRole === 'Owner'">
+                          {{ senderInitials(c.senderName, c.senderRole) }}
+                        </span>
+                        <div class="msg-content">
+                          <div class="msg-meta-row">
+                            <div class="msg-sender-group">
+                              <strong class="msg-sender-name">{{ c.senderName }}</strong>
+                              <span class="msg-role-pill">{{ c.senderRole }}</span>
+                            </div>
+                            <span class="msg-timestamp">v{{ c.scopeVersion }} &middot; {{ formatDt(c.timestamp) }}</span>
                           </div>
-                          <span class="text-xs text-muted">v{{ c.scopeVersion }} &middot; {{ formatDt(c.timestamp) }}</span>
+                          <div class="msg-body-text">{{ c.message }}</div>
                         </div>
-                        <div class="text-xs text-secondary" style="line-height: 1.5;">{{ c.message }}</div>
                       </div>
                     } @empty {
-                      <div class="text-xs text-muted text-center py-3">
+                      <div class="text-xs text-muted text-center py-4">
                         {{ 'tenders.emptyClarifications' | t: { ver: q.scopeVersion } }}
                       </div>
                     }
@@ -750,7 +738,7 @@
                     </button>
                     <button
                       type="button"
-                      class="bz-btn bz-btn-navy bz-btn-sm"
+                      class="bz-btn bz-btn-navy bz-btn-sm send-reply-btn"
                       [disabled]="!clarificationText.trim()"
                       (click)="sendClarification()"
                     >

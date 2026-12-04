@@ -68,122 +68,129 @@
     }
 
     <!-- PERMITTED SUPERVISOR EXECUTION WORKSPACE -->
-    <header class="bz-workspace-hero">
-      <div class="bz-hero-top">
-        <nav class="bz-breadcrumbs" aria-label="Breadcrumb">
-          <a routerLink="/supervisor/sites" class="bz-breadcrumb-link">{{ 'supWs.breadcrumbSites' | t }}</a>
-          <span class="bz-breadcrumb-sep">/</span>
-          <span class="bz-breadcrumb-current">{{ project()?.name }}</span>
-        </nav>
-        <div class="bz-hero-badges">
-          <span class="bz-field-badge">
-            <app-bz-icon name="shield" [size]="14"></app-bz-icon>
-            <span>{{ 'supWs.zeroCommercialBadge' | t }}</span>
-          </span>
-          <app-status-badge [status]="project()?.status || 'ACTIVE'"></app-status-badge>
-        </div>
-      </div>
-
-      <div class="bz-hero-main">
-        <div class="bz-title-block">
-          <h1 class="bz-hero-title">{{ project()?.name }}</h1>
-          <div class="bz-meta-row">
-            <span class="bz-meta-item">
-              <app-bz-icon name="map-pin" [size]="14"></app-bz-icon>
-              <span>{{ project()?.location }}, {{ project()?.district }}</span>
-            </span>
-            <span class="bz-meta-sep">•</span>
-            <span class="bz-meta-item">
-              <app-bz-icon name="user" [size]="14"></app-bz-icon>
-              <span>{{ 'supWs.clientLbl' | t }} {{ project()?.clientName }}</span>
-            </span>
-            <span class="bz-meta-sep">•</span>
-            <span class="bz-meta-item">
-              <app-bz-icon name="calendar" [size]="14"></app-bz-icon>
-              <span>{{ 'supWs.targetCompletionLbl' | t }} {{ formatDate(project()?.targetCompletionDate || '') }}</span>
+    <header class="bz-workspace-hero sup-hero mb-4">
+      <img [src]="project()?.coverImageUrl || '/assets/images/phase1/hero_villa.png'" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+      <div class="sup-hero__scrim" aria-hidden="true"></div>
+      <div class="sup-hero__content">
+        <div class="bz-hero-top">
+          <nav class="bz-breadcrumbs" aria-label="Breadcrumb">
+            <a routerLink="/supervisor/sites" class="hero-back-pill">
+              <app-bz-icon name="arrow-left" [size]="13"></app-bz-icon>
+              <span>{{ 'supWs.breadcrumbSites' | t }}</span>
+            </a>
+            <span class="hero-district-pill">{{ project()?.district }}</span>
+            <app-status-badge [status]="project()?.status || 'ACTIVE'"></app-status-badge>
+          </nav>
+          <div class="bz-hero-badges">
+            <span class="sup-shield-pill">
+              <app-bz-icon name="shield" [size]="13"></app-bz-icon>
+              <span>{{ 'supWs.zeroCommercialBadge' | t }}</span>
             </span>
           </div>
         </div>
 
-        <div class="bz-progress-box">
-          <app-dual-progress-bar
-            [reported]="project()?.progressPercentage || 0"
-            [accepted]="(project()?.progressPercentage || 0) > 20 ? (project()?.progressPercentage || 0) - 10 : 0"
-          ></app-dual-progress-bar>
-        </div>
-      </div>
-
-      <!-- 4 DAILY PRIORITY ACTION CARDS -->
-      <div class="bz-daily-action-cards">
-        <div
-          class="bz-action-card"
-          [class.active]="activeTab() === 'attendance'"
-          (click)="setTab('attendance')"
-        >
-          <div class="bz-action-card-header">
-            <div class="bz-action-icon bz-icon-emerald">
-              <app-bz-icon name="users" [size]="18"></app-bz-icon>
+        <div class="bz-hero-main">
+          <div class="bz-title-block">
+            <h1 class="bz-hero-title">{{ project()?.name }}</h1>
+            <div class="bz-meta-row">
+              <span class="bz-meta-item">
+                <app-bz-icon name="map-pin" [size]="14"></app-bz-icon>
+                <span>{{ project()?.location }}, {{ project()?.district }}</span>
+              </span>
+              <span class="bz-meta-sep">•</span>
+              <span class="bz-meta-item">
+                <app-bz-icon name="user" [size]="14"></app-bz-icon>
+                <span>{{ 'supWs.clientLbl' | t }} {{ project()?.clientName }}</span>
+              </span>
+              <span class="bz-meta-sep">•</span>
+              <span class="bz-meta-item">
+                <app-bz-icon name="calendar" [size]="14"></app-bz-icon>
+                <span>{{ 'supWs.targetCompletionLbl' | t }} {{ formatDate(project()?.targetCompletionDate || '') }}</span>
+              </span>
             </div>
-            <span class="bz-action-tag">{{ 'supWs.cardAttendanceTag' | t }}</span>
           </div>
-          <div class="bz-action-card-body">
-            <div class="bz-action-stat">{{ 'supWs.cardAttendanceStat' | t: { count: totalAttendanceHeadcount() } }}</div>
-            <div class="bz-action-sub">{{ 'supWs.cardAttendanceSub' | t }}</div>
-          </div>
-        </div>
 
-        <div
-          class="bz-action-card"
-          [class.active]="activeTab() === 'tasks'"
-          (click)="setTab('tasks')"
-        >
-          <div class="bz-action-card-header">
-            <div class="bz-action-icon bz-icon-indigo">
-              <app-bz-icon name="tasks" [size]="18"></app-bz-icon>
-            </div>
-            <span class="bz-action-tag">{{ 'supWs.cardTasksTag' | t }}</span>
-          </div>
-          <div class="bz-action-card-body">
-            <div class="bz-action-stat">{{ 'supWs.cardTasksStat' | t: { open: openTasksCount(), blocked: blockedTasksCount() } }}</div>
-            <div class="bz-action-sub">{{ 'supWs.cardTasksSub' | t }}</div>
-          </div>
-        </div>
-
-        <div
-          class="bz-action-card"
-          [class.active]="activeTab() === 'reports'"
-          (click)="setTab('reports')"
-        >
-          <div class="bz-action-card-header">
-            <div class="bz-action-icon bz-icon-amber">
-              <app-bz-icon name="document" [size]="18"></app-bz-icon>
-            </div>
-            <span class="bz-action-tag">{{ 'supWs.cardDiaryTag' | t }}</span>
-          </div>
-          <div class="bz-action-card-body">
-            <div class="bz-action-stat">{{ 'supWs.cardDiaryStat' | t }}</div>
-            <div class="bz-action-sub">{{ 'supWs.cardDiarySub' | t }}</div>
-          </div>
-        </div>
-
-        <div
-          class="bz-action-card"
-          [class.active]="activeTab() === 'receipts'"
-          (click)="setTab('receipts')"
-        >
-          <div class="bz-action-card-header">
-            <div class="bz-action-icon bz-icon-sky">
-              <app-bz-icon name="truck" [size]="18"></app-bz-icon>
-            </div>
-            <span class="bz-action-tag">{{ 'supWs.cardReceiptsTag' | t }}</span>
-          </div>
-          <div class="bz-action-card-body">
-            <div class="bz-action-stat">{{ 'supWs.cardReceiptsStat' | t: { count: materialReceipts().length } }}</div>
-            <div class="bz-action-sub">{{ 'supWs.cardReceiptsSub' | t }}</div>
+          <div class="bz-progress-box">
+            <app-dual-progress-bar
+              [dark]="true"
+              [reported]="project()?.progressPercentage || 0"
+              [accepted]="acceptedProgressPct()"
+            ></app-dual-progress-bar>
           </div>
         </div>
       </div>
     </header>
+
+    <!-- 4 DAILY PRIORITY ACTION CARDS -->
+    <div class="bz-daily-action-cards mb-4">
+      <div
+        class="bz-action-card bz-card-sky"
+        [class.active]="activeTab() === 'tasks'"
+        (click)="setTab('tasks')"
+      >
+        <div class="bz-action-card-header">
+          <div class="bz-action-icon bz-icon-indigo">
+            <app-bz-icon name="tasks" [size]="18"></app-bz-icon>
+          </div>
+          <span class="bz-action-tag">{{ 'supWs.cardTasksTag' | t }}</span>
+        </div>
+        <div class="bz-action-card-body">
+          <div class="bz-action-stat">{{ 'supWs.cardTasksStat' | t: { open: openTasksCount(), blocked: blockedTasksCount() } }}</div>
+          <div class="bz-action-sub">{{ 'supWs.cardTasksSub' | t }}</div>
+        </div>
+      </div>
+
+      <div
+        class="bz-action-card bz-card-emerald"
+        [class.active]="activeTab() === 'attendance'"
+        (click)="setTab('attendance')"
+      >
+        <div class="bz-action-card-header">
+          <div class="bz-action-icon bz-icon-emerald">
+            <app-bz-icon name="users" [size]="18"></app-bz-icon>
+          </div>
+          <span class="bz-action-tag">{{ 'supWs.cardAttendanceTag' | t }}</span>
+        </div>
+        <div class="bz-action-card-body">
+          <div class="bz-action-stat">{{ 'supWs.cardAttendanceStat' | t: { count: totalAttendanceHeadcount() } }}</div>
+          <div class="bz-action-sub">{{ 'supWs.cardAttendanceSub' | t }}</div>
+        </div>
+      </div>
+
+      <div
+        class="bz-action-card bz-card-orange"
+        [class.active]="activeTab() === 'receipts'"
+        (click)="setTab('receipts')"
+      >
+        <div class="bz-action-card-header">
+          <div class="bz-action-icon bz-icon-sky">
+            <app-bz-icon name="truck" [size]="18"></app-bz-icon>
+          </div>
+          <span class="bz-action-tag">{{ 'supWs.cardReceiptsTag' | t }}</span>
+        </div>
+        <div class="bz-action-card-body">
+          <div class="bz-action-stat">{{ 'supWs.cardReceiptsStat' | t: { count: materialReceipts().length } }}</div>
+          <div class="bz-action-sub">{{ 'supWs.cardReceiptsSub' | t }}</div>
+        </div>
+      </div>
+
+      <div
+        class="bz-action-card bz-card-indigo"
+        [class.active]="activeTab() === 'reports'"
+        (click)="setTab('reports')"
+      >
+        <div class="bz-action-card-header">
+          <div class="bz-action-icon bz-icon-amber">
+            <app-bz-icon name="document" [size]="18"></app-bz-icon>
+          </div>
+          <span class="bz-action-tag">{{ 'supWs.cardDiaryTag' | t }}</span>
+        </div>
+        <div class="bz-action-card-body">
+          <div class="bz-action-stat">{{ 'supWs.cardDiaryStat' | t }}</div>
+          <div class="bz-action-sub">{{ 'supWs.cardDiarySub' | t }}</div>
+        </div>
+      </div>
+    </div>
 
     <!-- 6 SCOPED OPERATIONAL TABS NAVIGATION -->
     <nav class="bz-tabs-nav" aria-label="Field Workspace Sections">
@@ -282,6 +289,9 @@
                 <div class="bz-task-card-header">
                   <div class="bz-task-title-group">
                     <span class="bz-task-id">{{ task.id }}</span>
+                    @if (task.isRectificationTask) {
+                      <span class="bz-tag bz-tag-returned">Rectification</span>
+                    }
                     @if (task.version && task.version > 1) {
                       <span class="bz-version-pill">v{{ task.version }}</span>
                     }
@@ -289,7 +299,9 @@
                   </div>
 
                   <!-- STATUS BADGES: PM Status takes priority for field clarity -->
-                  @if (task.pmReviewStatus === 'Returned') {
+                  @if (task.status === 'Accepted') {
+                    <app-status-badge status="Accepted"></app-status-badge>
+                  } @else if (task.pmReviewStatus === 'Returned') {
                     <span class="bz-tag bz-tag-returned">
                       <app-bz-icon name="alert-triangle" [size]="12"></app-bz-icon>
                       <span>{{ 'supWs.returnedForRework' | t }}</span>

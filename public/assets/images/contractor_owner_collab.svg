@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" width="1200" height="220" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1324" />
+      <stop offset="55%" stop-color="#132238" />
+      <stop offset="100%" stop-color="#1e293b" />
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="78%" cy="35%" r="45%">
+      <stop offset="0%" stop-color="#f97316" stop-opacity="0.28" />
+      <stop offset="60%" stop-color="#ea580c" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0b1324" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="vestGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c" />
+      <stop offset="100%" stop-color="#ea580c" />
+    </linearGradient>
+    <linearGradient id="screenGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+    <style>
+      .float-slow { animation: floatSlow 4.5s ease-in-out infinite; }
+      .float-mid { animation: floatMid 3.4s ease-in-out infinite; }
+      .pulse-ring { animation: pulseRing 2.6s ease-out infinite; transform-origin: 830px 72px; }
+      .crane-swing { animation: craneSwing 6s ease-in-out infinite; transform-origin: 1085px 44px; }
+      @keyframes floatSlow {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-4px); }
+      }
+      @keyframes floatMid {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-3px); }
+      }
+      @keyframes pulseRing {
+        0% { opacity: 0.85; transform: scale(0.92); }
+        70% { opacity: 0.15; transform: scale(1.18); }
+        100% { opacity: 0; transform: scale(1.22); }
+      }
+      @keyframes craneSwing {
+        0%, 100% { transform: rotate(-1.2deg); }
+        50% { transform: rotate(1.2deg); }
+      }
+    </style>
+  </defs>
+
+  <!-- Base Dark Architectural Canvas -->
+  <rect width="1200" height="220" fill="url(#skyGrad)" />
+  <rect width="1200" height="220" fill="url(#sunGlow)" />
+
+  <!-- Subtle Blueprint Grid on Right -->
+  <g stroke="#334155" stroke-width="0.7" opacity="0.35">
+    <line x1="650" y1="0" x2="650" y2="220" />
+    <line x1="750" y1="0" x2="750" y2="220" />
+    <line x1="850" y1="0" x2="850" y2="220" />
+    <line x1="950" y1="0" x2="950" y2="220" />
+    <line x1="1050" y1="0" x2="1050" y2="220" />
+    <line x1="600" y1="55" x2="1200" y2="55" />
+    <line x1="600" y1="110" x2="1200" y2="110" />
+    <line x1="600" y1="165" x2="1200" y2="165" />
+  </g>
+
+  <!-- Modern Villa / Building Silhouette in Background -->
+  <g opacity="0.45">
+    <rect x="935" y="78" width="115" height="122" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2" />
+    <rect x="950" y="94" width="32" height="26" rx="2" fill="#f97316" opacity="0.35" />
+    <rect x="992" y="94" width="42" height="26" rx="2" fill="#38bdf8" opacity="0.22" />
+    <rect x="950" y="132" width="84" height="32" rx="2" fill="#0f172a" stroke="#334155" stroke-width="1" />
+    <rect x="1050" y="108" width="76" height="92" rx="4" fill="#17253d" stroke="#475569" stroke-width="1.2" />
+  </g>
+
+  <!-- Animated Tower Crane Accent -->
+  <g opacity="0.55">
+    <rect x="1082" y="42" width="6" height="158" fill="#64748b" />
+    <g class="crane-swing">
+      <line x1="1015" y1="44" x2="1145" y2="44" stroke="#94a3b8" stroke-width="3" stroke-linecap="round" />
+      <line x1="1085" y1="24" x2="1028" y2="44" stroke="#64748b" stroke-width="1.5" />
+      <line x1="1085" y1="24" x2="1135" y2="44" stroke="#64748b" stroke-width="1.5" />
+      <line x1="1032" y1="44" x2="1032" y2="74" stroke="#f97316" stroke-width="1.5" />
+      <rect x="1026" y="74" width="12" height="8" rx="2" fill="#fb923c" />
+    </g>
+  </g>
+
+  <!-- Ground Horizon Line -->
+  <line x1="620" y1="200" x2="1180" y2="200" stroke="#475569" stroke-width="1.5" opacity="0.6" />
+
+  <!-- Contractor (Left Figure, Facing Right) -->
+  <g class="float-slow">
+    <!-- Legs -->
+    <rect x="758" y="148" width="12" height="52" rx="5" fill="#1e293b" />
+    <rect x="774" y="148" width="12" height="52" rx="5" fill="#0f172a" />
+    <!-- Torso / Safety Vest -->
+    <rect x="752" y="96" width="40" height="56" rx="10" fill="url(#vestGrad)" />
+    <!-- Reflective Strips -->
+    <rect x="752" y="114" width="40" height="4" fill="#fef08a" opacity="0.9" />
+    <rect x="752" y="128" width="40" height="4" fill="#fef08a" opacity="0.9" />
+    <!-- Head -->
+    <circle cx="772" cy="76" r="14" fill="#d99b78" />
+    <!-- White Hard Hat -->
+    <path d="M756 73 C756 59, 788 59, 788 73 Z" fill="#ffffff" />
+    <rect x="754" y="71" width="38" height="4.5" rx="2.2" fill="#f1f5f9" />
+    <!-- Arm Holding Tablet -->
+    <path d="M786 106 L806 118 L814 110" fill="none" stroke="#d99b78" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Glowing Digital Tablet -->
+    <rect x="807" y="98" width="22" height="16" rx="3" transform="rotate(-12 807 98)" fill="url(#screenGlow)" stroke="#e0f2fe" stroke-width="1.5" />
+  </g>
+
+  <!-- Project Owner (Right Figure, Facing Left) -->
+  <g class="float-mid">
+    <!-- Legs -->
+    <rect x="868" y="148" width="12" height="52" rx="5" fill="#334155" />
+    <rect x="884" y="148" width="12" height="52" rx="5" fill="#1e293b" />
+    <!-- Smart Casual Blazer / Shirt -->
+    <rect x="862" y="96" width="40" height="56" rx="10" fill="#38bdf8" opacity="0.9" />
+    <rect x="875" y="96" width="14" height="56" fill="#0284c7" opacity="0.35" />
+    <!-- Head -->
+    <circle cx="882" cy="76" r="14" fill="#c68663" />
+    <!-- Hair -->
+    <path d="M868 74 C868 58, 896 58, 896 72 C890 67, 874 67, 868 74 Z" fill="#0f172a" />
+    <!-- Gesturing Arm -->
+    <path d="M866 108 L845 116" fill="none" stroke="#c68663" stroke-width="7" stroke-linecap="round" />
+  </g>
+
+  <!-- Animated Collaboration / Sync Bubble Between Contractor & Owner -->
+  <g>
+    <circle cx="830" cy="72" r="18" fill="none" stroke="#38bdf8" stroke-width="1.5" class="pulse-ring" />
+    <rect x="809" y="57" width="42" height="24" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="1.4" />
+    <circle cx="821" cy="69" r="2.5" fill="#fb923c">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="1.4s" repeatCount="indefinite" begin="0s" />
+    </circle>
+    <circle cx="830" cy="69" r="2.5" fill="#38bdf8">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="1.4s" repeatCount="indefinite" begin="0.35s" />
+    </circle>
+    <circle cx="839" cy="69" r="2.5" fill="#22c55e">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="1.4s" repeatCount="indefinite" begin="0.7s" />
+    </circle>
+  </g>
+</svg>
+

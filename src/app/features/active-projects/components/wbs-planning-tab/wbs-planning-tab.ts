@@ -10,6 +10,8 @@ import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { CommunicationService } from '../../../../shared/services/communication.service';
+import { ChatMessage } from '../../../../shared/models/communication.model';
 import { Milestone, ProjectTask } from '../../../../shared/models/project.model';
 
 export interface VisualCheckItem {
@@ -44,6 +46,7 @@ export class WbsPlanningTabComponent {
   public readonly auth = inject(AuthContextService);
   private readonly staffService = inject(StaffService);
   private readonly projectsService = inject(ContractorProjectsService);
+  public readonly comms = inject(CommunicationService);
   private readonly i18n = inject(I18nService);
 
   public readonly projectId = input<string>('proj-active-001');
@@ -61,13 +64,25 @@ export class WbsPlanningTabComponent {
       if (!this.selectedMilestoneId() && list.length > 0) {
         this.selectedMilestoneId.set(list[0].id);
       }
+      const sups = this.availableSupervisors();
+      if (!this.newTaskAssignee && sups.length > 0) {
+        this.newTaskAssignee = sups[0].name;
+      }
     });
   }
 
   public readonly showAddMilestone = signal<boolean>(false);
   public readonly showAddTask = signal<boolean>(false);
+  public readonly openMilestoneChat = signal<boolean>(false);
+  public readonly openChatTaskId = signal<string | null>(null);
+  public milestoneChatDraft = '';
+  public taskChatDraft = '';
   public readonly showRectificationModal = signal<boolean>(false);
+  public readonly returnModalTask = signal<ProjectTask | null>(null);
+  public returnReasonDraft = '';
   public readonly previewPhoto = signal<string | null>(null);
+  public readonly aiLoadingTaskId = signal<string | null>(null);
+  public readonly aiErrorByTask = signal<Record<string, string>>({});
 
   // Available staff supervisors for task assignment
   public readonly availableSupervisors = computed(() => {
@@ -116,6 +131,75 @@ export class WbsPlanningTabComponent {
   public selectMilestone(id: string): void {
     this.selectedMilestoneId.set(id);
     this.showAddTask.set(false);
+    this.openChatTaskId.set(null);
+  }
+
+  public toggleMilestoneChat(): void {
+    this.openMilestoneChat.update((v) => !v);
+  }
+
+  public toggleTaskChat(taskId: string): void {
+    this.openChatTaskId.update((cur) => (cur === taskId ? null : taskId));
+    this.taskChatDraft = '';
+  }
+
+  public getMilestoneChatMessages(ms: Milestone): ChatMessage[] {
+    if (!this.isPm()) return [];
+    const tag = `[${ms.title.toLowerCase()}]`;
+    const altTag = `[milestone: ${ms.title.toLowerCase()}]`;
+    return this.comms
+      .getProjectMessages(this.projectId(), 'OwnerContractor')
+      .filter((m) => {
+        const lower = (m.text || '').toLowerCase();
+        return (
+          lower.includes(tag) ||
+          lower.includes(altTag) ||
+          lower.includes(ms.title.toLowerCase()) ||
+          (m.senderRole === 'ProjectOwner' && !lower.startsWith('['))
+        );
+      });
+  }
+
+  public getTaskChatMessages(task: ProjectTask): ChatMessage[] {
+    if (!this.isPm()) return [];
+    const lowerTitle = task.title.toLowerCase();
+    return this.comms
+      .getProjectMessages(this.projectId(), 'OwnerContractor')
+      .filter((m) => (m.text || '').toLowerCase().includes(lowerTitle));
+  }
+
+  public sendMilestoneChatMessage(ms: Milestone): void {
+    const trimmed = this.milestoneChatDraft.trim();
+    if (!trimmed || !this.isPm()) return;
+    const payload = `[${ms.title}] ${trimmed}`;
+    const res = this.comms.sendMessage({
+      projectId: this.projectId(),
+      channel: 'OwnerContractor',
+      text: payload,
+    });
+    if (res.ok) {
+      this.milestoneChatDraft = '';
+    }
+  }
+
+  public sendTaskChatMessage(task: ProjectTask, ms?: Milestone): void {
+    const trimmed = this.taskChatDraft.trim();
+    if (!trimmed || !this.isPm()) return;
+    const prefix = ms ? `[${ms.title} · ${task.title}]` : `[${task.title}]`;
+    const res = this.comms.sendMessage({
+      projectId: this.projectId(),
+      channel: 'OwnerContractor',
+      text: `${prefix} ${trimmed}`,
+    });
+    if (res.ok) {
+      this.taskChatDraft = '';
+    }
+  }
+
+  public formatChatTime(iso: string): string {
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return '';
+    return dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
   public createMilestone(): void {
@@ -179,8 +263,46 @@ export class WbsPlanningTabComponent {
     this.projectsService.publishTaskToOwner(this.projectId(), taskId);
   }
 
-  public returnTaskForCorrection(taskId: string): void {
-    this.projectsService.returnTaskForCorrection(this.projectId(), taskId);
+  public returnTaskForCorrection(taskId: string, reason?: string): void {
+    this.projectsService.returnTaskForCorrection(
+      this.projectId(),
+      taskId,
+      reason || 'Returned by PM for site rework',
+    );
+  }
+
+  public openReturnModal(task: ProjectTask): void {
+    this.returnModalTask.set(task);
+    this.returnReasonDraft = task.pmReturnReason || '';
+  }
+
+  public confirmReturnForCorrection(): void {
+    const t = this.returnModalTask();
+    if (!t || !this.returnReasonDraft.trim()) return;
+    this.returnTaskForCorrection(t.id, this.returnReasonDraft.trim());
+    this.returnModalTask.set(null);
+    this.returnReasonDraft = '';
+  }
+
+  public getMilestoneAcceptedPct(ms: Milestone): number {
+    const msTasks = this.tasks().filter((t) => t.milestoneId === ms.id);
+    if (ms.status === 'QualityAccepted') return 100;
+    if (msTasks.length === 0) return 0;
+    const sum = msTasks.reduce((acc, t) => acc + (t.status === 'Accepted' ? 100 : (t.acceptedPercentage ?? 0)), 0);
+    return Math.round(sum / msTasks.length);
+  }
+
+  public getLinkedRectificationTask(parentTaskId: string): ProjectTask | undefined {
+    return this.tasks().find((t) => t.parentTaskId === parentTaskId && t.isRectificationTask);
+  }
+
+  public getWorkflowStageIndex(task: ProjectTask): number {
+    if (task.status === 'Accepted' || task.acceptedPercentage >= 100) return 5;
+    if (task.status === 'Flagged' || task.status === 'FlaggedIssue' || !!task.ownerIssueNote) return 4;
+    if (task.publishedToOwner) return 4;
+    if (task.status === 'ReportedComplete' || (task.evidencePhotos && task.evidencePhotos.length > 0)) return 3;
+    if (task.status === 'InProgress' || !!task.acknowledgedAt) return 2;
+    return 1;
   }
 
   public openRectification(task: ProjectTask): void {
@@ -221,23 +343,65 @@ export class WbsPlanningTabComponent {
   }
 
   public runAiVisualCheck(taskId: string): void {
-    const assessment: AiVisualAssessment = {
-      readinessScore: 88,
-      stageMatch: this.i18n.t('wbs.aiStageMatchText'),
-      checks: [
-        { label: this.i18n.t('wbs.aiCheck1Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck1Detail') },
-        { label: this.i18n.t('wbs.aiCheck2Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck2Detail') },
-        { label: this.i18n.t('wbs.aiCheck3Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck3Detail') },
-        { label: this.i18n.t('wbs.aiCheck4Lbl'), pass: false, detail: this.i18n.t('wbs.aiCheck4Detail') },
-      ],
-      suggestedNote: this.i18n.t('wbs.aiSuggestedNote'),
-      disclaimer: this.i18n.t('wbs.aiDisclaimer'),
-    };
+    const task = this.tasks().find((t) => t.id === taskId);
+    const ms = this.selectedMilestone();
 
-    this.aiAssessments.update((current) => ({
-      ...current,
-      [taskId]: assessment,
-    }));
+    if (this.projectsService.isFixturesOnlyMode() || !this.auth.isAuthenticated()) {
+      const assessment: AiVisualAssessment = {
+        readinessScore: 88,
+        stageMatch: this.i18n.t('wbs.aiStageMatchText'),
+        checks: [
+          { label: this.i18n.t('wbs.aiCheck1Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck1Detail') },
+          { label: this.i18n.t('wbs.aiCheck2Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck2Detail') },
+          { label: this.i18n.t('wbs.aiCheck3Lbl'), pass: true, detail: this.i18n.t('wbs.aiCheck3Detail') },
+          { label: this.i18n.t('wbs.aiCheck4Lbl'), pass: false, detail: this.i18n.t('wbs.aiCheck4Detail') },
+        ],
+        suggestedNote: this.i18n.t('wbs.aiSuggestedNote'),
+        disclaimer: this.i18n.t('wbs.aiDisclaimer'),
+      };
+      this.aiAssessments.update((current) => ({ ...current, [taskId]: assessment }));
+      return;
+    }
+
+    const milestoneId = task?.milestoneId || ms?.id;
+    if (!milestoneId) return;
+
+    this.aiLoadingTaskId.set(taskId);
+    this.aiErrorByTask.update((prev) => {
+      const next = { ...prev };
+      delete next[taskId];
+      return next;
+    });
+
+    this.projectsService
+      .runMilestoneVisualPrecheck(
+        this.projectId(),
+        milestoneId,
+        `${ms?.phaseName || ms?.title || ''} — ${task?.title || ''}`,
+        task?.evidencePhotos ?? task?.photoUrls,
+      )
+      .subscribe((res) => {
+        this.aiLoadingTaskId.set(null);
+        if (!res) {
+          this.aiErrorByTask.update((prev) => ({
+            ...prev,
+            [taskId]: 'AI Visual Pre-Check service is unavailable right now. Please retry.',
+          }));
+          return;
+        }
+        const assessment: AiVisualAssessment = {
+          readinessScore: res.readinessScore,
+          stageMatch: res.stageContextAlignment || res.summary,
+          checks: (res.checkItems ?? []).map((item) => ({
+            label: item.category,
+            pass: item.passed,
+            detail: item.observation,
+          })),
+          suggestedNote: res.summary,
+          disclaimer: res.disclaimer,
+        };
+        this.aiAssessments.update((current) => ({ ...current, [taskId]: assessment }));
+      });
   }
 
   public openLightbox(url: string): void {
