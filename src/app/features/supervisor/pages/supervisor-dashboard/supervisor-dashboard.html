@@ -1,81 +1,77 @@
 <div class="supervisor-dashboard-container">
-  <!-- Scoped Role Banner (CON-SCR-025) -->
-  <section class="sup-hero mb-4">
-    <img src="/assets/images/landing/hero_architecture.jpg" alt="" aria-hidden="true" fetchpriority="high"
-      class="sup-hero__bg" />
-    <div class="sup-hero__scrim" aria-hidden="true"></div>
-    <div class="sup-hero__content">
-      <div class="bz-cmd-kicker flex-row gap-2">
-        <app-bz-icon name="hardhat" [size]="14" />
-        <span>{{ 'supDash.kicker' | t }}</span>
-      </div>
-      <div class="flex-between flex-wrap gap-3">
-        <div>
-          <h1 class="bz-page-title">{{ 'supDash.title' | t }}</h1>
-          <p class="bz-page-sub">
-            {{ 'supDash.assignedTo' | t }} <strong>{{ currentUser()?.fullName }}</strong> &middot;
-            {{ 'supDash.fieldExecutionFor' | t }} {{ currentUser()?.organisationName }}
-          </p>
-        </div>
-        <div class="sup-shield-pill">
-          <app-bz-icon name="shield" [size]="14" />
-          <span>{{ 'supDash.redactedBadge' | t }}</span>
-        </div>
-      </div>
+  <!-- Clean Light Page Header matching Prototype (CON-SCR-025) -->
+  <header class="bz-page-head flex-between flex-wrap gap-3 mb-4">
+    <div>
+      <h1 class="bz-page-title">{{ 'supDash.title' | t }}</h1>
+      <p class="bz-page-sub">
+        {{ 'supDash.assignedTo' | t }} <strong>{{ currentUser()?.fullName }}</strong> &middot;
+        {{ 'supDash.fieldExecutionFor' | t }} {{ currentUser()?.organisationName }}
+      </p>
     </div>
-  </section>
+    <div class="sup-redacted-pill">
+      <app-bz-icon name="shield" [size]="13" />
+      <span>{{ 'supDash.kicker' | t }} &middot; {{ 'supDash.redactedBadge' | t }}</span>
+    </div>
+  </header>
 
-  <!-- 4 Field Operations KPIs -->
+  <!-- 4 Top-Border Accent KPI Cards -->
   <section class="kpi-grid bz-grid bz-grid-4 mb-4">
-    <!-- KPI 1: Assigned Sites -->
-    <div class="bz-kpi-card">
-      <div class="flex-between">
-        <span class="bz-kpi-label">{{ 'supDash.kpiAssignedSites' | t }}</span>
-        <span class="bz-kpi-icon navy">
-          <app-bz-icon name="building" [size]="18" />
-        </span>
-      </div>
-      <div class="bz-kpi-val tabular-nums">{{ assignedSites().length }}</div>
-      <div class="bz-kpi-foot text-muted">{{ 'supDash.kpiAssignedSitesFoot' | t }}</div>
-    </div>
-
-    <!-- KPI 2: Open Field Tasks -->
-    <div class="bz-kpi-card">
+    <!-- KPI 1: Open Field Tasks -->
+    <div class="bz-kpi-card kpi-accent-sky">
       <div class="flex-between">
         <span class="bz-kpi-label">{{ 'supDash.kpiOpenTasks' | t }}</span>
-        <span class="bz-kpi-icon orange">
-          <app-bz-icon name="clipboard" [size]="18" />
+        <span class="bz-kpi-icon blue">
+          <app-bz-icon name="clipboard" [size]="17" />
         </span>
       </div>
       <div class="bz-kpi-val tabular-nums">{{ priorityTasks().length }}</div>
-      <div class="bz-kpi-foot text-muted">{{ 'supDash.kpiOpenTasksFoot' | t }}</div>
+      <a routerLink="/supervisor/tasks" class="kpi-foot-link kpi-link-sky">
+        {{ 'supDash.allTasksLink' | t }}
+      </a>
     </div>
 
-    <!-- KPI 3: Today's Attendance -->
-    <div class="bz-kpi-card">
-      <div class="flex-between">
-        <span class="bz-kpi-label">{{ 'supDash.kpiTodayAttendance' | t }}</span>
-        <span class="bz-kpi-icon emerald">
-          <app-bz-icon name="users" [size]="18" />
-        </span>
-      </div>
-      <div class="bz-kpi-val tabular-nums">
-        {{ summary().todayAttendanceCheckedIn }} <small class="text-sm font-normal">/ {{ summary().todayAttendanceTotal
-          }}</small>
-      </div>
-      <div class="bz-kpi-foot text-muted">{{ 'supDash.kpiTodayAttendanceFoot' | t }}</div>
-    </div>
-
-    <!-- KPI 4: Gate Deliveries -->
-    <div class="bz-kpi-card">
+    <!-- KPI 2: Gate Deliveries -->
+    <div class="bz-kpi-card kpi-accent-orange">
       <div class="flex-between">
         <span class="bz-kpi-label">{{ 'supDash.kpiGateReceipts' | t }}</span>
-        <span class="bz-kpi-icon blue">
-          <app-bz-icon name="truck" [size]="18" />
+        <span class="bz-kpi-icon orange">
+          <app-bz-icon name="truck" [size]="17" />
         </span>
       </div>
       <div class="bz-kpi-val tabular-nums">{{ summary().gateDeliveriesPending }}</div>
-      <div class="bz-kpi-foot text-muted">{{ 'supDash.kpiGateReceiptsFoot' | t }}</div>
+      <a routerLink="/supervisor/receipts" class="kpi-foot-link kpi-link-orange">
+        {{ 'supDash.verifyPosLink' | t }}
+      </a>
+    </div>
+
+    <!-- KPI 3: Today's Attendance -->
+    <div class="bz-kpi-card kpi-accent-emerald">
+      <div class="flex-between">
+        <span class="bz-kpi-label">{{ 'supDash.kpiTodayAttendance' | t }}</span>
+        <span class="bz-kpi-icon emerald">
+          <app-bz-icon name="users" [size]="17" />
+        </span>
+      </div>
+      <div class="bz-kpi-val tabular-nums">
+        {{ summary().todayAttendanceCheckedIn }} <small class="text-sm font-normal">/ {{ summary().todayAttendanceTotal }}</small>
+      </div>
+      <a routerLink="/supervisor/attendance" class="kpi-foot-link kpi-link-emerald">
+        {{ 'supDash.navWorkforce' | t }} &rarr;
+      </a>
+    </div>
+
+    <!-- KPI 4: Assigned Sites -->
+    <div class="bz-kpi-card kpi-accent-indigo">
+      <div class="flex-between">
+        <span class="bz-kpi-label">{{ 'supDash.kpiAssignedSites' | t }}</span>
+        <span class="bz-kpi-icon navy">
+          <app-bz-icon name="building" [size]="17" />
+        </span>
+      </div>
+      <div class="bz-kpi-val tabular-nums">{{ assignedSites().length }}</div>
+      <a routerLink="/supervisor/sites" class="kpi-foot-link kpi-link-indigo">
+        {{ 'supDash.viewAllSites' | t }}
+      </a>
     </div>
   </section>
 

@@ -10,6 +10,8 @@ import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { CommunicationService } from '../../../../shared/services/communication.service';
+import { ChatMessage } from '../../../../shared/models/communication.model';
 import { Milestone, ProjectTask } from '../../../../shared/models/project.model';
 
 export interface VisualCheckItem {
@@ -44,6 +46,7 @@ export class WbsPlanningTabComponent {
   public readonly auth = inject(AuthContextService);
   private readonly staffService = inject(StaffService);
   private readonly projectsService = inject(ContractorProjectsService);
+  public readonly comms = inject(CommunicationService);
   private readonly i18n = inject(I18nService);
 
   public readonly projectId = input<string>('proj-active-001');
@@ -70,6 +73,10 @@ export class WbsPlanningTabComponent {
 
   public readonly showAddMilestone = signal<boolean>(false);
   public readonly showAddTask = signal<boolean>(false);
+  public readonly openMilestoneChat = signal<boolean>(false);
+  public readonly openChatTaskId = signal<string | null>(null);
+  public milestoneChatDraft = '';
+  public taskChatDraft = '';
   public readonly showRectificationModal = signal<boolean>(false);
   public readonly returnModalTask = signal<ProjectTask | null>(null);
   public returnReasonDraft = '';
@@ -124,6 +131,75 @@ export class WbsPlanningTabComponent {
   public selectMilestone(id: string): void {
     this.selectedMilestoneId.set(id);
     this.showAddTask.set(false);
+    this.openChatTaskId.set(null);
+  }
+
+  public toggleMilestoneChat(): void {
+    this.openMilestoneChat.update((v) => !v);
+  }
+
+  public toggleTaskChat(taskId: string): void {
+    this.openChatTaskId.update((cur) => (cur === taskId ? null : taskId));
+    this.taskChatDraft = '';
+  }
+
+  public getMilestoneChatMessages(ms: Milestone): ChatMessage[] {
+    if (!this.isPm()) return [];
+    const tag = `[${ms.title.toLowerCase()}]`;
+    const altTag = `[milestone: ${ms.title.toLowerCase()}]`;
+    return this.comms
+      .getProjectMessages(this.projectId(), 'OwnerContractor')
+      .filter((m) => {
+        const lower = (m.text || '').toLowerCase();
+        return (
+          lower.includes(tag) ||
+          lower.includes(altTag) ||
+          lower.includes(ms.title.toLowerCase()) ||
+          (m.senderRole === 'ProjectOwner' && !lower.startsWith('['))
+        );
+      });
+  }
+
+  public getTaskChatMessages(task: ProjectTask): ChatMessage[] {
+    if (!this.isPm()) return [];
+    const lowerTitle = task.title.toLowerCase();
+    return this.comms
+      .getProjectMessages(this.projectId(), 'OwnerContractor')
+      .filter((m) => (m.text || '').toLowerCase().includes(lowerTitle));
+  }
+
+  public sendMilestoneChatMessage(ms: Milestone): void {
+    const trimmed = this.milestoneChatDraft.trim();
+    if (!trimmed || !this.isPm()) return;
+    const payload = `[${ms.title}] ${trimmed}`;
+    const res = this.comms.sendMessage({
+      projectId: this.projectId(),
+      channel: 'OwnerContractor',
+      text: payload,
+    });
+    if (res.ok) {
+      this.milestoneChatDraft = '';
+    }
+  }
+
+  public sendTaskChatMessage(task: ProjectTask, ms?: Milestone): void {
+    const trimmed = this.taskChatDraft.trim();
+    if (!trimmed || !this.isPm()) return;
+    const prefix = ms ? `[${ms.title} · ${task.title}]` : `[${task.title}]`;
+    const res = this.comms.sendMessage({
+      projectId: this.projectId(),
+      channel: 'OwnerContractor',
+      text: `${prefix} ${trimmed}`,
+    });
+    if (res.ok) {
+      this.taskChatDraft = '';
+    }
+  }
+
+  public formatChatTime(iso: string): string {
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return '';
+    return dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
 
   public createMilestone(): void {

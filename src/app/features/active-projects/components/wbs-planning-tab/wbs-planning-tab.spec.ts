@@ -178,4 +178,28 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
     expect(component.isSupervisor()).toBe(true);
     expect(component.isPm()).toBe(false);
   });
+
+  it('should allow PM to send inline milestone and task client chat messages and hide from Site Supervisor', () => {
+    component.comms.hydrateForTesting([]);
+    const ms = component.selectedMilestone()!;
+    component.milestoneChatDraft = 'Foundation curing complete, ready for inspection.';
+    component.sendMilestoneChatMessage(ms);
+
+    const msMsgs = component.getMilestoneChatMessages(ms);
+    expect(msMsgs.length).toBe(1);
+    expect(msMsgs[0].text).toContain(`[${ms.title}]`);
+    expect(component.milestoneChatDraft).toBe('');
+
+    const task = component.currentMilestoneTasks()[0];
+    if (task) {
+      component.toggleTaskChat(task.id);
+      expect(component.openChatTaskId()).toBe(task.id);
+      component.taskChatDraft = 'Confirming steel bar diameter.';
+      component.sendTaskChatMessage(task, ms);
+      expect(component.getTaskChatMessages(task).length).toBe(1);
+    }
+
+    authService.setUser(TEST_SUPERVISOR_USER);
+    expect(component.getMilestoneChatMessages(ms).length).toBe(0);
+  });
 });

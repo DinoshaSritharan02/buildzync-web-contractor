@@ -115,6 +115,16 @@
             <app-status-badge [status]="currentMs.status" />
             <button
               type="button"
+              class="wbs-chat-toggle-btn"
+              [class.is-open]="openMilestoneChat()"
+              *ngIf="isPm()"
+              (click)="toggleMilestoneChat()"
+            >
+              <app-bz-icon name="chat" [size]="14" />
+              <span>Milestone Chat ({{ getMilestoneChatMessages(currentMs).length }})</span>
+            </button>
+            <button
+              type="button"
               class="bz-btn bz-btn-secondary bz-btn-sm"
               *ngIf="isPm()"
               (click)="showAddTask.set(!showAddTask())"
@@ -129,6 +139,52 @@
           <span><strong>{{ 'wbs.metaPhase' | t }}</strong> {{ currentMs.phaseName }}</span>
           <span><strong>{{ 'wbs.metaTargetDue' | t }}</strong> {{ formatDate(currentMs.targetCompletionDate) }}</span>
           <span><strong>{{ 'wbs.metaOverallProgress' | t }}</strong> {{ currentMs.percentComplete ?? 0 }}%</span>
+        </div>
+
+        <!-- Inline Milestone Client Chat Box (PM Only - Synced with Owner Mobile App) -->
+        <div class="wbs-inline-chat mt-3" *ngIf="isPm() && openMilestoneChat()">
+          <div class="wbs-inline-chat__head">
+            <span class="flex-row gap-2 font-bold text-xs text-navy">
+              <app-bz-icon name="chat" [size]="14" />
+              Milestone Client Communication ({{ currentMs.title }})
+            </span>
+            <span class="text-xs text-muted">{{ getMilestoneChatMessages(currentMs).length }} message(s)</span>
+          </div>
+
+          <div class="wbs-inline-chat__feed" *ngIf="getMilestoneChatMessages(currentMs).length > 0">
+            <div
+              class="wbs-chat-msg"
+              *ngFor="let msg of getMilestoneChatMessages(currentMs)"
+              [class.is-owner]="msg.senderRole === 'ProjectOwner'"
+            >
+              <div class="flex-between text-xs mb-1" style="gap: 10px;">
+                <strong class="text-navy">{{ msg.senderName }} ({{ msg.senderRole }})</strong>
+                <span class="text-muted">{{ formatChatTime(msg.timestamp) }}</span>
+              </div>
+              <div class="text-xs">{{ msg.text }}</div>
+            </div>
+          </div>
+          <div class="text-xs text-muted py-2" *ngIf="getMilestoneChatMessages(currentMs).length === 0">
+            No milestone messages yet. Send an update or clarification directly to the Project Owner.
+          </div>
+
+          <div class="wbs-inline-chat__compose">
+            <input
+              type="text"
+              class="form-input wbs-chat-input"
+              placeholder="Message Project Owner about this milestone..."
+              [(ngModel)]="milestoneChatDraft"
+              (keydown.enter)="sendMilestoneChatMessage(currentMs)"
+            />
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              [disabled]="!milestoneChatDraft.trim()"
+              (click)="sendMilestoneChatMessage(currentMs)"
+            >
+              Send
+            </button>
+          </div>
         </div>
       </div>
 
@@ -430,6 +486,63 @@
                 {{ 'wbs.syncedToOwner' | t }}
               </span>
             </div>
+          </div>
+
+          <!-- Per-Task Inline Client Chat (Prototype CON-SCR-018) -->
+          <div class="wbs-inline-chat mt-3" *ngIf="isPm() && openChatTaskId() === task.id">
+            <div class="wbs-inline-chat__head">
+              <span class="flex-row gap-2 font-bold text-xs text-navy">
+                <app-bz-icon name="chat" [size]="14" />
+                Task Client Communication &amp; Clarification Chat
+              </span>
+              <span class="text-xs text-muted">{{ getTaskChatMessages(task).length }} message(s)</span>
+            </div>
+
+            <div class="wbs-inline-chat__feed" *ngIf="getTaskChatMessages(task).length > 0">
+              <div
+                class="wbs-chat-msg"
+                *ngFor="let msg of getTaskChatMessages(task)"
+                [class.is-owner]="msg.senderRole === 'ProjectOwner'"
+              >
+                <div class="flex-between text-xs mb-1" style="gap: 10px;">
+                  <strong class="text-navy">{{ msg.senderName }} ({{ msg.senderRole }})</strong>
+                  <span class="text-muted">{{ formatChatTime(msg.timestamp) }}</span>
+                </div>
+                <div class="text-xs">{{ msg.text }}</div>
+              </div>
+            </div>
+
+            <div class="wbs-inline-chat__compose">
+              <input
+                type="text"
+                class="form-input wbs-chat-input"
+                placeholder="Type clarification message to Project Owner..."
+                [(ngModel)]="taskChatDraft"
+                (keydown.enter)="sendTaskChatMessage(task, selectedMilestone())"
+              />
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+                [disabled]="!taskChatDraft.trim()"
+                (click)="sendTaskChatMessage(task, selectedMilestone())"
+              >
+                Send
+              </button>
+            </div>
+          </div>
+
+          <div class="task-chat-footer flex-between pt-2 mt-2 border-top" *ngIf="isPm()">
+            <button
+              type="button"
+              class="wbs-task-chat-link"
+              (click)="toggleTaskChat(task.id)"
+            >
+              <app-bz-icon name="chat" [size]="13" />
+              <span>Client Chat ({{ getTaskChatMessages(task).length }})</span>
+            </button>
+            <span class="text-xs text-muted" *ngIf="task.publishedToOwner">
+              Visible to Owner on Mobile App
+            </span>
           </div>
         </div>
       </div>

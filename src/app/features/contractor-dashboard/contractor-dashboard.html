@@ -9,20 +9,12 @@
     <h1 id="dashboard-title" class="bz-page-title dashboard-hero__title">{{ i18n.t('dashboard.bannerTitle') }}</h1>
     <p class="bz-page-sub dashboard-hero__subtitle">
       @if (auth.currentUser(); as user) {
-        {{ i18n.t('dashboard.welcomeUserPrefix') }} <strong>{{ user.fullName }}</strong>.
+        {{ i18n.t('dashboard.welcomeUserPrefix') }} <strong>{{ user.fullName }}</strong> &middot;
         {{ i18n.t('dashboard.welcomeUserSuffix') }}
       } @else {
         {{ i18n.t('dashboard.guestSubtitle') }}
       }
     </p>
-  </div>
-  <div class="dashboard-hero__actions">
-    <a routerLink="/contractor/tenders" class="dashboard-hero__primary-link">
-      {{ i18n.t('dashboard.kpiOpenTenders') }} <span aria-hidden="true">→</span>
-    </a>
-    <a routerLink="/contractor/projects" class="dashboard-hero__secondary-link">
-      {{ i18n.t('dashboard.viewAllProjects') }} <span aria-hidden="true">↗</span>
-    </a>
   </div>
 </section>
 
@@ -37,7 +29,6 @@
     <div class="bz-kpi-foot">
       {{ i18n.t('dashboard.kpiOwnerLinkedSummary', { owner: ownerLinkedCount(), awaiting: awaitingCount() }) }}
     </div>
-    <span class="dashboard-metric__arrow" aria-hidden="true">↗</span>
   </a>
 
   <a routerLink="/contractor/tenders" class="bz-kpi-card bz-kpi-card--orange dashboard-metric">
@@ -49,7 +40,6 @@
     <div class="bz-kpi-foot">
       {{ i18n.t('dashboard.kpiPendingAgreements', { count: pendingAgreementsCount() }) }}
     </div>
-    <span class="dashboard-metric__arrow" aria-hidden="true">↗</span>
   </a>
 
   <a routerLink="/contractor/staff" class="bz-kpi-card bz-kpi-card--emerald dashboard-metric">
@@ -63,7 +53,6 @@
     <div class="bz-kpi-foot">
       {{ i18n.t('dashboard.kpiOpenIssuesFoot', { count: openIssuesCount() }) }}
     </div>
-    <span class="dashboard-metric__arrow" aria-hidden="true">↗</span>
   </a>
 </div>
 
@@ -182,41 +171,31 @@
             (retry)="loadDashboard()"
           />
         } @else {
-        @if (openTendersCount() > 0) {
-          <a routerLink="/contractor/tenders" class="dashboard-queue__item">
-            <span class="bz-kpi-icon orange"><app-bz-icon name="tender" [size]="18" /></span>
-            <span class="dashboard-queue__copy">{{ i18n.t('dashboard.kpiOpenTenders') }}</span>
-            <strong>{{ openTendersCount() }}</strong>
+        @for (item of resolvedActionQueueItems(); track item.id) {
+          <a
+            [routerLink]="item.route"
+            [queryParams]="item.queryParams ?? null"
+            class="dashboard-queue__item"
+            [class.tone-sky]="item.tone === 'sky'"
+            [class.tone-orange]="item.tone === 'orange'"
+            [class.tone-emerald]="item.tone === 'emerald'"
+          >
+            <span class="queue-item-icon" [class]="'queue-item-icon queue-icon--' + item.tone">
+              <app-bz-icon [name]="item.icon" [size]="17" />
+            </span>
+            <div class="dashboard-queue__copy">
+              <div class="queue-item-title">{{ item.title }}</div>
+              <div class="queue-item-sub">{{ item.subtitle }}</div>
+              <span class="queue-item-cta">{{ item.actionLabel }} &rarr;</span>
+            </div>
           </a>
-        }
-        @if (pendingAgreementsCount() > 0) {
-          <a routerLink="/contractor/agreements" class="dashboard-queue__item">
-            <span class="bz-kpi-icon blue"><app-bz-icon name="clipboard" [size]="18" /></span>
-            <span class="dashboard-queue__copy">{{ i18n.t('dashboard.kpiPendingAgreements', { count: pendingAgreementsCount() }) }}</span>
-            <span aria-hidden="true">↗</span>
-          </a>
-        }
-        @if (openIssuesCount() > 0) {
-          <a routerLink="/contractor/projects" class="dashboard-queue__item">
-            <span class="bz-kpi-icon emerald"><app-bz-icon name="building" [size]="18" /></span>
-            <span class="dashboard-queue__copy">{{ i18n.t('dashboard.kpiOpenIssuesFoot', { count: openIssuesCount() }) }}</span>
-            <span aria-hidden="true">↗</span>
-          </a>
-        }
-        @if (actionQueueCount() > 0 && openTendersCount() === 0 && pendingAgreementsCount() === 0 && openIssuesCount() === 0) {
-          <a routerLink="/contractor/notifications" class="dashboard-queue__item">
-            <span class="bz-kpi-icon blue"><app-bz-icon name="bell" [size]="18" /></span>
-            <span class="dashboard-queue__copy">{{ i18n.t('notifications.title') }}</span>
-            <strong>{{ actionQueueCount() }}</strong>
-          </a>
-        }
-        @if (actionQueueCount() === 0 && openTendersCount() === 0 && pendingAgreementsCount() === 0 && openIssuesCount() === 0) {
-        <app-state-feedback
-          state="empty"
-          [title]="i18n.t('dashboard.actionQueueEmptyTitle')"
-          [message]="i18n.t('dashboard.actionQueueEmptyMessage')"
-          emptyIcon="check"
-        />
+        } @empty {
+          <app-state-feedback
+            state="empty"
+            [title]="i18n.t('dashboard.actionQueueEmptyTitle')"
+            [message]="i18n.t('dashboard.actionQueueEmptyMessage')"
+            emptyIcon="check"
+          />
         }
         }
       </div>
