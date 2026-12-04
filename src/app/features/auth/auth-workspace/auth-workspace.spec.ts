@@ -454,4 +454,60 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
       }
     });
   });
+
+  describe('Architectural Auth HUD & Interactive State Feedback', () => {
+    it('updates HUD telemetry mode dynamically across signin, register, otp, and validation alert', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const shell = el.querySelector('.con-auth-shell');
+      expect(shell?.getAttribute('data-mode')).toBe('signin');
+      expect(component.hudTelemetryLabel()).toBe('CONTRACTOR WORKSPACE GATE');
+
+      component.switchMode('register');
+      fixture.detectChanges();
+      expect(shell?.getAttribute('data-mode')).toBe('register');
+      expect(component.hudTelemetryLabel()).toBe('CIDA FIRM REGISTRATION');
+
+      component.switchMode('otp');
+      fixture.detectChanges();
+      expect(shell?.getAttribute('data-mode')).toBe('otp');
+
+      component.otpEmail = '';
+      await component.submitOtp();
+      fixture.detectChanges();
+      expect(shell?.getAttribute('data-mode')).toBe('alert');
+      expect(component.shakeTrigger()).toBeGreaterThan(0);
+    });
+
+    it('animates mode glider, gates 2-step registration, and evaluates weak vs strong passwords', () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const glider = el.querySelector('.con-mode-glider');
+      expect(glider?.classList.contains('is-register')).toBe(false);
+
+      component.switchMode('register');
+      fixture.detectChanges();
+      expect(glider?.classList.contains('is-register')).toBe(true);
+      expect(component.regStep()).toBe(1);
+
+      component.regName = '';
+      component.nextRegisterStep();
+      expect(component.regStep()).toBe(1);
+      expect(component.errorMsg()).toBe('Enter your full legal name.');
+
+      component.regName = 'Eng. Chamara Fernando';
+      component.regEmail = 'chamara@lankabuild.lk';
+      component.regLegalName = 'Lanka Precision Builders';
+      component.regPhone = '+94 77 111 2222';
+      component.nextRegisterStep();
+      fixture.detectChanges();
+      expect(component.regStep()).toBe(2);
+
+      const weak = component.evaluatePasswordStrength('abc', 8);
+      expect(weak.tone).toBe('weak');
+      expect(weak.label).toBe('Weak Password');
+
+      const strong = component.evaluatePasswordStrength('BuildZync#2026', 8);
+      expect(strong.tone).toBe('strong');
+      expect(strong.label).toBe('Strong Password');
+    });
+  });
 });

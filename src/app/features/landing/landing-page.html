@@ -99,28 +99,61 @@
       </div>
     </div>
 
-    <!-- Editorial Architectural Stage -->
-    <div class="lp-hero-visual">
-      <div class="lp-hero-stage">
-        <img [src]="heroPreviewImg" [alt]="i18n.t('landing.heroMainAlt')" fetchpriority="high" class="lp-hero-stage-img" />
-        <div class="lp-hero-vignette" aria-hidden="true"></div>
+    <!-- Interactive Editorial Architectural Stage -->
+    <div
+      class="lp-hero-visual"
+      (pointermove)="onHeroPointerMove($event)"
+      (pointerleave)="resetHeroPointer()"
+    >
+      <div
+        class="lp-stage-frame"
+        [style.--lp-rx]="stageRotateX()"
+        [style.--lp-ry]="stageRotateY()"
+        [style.--lp-mx]="stageSpotX()"
+        [style.--lp-my]="stageSpotY()"
+      >
+        <div class="lp-hero-stage">
+          <img [src]="heroPreviewImg" [alt]="i18n.t('landing.heroMainAlt')" fetchpriority="high" class="lp-hero-stage-img" />
+          <div class="lp-hero-vignette" aria-hidden="true"></div>
 
-        <div class="lp-hero-top-pill">
-          <span class="lp-cap-dot" aria-hidden="true"></span>
-          <span>{{ i18n.t('landing.feat1Title') }}</span>
-        </div>
+          <!-- Clean Architectural Framing Crosshairs & Optical Sheen (Zero Text) -->
+          <svg class="lp-stage-cad" viewBox="0 0 400 315" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="lpScanGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(56,189,248,0)" />
+                <stop offset="50%" stop-color="rgba(56,189,248,0.16)" />
+                <stop offset="100%" stop-color="rgba(255,154,62,0.45)" />
+              </linearGradient>
+            </defs>
+            <g stroke="rgba(255,255,255,0.28)" stroke-width="1">
+              <path d="M18 32 V18 H32" />
+              <path d="M368 18 H382 V32" />
+              <path d="M18 283 V297 H32" />
+              <path d="M368 297 H382 V283" />
+            </g>
+            <g class="lp-stage-scan">
+              <rect x="0" y="96" width="400" height="22" fill="url(#lpScanGrad)" />
+              <line x1="0" y1="118" x2="400" y2="118" stroke="rgba(255,178,107,0.55)" stroke-width="1" />
+            </g>
+          </svg>
 
-        <div class="lp-hero-dock">
-          <div class="lp-dock-thumb">
-            <img [src]="heroStudioImg" [alt]="i18n.t('landing.heroSubAlt')" />
+          <div class="lp-hero-top-pill">
+            <span class="lp-cap-dot" aria-hidden="true"></span>
+            <span>{{ i18n.t('landing.feat1Title') }}</span>
           </div>
-          <div class="lp-dock-copy">
-            <div class="lp-dock-title">{{ i18n.t('landing.floatSyncTitle') }}</div>
-            <div class="lp-dock-sub">{{ i18n.t('landing.floatSyncSub') }}</div>
-          </div>
-          <div class="lp-dock-badge">
-            <app-bz-icon name="check" [size]="13" />
-            <span>{{ i18n.t('landing.floatVerifiedSub') }}</span>
+
+          <div class="lp-hero-dock">
+            <div class="lp-dock-thumb">
+              <img [src]="heroStudioImg" [alt]="i18n.t('landing.heroSubAlt')" />
+            </div>
+            <div class="lp-dock-copy">
+              <div class="lp-dock-title">{{ i18n.t('landing.floatSyncTitle') }}</div>
+              <div class="lp-dock-sub">{{ i18n.t('landing.floatSyncSub') }}</div>
+            </div>
+            <div class="lp-dock-badge">
+              <app-bz-icon name="check" [size]="13" />
+              <span>{{ i18n.t('landing.floatVerifiedSub') }}</span>
+            </div>
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -7,6 +7,17 @@ import { AuthMode, SignInResponse, StaffInvitation } from '../../../core/auth/au
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { BzIconComponent } from '../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
+
+export interface PasswordStrengthReport {
+  score: 0 | 1 | 2 | 3 | 4;
+  label: string;
+  tone: 'empty' | 'weak' | 'fair' | 'good' | 'strong';
+  hint: string;
+  hasLength: boolean;
+  hasMixedCase: boolean;
+  hasNumber: boolean;
+  hasSymbol: boolean;
+}
 
 @Component({
   selector: 'app-auth-workspace',
@@ -47,6 +58,85 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   readonly pendingForceChangeUserId = signal<string | null>(null);
   readonly pendingForceChangeEmail = signal('');
   readonly pendingGoogleOnboardingTicket = signal<string | null>(null);
+
+  readonly regStep = signal<1 | 2>(1);
+  readonly switchDirection = signal<'forward' | 'back'>('forward');
+  readonly shakeTrigger = signal(0);
+  readonly cardSpotX = signal('50%');
+  readonly cardSpotY = signal('0%');
+  readonly leftParallaxX = signal('0px');
+  readonly leftParallaxY = signal('0px');
+
+  readonly stageBackgroundImage = computed(() => {
+    switch (this.hudMode()) {
+      case 'register':
+      case 'onboarding':
+        return '/assets/images/phase1/register_construction_hero.jpg';
+      case 'invite':
+        return '/assets/images/landing/hero_studio.jpg';
+      case 'otp':
+      case 'recovery':
+        return '/assets/images/phase1/hero_villa.png';
+      default:
+        return '/assets/images/landing/hero_architecture.jpg';
+    }
+  });
+
+  readonly otpCooldownPct = computed(() =>
+    Math.min(100, Math.max(0, Math.round((this.otpCooldown() / 45) * 100))),
+  );
+
+  readonly hudMode = computed<
+    'signin' | 'register' | 'otp' | 'onboarding' | 'recovery' | 'invite' | 'verifying' | 'alert'
+  >(() => {
+    if (this.errorMsg()) {
+      return 'alert';
+    }
+    if (this.isSubmitting() || this.isGoogleLoading() || this.inviteLoading()) {
+      return 'verifying';
+    }
+    if (this.inviteToken()) {
+      return 'invite';
+    }
+    switch (this.mode()) {
+      case 'register':
+        return 'register';
+      case 'otp':
+        return 'otp';
+      case 'googleOnboarding':
+        return 'onboarding';
+      case 'reset':
+      case 'forcePasswordChange':
+        return 'recovery';
+      default:
+        return 'signin';
+    }
+  });
+
+  readonly hudTelemetryLabel = computed(() => {
+    switch (this.hudMode()) {
+      case 'alert':
+        return 'VALIDATION INTERLOCK ACTIVE';
+      case 'verifying':
+        return 'AUTHENTICATING WORKSPACE SESSION';
+      case 'invite':
+        return 'SITE STAFF INVITATION GATE';
+      case 'register':
+        return 'CIDA FIRM REGISTRATION';
+      case 'otp':
+        return this.otpCooldown() > 0
+          ? `OTP WINDOW • RESEND IN ${this.otpCooldown()}S`
+          : 'AWAITING 6-DIGIT EMAIL OTP';
+      case 'onboarding':
+        return 'GOOGLE WORKSPACE ONBOARDING';
+      case 'recovery':
+        return 'ENCRYPTED CREDENTIAL RECOVERY';
+      default:
+        return 'CONTRACTOR WORKSPACE GATE';
+    }
+  });
+
+  private shakeTimerHandle: ReturnType<typeof setTimeout> | null = null;
 
   private mountedOverlayEl: HTMLElement | null = null;
   private overlayRefreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -151,6 +241,43 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       clearTimeout(this.overlayRefreshTimer);
       this.overlayRefreshTimer = null;
     }
+    if (this.shakeTimerHandle) {
+      clearTimeout(this.shakeTimerHandle);
+      this.shakeTimerHandle = null;
+    }
+  }
+
+  onCardPointerMove(event: PointerEvent): void {
+    const card = event.currentTarget as HTMLElement | null;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.round(((event.clientX - rect.left) / rect.width) * 100);
+    const y = Math.round(((event.clientY - rect.top) / rect.height) * 100);
+    this.cardSpotX.set(`${Math.max(0, Math.min(100, x))}%`);
+    this.cardSpotY.set(`${Math.max(0, Math.min(100, y))}%`);
+  }
+
+  onLeftPointerMove(event: PointerEvent): void {
+    const pane = event.currentTarget as HTMLElement | null;
+    if (!pane) return;
+    const rect = pane.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = (event.clientX - rect.left) / rect.width - 0.5;
+    const ny = (event.clientY - rect.top) / rect.height - 0.5;
+    this.leftParallaxX.set(`${Math.round(nx * -14)}px`);
+    this.leftParallaxY.set(`${Math.round(ny * -10)}px`);
+  }
+
+  private setAuthError(message: string): void {
+    this.errorMsg.set(message);
+    this.shakeTrigger.update((n) => n + 1);
+    if (this.shakeTimerHandle) {
+      clearTimeout(this.shakeTimerHandle);
+    }
+    this.shakeTimerHandle = setTimeout(() => {
+      this.shakeTrigger.set(0);
+    }, 420);
   }
 
   private async loadInviteByToken(token: string): Promise<void> {
@@ -169,6 +296,13 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   switchMode(next: AuthMode): void {
+    const prev = this.mode();
+    this.switchDirection.set(
+      next === 'register' || next === 'otp' || next === 'googleOnboarding' ? 'forward' : 'back',
+    );
+    if (prev !== next && next === 'register') {
+      this.regStep.set(1);
+    }
     this.errorMsg.set('');
     this.infoMsg.set('');
     this.sessionLimitReached.set(false);
@@ -177,6 +311,104 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       this.editingOtpEmail.set(false);
       this.startOtpTimer();
     }
+  }
+
+  nextRegisterStep(): void {
+    this.errorMsg.set('');
+    this.infoMsg.set('');
+    if (!this.regName.trim()) {
+      this.setAuthError(this.i18n.t('auth.errRegName'));
+      return;
+    }
+    if (!this.regEmail.trim() || !this.regEmail.includes('@')) {
+      this.setAuthError(this.i18n.t('auth.errRegEmail'));
+      return;
+    }
+    if (!this.regLegalName.trim()) {
+      this.setAuthError(this.i18n.t('auth.errRegLegal'));
+      return;
+    }
+    if (!this.regPhone.trim()) {
+      this.setAuthError(this.i18n.t('auth.errRegPhone'));
+      return;
+    }
+    this.switchDirection.set('forward');
+    this.regStep.set(2);
+  }
+
+  prevRegisterStep(): void {
+    this.errorMsg.set('');
+    this.switchDirection.set('back');
+    this.regStep.set(1);
+  }
+
+  evaluatePasswordStrength(pw: string, minLength = 8): PasswordStrengthReport {
+    const raw = pw || '';
+    const hasLength = raw.length >= minLength;
+    const hasMixedCase = /[a-z]/.test(raw) && /[A-Z]/.test(raw);
+    const hasNumber = /\d/.test(raw);
+    const hasSymbol = /[^A-Za-z0-9]/.test(raw);
+
+    if (!raw) {
+      return {
+        score: 0,
+        label: 'Enter password',
+        tone: 'empty',
+        hint: `Use ${minLength}+ characters with uppercase, lowercase, numbers & symbols.`,
+        hasLength,
+        hasMixedCase,
+        hasNumber,
+        hasSymbol,
+      };
+    }
+
+    const passed = [hasLength, hasMixedCase, hasNumber, hasSymbol].filter(Boolean).length;
+    if (!hasLength || passed <= 1) {
+      return {
+        score: 1,
+        label: 'Weak Password',
+        tone: 'weak',
+        hint: `Too weak — use ${minLength}+ chars, mixed case, numbers & symbols.`,
+        hasLength,
+        hasMixedCase,
+        hasNumber,
+        hasSymbol,
+      };
+    }
+    if (passed === 2) {
+      return {
+        score: 2,
+        label: 'Fair Password',
+        tone: 'fair',
+        hint: 'Add uppercase letters, numbers, or a symbol to strengthen.',
+        hasLength,
+        hasMixedCase,
+        hasNumber,
+        hasSymbol,
+      };
+    }
+    if (passed === 3) {
+      return {
+        score: 3,
+        label: 'Good Password',
+        tone: 'good',
+        hint: 'Almost strong — add one more character variety for top security.',
+        hasLength,
+        hasMixedCase,
+        hasNumber,
+        hasSymbol,
+      };
+    }
+    return {
+      score: 4,
+      label: 'Strong Password',
+      tone: 'strong',
+      hint: 'Strong password meets all BuildZync security criteria.',
+      hasLength,
+      hasMixedCase,
+      hasNumber,
+      hasSymbol,
+    };
   }
 
   goToReset(): void {
@@ -228,7 +460,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       if (res.sessionLimitReached) {
         this.sessionLimitSource.set('google');
       }
-      this.errorMsg.set(res.error || this.i18n.t('auth.errGoogleFailed'));
+      this.setAuthError(res.error || this.i18n.t('auth.errGoogleFailed'));
       return;
     }
     this.sessionLimitReached.set(false);
@@ -257,7 +489,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.infoMsg.set('');
 
     if (!this.googleFullName.trim() || !this.googleLegalName.trim() || !this.googleDistrict.trim()) {
-      this.errorMsg.set(this.i18n.t('auth.errGoogleRequired'));
+      this.setAuthError(this.i18n.t('auth.errGoogleRequired'));
       return;
     }
 
@@ -276,7 +508,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       });
 
       if (!res.ok) {
-        this.errorMsg.set(res.error || this.i18n.t('auth.errGoogleOnboard'));
+        this.setAuthError(res.error || this.i18n.t('auth.errGoogleOnboard'));
         return;
       }
       this.pendingGoogleOnboardingTicket.set(null);
@@ -294,12 +526,12 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.sessionLimitReached.set(false);
 
     if (!this.loginEmail.trim() || !this.loginEmail.includes('@')) {
-      this.errorMsg.set(this.i18n.t('auth.errValidEmail'));
+      this.setAuthError(this.i18n.t('auth.errValidEmail'));
       return;
     }
 
     if (!this.loginPassword.trim()) {
-      this.errorMsg.set(this.i18n.t('auth.errEnterPassword'));
+      this.setAuthError(this.i18n.t('auth.errEnterPassword'));
       return;
     }
 
@@ -337,7 +569,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         if (res.sessionLimitReached) {
           this.sessionLimitSource.set('password');
         }
-        this.errorMsg.set(res.error || this.i18n.t('auth.errSignInFailed'));
+        this.setAuthError(res.error || this.i18n.t('auth.errSignInFailed'));
         return;
       }
     } finally {
@@ -358,32 +590,38 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.infoMsg.set('');
 
     if (!this.regName.trim()) {
-      this.errorMsg.set(this.i18n.t('auth.errRegName'));
+      this.regStep.set(1);
+      this.setAuthError(this.i18n.t('auth.errRegName'));
       return;
     }
 
     if (!this.regEmail.trim() || !this.regEmail.includes('@')) {
-      this.errorMsg.set(this.i18n.t('auth.errRegEmail'));
+      this.regStep.set(1);
+      this.setAuthError(this.i18n.t('auth.errRegEmail'));
       return;
     }
 
     if (!this.regLegalName.trim()) {
-      this.errorMsg.set(this.i18n.t('auth.errRegLegal'));
+      this.regStep.set(1);
+      this.setAuthError(this.i18n.t('auth.errRegLegal'));
       return;
     }
 
     if (!this.regPhone.trim()) {
-      this.errorMsg.set(this.i18n.t('auth.errRegPhone'));
+      this.regStep.set(1);
+      this.setAuthError(this.i18n.t('auth.errRegPhone'));
       return;
     }
 
     if (this.regPassword.trim().length < 8) {
-      this.errorMsg.set(this.i18n.t('auth.errRegPwLen'));
+      this.regStep.set(2);
+      this.setAuthError(this.i18n.t('auth.errRegPwLen'));
       return;
     }
 
     if (this.regPassword !== this.regConfirmPassword) {
-      this.errorMsg.set(this.i18n.t('auth.errRegPwMatch'));
+      this.regStep.set(2);
+      this.setAuthError(this.i18n.t('auth.errRegPwMatch'));
       return;
     }
 
@@ -403,7 +641,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       });
 
       if (!res.ok) {
-        this.errorMsg.set(res.error || this.i18n.t('auth.errRegGeneric'));
+        this.setAuthError(res.error || this.i18n.t('auth.errRegGeneric'));
         return;
       }
 
@@ -476,13 +714,13 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.errorMsg.set('');
     const targetEmail = this.otpEmail.trim();
     if (!targetEmail) {
-      this.errorMsg.set(this.i18n.t('auth.errOtpEmailFirst'));
+      this.setAuthError(this.i18n.t('auth.errOtpEmailFirst'));
       return;
     }
     this.startOtpTimer();
     const res = await this.authService.resendContractorOtp(targetEmail);
     if (!res.ok) {
-      this.errorMsg.set(res.error || this.i18n.t('auth.errOtpResendFailed'));
+      this.setAuthError(res.error || this.i18n.t('auth.errOtpResendFailed'));
       return;
     }
     this.infoMsg.set(this.i18n.t('auth.msgOtpResent', { email: targetEmail }));
@@ -492,12 +730,12 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.errorMsg.set('');
     const targetEmail = this.otpEmail.trim();
     if (!targetEmail) {
-      this.errorMsg.set(this.i18n.t('auth.errOtpEmailRequired'));
+      this.setAuthError(this.i18n.t('auth.errOtpEmailRequired'));
       return;
     }
     const code = this.otpDigits.join('');
     if (code.length < 6) {
-      this.errorMsg.set(this.i18n.t('auth.errOtpCodeLen'));
+      this.setAuthError(this.i18n.t('auth.errOtpCodeLen'));
       return;
     }
 
@@ -505,7 +743,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     try {
       const res = await this.authService.verifyContractorOtp(targetEmail, code);
       if (!res.ok) {
-        this.errorMsg.set(res.error || this.i18n.t('auth.errOtpFailed'));
+        this.setAuthError(res.error || this.i18n.t('auth.errOtpFailed'));
         return;
       }
       if (res.session && res.redirectTo) {
@@ -527,7 +765,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.errorMsg.set('');
     this.infoMsg.set('');
     if (!this.resetEmail.trim() || !this.resetEmail.includes('@')) {
-      this.errorMsg.set(this.i18n.t('auth.errValidEmail'));
+      this.setAuthError(this.i18n.t('auth.errValidEmail'));
       return;
     }
 
@@ -535,7 +773,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     try {
       const res = await this.authService.requestPasswordReset(this.resetEmail);
       if (!res.ok) {
-        this.errorMsg.set(res.error || this.i18n.t('auth.errResetLocate'));
+        this.setAuthError(res.error || this.i18n.t('auth.errResetLocate'));
         return;
       }
       this.resetCodeSent.set(true);
@@ -548,12 +786,12 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   async completeReset(): Promise<void> {
     this.errorMsg.set('');
     if (this.resetNewPw !== this.resetConfirmPw) {
-      this.errorMsg.set(this.i18n.t('auth.errResetMismatch'));
+      this.setAuthError(this.i18n.t('auth.errResetMismatch'));
       return;
     }
 
     if (this.resetNewPw.trim().length < 6) {
-      this.errorMsg.set(this.i18n.t('auth.errResetLen'));
+      this.setAuthError(this.i18n.t('auth.errResetLen'));
       return;
     }
 
@@ -561,7 +799,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     try {
       const res = await this.authService.completePasswordReset(this.resetEmail, this.resetOtp, this.resetNewPw);
       if (!res.ok) {
-        this.errorMsg.set(res.error || this.i18n.t('auth.errPwUpdate'));
+        this.setAuthError(res.error || this.i18n.t('auth.errPwUpdate'));
         return;
       }
       this.loginEmail = this.resetEmail;
@@ -585,7 +823,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     try {
       const res = await this.authService.completeFirstLoginPasswordChange(uid, this.forceNewPw, this.forceConfirmPw);
       if (!res.ok) {
-        this.errorMsg.set(res.error || this.i18n.t('auth.errPwUpdate'));
+        this.setAuthError(res.error || this.i18n.t('auth.errPwUpdate'));
         return;
       }
       this.pendingForceChangeUserId.set(null);
@@ -603,7 +841,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.errorMsg.set('');
 
     if (this.invitePassword.trim().length < 6) {
-      this.errorMsg.set(this.i18n.t('auth.errInvitePwLen'));
+      this.setAuthError(this.i18n.t('auth.errInvitePwLen'));
       return;
     }
 
@@ -618,7 +856,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       });
 
       if (!res.ok) {
-        this.errorMsg.set(res.error || this.i18n.t('auth.errInviteAccept'));
+        this.setAuthError(res.error || this.i18n.t('auth.errInviteAccept'));
         return;
       }
       if (res.redirectTo) {
