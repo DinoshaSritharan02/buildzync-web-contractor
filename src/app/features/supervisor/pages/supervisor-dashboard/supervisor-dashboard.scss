@@ -3,22 +3,17 @@
   flex-direction: column;
 }
 
-.supervisor-banner {
-  background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
-  border-left: 4px solid var(--bz-orange);
-}
-
-.confidential-badge {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: var(--bz-radius-sm);
-  padding: 6px 12px;
+.sup-redacted-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
   font-size: 11px;
   font-weight: 700;
-  color: #FED7AA;
   white-space: nowrap;
 }
 
@@ -30,7 +25,36 @@
   @media (max-width: 900px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  @media (max-width: 540px) {
+    grid-template-columns: 1fr;
+  }
 }
+
+.bz-kpi-card {
+  border-radius: 16px;
+  border-top: 3px solid #0f172a;
+
+  &.kpi-accent-sky { border-top-color: #0ea5e9; }
+  &.kpi-accent-orange { border-top-color: #f97316; }
+  &.kpi-accent-emerald { border-top-color: #10b981; }
+  &.kpi-accent-indigo { border-top-color: #6366f1; }
+}
+
+.kpi-foot-link {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  margin-top: 2px;
+
+  &:hover { text-decoration: underline; }
+}
+
+.kpi-link-sky { color: #0284c7; }
+.kpi-link-orange { color: #ea580c; }
+.kpi-link-emerald { color: #059669; }
+.kpi-link-indigo { color: #4f46e5; }
 
 .font-normal {
   font-weight: 400;
@@ -116,13 +140,23 @@
   border-top: 1px solid var(--bz-border);
 }
 
-/* Priority Tasks */
-.priority-task-item {
+/* Priority Tasks & Section Panels */
+.sites-section,
+.tasks-section {
   background: var(--bz-surface);
-  border: 1px solid var(--bz-border);
-  border-radius: var(--bz-radius-md);
-  padding: 14px 16px;
-  box-shadow: var(--bz-shadow-sm);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 10px 26px -18px rgba(11, 19, 36, 0.14);
+}
+
+.priority-task-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #0ea5e9;
+  border-radius: 14px;
+  padding: 15px 17px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
 }
 
 .task-title {

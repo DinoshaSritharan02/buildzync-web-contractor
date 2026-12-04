@@ -592,4 +592,12 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   handleInspectAgreementDoc(docName: string): void {
     this.openDocPreview(docName);
   }
+
+  senderInitials(name?: string | null, role?: string): string {
+    const raw = (name || '').replace(/^(Eng\.|S\.|Dr\.)\s+/i, '').trim();
+    const parts = raw.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    if (raw.length >= 2) return raw.slice(0, 2).toUpperCase();
+    return role === 'Owner' ? 'OW' : 'PM';
+  }
 }

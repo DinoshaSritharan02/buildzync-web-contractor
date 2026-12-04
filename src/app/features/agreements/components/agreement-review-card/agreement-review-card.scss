@@ -1,8 +1,8 @@
 .agreement-card {
-  border: 2px solid var(--bz-blue, #00A8FF);
+  border: 1.5px solid var(--bz-blue, #00A8FF);
   background: var(--bz-info-soft, #F0F9FF);
-  border-radius: 12px;
-  padding: 20px;
+  border-radius: 16px;
+  padding: 20px 22px;
   transition: border-color 0.2s ease, background 0.2s ease;
 
   &.is-activated {
@@ -28,20 +28,20 @@
   .bz-chip-row {
     background: #FFFFFF;
     border: 1px solid var(--bz-border, #E2E8F0);
-    border-radius: 8px;
-    padding: 8px 12px;
+    border-radius: 10px;
+    padding: 9px 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-size: 12px;
 
     &.is-complete {
-      border-color: #A7F3D0;
-      background: #F0FDF4;
-      color: #065F46;
+      border-color: #E2E8F0;
+      background: #FFFFFF;
+      color: #0F172A;
 
       strong {
-        color: #047857;
+        color: #0F172A;
       }
     }
 

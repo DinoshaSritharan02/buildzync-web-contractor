@@ -15,26 +15,21 @@
   </div>
 } @else {
   <!-- Page Header -->
-  <header class="bz-cmd-banner staff-hero mb-4">
-    <img src="/assets/images/landing/hero_studio.jpg" alt="" aria-hidden="true" fetchpriority="high" class="staff-hero__bg" />
-    <div class="staff-hero__scrim" aria-hidden="true"></div>
-    <div class="staff-hero__content flex-between flex-wrap" style="gap: 16px;">
-      <div>
-        <div class="bz-cmd-kicker">TEAM &amp; ACCESS CONTROL</div>
-        <h1 class="bz-page-title">{{ 'staff.pageTitle' | t }}</h1>
-        <p class="bz-page-sub">
-          {{ 'staff.pageSub' | t }}
-        </p>
-      </div>
-      <button
-        type="button"
-        class="bz-btn bz-btn-primary bz-btn-touch staff-cta-btn"
-        (click)="openRegisterDrawer()"
-      >
-        <app-bz-icon name="plus" [size]="16" />
-        <span>{{ 'staff.registerSupervisorBtn' | t }}</span>
-      </button>
+  <header class="bz-page-head flex-between flex-wrap mb-4" style="gap: 16px;">
+    <div>
+      <h1 class="bz-page-title">{{ 'staff.pageTitle' | t }}</h1>
+      <p class="bz-page-sub">
+        {{ 'staff.pageSub' | t }}
+      </p>
     </div>
+    <button
+      type="button"
+      class="bz-btn bz-btn-primary bz-btn-touch staff-cta-btn"
+      (click)="openRegisterDrawer()"
+    >
+      <app-bz-icon name="plus" [size]="16" />
+      <span>{{ 'staff.registerSupervisorBtn' | t }}</span>
+    </button>
   </header>
 
   <!-- Success & Error Alert Banners -->

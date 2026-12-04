@@ -102,7 +102,8 @@
           [attr.aria-label]="i18n.t('shell.profileMenuAria')"
           [title]="authContext.currentUser()?.fullName || i18n.t('shell.profileTitle')"
         >
-          <span class="bz-avatar-chip orange" style="width: 34px; height: 34px; font-size: 12px;">{{ userInitials() }}</span>
+          <span class="bz-avatar-chip orange" style="width: 30px; height: 30px; font-size: 11px;">{{ userInitials() }}</span>
+          <span class="bz-profile-name">{{ authContext.currentUser()?.fullName || i18n.t('shell.guestFallback') }}</span>
         </button>
 
         <!-- Profile Dropdown Menu -->
