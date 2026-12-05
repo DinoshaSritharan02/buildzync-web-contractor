@@ -84,7 +84,7 @@ describe('LandingPage', () => {
     httpTesting = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
 
-    const req = httpTesting.expectOne('/v1/public/contractors');
+    const req = httpTesting.expectOne('/v1/public/contractors?featuredOnly=true');
     req.flush({ items: SAMPLE_PUBLIC_ORGS });
     fixture.detectChanges();
     await fixture.whenStable();
@@ -165,5 +165,38 @@ describe('LandingPage', () => {
     select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(compiled.querySelector('.lp-h1')?.textContent).toContain('Build With Total Clarity');
+  });
+
+  it('should render architectural stage CAD frame and update 3D tilt CSS vars on pointer move', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.lp-stage-frame')).toBeTruthy();
+    expect(compiled.querySelector('.lp-stage-cad')).toBeTruthy();
+
+    const visual = compiled.querySelector('.lp-hero-visual') as HTMLElement;
+    vi.spyOn(visual, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      width: 400,
+      height: 300,
+      right: 400,
+      bottom: 300,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    component.onHeroPointerMove({
+      currentTarget: visual,
+      clientX: 400,
+      clientY: 0,
+    } as unknown as PointerEvent);
+    expect(component.stageRotateX()).toBe('2.60deg');
+    expect(component.stageRotateY()).toBe('3.20deg');
+    expect(component.stageSpotX()).toBe('100%');
+    expect(component.stageSpotY()).toBe('0%');
+
+    component.resetHeroPointer();
+    expect(component.stageRotateX()).toBe('0deg');
+    expect(component.stageRotateY()).toBe('0deg');
   });
 });

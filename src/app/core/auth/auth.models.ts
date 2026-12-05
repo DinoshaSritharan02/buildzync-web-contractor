@@ -88,8 +88,8 @@ export interface ContractorRegisterRequest {
   phone: string;
   legalName: string;
   tradingName?: string;
-  businessRegNo: string;
-  cidaGrade: string;
+  businessRegNo?: string;
+  cidaGrade?: string;
   district: string;
   headOfficeAddress?: string;
   password?: string;

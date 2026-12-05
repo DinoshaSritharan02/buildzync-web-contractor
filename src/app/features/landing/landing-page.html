@@ -99,28 +99,61 @@
       </div>
     </div>
 
-    <!-- Editorial Architectural Stage -->
-    <div class="lp-hero-visual">
-      <div class="lp-hero-stage">
-        <img [src]="heroPreviewImg" [alt]="i18n.t('landing.heroMainAlt')" fetchpriority="high" class="lp-hero-stage-img" />
-        <div class="lp-hero-vignette" aria-hidden="true"></div>
+    <!-- Interactive Editorial Architectural Gallery Stage -->
+    <div
+      class="lp-hero-visual"
+      (pointermove)="onHeroPointerMove($event)"
+      (pointerleave)="resetHeroPointer()"
+    >
+      <div
+        class="lp-stage-frame"
+        [style.--lp-rx]="stageRotateX()"
+        [style.--lp-ry]="stageRotateY()"
+        [style.--lp-mx]="stageSpotX()"
+        [style.--lp-my]="stageSpotY()"
+      >
+        <div class="lp-stage-aura" aria-hidden="true"></div>
 
-        <div class="lp-hero-top-pill">
-          <span class="lp-cap-dot" aria-hidden="true"></span>
-          <span>{{ i18n.t('landing.feat1Title') }}</span>
+        <div class="lp-hero-stage">
+          <img [src]="heroPreviewImg" [alt]="i18n.t('landing.heroMainAlt')" fetchpriority="high" class="lp-hero-stage-img" />
+          <div class="lp-hero-vignette" aria-hidden="true"></div>
+
+          <!-- Ultra-Fine Architectural Framing Hairlines & Sun-Glint Sweep -->
+          <svg class="lp-stage-cad" viewBox="0 0 400 315" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="lpSunGlint" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+                <stop offset="48%" stop-color="rgba(255,237,213,0.14)" />
+                <stop offset="52%" stop-color="rgba(255,255,255,0.2)" />
+                <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+              </linearGradient>
+            </defs>
+            <g stroke="rgba(255,255,255,0.22)" stroke-width="0.9">
+              <path d="M16 28 V16 H28" />
+              <path d="M372 16 H384 V28" />
+              <path d="M16 287 V299 H28" />
+              <path d="M372 299 H384 V287" />
+            </g>
+            <rect x="-120" y="0" width="160" height="315" fill="url(#lpSunGlint)" class="lp-stage-glint" />
+          </svg>
+
+          <div class="lp-hero-top-pill">
+            <span class="lp-cap-dot" aria-hidden="true"></span>
+            <span>{{ i18n.t('landing.feat1Title') }}</span>
+          </div>
         </div>
 
+        <!-- Floating Layered Studio Detail Card -->
         <div class="lp-hero-dock">
           <div class="lp-dock-thumb">
             <img [src]="heroStudioImg" [alt]="i18n.t('landing.heroSubAlt')" />
           </div>
           <div class="lp-dock-copy">
-            <div class="lp-dock-title">{{ i18n.t('landing.floatSyncTitle') }}</div>
+            <div class="lp-dock-title">
+              <span>{{ i18n.t('landing.floatSyncTitle') }}</span>
+              <span class="lp-dock-check" aria-hidden="true"><app-bz-icon name="check" [size]="11" /></span>
+            </div>
             <div class="lp-dock-sub">{{ i18n.t('landing.floatSyncSub') }}</div>
-          </div>
-          <div class="lp-dock-badge">
-            <app-bz-icon name="check" [size]="13" />
-            <span>{{ i18n.t('landing.floatVerifiedSub') }}</span>
           </div>
         </div>
       </div>
