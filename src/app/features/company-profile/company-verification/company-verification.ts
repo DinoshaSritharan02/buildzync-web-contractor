@@ -336,16 +336,44 @@ export class CompanyVerificationComponent implements OnInit {
         this.i18n.t('companyProfile.fbEvidenceSubmittedText'),
       );
     } catch (err) {
-      this.showFeedback(
-        'danger',
-        'Upload Failed',
-        err instanceof Error
-          ? err.message
-          : 'Unable to upload verification files to Cloudflare R2 object storage.',
-      );
+      this.showFeedback('danger', 'Upload Failed', this.extractUploadErrorMessage(err));
     } finally {
       this.isSaving.set(false);
     }
+  }
+
+  private extractUploadErrorMessage(err: unknown): string {
+    if (err instanceof Error && err.message) {
+      return err.message;
+    }
+    if (err && typeof err === 'object') {
+      const httpErr = err as {
+        status?: number;
+        statusText?: string;
+        message?: string;
+        error?: { detail?: string; error?: string; title?: string; message?: string } | string;
+      };
+      if (typeof httpErr.error === 'string' && httpErr.error.trim()) {
+        return httpErr.error.trim();
+      }
+      if (httpErr.error && typeof httpErr.error === 'object') {
+        const bodyMsg =
+          httpErr.error.detail ||
+          httpErr.error.error ||
+          httpErr.error.message ||
+          httpErr.error.title;
+        if (bodyMsg) {
+          return httpErr.status ? `${bodyMsg} (HTTP ${httpErr.status})` : bodyMsg;
+        }
+      }
+      if (httpErr.status) {
+        return `Verification upload request failed (HTTP ${httpErr.status}${httpErr.statusText ? ' ' + httpErr.statusText : ''}).`;
+      }
+      if (httpErr.message) {
+        return httpErr.message;
+      }
+    }
+    return 'Unable to upload verification files to Cloudflare R2 object storage.';
   }
 
   async addPortfolio(): Promise<void> {
