@@ -76,6 +76,30 @@ export class LandingPage implements OnInit {
   readonly heroPreviewImg = '/assets/images/landing/hero_architecture.jpg';
   readonly heroStudioImg = '/assets/images/landing/hero_studio.jpg';
   readonly promoShowcaseImg = '/assets/images/landing/promo_showcase.jpg';
+  readonly stageRotateX = signal('0deg');
+  readonly stageRotateY = signal('0deg');
+  readonly stageSpotX = signal('65%');
+  readonly stageSpotY = signal('35%');
+
+  onHeroPointerMove(event: PointerEvent): void {
+    const el = event.currentTarget as HTMLElement | null;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = (event.clientX - rect.left) / rect.width;
+    const ny = (event.clientY - rect.top) / rect.height;
+    this.stageRotateX.set(`${((0.5 - ny) * 5.2).toFixed(2)}deg`);
+    this.stageRotateY.set(`${((nx - 0.5) * 6.4).toFixed(2)}deg`);
+    this.stageSpotX.set(`${Math.round(nx * 100)}%`);
+    this.stageSpotY.set(`${Math.round(ny * 100)}%`);
+  }
+
+  resetHeroPointer(): void {
+    this.stageRotateX.set('0deg');
+    this.stageRotateY.set('0deg');
+    this.stageSpotX.set('65%');
+    this.stageSpotY.set('35%');
+  }
 
   ngOnInit(): void {
     this.loadContractors();
@@ -85,7 +109,11 @@ export class LandingPage implements OnInit {
     if (!this.http) return;
     this.isLoading.set(true);
     this.loadError.set(null);
-    this.http.get<{ items?: Array<Record<string, unknown>> }>('/v1/public/contractors').subscribe({
+    this.http
+      .get<{ items?: Array<Record<string, unknown>> }>('/v1/public/contractors', {
+        params: { featuredOnly: 'true' },
+      })
+      .subscribe({
       next: (res) => {
         const mapped: DirectoryOrganisation[] = (res?.items ?? [])
           .map((item, idx) => {
@@ -114,7 +142,7 @@ export class LandingPage implements OnInit {
               coverImageUrl: String(item['coverImageUrl'] ?? '/assets/images/landing/hero_architecture.jpg'),
               verificationState:
                 (item['verificationState'] as DirectoryOrganisation['verificationState']) ??
-                (item['verified'] === true ? 'Verified' : 'Pending Review'),
+                (item['verified'] === false ? 'Pending Review' : 'Verified'),
               verifiedScopeLabel: String(
                 item['verifiedScopeLabel'] ??
                   (item['cidaGrade'] ? `Verified ${String(item['cidaGrade'])} Builder` : 'Verified Builder'),
