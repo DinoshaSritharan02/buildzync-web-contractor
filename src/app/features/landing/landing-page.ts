@@ -109,7 +109,11 @@ export class LandingPage implements OnInit {
     if (!this.http) return;
     this.isLoading.set(true);
     this.loadError.set(null);
-    this.http.get<{ items?: Array<Record<string, unknown>> }>('/v1/public/contractors').subscribe({
+    this.http
+      .get<{ items?: Array<Record<string, unknown>> }>('/v1/public/contractors', {
+        params: { featuredOnly: 'true' },
+      })
+      .subscribe({
       next: (res) => {
         const mapped: DirectoryOrganisation[] = (res?.items ?? [])
           .map((item, idx) => {
@@ -138,7 +142,7 @@ export class LandingPage implements OnInit {
               coverImageUrl: String(item['coverImageUrl'] ?? '/assets/images/landing/hero_architecture.jpg'),
               verificationState:
                 (item['verificationState'] as DirectoryOrganisation['verificationState']) ??
-                (item['verified'] === true ? 'Verified' : 'Pending Review'),
+                (item['verified'] === false ? 'Pending Review' : 'Verified'),
               verifiedScopeLabel: String(
                 item['verifiedScopeLabel'] ??
                   (item['cidaGrade'] ? `Verified ${String(item['cidaGrade'])} Builder` : 'Verified Builder'),

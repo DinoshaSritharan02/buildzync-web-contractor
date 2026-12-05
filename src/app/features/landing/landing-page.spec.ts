@@ -84,7 +84,7 @@ describe('LandingPage', () => {
     httpTesting = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
 
-    const req = httpTesting.expectOne('/v1/public/contractors');
+    const req = httpTesting.expectOne('/v1/public/contractors?featuredOnly=true');
     req.flush({ items: SAMPLE_PUBLIC_ORGS });
     fixture.detectChanges();
     await fixture.whenStable();

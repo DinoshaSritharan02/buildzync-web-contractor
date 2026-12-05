@@ -698,37 +698,6 @@
     }
   }
 
-  .lp-hero-stage {
-    aspect-ratio: 4 / 3.4;
-    border-radius: 20px;
-  }
-
-  .lp-hero-top-pill {
-    top: 12px;
-    left: 12px;
-    font-size: 11px;
-    padding: 5px 11px;
-  }
-
-  .lp-hero-dock {
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-    padding: 9px 11px;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .lp-dock-thumb {
-    width: 40px;
-    height: 40px;
-  }
-
-  .lp-dock-badge {
-    width: 100%;
-    justify-content: center;
-  }
-
   .lp-showcase-scrim {
     background: linear-gradient(180deg, rgba(11, 19, 36, 0.94) 0%, rgba(11, 19, 36, 0.85) 100%);
   }

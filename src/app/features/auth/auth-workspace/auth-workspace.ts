@@ -633,7 +633,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         phone: this.regPhone.trim(),
         legalName: this.regLegalName,
         tradingName: this.regTradingName.trim() || undefined,
-        businessRegNo: this.regBusinessRegNo.trim(),
+        businessRegNo: this.regBusinessRegNo.trim() || undefined,
         cidaGrade: this.regCidaGrade,
         district: this.regDistrict,
         headOfficeAddress: this.regHeadOfficeAddress.trim() || undefined,

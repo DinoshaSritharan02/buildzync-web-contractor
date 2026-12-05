@@ -222,6 +222,27 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
       expect(component.otpEmail).toBe('chamara@lankabuild.lk');
       expect(component.infoMsg()).toContain('Verification code dispatched');
     });
+
+    it('allows registration when optional BRN and Head Office Address are omitted', async () => {
+      component.regName = 'Eng. Kavindu Silva';
+      component.regEmail = 'kavindu@lankabuild.lk';
+      component.regLegalName = 'Silva Civil Works';
+      component.regPhone = '+94 77 333 4444';
+      component.regDistrict = 'Galle';
+      component.regBusinessRegNo = '';
+      component.regHeadOfficeAddress = '';
+      component.regPassword = 'StrongPassword#26';
+      component.regConfirmPassword = 'StrongPassword#26';
+
+      const submitPromise = component.submitRegister();
+      const req = http.expectOne('/v1/auth/contractor/register');
+      expect(req.request.body.businessRegNo).toBeUndefined();
+      expect(req.request.body.headOfficeAddress).toBeUndefined();
+      req.flush({ ok: true, requiresOtp: true, email: 'kavindu@lankabuild.lk', verificationRequired: true });
+
+      await submitPromise;
+      expect(component.mode()).toBe('otp');
+    });
   });
 
   describe('Email OTP Verification View (CON-SCR-004)', () => {
