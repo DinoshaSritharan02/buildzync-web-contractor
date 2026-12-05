@@ -46,10 +46,12 @@
   />
 } @else if (org(); as o) {
   <!-- Live Mobile App Public Profile Hero Preview -->
-  <div
-    class="bz-visual-hero mb-4"
-    [style.backgroundImage]="'url(' + (coverImageUrl || o.coverImageUrl || '/assets/images/phase1/contractor_cover.png') + ')'"
-  >
+  <div class="bz-visual-hero mb-4">
+    <img
+      class="bz-hero-bg-img"
+      [src]="coverImageUrl() || o.coverImageUrl || '/assets/images/phase1/contractor_cover.png'"
+      alt=""
+    />
     <div class="flex-between bz-hero-inner">
       <div style="max-width: 620px;">
         <div class="flex-row mb-2" style="gap: 8px; align-items: center; flex-wrap: wrap;">
