@@ -1,12 +1,15 @@
 .bz-modal-card {
   width: 100%;
   max-width: 540px;
+  max-height: min(92vh, 680px);
+  display: flex;
+  flex-direction: column;
   background: #FFFFFF;
   border-radius: var(--bz-radius-lg, 16px);
   border: 1px solid var(--bz-border, #E2E8F0);
   box-shadow: 0 20px 48px -8px rgba(15, 23, 42, 0.24);
   overflow: hidden;
-  margin: 20px;
+  margin: 12px;
   animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -22,10 +25,11 @@
 }
 
 .bz-modal-header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 22px;
+  padding: 16px 20px;
   background: #F8FAFC;
   border-bottom: 1px solid var(--bz-border, #E2E8F0);
 }
@@ -56,7 +60,10 @@
 }
 
 .bz-modal-body {
-  padding: 22px;
+  padding: 18px 20px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .project-summary-box {
@@ -73,6 +80,8 @@
 }
 
 .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -108,11 +117,12 @@
 }
 
 .bz-modal-footer {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  padding: 16px 22px;
+  padding: 14px 20px;
   background: #F8FAFC;
   border-top: 1px solid var(--bz-border, #E2E8F0);
 }
