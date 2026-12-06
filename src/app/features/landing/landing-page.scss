@@ -441,64 +441,80 @@
   position: relative;
   border-radius: 22px;
   overflow: hidden;
-  background: #0b1324;
-  min-height: 290px;
+  background: linear-gradient(105deg, #061024 0%, #091834 45%, #071126 100%);
+  height: 365px;
   display: flex;
   align-items: center;
-  box-shadow: 0 28px 56px -26px rgba(11, 19, 36, 0.5);
+  justify-content: flex-end;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 52px -24px rgba(11, 19, 36, 0.5);
 }
 
 .lp-showcase-media {
   position: absolute;
   inset: 0;
+  display: flex;
+  justify-content: flex-start;
+  pointer-events: none;
 
   img {
-    width: 100%;
     height: 100%;
-    object-fit: cover;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    object-position: left center;
     display: block;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 66%, rgba(0, 0, 0, 0.65) 84%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 66%, rgba(0, 0, 0, 0.65) 84%, transparent 100%);
   }
-}
-
-.lp-showcase-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(95deg, #0b1324 0%, rgba(11, 19, 36, 0.9) 50%, rgba(11, 19, 36, 0.35) 100%);
 }
 
 .lp-showcase-content {
   position: relative;
   z-index: 1;
-  padding: clamp(24px, 4vw, 44px);
-  max-width: 620px;
+  width: 50%;
+  max-width: 550px;
+  padding: 28px 40px 28px 20px;
+  text-align: left;
 }
 
 .lp-showcase-badge {
   display: inline-block;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: #fdba74;
-  background: rgba(234, 88, 12, 0.2);
-  border: 1px solid rgba(251, 146, 60, 0.4);
+  background: rgba(234, 88, 12, 0.14);
+  border: 1px solid rgba(251, 146, 60, 0.42);
   padding: 5px 12px;
   border-radius: 9999px;
-  margin-bottom: 12px;
+  margin-bottom: 11px;
 }
 
 .lp-cta-heading {
-  margin: 0 0 8px;
+  margin: 0;
   color: #ffffff;
-  font-size: clamp(22px, 2.3vw, 30px);
+  font-size: clamp(21px, 2.05vw, 27px);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
   font-weight: 800;
 }
 
+.lp-showcase-rule {
+  width: 44px;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #f97316 0%, #fb923c 100%);
+  margin: 11px 0 12px;
+}
+
 .lp-cta-desc {
-  margin: 0 0 20px;
+  margin: 0 0 18px;
   color: #cbd5e1;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  line-height: 1.55;
+  max-width: 470px;
 }
 
 .lp-showcase-actions {
@@ -507,17 +523,34 @@
   gap: 10px;
 }
 
+.lp-btn-promo {
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
 .lp-btn-glass {
-  min-height: 46px;
-  padding: 0 20px;
-  border-radius: 11px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  gap: 7px;
+  transition: background 0.16s ease, border-color 0.16s ease;
+
+  &:hover {
+    background: rgba(30, 41, 59, 0.85);
+    border-color: rgba(255, 255, 255, 0.36);
+  }
 }
 
 /* Footer */
@@ -642,6 +675,16 @@
   .lp-footer-grid {
     grid-template-columns: repeat(2, 1fr);
   }
+
+  .lp-showcase-banner {
+    height: 330px;
+  }
+
+  .lp-showcase-content {
+    width: 52%;
+    max-width: 470px;
+    padding: 22px 26px 22px 16px;
+  }
 }
 
 /* Mobile Breakpoint (<= 640px) */
@@ -686,19 +729,42 @@
     grid-template-columns: 1fr;
   }
 
+  .lp-showcase-banner {
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lp-showcase-media {
+    position: relative;
+    height: 230px;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: left center;
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
+      mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
+    }
+  }
+
+  .lp-showcase-content {
+    width: 100%;
+    max-width: 100%;
+    padding: 18px 20px 24px;
+  }
+
   .lp-cta-group,
   .lp-showcase-actions {
     flex-direction: column;
     align-items: stretch;
 
+    .lp-btn-promo,
     .lp-btn-hero,
     .lp-btn-glass {
       width: 100%;
       justify-content: center;
     }
-  }
-
-  .lp-showcase-scrim {
-    background: linear-gradient(180deg, rgba(11, 19, 36, 0.94) 0%, rgba(11, 19, 36, 0.85) 100%);
   }
 }

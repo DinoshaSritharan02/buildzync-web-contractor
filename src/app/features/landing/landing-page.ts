@@ -75,7 +75,7 @@ export class LandingPage implements OnInit {
   readonly skeletonSlots = [1, 2, 3] as const;
   readonly heroPreviewImg = '/assets/images/landing/hero_architecture.jpg';
   readonly heroStudioImg = '/assets/images/landing/hero_studio.jpg';
-  readonly promoShowcaseImg = '/assets/images/landing/promo_showcase.jpg';
+  readonly promoShowcaseImg = '/assets/images/landing/promo_showcase_phones_left.jpg';
   readonly stageRotateX = signal('0deg');
   readonly stageRotateY = signal('0deg');
   readonly stageSpotX = signal('65%');

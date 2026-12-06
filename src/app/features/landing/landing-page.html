@@ -367,20 +367,20 @@
     <div class="lp-showcase-banner">
       <div class="lp-showcase-media" aria-hidden="true">
         <img [src]="promoShowcaseImg" alt="" />
-        <div class="lp-showcase-scrim"></div>
       </div>
 
       <div class="lp-showcase-content">
         <span class="lp-showcase-badge">{{ i18n.t('landing.promoBadge') }}</span>
         <h2 class="lp-cta-heading">{{ i18n.t('landing.promoTitle') }}</h2>
+        <div class="lp-showcase-rule" aria-hidden="true"></div>
         <p class="lp-cta-desc">{{ i18n.t('landing.promoDesc') }}</p>
 
         <div class="lp-showcase-actions">
-          <button type="button" class="bz-btn bz-btn-primary lp-btn-hero" (click)="openConnectModal(null)">
-            <app-bz-icon name="download" [size]="16" /> {{ i18n.t('landing.ctaDownloadApp') }}
+          <button type="button" class="bz-btn bz-btn-primary lp-btn-promo" (click)="openConnectModal(null)">
+            <app-bz-icon name="download" [size]="15" /> {{ i18n.t('landing.ctaDownloadApp') }}
           </button>
           <a routerLink="/auth" [queryParams]="{ mode: 'signin' }" class="bz-btn lp-btn-glass">
-            {{ i18n.t('landing.contractorWebSignIn') }}
+            <app-bz-icon name="building" [size]="14" /> {{ i18n.t('landing.contractorWebSignIn') }}
           </a>
         </div>
       </div>
