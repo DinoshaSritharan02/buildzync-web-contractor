@@ -653,6 +653,19 @@
   &:hover { background: #EEF2FF; border-color: #A5B4FC; }
 }
 
+.bz-btn-submitted {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #059669;
+  color: #ffffff;
+  border: 1px solid #047857;
+  font-weight: 700;
+  opacity: 1 !important;
+  cursor: default;
+  box-shadow: 0 4px 12px -4px rgba(5, 150, 105, 0.45);
+}
+
 @media (max-width: 900px) {
   .tenders-workspace { grid-template-columns: 1fr; }
   .bz-brief-grid, .bz-schedule-bar { grid-template-columns: 1fr 1fr; }
