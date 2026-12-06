@@ -742,20 +742,30 @@
                 <button
                   type="button"
                   class="bz-btn bz-btn-secondary"
-                  [disabled]="activeQuote()?.status === 'Submitted' || quotationsService.isSavingDraft()"
+                  [disabled]="activeQuote()?.status === 'Submitted' || inv.status === 'QuoteSubmitted' || inv.status === 'Awarded' || quotationsService.isSavingDraft()"
                   (click)="saveDraft()"
                 >
                   {{ quotationsService.isSavingDraft() ? ('tenders.savingDraft' | t) : ('tenders.saveDraftBtn' | t) }}
                 </button>
                 <div class="flex-row gap-2">
-                  @if (activeQuote()?.status === 'Submitted') {
+                  @if (activeQuote()?.status === 'Submitted' || inv.status === 'QuoteSubmitted' || inv.status === 'Awarded') {
                     <button
                       type="button"
-                      class="bz-btn bz-btn-primary"
-                      (click)="handleCreateRevision(activeQuote()!.version)"
+                      class="bz-btn bz-btn-submitted"
+                      disabled
                     >
-                      {{ 'tenders.submitRevisionBtn' | t: { ver: (activeQuote()?.version || 1) + 1 } }}
+                      <app-bz-icon name="check" [size]="15" />
+                      <span>Quotation Submitted (v{{ activeQuote()?.version || 1 }})</span>
                     </button>
+                    @if (activeQuote()?.status === 'Submitted') {
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-secondary"
+                        (click)="handleCreateRevision(activeQuote()!.version)"
+                      >
+                        {{ 'tenders.submitRevisionBtn' | t: { ver: (activeQuote()?.version || 1) + 1 } }}
+                      </button>
+                    }
                   } @else {
                     <button
                       type="button"
