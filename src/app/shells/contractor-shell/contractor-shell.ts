@@ -21,9 +21,6 @@ export type AppShellNotification = AppNotification;
   selector: 'app-contractor-shell',
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, BzIconComponent],
-  host: {
-    '(document:click)': 'closeMenus()',
-  },
   templateUrl: './contractor-shell.html',
   styleUrl: './contractor-shell.scss',
 })
@@ -42,7 +39,6 @@ export class ContractorShell implements OnInit {
 
   readonly mobileMenuOpen = signal(false);
   readonly notifOpen = signal(false);
-  readonly profileMenuOpen = signal(false);
 
   readonly notifications = computed<AppShellNotification[]>(() => {
     if (!this.authContext.isAuthenticated()) {
@@ -107,6 +103,7 @@ export class ContractorShell implements OnInit {
       return [
         { label: this.i18n.t('shell.navSupervisorDashboard'), route: '/supervisor/dashboard', icon: 'dashboard' },
         { label: this.i18n.t('shell.navAssignedSites'), route: '/supervisor/sites', icon: 'building' },
+        { label: this.i18n.t('shell.menuSettingsLanguage'), route: '/contractor/settings', icon: 'settings' },
       ];
     }
 
@@ -117,6 +114,8 @@ export class ContractorShell implements OnInit {
       { label: this.i18n.t('shell.navCompanyAiVault'), route: '/contractor/ai-vault', icon: 'spark' },
       { label: this.i18n.t('shell.navStaffManagement'), route: '/contractor/staff', icon: 'users' },
       { label: this.i18n.t('shell.navClients'), route: '/contractor/clients', icon: 'briefcase' },
+      { label: this.i18n.t('shell.menuCompanyProfile'), route: '/contractor/profile', icon: 'shield' },
+      { label: this.i18n.t('shell.menuSettingsLanguage'), route: '/contractor/settings', icon: 'settings' },
     ];
   });
 
@@ -131,14 +130,7 @@ export class ContractorShell implements OnInit {
     void this.router.navigateByUrl(dest);
   }
 
-  closeMenus(): void {
-    if (this.profileMenuOpen()) {
-      this.profileMenuOpen.set(false);
-    }
-  }
-
   async signOut(): Promise<void> {
-    this.profileMenuOpen.set(false);
     this.notifOpen.set(false);
     await this.sessionService.signOut();
     void this.router.navigateByUrl('/auth');
