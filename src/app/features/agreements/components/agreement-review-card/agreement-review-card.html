@@ -301,7 +301,7 @@
     </button>
 
     <!-- Contractor Confirmation Button -->
-    @if (!agreement().isActivated && !agreement().contractorConfirmation.isConfirmed && agreement().status !== 'ReturnedForAmendment') {
+    @if (!agreement().isActivated && !agreement().contractorConfirmation.isConfirmed && agreement().status !== 'ReturnedForAmendment' && agreement().status !== 'Cancelled') {
       <button
         type="button"
         class="bz-btn bz-btn-primary bz-btn-sm confirm-agreement-btn"
@@ -325,6 +325,43 @@
       >
         {{ 'agreements.returnAmendmentBtn' | t }}
       </button>
+
+      <button
+        type="button"
+        class="bz-btn bz-btn-secondary bz-btn-sm"
+        (click)="toggleDeclinePanel()"
+      >
+        Decline Award
+      </button>
+    }
+
+    <!-- Returned For Amendment / Waiting for Owner Revision Banner -->
+    @if (!agreement().isActivated && agreement().status === 'ReturnedForAmendment') {
+      <div class="bz-banner bz-banner--warning w-full mt-2">
+        <app-bz-icon name="clock" [size]="16" />
+        <div class="w-full">
+          <strong>Returned for Amendment — Awaiting Owner Revision</strong>
+          <div class="text-xs mt-1">
+            The Project Owner has been notified to revise and reissue v{{ agreement().version + 1 }}.
+            @if (agreement().amendmentHistory.length > 0) {
+              <div class="mt-1"><strong>Requested change:</strong> {{ agreement().amendmentHistory[0].reason }}</div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Cancelled / Declined Agreement Banner -->
+    @if (agreement().status === 'Cancelled') {
+      <div class="bz-banner bz-banner--danger w-full mt-2">
+        <app-bz-icon name="x" [size]="16" />
+        <div class="w-full">
+          <strong>Award Cancelled / Declined</strong>
+          <div class="text-xs mt-1">
+            This pending contract award is closed and can no longer be confirmed.
+          </div>
+        </div>
+      </div>
     }
 
     <!-- If already confirmed by Contractor but Owner still pending -->
@@ -366,6 +403,43 @@
           type="button"
           class="bz-btn bz-btn-secondary bz-btn-sm"
           (click)="toggleReturnPanel()"
+        >
+          {{ 'agreements.cancel' | t }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Decline Award Form Panel -->
+  @if (isDecliningOpen() && !agreement().isActivated) {
+    <div class="return-amendment-panel mt-3">
+      <div class="text-xs font-bold text-navy mb-1">
+        Decline Contract Award
+      </div>
+      <div class="text-xs text-muted mb-2">
+        Declining cancels this pending award and frees the Project Owner to re-evaluate other quotations. Please state your reason (minimum 5 characters).
+      </div>
+
+      <div class="flex-row gap-2">
+        <input
+          class="bz-input"
+          style="flex: 1;"
+          [(ngModel)]="declineReason"
+          placeholder="State reason for declining this award..."
+          (keydown.enter)="submitDecline()"
+        />
+        <button
+          type="button"
+          class="bz-btn bz-btn-danger bz-btn-sm"
+          [disabled]="declineReason.trim().length < 5 || isSubmittingReturn()"
+          (click)="submitDecline()"
+        >
+          {{ isSubmittingReturn() ? ('agreements.sending' | t) : 'Confirm Decline' }}
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-secondary bz-btn-sm"
+          (click)="toggleDeclinePanel()"
         >
           {{ 'agreements.cancel' | t }}
         </button>

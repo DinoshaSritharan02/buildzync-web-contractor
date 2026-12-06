@@ -109,7 +109,8 @@ export class TendersService {
             scopeVersion: raw.scopeVersion ?? 1,
             acknowledgedScopeVersion: raw.acknowledgedScopeVersion ?? 1,
             submissionWindowDays: raw.submissionWindowDays ?? 7,
-            acceptanceValidityDays: raw.acceptanceValidityDays ?? 14,
+            acceptanceValidityDays: raw.acceptanceValidityDays ?? raw.awardWindowDays ?? 14,
+            awardWindowDays: raw.awardWindowDays ?? raw.acceptanceValidityDays ?? 14,
             sentAt: raw.sentAt || new Date().toISOString(),
             expiresAt: raw.expiresAt || raw.submissionDeadline || new Date().toISOString(),
             awardClosesAt: raw.awardClosesAt || raw.submissionDeadline || new Date().toISOString(),
@@ -159,7 +160,10 @@ export class TendersService {
     return this.http
       .post<CommandReceipt>(
         `/v1/contractor/tenders/${encodeURIComponent(tenderId)}/decline`,
-        { explanation: req.explanation.trim() },
+        {
+          reasonCode: req.reasonCode,
+          explanation: req.explanation.trim(),
+        },
         { withCredentials: true },
       )
       .pipe(

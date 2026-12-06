@@ -63,6 +63,9 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private livePollHandle: ReturnType<typeof setInterval> | null = null;
+  private countdownHandle: ReturnType<typeof setInterval> | null = null;
+  private isLiveSyncInFlight = false;
+  readonly nowTick = signal<number>(Date.now());
   private readonly visibilityHandler = (): void => {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
       this.silentLiveSync();
@@ -199,10 +202,19 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
       return 4; // Active Site Stage
     }
     const q = this.activeQuote();
-    if (ag || (q && q.status === 'Submitted')) {
-      return 3; // Agreement & Dual Confirmation stage
+    if (ag) {
+      return 3; // Agreement & Dual Confirmation stage (unlocked only once Owner awards)
     }
-    if (t.status === 'Accepted' || t.status === 'QuoteSubmitted' || t.status === 'Awarded' || (q && q.status === 'Draft')) {
+    if (
+      t.status === 'Accepted' ||
+      t.status === 'QuoteSubmitted' ||
+      t.status === 'Awarded' ||
+      (t.status !== 'PendingResponse' &&
+        t.status !== 'Declined' &&
+        t.status !== 'Expired' &&
+        q &&
+        (q.status === 'Draft' || q.status === 'Submitted' || q.status === 'RevisionRequested'))
+    ) {
       return 2; // BOQ Quotation Stage
     }
     return 1; // Owner Brief Stage
@@ -309,16 +321,23 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
       }
     });
 
-    // Live polling every 12 seconds so Owner awards & dual agreement signatures reflect in real time
-    if (typeof window !== 'undefined' && this.authContext.isAuthenticated()) {
-      this.livePollHandle = setInterval(() => this.silentLiveSync(), 12000);
-      if (typeof document !== 'undefined') {
-        document.addEventListener('visibilitychange', this.visibilityHandler);
+    // Live polling every 25 seconds with in-flight guard so Owner awards & dual agreement signatures reflect reliably
+    if (typeof window !== 'undefined') {
+      this.countdownHandle = setInterval(() => this.nowTick.set(Date.now()), 1000);
+      if (this.authContext.isAuthenticated()) {
+        this.livePollHandle = setInterval(() => this.silentLiveSync(), 25000);
+        if (typeof document !== 'undefined') {
+          document.addEventListener('visibilitychange', this.visibilityHandler);
+        }
       }
     }
   }
 
   ngOnDestroy(): void {
+    if (this.countdownHandle) {
+      clearInterval(this.countdownHandle);
+      this.countdownHandle = null;
+    }
     if (this.livePollHandle) {
       clearInterval(this.livePollHandle);
       this.livePollHandle = null;
@@ -328,11 +347,43 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     }
   }
 
+  isDeadlineExpired(inv: ContractorTenderSummary): boolean {
+    if (inv.status === 'Expired') return true;
+    const ms = new Date(inv.expiresAt).getTime();
+    return Number.isFinite(ms) && this.nowTick() >= ms;
+  }
+
+  formatCountdown(isoTarget: string): string {
+    const targetMs = new Date(isoTarget).getTime();
+    if (!Number.isFinite(targetMs)) return '--';
+    const diffMs = targetMs - this.nowTick();
+    if (diffMs <= 0) return '00d 00h 00m 00s (Expired)';
+    const totalSec = Math.floor(diffMs / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hrs = String(Math.floor((totalSec % 86400) / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+    const secs = String(totalSec % 60).padStart(2, '0');
+    return `${days}d ${hrs}h ${mins}m ${secs}s`;
+  }
+
+  deadlineRemainingPct(inv: ContractorTenderSummary): number {
+    const startMs = new Date(inv.sentAt).getTime();
+    const endMs = new Date(inv.expiresAt).getTime();
+    if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) return 0;
+    const rem = Math.max(0, endMs - this.nowTick());
+    return Math.min(100, Math.max(0, Math.round((rem / (endMs - startMs)) * 100)));
+  }
+
   private silentLiveSync(): void {
-    if (!this.authContext.isAuthenticated()) return;
+    if (!this.authContext.isAuthenticated() || this.isLiveSyncInFlight) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     const activeId = this.selectedTenderId();
     if (activeId) {
-      this.agreementsService.loadAgreementForTender(activeId, undefined, { silent: true }).subscribe();
+      this.isLiveSyncInFlight = true;
+      this.agreementsService.loadAgreementForTender(activeId, undefined, { silent: true }).subscribe({
+        next: () => { this.isLiveSyncInFlight = false; },
+        error: () => { this.isLiveSyncInFlight = false; },
+      });
     }
   }
 
@@ -626,6 +677,9 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     this.agreementsService.confirmAgreement(req).subscribe((res) => {
       if (res.success) {
         this.closeAgreementConfirmModal();
+        if (res.receipt?.isProjectActivated) {
+          this.tendersService.fetchTenders().subscribe();
+        }
       }
     });
   }
@@ -634,6 +688,17 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     const ag = this.agreementsService.activeAgreement();
     if (ag) {
       this.agreementsService.returnForAmendment(ag.agreementId, reason).subscribe();
+    }
+  }
+
+  handleDeclinePendingAward(reason: string): void {
+    const ag = this.agreementsService.activeAgreement();
+    if (ag) {
+      this.agreementsService.declineAward(ag.agreementId, reason).subscribe((res) => {
+        if (res.success) {
+          this.tendersService.fetchTenders().subscribe();
+        }
+      });
     }
   }
 

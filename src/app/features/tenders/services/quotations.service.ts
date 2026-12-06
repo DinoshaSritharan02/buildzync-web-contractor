@@ -75,32 +75,40 @@ export class QuotationsService {
             const target = new Date((Number.isFinite(baseMs) ? baseMs : Date.now()) + days * 86400_000);
             return target.toISOString().slice(0, 10);
           };
-          const mapLines = (rawLines: any[]): BoqLineItem[] =>
-            (rawLines ?? []).map((ln: any, idx: number) => ({
-              id: ln.lineId || `li_${idx + 1}`,
-              title: ln.description || ln.itemCode || `BOQ Line ${idx + 1}`,
-              description: ln.itemCode || '',
-              amountLkr: ln.amountMinorUnits != null ? Number(ln.amountMinorUnits) / 100 : null,
-            }));
-          const parseTerms = (rawTerms: any): { inclusions: string[]; exclusions: string[] } => {
+          const mapLines = (rawLines: any[], lineDescriptions?: Record<string, string>): BoqLineItem[] =>
+            (rawLines ?? []).map((ln: any, idx: number) => {
+              const code = ln.itemCode || `BOQ-${idx + 1}`;
+              return {
+                id: ln.lineId || `li_${idx + 1}`,
+                title: ln.description || code || `BOQ Line ${idx + 1}`,
+                description: lineDescriptions?.[code] ?? (ln.notes || ''),
+                amountLkr: ln.amountMinorUnits != null ? Number(ln.amountMinorUnits) / 100 : null,
+              };
+            });
+          const parseTerms = (rawTerms: any): { inclusions: string[]; exclusions: string[]; lineDescriptions: Record<string, string> } => {
             let inclusions: string[] = [];
             let exclusions: string[] = [];
+            let lineDescriptions: Record<string, string> = {};
             if (typeof rawTerms === 'string' && rawTerms.trim().startsWith('{')) {
               try {
                 const parsed = JSON.parse(rawTerms);
                 if (Array.isArray(parsed.inclusions)) inclusions = parsed.inclusions;
                 if (Array.isArray(parsed.exclusions)) exclusions = parsed.exclusions;
+                if (parsed.lineDescriptions && typeof parsed.lineDescriptions === 'object') {
+                  lineDescriptions = parsed.lineDescriptions;
+                }
               } catch {
                 // plain payment terms text
               }
             }
-            return { inclusions, exclusions };
+            return { inclusions, exclusions, lineDescriptions };
           };
           const history: QuotationRevisionRecord[] = sorted
             .filter((q) => q.status === 'Submitted')
             .map((q) => {
               const durationMonths = Number(q.proposedDurationMonths ?? 6);
-              const qLines = mapLines(q.lines ?? []);
+              const { inclusions, exclusions, lineDescriptions } = parseTerms(q.paymentTermsText);
+              const qLines = mapLines(q.lines ?? [], lineDescriptions);
               const totalAmountLkr = Number(q.totalBidMinorUnits ?? 0) / 100;
               const startDate = q.proposedStartDate ?? new Date().toISOString().slice(0, 10);
               const endDate = q.estimatedCompletionDate ?? new Date(Date.now() + durationMonths * 30 * 86400_000).toISOString().slice(0, 10);
@@ -108,7 +116,6 @@ export class QuotationsService {
               const ver = Number(q.versionNo ?? 1);
               const submittedAt = q.submittedAt ?? new Date().toISOString();
               const submittedBy = q.submittedByUserId ?? 'Contractor PM';
-              const { inclusions, exclusions } = parseTerms(q.paymentTermsText);
               const unpriced = countUnpricedLines(qLines);
               const snap: QuotationDraft = {
                 id: q.quotationId,
@@ -159,10 +166,12 @@ export class QuotationsService {
               Array.isArray(src?.lines) && src.lines.length > 0
                 ? src.lines
                 : (fallbackSrc?.lines ?? []);
-            const lines = mapLines(rawLines);
-            const { inclusions, exclusions } = parseTerms(
+            const { inclusions, exclusions, lineDescriptions } = parseTerms(
               src?.paymentTermsText ?? fallbackSrc?.paymentTermsText,
             );
+            const lines = mapLines(rawLines, lineDescriptions);
+            const rawStatus = String(src?.status || fallbackSrc?.status || 'Draft');
+            const normalizedStatus = (rawStatus === 'Rejected' ? 'RevisionRequested' : rawStatus) as QuotationDraft['status'];
             const dur = Number(src?.proposedDurationMonths ?? fallbackSrc?.proposedDurationMonths ?? 6);
             return {
               id: src?.quotationId || qId,
@@ -170,7 +179,7 @@ export class QuotationsService {
               projectId: src?.projectId || fallbackSrc?.projectId || '',
               contractorOrgId: src?.contractorOrgId || src?.organisationId || fallbackSrc?.organisationId || '',
               version: Number(src?.versionNo ?? fallbackSrc?.versionNo ?? 1),
-              status: (src?.status || fallbackSrc?.status || 'Draft') as QuotationDraft['status'],
+              status: normalizedStatus,
               scopeVersion: 1,
               durationMonths: dur,
               estimatedDurationDays: monthsToEstimatedDays(dur),
@@ -253,6 +262,23 @@ export class QuotationsService {
       draft.proposedEndDate && draft.proposedEndDate >= startDate
         ? draft.proposedEndDate
         : startDate;
+    const lineDescriptions: Record<string, string> = {};
+    draft.lineItems.forEach((li, idx) => {
+      const code = `BOQ-${idx + 1}`;
+      if (li.description && li.description.trim().length > 0) {
+        lineDescriptions[code] = li.description.trim();
+      }
+    });
+    let computedValidityDays = 14;
+    if (draft.validityDate) {
+      const parsedValidity = Date.parse(draft.validityDate);
+      if (Number.isFinite(parsedValidity)) {
+        computedValidityDays = Math.max(
+          1,
+          Math.min(365, Math.round((parsedValidity - Date.now()) / 86400_000)),
+        );
+      }
+    }
     return {
       boqLines: draft.lineItems.map((li, idx) => ({
         itemCode: `BOQ-${idx + 1}`,
@@ -267,10 +293,11 @@ export class QuotationsService {
       proposedDurationMonths: Math.max(1, Math.round(Number(draft.durationMonths) || 6)),
       proposedStartDate: startDate,
       estimatedCompletionDate: endDate,
-      validityDays: 14,
+      validityDays: computedValidityDays,
       paymentTermsText: JSON.stringify({
         inclusions: draft.inclusions || [],
         exclusions: draft.exclusions || [],
+        lineDescriptions,
       }),
     } as any;
   }
