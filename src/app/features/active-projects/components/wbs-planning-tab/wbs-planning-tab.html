@@ -215,10 +215,18 @@
             <div class="select-wrapper">
               <select class="form-select bz-supervisor-select" [(ngModel)]="newTaskAssignee">
                 @for (sup of availableSupervisors(); track sup.id) {
-                  <option [value]="sup.name">{{ sup.name }}</option>
+                  <option [value]="sup.id">{{ sup.name }}</option>
                 }
               </select>
             </div>
+            @if (!hasInvitedSupervisors()) {
+              <div class="text-xs text-muted mt-1" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <span>No Site Supervisors invited yet.</span>
+                <a routerLink="/contractor/staff" style="color: var(--bz-orange, #EA580C); font-weight: 600; text-decoration: none;">
+                  Invite Site Supervisor &rarr;
+                </a>
+              </div>
+            }
           </div>
           <div class="form-group">
             <label class="form-label text-xs font-bold text-muted">{{ 'wbs.scopeDescLbl' | t }}</label>

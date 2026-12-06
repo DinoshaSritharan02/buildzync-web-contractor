@@ -489,7 +489,9 @@ export class QuotationsService {
         },
         error: (err) => {
           const detail =
+            err?.detail ||
             err?.error?.detail ||
+            err?.title ||
             err?.error?.title ||
             err?.message ||
             'Failed to save draft to server.';
@@ -726,7 +728,9 @@ export class QuotationsService {
           },
           error: (err) => {
             const detail =
+              err?.detail ||
               err?.error?.detail ||
+              err?.title ||
               err?.error?.title ||
               err?.message ||
               'Could not submit quotation to server. Please try again.';
