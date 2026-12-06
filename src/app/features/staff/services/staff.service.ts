@@ -655,10 +655,18 @@ export class StaffService {
 
   private extractHttpError(err: unknown, fallback: string): string {
     if (err && typeof err === 'object') {
-      const httpErr = err as { error?: { detail?: string; error?: string; title?: string } };
+      const httpErr = err as {
+        detail?: string;
+        title?: string;
+        message?: string;
+        error?: { detail?: string; error?: string; title?: string; message?: string };
+      };
+      if (httpErr.detail) return httpErr.detail;
       if (httpErr.error?.detail) return httpErr.error.detail;
       if (httpErr.error?.error) return httpErr.error.error;
+      if (httpErr.title) return httpErr.title;
       if (httpErr.error?.title) return httpErr.error.title;
+      if (httpErr.message) return httpErr.message;
     }
     return fallback;
   }

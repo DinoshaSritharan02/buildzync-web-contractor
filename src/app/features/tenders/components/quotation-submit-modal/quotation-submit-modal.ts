@@ -20,6 +20,7 @@ export class QuotationSubmitModalComponent {
   @Input({ required: true }) durationMonths!: number;
   @Input({ required: true }) validityDate!: string;
   @Input() isSubmitting = false;
+  @Input() errorMessage: string | null = null;
 
   @Output() confirm = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
