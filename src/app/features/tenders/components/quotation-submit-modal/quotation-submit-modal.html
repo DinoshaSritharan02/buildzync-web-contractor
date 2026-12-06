@@ -1,5 +1,5 @@
 <div
-  class="bz-overlay"
+  class="bz-overlay bz-overlay--center"
   role="dialog"
   aria-modal="true"
   aria-labelledby="submit-modal-title"
@@ -57,6 +57,13 @@
             <strong>{{ 'tenders.unpricedNoticeTitle' | t }}</strong>
             {{ 'tenders.unpricedNoticeBody' | t: { count: unpricedCount } }}
           </div>
+        </div>
+      }
+
+      @if (errorMessage) {
+        <div class="bz-banner bz-banner--danger mb-3" role="alert">
+          <app-bz-icon name="alert" [size]="18" />
+          <div class="text-xs">{{ errorMessage }}</div>
         </div>
       }
 

@@ -157,24 +157,65 @@
           <app-status-badge [status]="inv.status" />
         </div>
 
-        <!-- 4-Stage Lifecycle Stepper -->
-        <div class="bz-stepper mb-4">
-          <div class="bz-step" [class.is-done]="lifecycleStage() > 1" [class.is-current]="lifecycleStage() === 1">
+        <!-- 4-Stage Interactive Lifecycle Stepper -->
+        <div class="bz-stepper mb-4" role="tablist" aria-label="Tender lifecycle stages">
+          <button
+            type="button"
+            role="tab"
+            class="bz-step"
+            [attr.aria-selected]="displayedStep() === 1"
+            [class.is-done]="lifecycleStage() > 1 && displayedStep() !== 1"
+            [class.is-current]="displayedStep() === 1"
+            (click)="selectStep(1)"
+          >
             <span class="bz-step-num">1</span>
             <span>{{ 'tenders.step1Brief' | t }}</span>
-          </div>
-          <div class="bz-step" [class.is-done]="lifecycleStage() > 2" [class.is-current]="lifecycleStage() === 2">
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="bz-step"
+            [disabled]="!canAccessStep(2)"
+            [title]="stepLockTooltip(2)"
+            [attr.aria-selected]="displayedStep() === 2"
+            [class.is-done]="lifecycleStage() > 2 && displayedStep() !== 2"
+            [class.is-current]="displayedStep() === 2"
+            [class.is-locked]="!canAccessStep(2)"
+            (click)="selectStep(2)"
+          >
             <span class="bz-step-num">2</span>
             <span>{{ 'tenders.step2Quote' | t }}</span>
-          </div>
-          <div class="bz-step" [class.is-done]="lifecycleStage() > 3" [class.is-current]="lifecycleStage() === 3">
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="bz-step"
+            [disabled]="!canAccessStep(3)"
+            [title]="stepLockTooltip(3)"
+            [attr.aria-selected]="displayedStep() === 3"
+            [class.is-done]="lifecycleStage() > 3 && displayedStep() !== 3"
+            [class.is-current]="displayedStep() === 3"
+            [class.is-locked]="!canAccessStep(3)"
+            (click)="selectStep(3)"
+          >
             <span class="bz-step-num">3</span>
             <span>{{ 'tenders.step3Agreement' | t }}</span>
-          </div>
-          <div class="bz-step" [class.is-done]="lifecycleStage() >= 4" [class.is-current]="lifecycleStage() === 4">
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="bz-step"
+            [disabled]="!canAccessStep(4)"
+            [title]="stepLockTooltip(4)"
+            [attr.aria-selected]="displayedStep() === 4"
+            [class.is-done]="lifecycleStage() >= 4 && displayedStep() !== 4"
+            [class.is-current]="displayedStep() === 4"
+            [class.is-locked]="!canAccessStep(4)"
+            (click)="selectStep(4)"
+          >
             <span class="bz-step-num">4</span>
             <span>{{ 'tenders.step4ActiveSite' | t }}</span>
-          </div>
+          </button>
         </div>
 
         <!-- Bid Eligibility Status Banner -->
@@ -196,6 +237,8 @@
           }
         }
 
+        <!-- STAGE 1: OWNER BRIEF & INVITATION RESPONSE -->
+        @if (displayedStep() === 1) {
         <!-- Missing Scope Warning State -->
         @if (inv.scope === null) {
           <div class="bz-section-panel missing-scope-panel mb-4">
@@ -280,6 +323,15 @@
                     <strong>v{{ ad.version }}</strong> ({{ formatDt(ad.issuedAt) }}): {{ ad.note }}
                   </div>
                 }
+              </div>
+            }
+
+            @if (canAccessStep(2)) {
+              <div class="mt-3 pt-2 flex-between" style="border-top: 1px solid #F1F5F9;">
+                <span class="text-xs text-muted">Invitation accepted. Proceed to prepare or review your BOQ quotation.</span>
+                <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="selectStep(2)">
+                  {{ 'tenders.step2Quote' | t }} &rarr;
+                </button>
               </div>
             }
           </div>
@@ -377,30 +429,64 @@
           </div>
         }
 
-        <!-- AGREEMENT REVIEW & DUAL CONFIRMATION CARD (M3-04 WORKSPACE) -->
-        @if (agreementsService.activeAgreement(); as ag) {
-          <app-agreement-review-card
-            [agreement]="ag"
-            [isStale]="agreementsService.isAgreementStale()"
-            [reviewedVersion]="agreementsService.reviewedVersion()"
-            [canConfirm]="agreementsService.canContractorConfirm()"
-            [isSubmittingConfirm]="agreementsService.isSubmittingConfirmation()"
-            [isSubmittingReturn]="agreementsService.isSubmittingReturn()"
-            [lastConfirmationReceipt]="agreementsService.lastConfirmationReceipt()"
-            [lastLocalDiagnostic]="agreementsService.lastLocalDiagnostic()"
-            [lastServerRejection]="agreementsService.lastServerRejection()"
-            [errorMsg]="agreementsService.errorMsg()"
-            [successMsg]="agreementsService.successMsg()"
-            (inspectDocument)="handleInspectAgreementDoc($event)"
-            (acknowledgeVersion)="handleAcknowledgeAgreementVersion($event)"
-            (openConfirmModal)="openAgreementConfirmModal()"
-            (returnForAmendment)="handleReturnForAmendment($event)"
-            (refreshVersion)="handleRefreshAgreement($event)"
-          />
+        }
+        <!-- END STAGE 1 -->
+
+        <!-- STAGE 3: AGREEMENT REVIEW & DUAL CONFIRMATION CARD (M3-04 WORKSPACE) -->
+        @if (displayedStep() === 3) {
+          @if (agreementsService.activeAgreement(); as ag) {
+            <app-agreement-review-card
+              [agreement]="ag"
+              [isStale]="agreementsService.isAgreementStale()"
+              [reviewedVersion]="agreementsService.reviewedVersion()"
+              [canConfirm]="agreementsService.canContractorConfirm()"
+              [isSubmittingConfirm]="agreementsService.isSubmittingConfirmation()"
+              [isSubmittingReturn]="agreementsService.isSubmittingReturn()"
+              [lastConfirmationReceipt]="agreementsService.lastConfirmationReceipt()"
+              [lastLocalDiagnostic]="agreementsService.lastLocalDiagnostic()"
+              [lastServerRejection]="agreementsService.lastServerRejection()"
+              [errorMsg]="agreementsService.errorMsg()"
+              [successMsg]="agreementsService.successMsg()"
+              (inspectDocument)="handleInspectAgreementDoc($event)"
+              (acknowledgeVersion)="handleAcknowledgeAgreementVersion($event)"
+              (openConfirmModal)="openAgreementConfirmModal()"
+              (returnForAmendment)="handleReturnForAmendment($event)"
+              (refreshVersion)="handleRefreshAgreement($event)"
+            />
+          } @else {
+            <div class="bz-section-panel mb-4">
+              <div class="flex-between mb-2">
+                <div class="bz-panel-kicker">{{ 'tenders.step3Agreement' | t }}</div>
+                <span class="bz-badge bz-badge--info">Awaiting Owner Selection</span>
+              </div>
+              <p class="text-sm text-muted mb-3">
+                Your BOQ quotation has been submitted to the Project Owner. Once the Owner selects your bid and issues the formal agreement, it will appear here for dual confirmation.
+              </p>
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="selectStep(2)">
+                &larr; Review Submitted BOQ Quote
+              </button>
+            </div>
+          }
         }
 
-        <!-- STRUCTURED BOQ QUOTATION COMPOSER (M2-10 WORKSPACE) -->
-        @if (inv.status === 'Accepted' || inv.status === 'QuoteSubmitted' || inv.status === 'Awarded') {
+        <!-- STAGE 4: ACTIVE SITE WORKSPACE -->
+        @if (displayedStep() === 4) {
+          <div class="bz-section-panel mb-4">
+            <div class="flex-between mb-2">
+              <div class="bz-panel-kicker">{{ 'tenders.step4ActiveSite' | t }}</div>
+              <span class="bz-badge bz-badge--success">Active Project</span>
+            </div>
+            <p class="text-sm text-muted mb-3">
+              Dual agreement confirmation is complete. Open the Active Site workspace to manage WBS tasks, daily reports, attendance, and milestone claims.
+            </p>
+            <a [routerLink]="['/contractor/projects', inv.projectId]" class="bz-btn bz-btn-primary bz-btn-sm">
+              Open Active Site Workspace &rarr;
+            </a>
+          </div>
+        }
+
+        <!-- STAGE 2: STRUCTURED BOQ QUOTATION COMPOSER (M2-10 WORKSPACE) -->
+        @if (displayedStep() === 2 && (inv.status === 'Accepted' || inv.status === 'QuoteSubmitted' || inv.status === 'Awarded')) {
           <div class="boq-workspace-container mb-4">
             <!-- Revision History Component -->
             @if (revisionHistory().length > 0) {
@@ -656,20 +742,30 @@
                 <button
                   type="button"
                   class="bz-btn bz-btn-secondary"
-                  [disabled]="activeQuote()?.status === 'Submitted' || quotationsService.isSavingDraft()"
+                  [disabled]="activeQuote()?.status === 'Submitted' || inv.status === 'QuoteSubmitted' || inv.status === 'Awarded' || quotationsService.isSavingDraft()"
                   (click)="saveDraft()"
                 >
                   {{ quotationsService.isSavingDraft() ? ('tenders.savingDraft' | t) : ('tenders.saveDraftBtn' | t) }}
                 </button>
                 <div class="flex-row gap-2">
-                  @if (activeQuote()?.status === 'Submitted') {
+                  @if (activeQuote()?.status === 'Submitted' || inv.status === 'QuoteSubmitted' || inv.status === 'Awarded') {
                     <button
                       type="button"
-                      class="bz-btn bz-btn-primary"
-                      (click)="handleCreateRevision(activeQuote()!.version)"
+                      class="bz-btn bz-btn-submitted"
+                      disabled
                     >
-                      {{ 'tenders.submitRevisionBtn' | t: { ver: (activeQuote()?.version || 1) + 1 } }}
+                      <app-bz-icon name="check" [size]="15" />
+                      <span>Quotation Submitted (v{{ activeQuote()?.version || 1 }})</span>
                     </button>
+                    @if (activeQuote()?.status === 'Submitted') {
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-secondary"
+                        (click)="handleCreateRevision(activeQuote()!.version)"
+                      >
+                        {{ 'tenders.submitRevisionBtn' | t: { ver: (activeQuote()?.version || 1) + 1 } }}
+                      </button>
+                    }
                   } @else {
                     <button
                       type="button"
@@ -797,6 +893,7 @@
     [durationMonths]="quoteDurationMonths"
     [validityDate]="quoteValidity"
     [isSubmitting]="quotationsService.isSubmitting()"
+    [errorMessage]="quotationsService.errorMsg()"
     (confirm)="confirmSubmitQuotation()"
     (cancel)="closeSubmitModal()"
   />
