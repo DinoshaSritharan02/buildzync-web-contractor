@@ -893,6 +893,7 @@
     [durationMonths]="quoteDurationMonths"
     [validityDate]="quoteValidity"
     [isSubmitting]="quotationsService.isSubmitting()"
+    [errorMessage]="quotationsService.errorMsg()"
     (confirm)="confirmSubmitQuotation()"
     (cancel)="closeSubmitModal()"
   />

@@ -154,62 +154,81 @@ export class QuotationsService {
             this.revisionHistoryStore.update((m) => ({ ...m, [tenderId]: history }));
           }
           const qId = latest.quotationId;
+          const buildMappedDraft = (src: any, fallbackSrc?: any): QuotationDraft & { eTag?: string } => {
+            const rawLines =
+              Array.isArray(src?.lines) && src.lines.length > 0
+                ? src.lines
+                : (fallbackSrc?.lines ?? []);
+            const lines = mapLines(rawLines);
+            const { inclusions, exclusions } = parseTerms(
+              src?.paymentTermsText ?? fallbackSrc?.paymentTermsText,
+            );
+            const dur = Number(src?.proposedDurationMonths ?? fallbackSrc?.proposedDurationMonths ?? 6);
+            return {
+              id: src?.quotationId || qId,
+              tenderId,
+              projectId: src?.projectId || fallbackSrc?.projectId || '',
+              contractorOrgId: src?.contractorOrgId || src?.organisationId || fallbackSrc?.organisationId || '',
+              version: Number(src?.versionNo ?? fallbackSrc?.versionNo ?? 1),
+              status: (src?.status || fallbackSrc?.status || 'Draft') as QuotationDraft['status'],
+              scopeVersion: 1,
+              durationMonths: dur,
+              estimatedDurationDays: monthsToEstimatedDays(dur),
+              proposedStartDate: src?.proposedStartDate || fallbackSrc?.proposedStartDate || new Date().toISOString().slice(0, 10),
+              proposedEndDate: src?.estimatedCompletionDate || fallbackSrc?.estimatedCompletionDate || new Date(Date.now() + 180 * 86400_000).toISOString().slice(0, 10),
+              validityDate: computeValidityDate(src ?? fallbackSrc),
+              totalAmountLkr: calculateQuoteTotal(lines),
+              unpricedLinesCount: countUnpricedLines(lines),
+              lineItems: lines,
+              inclusions,
+              exclusions,
+              clarifications: [],
+              submittedAt: src?.submittedAt ?? fallbackSrc?.submittedAt,
+              submittedBy: src?.submittedByUserId ?? fallbackSrc?.submittedByUserId,
+              eTag: this.extractETag(src, this.extractETag(fallbackSrc, '"1"')),
+            };
+          };
+
+          // Hydrate immediately from the persisted PostgreSQL list payload so page refresh/reopen never loses state
+          const initialMapped = buildMappedDraft(latest);
+          this.quotationsStore.update((m) => ({ ...m, [tenderId]: initialMapped }));
+
+          const loadClarifications = () => {
+            this.getClarificationsApi(qId).subscribe((clrs: any) => {
+              const items = Array.isArray(clrs) ? clrs : (clrs?.items ?? []);
+              this.quotationsStore.update((m) => {
+                const cur = m[tenderId];
+                if (!cur) return m;
+                return {
+                  ...m,
+                  [tenderId]: {
+                    ...cur,
+                    clarifications: items.map((c: any) => ({
+                      id: c.id,
+                      quotationId: c.quotationId,
+                      scopeVersion: c.scopeVersion ?? 1,
+                      senderRole: c.senderRole || 'ContractorPM',
+                      senderName: c.senderName || 'Participant',
+                      message: c.message || c.messageText || '',
+                      timestamp: c.timestamp || c.sentAt || new Date().toISOString(),
+                    })),
+                  },
+                };
+              });
+            });
+          };
+
           this.http
             .get<any>(`/v1/quotations/${encodeURIComponent(qId)}/boq-lines`, { withCredentials: true })
             .subscribe({
               next: (detail) => {
-                const lines = mapLines(detail?.lines ?? latest?.lines ?? []);
-                const { inclusions, exclusions } = parseTerms(
-                  detail?.paymentTermsText ?? latest?.paymentTermsText,
-                );
-                const mappedDraft: QuotationDraft & { eTag?: string } = {
-                  id: detail?.quotationId || qId,
-                  tenderId,
-                  projectId: detail?.projectId || latest?.projectId || '',
-                  contractorOrgId: detail?.contractorOrgId || detail?.organisationId || latest?.organisationId || '',
-                  version: Number(detail?.versionNo ?? latest.versionNo ?? 1),
-                  status: (detail?.status || latest.status || 'Draft') as QuotationDraft['status'],
-                  scopeVersion: 1,
-                  durationMonths: Number(detail?.proposedDurationMonths ?? latest.proposedDurationMonths ?? 6),
-                  estimatedDurationDays: monthsToEstimatedDays(Number(detail?.proposedDurationMonths ?? latest.proposedDurationMonths ?? 6)),
-                  proposedStartDate: detail?.proposedStartDate || latest?.proposedStartDate || new Date().toISOString().slice(0, 10),
-                  proposedEndDate: detail?.estimatedCompletionDate || latest?.estimatedCompletionDate || new Date(Date.now() + 180 * 86400_000).toISOString().slice(0, 10),
-                  validityDate: computeValidityDate(detail ?? latest),
-                  totalAmountLkr: calculateQuoteTotal(lines),
-                  unpricedLinesCount: countUnpricedLines(lines),
-                  lineItems: lines,
-                  inclusions,
-                  exclusions,
-                  clarifications: [],
-                  submittedAt: detail?.submittedAt ?? latest?.submittedAt,
-                  submittedBy: detail?.submittedByUserId ?? latest?.submittedByUserId,
-                  eTag: this.extractETag(detail, this.extractETag(latest, '"1"')),
-                };
-                this.quotationsStore.update((map) => ({ ...map, [tenderId]: mappedDraft }));
-                this.getClarificationsApi(qId).subscribe((clrs: any) => {
-                  const items = Array.isArray(clrs) ? clrs : (clrs?.items ?? []);
-                  this.quotationsStore.update((map) => {
-                    const cur = map[tenderId];
-                    if (!cur) return map;
-                    return {
-                      ...map,
-                      [tenderId]: {
-                        ...cur,
-                        clarifications: items.map((c: any) => ({
-                          id: c.id,
-                          quotationId: c.quotationId,
-                          scopeVersion: c.scopeVersion ?? 1,
-                          senderRole: c.senderRole || 'ContractorPM',
-                          senderName: c.senderName || 'Participant',
-                          message: c.message || c.messageText || '',
-                          timestamp: c.timestamp || c.sentAt || new Date().toISOString(),
-                        })),
-                      },
-                    };
-                  });
-                });
+                const mappedDraft = buildMappedDraft(detail, latest);
+                this.quotationsStore.update((m) => ({ ...m, [tenderId]: mappedDraft }));
+                loadClarifications();
               },
-              error: () => undefined,
+              error: () => {
+                loadClarifications();
+              },
             });
         },
         error: () => undefined,
@@ -362,53 +381,127 @@ export class QuotationsService {
     };
 
     this.quotationsStore.update((map) => ({ ...map, [tenderId]: updatedDraft }));
-    this.isSavingDraftSignal.set(false);
-    if (!options?.skipHttp) {
-      this.successMsgSignal.set(`Draft v${updatedDraft.version} saved successfully.`);
-    }
 
     if (!options?.skipHttp && !this.useFixturesOnly && this.authContext.isAuthenticated()) {
       const payload = this.toWriteRequest(updatedDraft);
       const etag = this.extractETag(updatedDraft, '"1"');
-      if (updatedDraft.id.startsWith('quote_')) {
-        this.http
-          .post<any>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/quotes`, payload, { withCredentials: true })
-          .subscribe({
-            next: (res) => {
-              if (res?.quotationId) {
-                const nextEtag = this.extractETag(res, '"1"');
-                this.quotationsStore.update((m) => ({
-                  ...m,
-                  [tenderId]: { ...updatedDraft, id: res.quotationId, eTag: nextEtag } as QuotationDraft,
-                }));
-              }
-            },
-            error: (err) => {
-              const detail = err?.error?.detail || err?.error?.title || err?.message || 'Failed to save draft to server.';
-              this.successMsgSignal.set(null);
-              this.errorMsgSignal.set(detail);
-            },
-          });
-      } else {
-        this.http
-          .patch<any>(`/v1/contractor/quotations/${encodeURIComponent(updatedDraft.id)}`, payload, {
-            withCredentials: true,
-            headers: { 'If-Match': etag },
-          })
-          .subscribe({
-            next: (res) => {
-              const nextEtag = this.extractETag(res, etag);
-              this.quotationsStore.update((m) => ({
-                ...m,
-                [tenderId]: { ...updatedDraft, eTag: nextEtag } as QuotationDraft,
-              }));
-            },
-            error: (err) => {
-              const detail = err?.error?.detail || err?.error?.title || err?.message || 'Failed to update draft on server.';
-              this.successMsgSignal.set(null);
-              this.errorMsgSignal.set(detail);
-            },
-          });
+
+      const persistDraft$: Observable<{ quotationId: string; eTag: string; versionNo?: number }> = updatedDraft.id.startsWith('quote_')
+        ? (updatedDraft.basedOnVersionId && !updatedDraft.basedOnVersionId.startsWith('quote_')
+            ? this.http
+                .post<any>(
+                  `/v1/contractor/quotations/${encodeURIComponent(updatedDraft.basedOnVersionId)}/revisions`,
+                  {},
+                  { withCredentials: true },
+                )
+                .pipe(
+                  switchMap((revCreated) => {
+                    const revId = revCreated?.quotationId;
+                    const revEtag = this.extractETag(revCreated, '"1"');
+                    return this.http
+                      .patch<any>(`/v1/contractor/quotations/${encodeURIComponent(revId)}`, payload, {
+                        withCredentials: true,
+                        headers: { 'If-Match': revEtag },
+                      })
+                      .pipe(
+                        map((patched) => ({
+                          quotationId: patched?.quotationId || revId,
+                          eTag: this.extractETag(patched, revEtag),
+                          versionNo: patched?.versionNo ?? revCreated?.versionNo,
+                        })),
+                      );
+                  }),
+                )
+            : this.http
+                .post<any>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/quotes`, payload, {
+                  withCredentials: true,
+                })
+                .pipe(
+                  map((res) => ({
+                    quotationId: res?.quotationId || updatedDraft.id,
+                    eTag: this.extractETag(res, '"1"'),
+                    versionNo: res?.versionNo,
+                  })),
+                ))
+            .pipe(
+              catchError((err) => {
+                if (err?.status === 409) {
+                  return this.http
+                    .get<{ items?: any[] }>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/quotes`, {
+                      withCredentials: true,
+                    })
+                    .pipe(
+                      switchMap((listRes) => {
+                        const existingDraft = (listRes?.items ?? []).find((q) => q.status === 'Draft');
+                        if (!existingDraft?.quotationId) {
+                          return throwError(() => err);
+                        }
+                        const draftEtag = this.extractETag(existingDraft, '"1"');
+                        return this.http
+                          .patch<any>(
+                            `/v1/contractor/quotations/${encodeURIComponent(existingDraft.quotationId)}`,
+                            payload,
+                            {
+                              withCredentials: true,
+                              headers: { 'If-Match': draftEtag },
+                            },
+                          )
+                          .pipe(
+                            map((patched) => ({
+                              quotationId: patched?.quotationId || existingDraft.quotationId,
+                              eTag: this.extractETag(patched, draftEtag),
+                              versionNo: patched?.versionNo ?? existingDraft.versionNo,
+                            })),
+                          );
+                      }),
+                    );
+                }
+                return throwError(() => err);
+              }),
+            )
+        : this.http
+            .patch<any>(`/v1/contractor/quotations/${encodeURIComponent(updatedDraft.id)}`, payload, {
+              withCredentials: true,
+              headers: { 'If-Match': etag },
+            })
+            .pipe(
+              map((res) => ({
+                quotationId: res?.quotationId || updatedDraft.id,
+                eTag: this.extractETag(res, etag),
+                versionNo: res?.versionNo,
+              })),
+            );
+
+      persistDraft$.subscribe({
+        next: ({ quotationId, eTag, versionNo }) => {
+          const finalVersion = Number(versionNo ?? updatedDraft.version);
+          this.quotationsStore.update((m) => ({
+            ...m,
+            [tenderId]: {
+              ...updatedDraft,
+              id: quotationId,
+              version: finalVersion,
+              eTag,
+            } as QuotationDraft,
+          }));
+          this.isSavingDraftSignal.set(false);
+          this.successMsgSignal.set(`Draft v${finalVersion} saved permanently to database.`);
+        },
+        error: (err) => {
+          const detail =
+            err?.error?.detail ||
+            err?.error?.title ||
+            err?.message ||
+            'Failed to save draft to server.';
+          this.isSavingDraftSignal.set(false);
+          this.successMsgSignal.set(null);
+          this.errorMsgSignal.set(detail);
+        },
+      });
+    } else {
+      this.isSavingDraftSignal.set(false);
+      if (!options?.skipHttp) {
+        this.successMsgSignal.set(`Draft v${updatedDraft.version} saved successfully.`);
       }
     }
 
@@ -419,6 +512,7 @@ export class QuotationsService {
     tenderId: string,
     expectedVersion: number,
     acknowledgedScopeVersion: number,
+    onSubmitted?: () => void,
   ): { ok: boolean; receipt?: QuotationReceipt; error?: string } {
     this.errorMsgSignal.set(null);
     this.successMsgSignal.set(null);
@@ -526,15 +620,41 @@ export class QuotationsService {
       const currentEtag = this.extractETag(current, '"1"');
 
       const ensurePersistedDraft$: Observable<{ quotationId: string; eTag: string }> = current.id.startsWith('quote_')
-        ? this.http
-            .post<any>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/quotes`, payload, {
-              withCredentials: true,
-            })
+        ? (current.basedOnVersionId && !current.basedOnVersionId.startsWith('quote_')
+            ? this.http
+                .post<any>(
+                  `/v1/contractor/quotations/${encodeURIComponent(current.basedOnVersionId)}/revisions`,
+                  {},
+                  { withCredentials: true },
+                )
+                .pipe(
+                  switchMap((revCreated) => {
+                    const revId = revCreated?.quotationId;
+                    const revEtag = this.extractETag(revCreated, '"1"');
+                    return this.http
+                      .patch<any>(`/v1/contractor/quotations/${encodeURIComponent(revId)}`, payload, {
+                        withCredentials: true,
+                        headers: { 'If-Match': revEtag },
+                      })
+                      .pipe(
+                        map((patched) => ({
+                          quotationId: patched?.quotationId || revId,
+                          eTag: this.extractETag(patched, revEtag),
+                        })),
+                      );
+                  }),
+                )
+            : this.http
+                .post<any>(`/v1/contractor/tenders/${encodeURIComponent(tenderId)}/quotes`, payload, {
+                  withCredentials: true,
+                })
+                .pipe(
+                  map((created) => ({
+                    quotationId: created?.quotationId || current.id,
+                    eTag: this.extractETag(created, '"1"'),
+                  })),
+                ))
             .pipe(
-              map((created) => ({
-                quotationId: created?.quotationId || current.id,
-                eTag: this.extractETag(created, '"1"'),
-              })),
               catchError((err) => {
                 // If a draft already exists on the server (409), fetch it, patch latest BOQ lines, and proceed to submit.
                 if (err?.status === 409) {
@@ -602,6 +722,7 @@ export class QuotationsService {
               this.extractETag(res, currentEtag),
               res?.submittedAt,
             );
+            onSubmitted?.();
           },
           error: (err) => {
             const detail =
@@ -616,6 +737,7 @@ export class QuotationsService {
         });
     } else {
       commitSubmittedLocally(submittedQuote.id);
+      onSubmitted?.();
     }
 
     return { ok: true, receipt };

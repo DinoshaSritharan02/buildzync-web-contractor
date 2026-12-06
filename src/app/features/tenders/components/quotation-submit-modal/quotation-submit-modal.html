@@ -60,6 +60,13 @@
         </div>
       }
 
+      @if (errorMessage) {
+        <div class="bz-banner bz-banner--danger mb-3" role="alert">
+          <app-bz-icon name="alert" [size]="18" />
+          <div class="text-xs">{{ errorMessage }}</div>
+        </div>
+      }
+
       <div class="immutability-warning-box mb-3">
         <div class="flex-row gap-2 align-center">
           <app-bz-icon name="lock" [size]="16" />
