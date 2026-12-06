@@ -491,6 +491,22 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
 
   // Submission Workflow
   openSubmitModal(): void {
+    const tender = this.selectedTender();
+    if (tender) {
+      this.quotationsService.saveDraft(
+        tender.id,
+        {
+          durationMonths: Number(this.quoteDurationMonths) || 6,
+          proposedStartDate: this.quoteStart,
+          proposedEndDate: this.quoteEndDate,
+          validityDate: this.quoteValidity,
+          lineItems: this.draftLines(),
+          inclusions: this.inclusions(),
+          exclusions: this.exclusions(),
+        },
+        { skipHttp: true },
+      );
+    }
     this.showSubmitModal.set(true);
   }
 
@@ -518,15 +534,15 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
       { skipHttp: true },
     );
 
-    const res = this.quotationsService.submitQuotation(
+    this.quotationsService.submitQuotation(
       tender.id,
       current.version,
       tender.acknowledgedScopeVersion,
+      () => {
+        this.closeSubmitModal();
+        this.tendersService.fetchTenders().subscribe();
+      },
     );
-
-    if (res.ok) {
-      this.closeSubmitModal();
-    }
   }
 
   // Revisions Workflow
