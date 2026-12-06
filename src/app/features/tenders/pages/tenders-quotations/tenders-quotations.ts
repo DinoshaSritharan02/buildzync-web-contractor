@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TendersService } from '../../services/tenders.service';
 import { QuotationsService } from '../../services/quotations.service';
 import { CompanyAiService } from '../../services/company-ai.service';
@@ -61,6 +61,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   readonly companyProfileService = inject(CompanyProfileService);
   readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private livePollHandle: ReturnType<typeof setInterval> | null = null;
   private readonly visibilityHandler = (): void => {
     if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
@@ -188,7 +189,9 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     }
   }
 
-  readonly lifecycleStage = computed<number>(() => {
+  readonly selectedStep = signal<1 | 2 | 3 | 4 | null>(null);
+
+  readonly lifecycleStage = computed<1 | 2 | 3 | 4>(() => {
     const t = this.selectedTender();
     if (!t) return 1;
     const ag = this.agreementsService.activeAgreement();
@@ -199,11 +202,49 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     if (ag || (q && q.status === 'Submitted')) {
       return 3; // Agreement & Dual Confirmation stage
     }
-    if (t.status === 'Accepted' || (q && q.status === 'Draft')) {
+    if (t.status === 'Accepted' || t.status === 'QuoteSubmitted' || t.status === 'Awarded' || (q && q.status === 'Draft')) {
       return 2; // BOQ Quotation Stage
     }
     return 1; // Owner Brief Stage
   });
+
+  readonly displayedStep = computed<1 | 2 | 3 | 4>(() => {
+    const unlockedMax = this.lifecycleStage();
+    const chosen = this.selectedStep();
+    if (chosen !== null && chosen <= unlockedMax) {
+      return chosen;
+    }
+    return unlockedMax;
+  });
+
+  canAccessStep(step: 1 | 2 | 3 | 4): boolean {
+    return step <= this.lifecycleStage();
+  }
+
+  selectStep(step: 1 | 2 | 3 | 4): void {
+    if (!this.canAccessStep(step)) return;
+    this.selectedStep.set(step);
+    if (step === 4) {
+      const inv = this.selectedTender();
+      if (inv?.projectId) {
+        void this.router.navigate(['/contractor/projects', inv.projectId]);
+      }
+    }
+  }
+
+  stepLockTooltip(step: 1 | 2 | 3 | 4): string {
+    if (this.canAccessStep(step)) return '';
+    switch (step) {
+      case 2:
+        return 'Accept the Owner Brief invitation first to unlock BOQ Quote';
+      case 3:
+        return 'Submit your BOQ Quotation first to unlock Agreement';
+      case 4:
+        return 'Complete dual Agreement confirmation to unlock Active Site';
+      default:
+        return '';
+    }
+  }
 
   isDeclineDisabled(): boolean {
     return !this.declineReasonCode || this.declineExplanation.trim().length < 5;
@@ -296,6 +337,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   }
 
   selectInvitation(id: string): void {
+    this.selectedStep.set(null);
     this.tendersService.selectTender(id);
     this.quotationsService.setActiveTenderId(id);
     this.quotationsService.loadQuotationFromServer(id);
@@ -353,6 +395,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     this.tendersService.acceptInvitation(tenderId).subscribe(() => {
       this.isAccepting.set(false);
       this.quotationsService.setActiveTenderId(tenderId);
+      this.selectedStep.set(2);
     });
   }
 
