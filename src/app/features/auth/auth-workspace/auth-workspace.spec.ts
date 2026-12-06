@@ -222,6 +222,27 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
       expect(component.otpEmail).toBe('chamara@lankabuild.lk');
       expect(component.infoMsg()).toContain('Verification code dispatched');
     });
+
+    it('allows registration when optional BRN and Head Office Address are omitted', async () => {
+      component.regName = 'Eng. Kavindu Silva';
+      component.regEmail = 'kavindu@lankabuild.lk';
+      component.regLegalName = 'Silva Civil Works';
+      component.regPhone = '+94 77 333 4444';
+      component.regDistrict = 'Galle';
+      component.regBusinessRegNo = '';
+      component.regHeadOfficeAddress = '';
+      component.regPassword = 'StrongPassword#26';
+      component.regConfirmPassword = 'StrongPassword#26';
+
+      const submitPromise = component.submitRegister();
+      const req = http.expectOne('/v1/auth/contractor/register');
+      expect(req.request.body.businessRegNo).toBeUndefined();
+      expect(req.request.body.headOfficeAddress).toBeUndefined();
+      req.flush({ ok: true, requiresOtp: true, email: 'kavindu@lankabuild.lk', verificationRequired: true });
+
+      await submitPromise;
+      expect(component.mode()).toBe('otp');
+    });
   });
 
   describe('Email OTP Verification View (CON-SCR-004)', () => {
@@ -452,6 +473,62 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
       } finally {
         delete (globalThis as { google?: unknown }).google;
       }
+    });
+  });
+
+  describe('Architectural Auth HUD & Interactive State Feedback', () => {
+    it('updates HUD telemetry mode dynamically across signin, register, otp, and validation alert', async () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const shell = el.querySelector('.con-auth-shell');
+      expect(shell?.getAttribute('data-mode')).toBe('signin');
+      expect(component.hudTelemetryLabel()).toBe('CONTRACTOR WORKSPACE GATE');
+
+      component.switchMode('register');
+      fixture.detectChanges();
+      expect(shell?.getAttribute('data-mode')).toBe('register');
+      expect(component.hudTelemetryLabel()).toBe('CIDA FIRM REGISTRATION');
+
+      component.switchMode('otp');
+      fixture.detectChanges();
+      expect(shell?.getAttribute('data-mode')).toBe('otp');
+
+      component.otpEmail = '';
+      await component.submitOtp();
+      fixture.detectChanges();
+      expect(shell?.getAttribute('data-mode')).toBe('alert');
+      expect(component.shakeTrigger()).toBeGreaterThan(0);
+    });
+
+    it('animates mode glider, gates 2-step registration, and evaluates weak vs strong passwords', () => {
+      const el = fixture.nativeElement as HTMLElement;
+      const glider = el.querySelector('.con-mode-glider');
+      expect(glider?.classList.contains('is-register')).toBe(false);
+
+      component.switchMode('register');
+      fixture.detectChanges();
+      expect(glider?.classList.contains('is-register')).toBe(true);
+      expect(component.regStep()).toBe(1);
+
+      component.regName = '';
+      component.nextRegisterStep();
+      expect(component.regStep()).toBe(1);
+      expect(component.errorMsg()).toBe('Enter your full legal name.');
+
+      component.regName = 'Eng. Chamara Fernando';
+      component.regEmail = 'chamara@lankabuild.lk';
+      component.regLegalName = 'Lanka Precision Builders';
+      component.regPhone = '+94 77 111 2222';
+      component.nextRegisterStep();
+      fixture.detectChanges();
+      expect(component.regStep()).toBe(2);
+
+      const weak = component.evaluatePasswordStrength('abc', 8);
+      expect(weak.tone).toBe('weak');
+      expect(weak.label).toBe('Weak Password');
+
+      const strong = component.evaluatePasswordStrength('BuildZync#2026', 8);
+      expect(strong.tone).toBe('strong');
+      expect(strong.label).toBe('Strong Password');
     });
   });
 });

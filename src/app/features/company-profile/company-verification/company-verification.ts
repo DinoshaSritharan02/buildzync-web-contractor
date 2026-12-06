@@ -63,7 +63,7 @@ export class CompanyVerificationComponent implements OnInit {
   headOfficeAddress = '';
   bio = '';
   experienceYears = 10;
-  coverImageUrl = '';
+  readonly coverImageUrl = signal('');
   readonly selectedCats = signal<string[]>([]);
 
   // Section C Verification Evidence
@@ -111,7 +111,7 @@ export class CompanyVerificationComponent implements OnInit {
     this.headOfficeAddress = o.headOfficeAddress || '';
     this.bio = o.bio;
     this.experienceYears = o.experienceYears;
-    this.coverImageUrl = o.coverImageUrl || '/assets/images/phase1/contractor_cover.png';
+    this.coverImageUrl.set(o.coverImageUrl || '/assets/images/phase1/contractor_cover.png');
     this.selectedCats.set([...o.serviceCategories]);
     if (o.serviceCategories.length > 0) {
       this.pfCategory = o.serviceCategories[0];
@@ -126,13 +126,35 @@ export class CompanyVerificationComponent implements OnInit {
 
   onOrgCoverUpload(event: Event): void {
     this.readUploadedImage(event, (dataUrl) => {
-      this.coverImageUrl = dataUrl;
+      this.coverImageUrl.set(dataUrl);
+      void this.persistCoverPhoto(dataUrl);
+    });
+  }
+
+  private async persistCoverPhoto(dataUrl: string): Promise<void> {
+    this.isSaving.set(true);
+    try {
+      const o = this.org();
+      await this.profileService.updateCompanyProfile({
+        tradingName: this.tradingName.trim() || o?.tradingName || '',
+        locationSummary: this.locationSummary.trim() || o?.locationSummary || '',
+        headOfficeAddress: this.headOfficeAddress.trim() || o?.headOfficeAddress || '',
+        bio: this.bio.trim() || o?.bio || '',
+        serviceCategories: this.selectedCats().length > 0 ? this.selectedCats() : (o?.serviceCategories ?? []),
+        serviceDistricts: o?.serviceDistricts?.length ? o.serviceDistricts : ['Colombo'],
+        experienceYears: Number(this.experienceYears) || o?.experienceYears || 0,
+        coverImageUrl: dataUrl,
+      });
       this.showFeedback(
         'success',
         this.i18n.t('companyProfile.fbCoverTitle'),
-        this.i18n.t('companyProfile.fbCoverText'),
+        'Cover photo uploaded and saved successfully.',
       );
-    });
+    } catch (err) {
+      this.showFeedback('danger', 'Cover Photo Save Failed', this.extractUploadErrorMessage(err));
+    } finally {
+      this.isSaving.set(false);
+    }
   }
 
   onPortfolioImageUpload(event: Event): void {
@@ -145,6 +167,7 @@ export class CompanyVerificationComponent implements OnInit {
   private readUploadedImage(event: Event, onSuccess: (dataUrl: string, name: string) => void): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
+    input.value = '';
     if (!file || !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
       this.showFeedback(
         'warning',
@@ -191,13 +214,15 @@ export class CompanyVerificationComponent implements OnInit {
         serviceCategories: this.selectedCats(),
         serviceDistricts: o?.serviceDistricts || ['Colombo'],
         experienceYears: Number(this.experienceYears) || 0,
-        coverImageUrl: this.coverImageUrl,
+        coverImageUrl: this.coverImageUrl(),
       });
       this.showFeedback(
         'success',
         this.i18n.t('companyProfile.fbProfileSavedTitle'),
         this.i18n.t('companyProfile.fbProfileSavedText'),
       );
+    } catch (err) {
+      this.showFeedback('danger', 'Save Failed', this.extractUploadErrorMessage(err));
     } finally {
       this.isSaving.set(false);
     }
@@ -336,16 +361,44 @@ export class CompanyVerificationComponent implements OnInit {
         this.i18n.t('companyProfile.fbEvidenceSubmittedText'),
       );
     } catch (err) {
-      this.showFeedback(
-        'danger',
-        'Upload Failed',
-        err instanceof Error
-          ? err.message
-          : 'Unable to upload verification files to Cloudflare R2 object storage.',
-      );
+      this.showFeedback('danger', 'Upload Failed', this.extractUploadErrorMessage(err));
     } finally {
       this.isSaving.set(false);
     }
+  }
+
+  private extractUploadErrorMessage(err: unknown): string {
+    if (err instanceof Error && err.message) {
+      return err.message;
+    }
+    if (err && typeof err === 'object') {
+      const httpErr = err as {
+        status?: number;
+        statusText?: string;
+        message?: string;
+        error?: { detail?: string; error?: string; title?: string; message?: string } | string;
+      };
+      if (typeof httpErr.error === 'string' && httpErr.error.trim()) {
+        return httpErr.error.trim();
+      }
+      if (httpErr.error && typeof httpErr.error === 'object') {
+        const bodyMsg =
+          httpErr.error.detail ||
+          httpErr.error.error ||
+          httpErr.error.message ||
+          httpErr.error.title;
+        if (bodyMsg) {
+          return httpErr.status ? `${bodyMsg} (HTTP ${httpErr.status})` : bodyMsg;
+        }
+      }
+      if (httpErr.status) {
+        return `Verification upload request failed (HTTP ${httpErr.status}${httpErr.statusText ? ' ' + httpErr.statusText : ''}).`;
+      }
+      if (httpErr.message) {
+        return httpErr.message;
+      }
+    }
+    return 'Unable to upload verification files to Cloudflare R2 object storage.';
   }
 
   async addPortfolio(): Promise<void> {

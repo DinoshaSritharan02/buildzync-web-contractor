@@ -35,7 +35,7 @@ describe('Server Data States (Loading Skeletons, Error Retry & Empty Fallbacks)'
     expect(el.querySelectorAll('.bz-skeleton-card').length).toBe(3);
 
     // Server fails -> error state feedback with Retry button
-    const req1 = httpTesting.expectOne('/v1/public/contractors');
+    const req1 = httpTesting.expectOne('/v1/public/contractors?featuredOnly=true');
     req1.flush({ message: 'Server unavailable' }, { status: 503, statusText: 'Service Unavailable' });
     fixture.detectChanges();
 
@@ -48,7 +48,7 @@ describe('Server Data States (Loading Skeletons, Error Retry & Empty Fallbacks)'
     fixture.detectChanges();
     expect(el.querySelectorAll('.bz-skeleton-card').length).toBe(3);
 
-    const req2 = httpTesting.expectOne('/v1/public/contractors');
+    const req2 = httpTesting.expectOne('/v1/public/contractors?featuredOnly=true');
     req2.flush({ items: [] });
     fixture.detectChanges();
 
