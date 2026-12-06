@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -34,6 +35,7 @@ export interface AiVisualAssessment {
   imports: [
     CommonModule,
     FormsModule,
+    RouterLink,
     BzIconComponent,
     StatusBadgeComponent,
     DualProgressBarComponent,
@@ -65,8 +67,8 @@ export class WbsPlanningTabComponent {
         this.selectedMilestoneId.set(list[0].id);
       }
       const sups = this.availableSupervisors();
-      if (!this.newTaskAssignee && sups.length > 0) {
-        this.newTaskAssignee = sups[0].name;
+      if (sups.length > 0 && (!this.newTaskAssignee || !sups.some((s) => s.id === this.newTaskAssignee))) {
+        this.newTaskAssignee = sups[0].id;
       }
     });
   }
@@ -84,16 +86,40 @@ export class WbsPlanningTabComponent {
   public readonly aiLoadingTaskId = signal<string | null>(null);
   public readonly aiErrorByTask = signal<Record<string, string>>({});
 
-  // Available staff supervisors for task assignment
+  // Available staff supervisors for task assignment (aligned with Web Contractor prototype)
   public readonly availableSupervisors = computed(() => {
-    const list = this.staffService.supervisors();
-    return list.map((s) => ({
-      id: s.id,
-      name: `${s.fullName} (Site Supervisor)`,
-      email: s.email,
-      status: s.accountStatus,
-    }));
+    const list = this.staffService
+      .supervisors()
+      .filter((s) => s.accountStatus !== 'Revoked' && s.accountStatus !== 'Disabled')
+      .map((s) => {
+        const roleLabel = s.role || 'SiteSupervisor';
+        const pendingTag = s.accountStatus === 'InvitationPending' ? ' · Pending Invite' : '';
+        return {
+          id: s.userId || s.id,
+          name: `${s.fullName} (${roleLabel}${pendingTag})`,
+          email: s.email,
+          status: s.accountStatus,
+        };
+      });
+
+    const currentUser = this.auth.currentUser();
+    if (currentUser && !list.some((s) => s.id === currentUser.id)) {
+      list.push({
+        id: currentUser.id,
+        name: `${currentUser.fullName || 'Contractor PM'} (ContractorPM — Self)`,
+        email: currentUser.email,
+        status: 'Active',
+      });
+    }
+
+    return list;
   });
+
+  public readonly hasInvitedSupervisors = computed(() =>
+    this.staffService
+      .supervisors()
+      .some((s) => s.accountStatus !== 'Revoked' && s.accountStatus !== 'Disabled'),
+  );
 
   // Form inputs
   public newMsTitle = '';
@@ -230,10 +256,11 @@ export class WbsPlanningTabComponent {
     if (!title) return;
 
     const matchedSup = this.availableSupervisors().find(
-      (s) => s.name === this.newTaskAssignee || s.id === this.newTaskAssignee
+      (s) => s.id === this.newTaskAssignee || s.name === this.newTaskAssignee,
     );
-    const assignedSupervisorId = matchedSup ? matchedSup.id : 'usr-sup-001';
-    const assigneeName = matchedSup ? matchedSup.name : this.newTaskAssignee;
+    const fallbackSup = this.availableSupervisors()[0];
+    const assignedSupervisorId = matchedSup?.id ?? fallbackSup?.id ?? this.auth.currentUser()?.id ?? '';
+    const assigneeName = matchedSup?.name ?? fallbackSup?.name ?? this.newTaskAssignee;
 
     const newTask: ProjectTask = {
       id: `task-${Date.now().toString().slice(-4)}`,
