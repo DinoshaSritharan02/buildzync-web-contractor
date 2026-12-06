@@ -90,8 +90,17 @@ export class StaffManagementComponent implements OnInit {
 
   // Feedback notifications
   readonly dispatchedNotice = signal<DispatchedInvitationBanner | null>(null);
+  readonly copiedActivationLink = signal<boolean>(false);
   readonly successMessage = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
+
+  copyActivationLink(url: string): void {
+    if (!url || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(url).then(() => {
+      this.copiedActivationLink.set(true);
+      setTimeout(() => this.copiedActivationLink.set(false), 2500);
+    });
+  }
 
   // Form signals
   readonly supName = signal<string>('');
@@ -197,11 +206,12 @@ export class StaffManagementComponent implements OnInit {
   }
 
   private applyRegisterResult(
-    result: { ok: boolean; data?: { supervisor: SupervisorAccount; token: string; deliveryStatus: 'Delivered' }; error?: string },
+    result: { ok: boolean; data?: { supervisor: SupervisorAccount; token: string; deliveryStatus: 'Delivered'; activationUrl?: string }; error?: string },
     assignedProjectCount: number,
   ): void {
     if (result.ok && result.data) {
       this.registerDrawerOpen.set(false);
+      this.copiedActivationLink.set(false);
       this.dispatchedNotice.set({
         fullName: result.data.supervisor.fullName,
         email: result.data.supervisor.email,
@@ -209,6 +219,7 @@ export class StaffManagementComponent implements OnInit {
         assignedProjectCount,
         message: this.i18n.t('staff.inviteDispatchedMsg', { email: result.data.supervisor.email }),
         invitationToken: result.data.token,
+        activationUrl: result.data.activationUrl,
       });
       this.successMessage.set(
         this.i18n.t('staff.registerSuccessMsg', {
@@ -236,18 +247,20 @@ export class StaffManagementComponent implements OnInit {
   }
 
   private applyResendResult(
-    result: { ok: boolean; data?: { deliveryStatus: 'Delivered'; message: string }; error?: string },
+    result: { ok: boolean; data?: { deliveryStatus: 'Delivered'; message: string; activationUrl?: string }; error?: string },
     supervisorId: string,
     fullName: string,
     email: string,
   ): void {
     if (result.ok && result.data) {
+      this.copiedActivationLink.set(false);
       this.dispatchedNotice.set({
         fullName,
         email,
         deliveryStatus: result.data.deliveryStatus,
         assignedProjectCount: this.staffService.activeAssignmentCountForUser(supervisorId),
         message: this.i18n.t('staff.resendMessage', { email }),
+        activationUrl: result.data.activationUrl,
       });
       this.successMessage.set(this.i18n.t('staff.resendSuccess', { email }));
     } else {
