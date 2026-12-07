@@ -90,12 +90,14 @@ export class AgreementsService {
       this.errorMsg.set(null);
     }
 
-    if (this.useFixturesOnly) {
-      const current = this.activeAgreement();
-      if (current && current.tenderId === tenderId) {
-        this.isLoading.set(false);
-        return of({ ...current });
-      }
+    const current = this.activeAgreement();
+    if (this.useFixturesOnly && current && current.tenderId === tenderId) {
+      this.isLoading.set(false);
+      return of({ ...current });
+    }
+
+    if (!options?.silent && current && current.tenderId !== tenderId) {
+      this.activeAgreement.set(null);
     }
 
     // Always query live backend /v1/contractor/tenders/{tenderId}/agreement so Owner confirmations/revisions are fresh
@@ -174,6 +176,8 @@ export class AgreementsService {
       contractorConfirmation: contractorConf,
       ownerConfirmation: ownerConf,
       status: (raw['status'] || 'PendingConfirmation') as AgreementStatus,
+      fingerprint: raw['fingerprint'] ? String(raw['fingerprint']) : undefined,
+      rowVersion: raw['rowVersion'] != null ? String(raw['rowVersion']) : undefined,
       isActivated,
       unlockedSiteAddress: raw['unlockedSiteAddress'] ?? undefined,
       createdAt: raw['createdAt'] || nowIso,
@@ -254,10 +258,21 @@ export class AgreementsService {
       return of({ success: false, localDiagnostic });
     }
 
-    // Version is exact. Execute HTTP sign endpoint
+    // Version is exact. Execute HTTP sign endpoint with fingerprint & concurrency precondition
     const url = `/v1/contractor/agreements/${encodeURIComponent(request.agreementId)}/sign`;
+    const parsedRowVer = ag.rowVersion ? Number(String(ag.rowVersion).replace(/"/g, '').trim()) : undefined;
+    const body: ContractorAgreementConfirmRequest = {
+      ...request,
+      expectedFingerprint: request.expectedFingerprint || ag.fingerprint,
+      expectedRowVersion:
+        request.expectedRowVersion ?? (Number.isFinite(parsedRowVer) ? parsedRowVer : undefined),
+    };
+    const headers: Record<string, string> = {};
+    if (body.expectedRowVersion != null) {
+      headers['If-Match'] = `"${body.expectedRowVersion}"`;
+    }
 
-    return this.http.post<any>(url, request, { withCredentials: true }).pipe(
+    return this.http.post<any>(url, body, { withCredentials: true, headers }).pipe(
       tap((rawReceipt) => {
         const isActivated = Boolean(
           rawReceipt?.isProjectActivated ?? rawReceipt?.isActivated ?? rawReceipt?.activatedAt,
@@ -381,20 +396,44 @@ export class AgreementsService {
     this.isSubmittingReturn.set(true);
     this.errorMsg.set(null);
 
+    const parsedRowVer = ag.rowVersion ? Number(String(ag.rowVersion).replace(/"/g, '').trim()) : undefined;
     const payload: AgreementReturnRequest = {
       reason: trimmedReason,
       expectedVersion: ag.version,
+      expectedRowVersion: Number.isFinite(parsedRowVer) ? parsedRowVer : undefined,
     };
 
     // Typed HTTP boundary
     return this.http
-      .post<{ success: boolean }>(
+      .post<Record<string, any>>(
         `/v1/contractor/agreements/${encodeURIComponent(agreementId)}/return`,
         payload,
         { withCredentials: true },
       )
       .pipe(
-        map(() => {
+        map((raw) => {
+          if (raw && (raw['agreementId'] || raw['id'])) {
+            const mapped = this.mapRawAgreement(raw, agreementId);
+            if (mapped) {
+              const currentUserName = this.authContext.currentUser()?.fullName || 'Contractor PM';
+              const fallbackHistory = mapped.amendmentHistory.length > 0
+                ? mapped.amendmentHistory
+                : [
+                    {
+                      amendmentId: `AMD-${Date.now()}`,
+                      requestedBy: `${currentUserName} (PM)`,
+                      requestedRole: 'ContractorPM',
+                      requestedAt: new Date().toISOString(),
+                      reason: trimmedReason,
+                      version: ag.version,
+                    },
+                  ];
+              this.activeAgreement.set({ ...mapped, amendmentHistory: fallbackHistory });
+              this.isSubmittingReturn.set(false);
+              this.successMsg.set('Agreement successfully returned to Project Owner for amendment.');
+              return { success: true };
+            }
+          }
           this.applyAmendmentReturn(trimmedReason);
           return { success: true };
         }),
@@ -402,6 +441,58 @@ export class AgreementsService {
           this.isSubmittingReturn.set(false);
           this.errorMsg.set(
             httpErr?.detail || httpErr?.error?.detail || 'Agreement return failed. Please refresh and try again.',
+          );
+          return of({ success: false });
+        }),
+      );
+  }
+
+  /**
+   * Decline a pending Contract Award before dual confirmation.
+   */
+  declineAward(agreementId: string, reason: string): Observable<{ success: boolean }> {
+    const trimmedReason = reason.trim();
+    if (trimmedReason.length < 5) {
+      this.errorMsg.set('A specific explanation of at least 5 characters is required to decline this award.');
+      return of({ success: false });
+    }
+
+    const ag = this.activeAgreement();
+    if (!ag) {
+      this.errorMsg.set('No active agreement found.');
+      return of({ success: false });
+    }
+
+    this.isSubmittingReturn.set(true);
+    this.errorMsg.set(null);
+
+    return this.http
+      .post<Record<string, any>>(
+        `/v1/contractor/agreements/${encodeURIComponent(agreementId)}/decline`,
+        { reason: trimmedReason },
+        { withCredentials: true },
+      )
+      .pipe(
+        map((raw) => {
+          const mapped = raw && (raw['agreementId'] || raw['id']) ? this.mapRawAgreement(raw, agreementId) : null;
+          this.activeAgreement.set(
+            mapped ?? {
+              ...ag,
+              status: 'Cancelled',
+              isActivated: false,
+              contractorConfirmation: { isConfirmed: false },
+              ownerConfirmation: { isConfirmed: false },
+              updatedAt: new Date().toISOString(),
+            },
+          );
+          this.isSubmittingReturn.set(false);
+          this.successMsg.set('Pending award declined. Project Owner has been notified.');
+          return { success: true };
+        }),
+        catchError((httpErr) => {
+          this.isSubmittingReturn.set(false);
+          this.errorMsg.set(
+            httpErr?.detail || httpErr?.error?.detail || 'Failed to decline pending award. Please try again.',
           );
           return of({ success: false });
         }),

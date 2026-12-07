@@ -92,6 +92,7 @@ export interface ContractorTenderSummary {
   acknowledgedScopeVersion: number;
   submissionWindowDays: number;
   acceptanceValidityDays: number;
+  awardWindowDays?: number;
   sentAt: string;
   expiresAt: string;
   awardClosesAt: string;

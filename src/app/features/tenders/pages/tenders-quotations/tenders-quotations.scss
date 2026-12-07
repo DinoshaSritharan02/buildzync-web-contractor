@@ -666,8 +666,133 @@
   box-shadow: 0 4px 12px -4px rgba(5, 150, 105, 0.45);
 }
 
+.bz-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2.5px 8px;
+  border-radius: 9999px;
+  background: #FEF2F2;
+  color: #DC2626;
+  border: 1px solid #FECACA;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  width: fit-content;
+
+  &.bz-countdown-pill--lg {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  &.is-expired {
+    background: #FEE2E2;
+    color: #991B1B;
+    border-color: #FCA5A5;
+    .bz-pulse-dot { animation: none; background: #991B1B; }
+  }
+}
+
+.bz-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #DC2626;
+  display: inline-block;
+  flex-shrink: 0;
+  animation: bz-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes bz-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.82); }
+}
+
+.bz-deadline-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bz-deadline-card {
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+
+  &.bz-deadline-card--red {
+    background: linear-gradient(135deg, #FEF2F2 0%, #FFF5F5 100%);
+    border-color: #FECACA;
+  }
+
+  &.bz-deadline-card--amber {
+    background: linear-gradient(135deg, #FFFBEB 0%, #FFFFFF 100%);
+    border-color: #FDE68A;
+  }
+}
+
+.bz-deadline-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.bz-deadline-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #B91C1C;
+
+  &.bz-deadline-lbl--slate { color: #92400E; }
+}
+
+.bz-deadline-date {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.bz-deadline-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 900;
+  color: #DC2626;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+
+  &.bz-deadline-clock--slate {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0F172A;
+  }
+}
+
+.bz-deadline-track {
+  margin-top: 8px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #FEE2E2;
+  overflow: hidden;
+}
+
+.bz-deadline-bar {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #DC2626 0%, #EF4444 100%);
+  transition: width 0.5s ease;
+}
+
 @media (max-width: 900px) {
-  .tenders-workspace { grid-template-columns: 1fr; }
+  .tenders-workspace, .bz-deadline-strip { grid-template-columns: 1fr; }
   .bz-brief-grid, .bz-schedule-bar { grid-template-columns: 1fr 1fr; }
 }
 
