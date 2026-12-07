@@ -80,6 +80,7 @@ export interface GoogleOnboardingRequest {
   cidaGrade?: string;
   headOfficeAddress?: string;
   clientPlatform?: 'AngularContractor' | 'FlutterOwner';
+  password?: string;
 }
 
 export interface ContractorRegisterRequest {
