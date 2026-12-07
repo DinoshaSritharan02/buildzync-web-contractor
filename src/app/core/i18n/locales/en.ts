@@ -73,6 +73,8 @@ export const EN_TRANSLATIONS = {
     statusDeclined: 'Declined',
     statusExpired: 'Expired',
     statusAwarded: 'Awarded',
+    statusNotSelected: 'Not Selected',
+    statusCancelled: 'Cancelled',
     statusPaid: 'Paid',
     statusPartial: 'Partial',
     statusDiscrepancy: 'Discrepancy',

@@ -194,9 +194,29 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
 
   readonly selectedStep = signal<1 | 2 | 3 | 4 | null>(null);
 
+  readonly isInvitationClosed = computed<boolean>(() => {
+    const status = this.selectedTender()?.status;
+    return (
+      status === 'NotSelected' ||
+      status === 'Cancelled' ||
+      status === 'Withdrawn' ||
+      status === 'Declined' ||
+      status === 'Expired'
+    );
+  });
+
   readonly lifecycleStage = computed<1 | 2 | 3 | 4>(() => {
     const t = this.selectedTender();
     if (!t) return 1;
+    if (
+      t.status === 'NotSelected' ||
+      t.status === 'Cancelled' ||
+      t.status === 'Withdrawn' ||
+      t.status === 'Declined' ||
+      t.status === 'Expired'
+    ) {
+      return 1; // Closed/cancelled invitations remain strictly read-only on Stage 1 brief
+    }
     const ag = this.agreementsService.activeAgreement();
     if (ag && ag.isActivated) {
       return 4; // Active Site Stage
@@ -210,8 +230,6 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
       t.status === 'QuoteSubmitted' ||
       t.status === 'Awarded' ||
       (t.status !== 'PendingResponse' &&
-        t.status !== 'Declined' &&
-        t.status !== 'Expired' &&
         q &&
         (q.status === 'Draft' || q.status === 'Submitted' || q.status === 'RevisionRequested'))
     ) {
@@ -377,6 +395,9 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   private silentLiveSync(): void {
     if (!this.authContext.isAuthenticated() || this.isLiveSyncInFlight) return;
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if (!this.quotationsService.isFixturesOnly()) {
+      this.tendersService.fetchTenders().subscribe({ error: () => undefined });
+    }
     const activeId = this.selectedTenderId();
     if (activeId) {
       this.isLiveSyncInFlight = true;
@@ -411,7 +432,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   }
 
   submitDecline(tenderId: string): void {
-    if (this.isDeclineDisabled()) return;
+    if (this.isDeclineDisabled() || this.isInvitationClosed()) return;
 
     this.isSubmittingDecline.set(true);
     this.tendersService
@@ -427,6 +448,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   }
 
   acknowledgeAddendum(tender: ContractorTenderPackage): void {
+    if (this.isInvitationClosed()) return;
     this.isAcknowledging.set(true);
     const addendumId = tender.addendumNotes[0]?.addendumId || `ad_${tender.id}_${tender.scopeVersion}`;
     this.tendersService
@@ -440,7 +462,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   }
 
   acceptInvitation(tenderId: string): void {
-    if (!this.eligibility().eligible) return;
+    if (!this.eligibility().eligible || this.isInvitationClosed()) return;
 
     this.isAccepting.set(true);
     this.tendersService.acceptInvitation(tenderId).subscribe(() => {
@@ -527,7 +549,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   // Draft Save
   saveDraft(): void {
     const tender = this.selectedTender();
-    if (!tender) return;
+    if (!tender || this.isInvitationClosed()) return;
 
     this.quotationsService.saveDraft(tender.id, {
       durationMonths: Number(this.quoteDurationMonths) || 6,
@@ -542,6 +564,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
 
   // Submission Workflow
   openSubmitModal(): void {
+    if (this.isInvitationClosed()) return;
     const tender = this.selectedTender();
     if (tender) {
       this.quotationsService.saveDraft(
@@ -568,7 +591,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   confirmSubmitQuotation(): void {
     const tender = this.selectedTender();
     const current = this.activeQuote();
-    if (!tender || !current) return;
+    if (!tender || !current || this.isInvitationClosed()) return;
 
     // Sync latest form state into local draft first (skipHttp avoids racing with submitQuotation's sequential create/patch+submit pipeline)
     this.quotationsService.saveDraft(
@@ -603,7 +626,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
 
   handleCreateRevision(basedOnVersion: number): void {
     const tender = this.selectedTender();
-    if (!tender) return;
+    if (!tender || this.isInvitationClosed()) return;
 
     this.quotationsService.createRevision(tender.id, `Created Revision based on v${basedOnVersion}`);
   }
@@ -656,7 +679,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
 
   sendClarification(): void {
     const tender = this.selectedTender();
-    if (!tender || !this.clarificationText.trim()) return;
+    if (!tender || !this.clarificationText.trim() || this.isInvitationClosed()) return;
 
     const res = this.quotationsService.sendClarification(tender.id, this.clarificationText);
     if (res.ok) {
@@ -713,8 +736,16 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     }
   }
 
+  handleUploadAgreementPdf(file: File): void {
+    const ag = this.agreementsService.activeAgreement();
+    if (ag) {
+      this.agreementsService.uploadAgreementPdf(ag.agreementId, file).subscribe();
+    }
+  }
+
   handleInspectAgreementDoc(docName: string): void {
-    this.openDocPreview(docName);
+    const assetId = this.agreementsService.activeAgreement()?.agreementDocumentFileAssetId ?? undefined;
+    this.openDocPreview(assetId ? { name: docName, fileAssetId: assetId } : docName);
   }
 
   senderInitials(name?: string | null, role?: string): string {

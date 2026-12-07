@@ -121,6 +121,7 @@ export type BidEligibilityCode =
   | 'SCOPE_INCOMPLETE'
   | 'EXPIRED'
   | 'DECLINED'
+  | 'NOT_SELECTED'
   | 'WITHDRAWN'
   | 'UNAUTHORIZED_ROLE'
   | 'UNAUTHORIZED_ORG';

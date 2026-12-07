@@ -208,5 +208,27 @@ describe('TendersService', () => {
       expect(eligibility.eligible).toBe(false);
       expect(eligibility.code).toBe('UNAUTHORIZED_ORG');
     });
+
+    it('should restrict bid eligibility and show closed banner when tender is NotSelected or Cancelled', () => {
+      const notSelectedTender: ContractorTenderPackage = {
+        ...service.allInvitations()[0],
+        id: 'inv_not_selected',
+        status: 'NotSelected',
+      };
+      const notSelectedElig = service.computeBidEligibility(notSelectedTender);
+      expect(notSelectedElig.eligible).toBe(false);
+      expect(notSelectedElig.code).toBe('NOT_SELECTED');
+      expect(notSelectedElig.title).toContain('Not Selected');
+
+      const cancelledTender: ContractorTenderPackage = {
+        ...service.allInvitations()[0],
+        id: 'inv_cancelled',
+        status: 'Cancelled',
+      };
+      const cancelledElig = service.computeBidEligibility(cancelledTender);
+      expect(cancelledElig.eligible).toBe(false);
+      expect(cancelledElig.code).toBe('WITHDRAWN');
+      expect(cancelledElig.title).toContain('Cancelled');
+    });
   });
 });

@@ -59,8 +59,12 @@ export interface AgreementDetailResponse {
   proposedEndDate?: string;
   retentionPercentage: number;
   defectLiabilityMonths: number;
-  agreementDocumentName: string;
-  agreementDocumentUrl?: string;
+  hasUploadedDocument?: boolean;
+  agreementDocumentName?: string | null;
+  agreementDocumentUrl?: string | null;
+  agreementDocumentFileAssetId?: string | null;
+  agreementDocumentSizeBytes?: number | null;
+  agreementDocumentUploadedAt?: string | null;
   paymentScheduleSummary: PaymentMilestoneScheduleItem[];
   contractorConfirmation: PartyConfirmationRecord;
   ownerConfirmation: PartyConfirmationRecord;

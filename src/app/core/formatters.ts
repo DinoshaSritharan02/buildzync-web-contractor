@@ -77,6 +77,7 @@ export function getBadgeTone(
     s.includes('blocked') ||
     s.includes('reopen') ||
     s.includes('cancel') ||
+    s.includes('notselected') ||
     s.includes('unpriced') ||
     s.includes('withdrawn')
   ) {
