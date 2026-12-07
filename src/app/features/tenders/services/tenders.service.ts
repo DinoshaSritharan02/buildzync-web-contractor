@@ -118,7 +118,7 @@ export class TendersService {
             ownerBudgetDisclosedLkr: raw.ownerBudgetDisclosedLkr ?? null,
             declineExplanation: raw.declineExplanation ?? undefined,
             addendumNotes: raw.addendumNotes || [],
-            coverImageUrl: raw.coverImageUrl || 'assets/images/phase1/contractor_cover.png',
+            coverImageUrl: raw.coverImageUrl || '',
             ownerName: raw.ownerName || 'Project Owner',
             ownerUserId: raw.ownerUserId || '',
             scope: raw.scope

@@ -161,13 +161,18 @@
         [routerLink]="['/contractor/projects', p.id]"
       >
         <div class="card-cover">
-          <img
-            [src]="p.coverImageUrl || '/assets/images/phase1/portfolio_1.png'"
-            [alt]="p.name"
-            class="cover-img"
-            loading="lazy"
-            (error)="onCoverError($event)"
-          />
+          @if (p.coverImageUrl) {
+            <img
+              [src]="p.coverImageUrl"
+              [alt]="p.name"
+              class="cover-img"
+              loading="lazy"
+            />
+          } @else {
+            <div class="cover-img" style="display:flex;align-items:center;justify-content:center;background:#F1F5F9;color:#94A3B8;">
+              <app-bz-icon name="building" [size]="36" />
+            </div>
+          }
           <div class="cover-overlay">
             <app-status-badge [status]="p.status" />
           </div>

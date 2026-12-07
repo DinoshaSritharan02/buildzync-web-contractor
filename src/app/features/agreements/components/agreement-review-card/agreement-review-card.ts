@@ -54,7 +54,6 @@ export class AgreementReviewCardComponent {
   readonly localDocError = signal<string | null>(null);
   amendmentReason = '';
   declineReason = '';
-
   readonly hasDocument = computed<boolean>(() => {
     const ag = this.agreement();
     if (ag.hasUploadedDocument !== undefined) return Boolean(ag.hasUploadedDocument);

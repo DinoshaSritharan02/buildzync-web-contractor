@@ -118,11 +118,7 @@ export class ProjectWorkspaceComponent implements OnInit, OnDestroy {
 
   public readonly coverImageUrl = computed<string>(() => {
     const p = this.project();
-    if (p.coverImageUrl) return p.coverImageUrl;
-    const id = (p.id || '').toLowerCase();
-    if (id.includes('townhouse') || id.includes('colombo')) return '/assets/images/phase1/portfolio_2.png';
-    if (id.includes('lakeside') || id.includes('villa')) return '/assets/images/phase1/portfolio_1.png';
-    return '/assets/images/phase1/hero_villa.png';
+    return p?.coverImageUrl || '';
   });
 
   public readonly isSupervisor = computed(() => this.auth.isSupervisor());

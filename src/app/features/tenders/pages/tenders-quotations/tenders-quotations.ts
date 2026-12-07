@@ -230,6 +230,8 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
       t.status === 'QuoteSubmitted' ||
       t.status === 'Awarded' ||
       (t.status !== 'PendingResponse' &&
+        t.status !== 'Declined' &&
+        t.status !== 'Expired' &&
         q &&
         (q.status === 'Draft' || q.status === 'Submitted' || q.status === 'RevisionRequested'))
     ) {
