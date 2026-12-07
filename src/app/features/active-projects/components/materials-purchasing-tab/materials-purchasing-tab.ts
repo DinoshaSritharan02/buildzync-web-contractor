@@ -73,6 +73,10 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     () => this.matRequests().filter((r) => r.status === 'PendingPM').length,
   );
 
+  readonly ownerSelectionRequests = computed(() =>
+    this.matRequests().filter((r) => r.requiresOwnerSelection || !!r.linkedDecisionId),
+  );
+
   readonly disputedReceipts = computed(
     () => this.receipts().filter((r) => r.pmDisputed).length,
   );

@@ -33,6 +33,16 @@ export class FinanceService {
   readonly serverBaselineContractLkr = signal<number | null>(null);
   readonly serverApprovedAddonsLkr = signal<number | null>(null);
   readonly serverOpenPosCommitmentLkr = signal<number | null>(null);
+  readonly serverRetentionPct = signal<number | null>(null);
+  readonly serverRetentionOutstandingLkr = signal<number | null>(null);
+
+  private extractHttpError(err: unknown, fallback: string): string {
+    if (err && typeof err === 'object') {
+      const e = err as { error?: { error?: string; detail?: string; message?: string }; message?: string };
+      return e.error?.error || e.error?.detail || e.error?.message || e.message || fallback;
+    }
+    return fallback;
+  }
 
   loadProjectFinance(projectId: string): void {
     if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
@@ -42,6 +52,8 @@ export class FinanceService {
       this.serverBaselineContractLkr.set(null);
       this.serverApprovedAddonsLkr.set(null);
       this.serverOpenPosCommitmentLkr.set(null);
+      this.serverRetentionPct.set(null);
+      this.serverRetentionOutstandingLkr.set(null);
     }
     this.http
       .get<{
@@ -50,12 +62,15 @@ export class FinanceService {
         baselineContractLkr?: number;
         approvedVariationsLkr?: number;
         openPosCommitmentLkr?: number;
+        retentionPct?: number;
+        retentionOutstandingLkr?: number;
       }>(
         `/v1/contractor/projects/${encodeURIComponent(projectId)}/finance`,
         { withCredentials: true },
       )
       .subscribe({
         next: (res) => {
+          this.lastSyncError.set(null);
           if (res?.claims) this.claims.set(res.claims);
           if (res?.expenses) this.expenses.set(res.expenses);
           if (typeof res?.baselineContractLkr === 'number' && res.baselineContractLkr >= 0) {
@@ -67,9 +82,15 @@ export class FinanceService {
           if (typeof res?.openPosCommitmentLkr === 'number') {
             this.serverOpenPosCommitmentLkr.set(res.openPosCommitmentLkr);
           }
+          if (typeof res?.retentionPct === 'number') {
+            this.serverRetentionPct.set(res.retentionPct);
+          }
+          if (typeof res?.retentionOutstandingLkr === 'number') {
+            this.serverRetentionOutstandingLkr.set(res.retentionOutstandingLkr);
+          }
         },
-        error: () => {
-          /* keep current state */
+        error: (err) => {
+          this.lastSyncError.set(this.extractHttpError(err, 'Unable to load project finance data from server.'));
         },
       });
   }
@@ -258,6 +279,8 @@ export class FinanceService {
       remittances: [],
     };
 
+    const prevClaims = this.claims();
+    this.lastSyncError.set(null);
     this.claims.update((list) => [newClaim, ...list]);
     if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
       this.http
@@ -270,6 +293,8 @@ export class FinanceService {
           plannedBaseCostLkr: dto.plannedBaseCostLkr,
           variationExtraCostLkr: dto.variationExtraCostLkr,
           unforeseenExtraCostLkr: dto.unforeseenExtraCostLkr,
+          extraCostReason: dto.extraCostReason?.trim() || null,
+          isDraft: !!dto.isDraft,
         }, { withCredentials: true })
         .subscribe({
           next: (persisted) => {
@@ -279,7 +304,8 @@ export class FinanceService {
             }
           },
           error: (err) => {
-            this.lastSyncError.set(err?.error?.error || 'Claim saved locally; server sync failed.');
+            this.claims.set(prevClaims);
+            this.lastSyncError.set(this.extractHttpError(err, 'Failed to save milestone claim on server.'));
           },
         });
     }
@@ -374,6 +400,8 @@ export class FinanceService {
       remittances: updatedRemittances,
     };
 
+    const prevClaims = this.claims();
+    this.lastSyncError.set(null);
     this.claims.update((list) =>
       list.map((c) => (c.id === claim.id ? updatedClaim : c)),
     );
@@ -387,7 +415,10 @@ export class FinanceService {
         }, { withCredentials: true })
         .subscribe({
           next: () => this.loadProjectFinance(claim.projectId),
-          error: () => undefined,
+          error: (err) => {
+            this.claims.set(prevClaims);
+            this.lastSyncError.set(this.extractHttpError(err, 'Failed to verify bank credit on server.'));
+          },
         });
     }
 
@@ -439,6 +470,8 @@ export class FinanceService {
       ),
     };
 
+    const prevClaims = this.claims();
+    this.lastSyncError.set(null);
     this.claims.update((list) =>
       list.map((c) => (c.id === claim.id ? updatedClaim : c)),
     );
@@ -450,7 +483,10 @@ export class FinanceService {
         }, { withCredentials: true })
         .subscribe({
           next: () => this.loadProjectFinance(claim.projectId),
-          error: () => undefined,
+          error: (err) => {
+            this.claims.set(prevClaims);
+            this.lastSyncError.set(this.extractHttpError(err, 'Failed to record payment dispute on server.'));
+          },
         });
     }
 
@@ -486,6 +522,8 @@ export class FinanceService {
       isPaid: true,
     };
 
+    const prevExpenses = this.expenses();
+    this.lastSyncError.set(null);
     this.expenses.update((list) => [newExpense, ...list]);
     if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
       this.http
@@ -503,7 +541,10 @@ export class FinanceService {
               this.expenses.update((list) => list.map((e) => (e.id === newExpense.id ? { ...newExpense, ...persisted } : e)));
             }
           },
-          error: () => undefined,
+          error: (err) => {
+            this.expenses.set(prevExpenses);
+            this.lastSyncError.set(this.extractHttpError(err, 'Failed to log equipment expense on server.'));
+          },
         });
     }
     return { ok: true, data: newExpense };

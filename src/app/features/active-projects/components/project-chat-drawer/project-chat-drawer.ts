@@ -79,6 +79,11 @@ export class ProjectChatDrawerComponent {
 
   public setReadLang(lang: ChatReadLang): void {
     this.readLang.set(lang);
+    if (lang === 'Original') return;
+    const pid = this.projectId();
+    for (const msg of this.messages()) {
+      this.comms.translateMessageWithAi?.(pid, msg, lang);
+    }
   }
 
   public onClose(): void {
@@ -113,6 +118,9 @@ export class ProjectChatDrawerComponent {
     const formalized = this.comms.formalizeDraft(text, this.activeChannel());
     // Invariant: Human review required; does NOT auto-send
     this.draftText.set(formalized);
+    this.comms.formalizeDraftWithAi?.(this.projectId(), text, this.activeChannel(), (aiFormalized) => {
+      this.draftText.set(aiFormalized);
+    });
   }
 
   public onKeydown(event: KeyboardEvent): void {

@@ -385,7 +385,7 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
       });
 
       await acceptPromise;
-      expect(navigateSpy).toHaveBeenCalledWith('/contractor/projects');
+      expect(navigateSpy).toHaveBeenCalledWith('/supervisor/dashboard');
       expect(authContext.currentUser()?.role).toBe(UserRole.SiteSupervisor);
     });
   });

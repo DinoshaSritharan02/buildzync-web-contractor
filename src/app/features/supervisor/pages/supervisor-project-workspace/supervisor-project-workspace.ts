@@ -123,11 +123,81 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
   public readonly lightboxUrl = signal<string | null>(null);
   public readonly lightboxCaption = signal<string>('');
 
-  // Site operational state (populated from /v1/supervisor/projects/{id}/operations and shared stores)
-  public readonly attendanceRecords = signal<SiteAttendanceRecord[]>([]);
-  public readonly materialReceipts = signal<GateMaterialReceipt[]>([]);
-  public readonly approvedDrawings = signal<ApprovedDrawing[]>([]);
-  public readonly directives = signal<SiteDirectiveMessage[]>([]);
+  // Site operational state (live signals from /v1/supervisor/projects/{id}/operations and shared stores)
+  public readonly attendanceRecords = computed<SiteAttendanceRecord[]>(() => {
+    const pid = this.projectId();
+    const grouped = new Map<string, { headcount: number; supervisor: string; statuses: Set<string> }>();
+    for (const rec of this.opsService.attendance()) {
+      if (rec.projectId !== pid || rec.status === 'Absent') continue;
+      const cur = grouped.get(rec.trade) ?? {
+        headcount: 0,
+        supervisor: rec.recordedByName || 'Site Supervisor',
+        statuses: new Set<string>(),
+      };
+      cur.headcount += 1;
+      cur.statuses.add(rec.status);
+      grouped.set(rec.trade, cur);
+    }
+    return Array.from(grouped.entries()).map(([trade, info], idx) => ({
+      id: `att-${idx}`,
+      trade,
+      headcount: info.headcount,
+      shift: 'Day Shift',
+      supervisorInCharge: info.supervisor,
+      status: info.statuses.has('HalfDay') && !info.statuses.has('Present') ? 'Late' : 'Checked-In',
+    }));
+  });
+
+  public readonly materialReceipts = computed<GateMaterialReceipt[]>(() => {
+    const pid = this.projectId();
+    return this.procurementService
+      .materialReceipts()
+      .filter((r) => r.projectId === pid)
+      .map((r) => ({
+        id: r.id,
+        docketNumber: r.deliveryNoteNo || r.poNumber,
+        supplier: r.poNumber,
+        material: r.materialName,
+        quantity: `${r.acceptedQty} accepted${r.rejectedQty > 0 ? ` / ${r.rejectedQty} rejected` : ''}`,
+        vehicleNumber: r.poNumber,
+        timeReceived: r.receivedDate,
+        inspectedBy: r.attestedByName,
+      }));
+  });
+
+  public readonly approvedDrawings = computed<ApprovedDrawing[]>(() => {
+    const pid = this.projectId();
+    const out: ApprovedDrawing[] = [];
+    for (const doc of this.docService.documents()) {
+      if (doc.projectId !== pid) continue;
+      if (doc.category !== 'Structural' && doc.category !== 'Architectural' && doc.category !== 'MEP') continue;
+      const verified = [...doc.revisions].reverse().find((rv) => rv.isTechnicallyVerified && !rv.isWithdrawn);
+      if (!verified) continue;
+      out.push({
+        id: doc.id,
+        drawingNumber: verified.fileName,
+        title: doc.title,
+        discipline: doc.category,
+        revision: verified.revision,
+        status: 'APPROVED FOR CONSTRUCTION',
+        dateIssued: verified.publishedAt || verified.uploadedAt,
+      });
+    }
+    return out;
+  });
+
+  public readonly directives = computed<SiteDirectiveMessage[]>(() => {
+    const pid = this.projectId();
+    return this.commsService
+      .getProjectMessages(pid, 'InternalTeam')
+      .map((m) => ({
+        id: m.id,
+        sender: m.senderName,
+        role: m.senderRole,
+        time: formatDateShort(m.timestamp),
+        message: m.text,
+      }));
+  });
 
   public readonly newDirectiveText = signal<string>('');
 
@@ -296,16 +366,6 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
     const msg = this.newDirectiveText().trim();
     if (!msg) return;
 
-    const user = this.auth.currentUser();
-    const newMsg: SiteDirectiveMessage = {
-      id: `dir-${Date.now()}`,
-      sender: user?.fullName || this.i18n.t('supWs.defaultSupervisorName'),
-      role: this.i18n.t('supWs.defaultSupervisorName'),
-      time: this.i18n.t('supWs.justNow'),
-      message: msg,
-    };
-
-    this.directives.update((list) => [...list, newMsg]);
     this.commsService.sendMessage({
       projectId: this.projectId(),
       channel: 'InternalTeam',

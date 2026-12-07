@@ -259,7 +259,7 @@ export class DigitalHandoverTabComponent implements OnInit {
       issueDate: form.issueDate,
       expiryDate: form.expiryDate,
       fileName,
-      documentUrl: `https://docs.buildzync.lk/warranties/${fileName.toLowerCase()}`,
+      documentUrl: `/v1/contractor/projects/${encodeURIComponent(pkg.projectId)}/handover/documents/${encodeURIComponent(fileName)}`,
     });
 
     if (result.ok) {
@@ -320,7 +320,7 @@ export class DigitalHandoverTabComponent implements OnInit {
       publishedDate: form.publishedDate,
       fileName,
       status: 'AS_BUILT_FINAL',
-      documentUrl: `https://docs.buildzync.lk/drawings/${fileName.toLowerCase()}`,
+      documentUrl: `/v1/contractor/projects/${encodeURIComponent(pkg.projectId)}/handover/documents/${encodeURIComponent(fileName)}`,
     });
 
     if (result.ok) {

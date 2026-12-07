@@ -530,13 +530,14 @@ export class SupervisorOperationsService {
       history: [...(existing.history || []), historyEvent],
     };
 
+    const prevReports = this.dailyReports();
     this.dailyReports.update((list) => {
       const copy = [...list];
       copy[existingIndex] = updated;
       return copy;
     });
 
-    this.syncDailyReportAction(projectId, reportId, 'pm-review', { notes: reviewNotes });
+    this.syncDailyReportAction(projectId, reportId, 'pm-review', { notes: reviewNotes }, prevReports);
     return updated;
   }
 
@@ -585,13 +586,14 @@ export class SupervisorOperationsService {
       history: [...(existing.history || []), historyEvent],
     };
 
+    const prevReports = this.dailyReports();
     this.dailyReports.update((list) => {
       const copy = [...list];
       copy[existingIndex] = updated;
       return copy;
     });
 
-    this.syncDailyReportAction(projectId, reportId, 'pm-return', { reason: returnReason.trim() });
+    this.syncDailyReportAction(projectId, reportId, 'pm-return', { reason: returnReason.trim() }, prevReports);
     return updated;
   }
 
@@ -640,14 +642,23 @@ export class SupervisorOperationsService {
       history: [...(existing.history || []), historyEvent],
     };
 
+    const prevReports = this.dailyReports();
     this.dailyReports.update((list) => {
       const copy = [...list];
       copy[existingIndex] = updated;
       return copy;
     });
 
-    this.syncDailyReportAction(projectId, reportId, 'pm-publish', {});
+    this.syncDailyReportAction(projectId, reportId, 'pm-publish', {}, prevReports);
     return updated;
+  }
+
+  private extractHttpError(err: unknown, fallback: string): string {
+    if (err && typeof err === 'object') {
+      const e = err as { error?: { error?: string; detail?: string; message?: string }; message?: string };
+      return e.error?.error || e.error?.detail || e.error?.message || e.message || fallback;
+    }
+    return fallback;
   }
 
   private syncDailyReportAction(
@@ -655,8 +666,10 @@ export class SupervisorOperationsService {
     reportId: string,
     action: 'pm-review' | 'pm-return' | 'pm-publish',
     body: Record<string, unknown>,
+    rollbackReports?: DailySiteReportRecord[],
   ): void {
     if (!this.canSyncWithServer()) return;
+    this.loadError.set(null);
     this.http!
       .post<DailySiteReportRecord>(
         `/v1/supervisor/projects/${encodeURIComponent(projectId)}/daily-reports/${encodeURIComponent(reportId)}/${action}`,
@@ -671,8 +684,11 @@ export class SupervisorOperationsService {
             );
           }
         },
-        error: () => {
-          /* keep local report state */
+        error: (err) => {
+          if (rollbackReports) {
+            this.dailyReports.set(rollbackReports);
+          }
+          this.loadError.set(this.extractHttpError(err, `Daily report action (${action}) failed on server.`));
         },
       });
   }
@@ -715,6 +731,7 @@ export class SupervisorOperationsService {
         history: [...(existing.history || []), historyEvent],
       };
 
+      const prevReports = this.dailyReports();
       this.dailyReports.update((list) => {
         const copy = [...list];
         copy[existingIndex] = updatedReport;
@@ -722,7 +739,7 @@ export class SupervisorOperationsService {
       });
 
       this.clearReportDraft(projectId, reportData.reportDate);
-      this.syncDailyReportSubmission(projectId, updatedReport.id, reportData);
+      this.syncDailyReportSubmission(projectId, updatedReport.id, reportData, prevReports);
       return updatedReport;
     }
 
@@ -750,9 +767,10 @@ export class SupervisorOperationsService {
       history: initialHistory,
     };
 
+    const prevReports = this.dailyReports();
     this.dailyReports.update((list) => [newReport, ...list]);
     this.clearReportDraft(projectId, reportData.reportDate);
-    this.syncDailyReportSubmission(projectId, newReport.id, reportData);
+    this.syncDailyReportSubmission(projectId, newReport.id, reportData, prevReports);
     return newReport;
   }
 
@@ -760,8 +778,10 @@ export class SupervisorOperationsService {
     projectId: string,
     localId: string,
     reportData: Omit<DailySiteReportRecord, 'id' | 'version' | 'pmReviewStatus'>,
+    rollbackReports?: DailySiteReportRecord[],
   ): void {
     if (!this.canSyncWithServer()) return;
+    this.loadError.set(null);
     this.http!
       .post<DailySiteReportRecord>(
         `/v1/supervisor/projects/${encodeURIComponent(projectId)}/daily-reports/submit-log`,
@@ -786,8 +806,11 @@ export class SupervisorOperationsService {
             );
           }
         },
-        error: () => {
-          /* keep local report state */
+        error: (err) => {
+          if (rollbackReports) {
+            this.dailyReports.set(rollbackReports);
+          }
+          this.loadError.set(this.extractHttpError(err, 'Failed to submit daily report to server.'));
         },
       });
   }
@@ -839,8 +862,9 @@ export class SupervisorOperationsService {
       assigneeName: supervisorName || task.assigneeName,
     };
 
+    const prevTasks = this.tasks();
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
-    this.syncTaskAction(task.projectId, taskId, 'acknowledge', {});
+    this.syncTaskAction(task.projectId, taskId, 'acknowledge', {}, prevTasks);
     return updated;
   }
 
@@ -865,8 +889,9 @@ export class SupervisorOperationsService {
       blockerReason: reason.trim(),
     };
 
+    const prevTasks = this.tasks();
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
-    this.syncTaskAction(task.projectId, taskId, 'blocker', { category, reason: reason.trim() });
+    this.syncTaskAction(task.projectId, taskId, 'blocker', { category, reason: reason.trim() }, prevTasks);
     return updated;
   }
 
@@ -883,8 +908,9 @@ export class SupervisorOperationsService {
       blockerReason: undefined,
     };
 
+    const prevTasks = this.tasks();
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
-    this.syncTaskAction(task.projectId, taskId, 'resolve-blocker', {});
+    this.syncTaskAction(task.projectId, taskId, 'resolve-blocker', {}, prevTasks);
     return updated;
   }
 
@@ -952,11 +978,12 @@ export class SupervisorOperationsService {
       evidenceHistory: [...(task.evidenceHistory || []), historyEvent],
     };
 
+    const prevTasks = this.tasks();
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
     this.syncTaskAction(task.projectId, taskId, 'submit-completion', {
       photos: input.photos,
       notes: input.notes?.trim() || undefined,
-    });
+    }, prevTasks);
     return updated;
   }
 
@@ -998,8 +1025,9 @@ export class SupervisorOperationsService {
       evidenceHistory: [...(task.evidenceHistory || []), returnEvent],
     };
 
+    const prevTasks = this.tasks();
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
-    this.syncTaskAction(task.projectId, taskId, 'pm-return', { reason: reason.trim() });
+    this.syncTaskAction(task.projectId, taskId, 'pm-return', { reason: reason.trim() }, prevTasks);
     return updated;
   }
 
@@ -1042,8 +1070,9 @@ export class SupervisorOperationsService {
       evidenceHistory: [...(task.evidenceHistory || []), publishEvent],
     };
 
+    const prevTasks = this.tasks();
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
-    this.syncTaskAction(task.projectId, taskId, 'pm-publish', {});
+    this.syncTaskAction(task.projectId, taskId, 'pm-publish', {}, prevTasks);
     return updated;
   }
 
@@ -1052,8 +1081,10 @@ export class SupervisorOperationsService {
     taskId: string,
     action: 'acknowledge' | 'blocker' | 'resolve-blocker' | 'submit-completion' | 'pm-return' | 'pm-publish',
     body: Record<string, unknown>,
+    rollbackTasks?: ProjectTask[],
   ): void {
     if (!this.canSyncWithServer() || !projectId) return;
+    this.loadError.set(null);
     this.http!
       .post<ProjectTask>(
         `/v1/supervisor/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/${action}`,
@@ -1066,8 +1097,11 @@ export class SupervisorOperationsService {
             this.tasks.update((list) => list.map((t) => (t.id === taskId ? saved : t)));
           }
         },
-        error: () => {
-          /* keep local task state */
+        error: (err) => {
+          if (rollbackTasks) {
+            this.tasks.set(rollbackTasks);
+          }
+          this.loadError.set(this.extractHttpError(err, `Task action (${action}) failed on server.`));
         },
       });
   }

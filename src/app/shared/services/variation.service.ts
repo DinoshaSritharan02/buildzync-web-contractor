@@ -41,9 +41,18 @@ export class VariationService {
   readonly serverBaselineContractLkr = signal<number | null>(null);
   readonly serverOriginalDurationDays = signal<number | null>(null);
   readonly serverOriginalTargetDate = signal<string | null>(null);
+  readonly lastSyncError = signal<string | null>(null);
   private readonly hasLiveProjectContext = signal<boolean>(false);
   private loadedProjectId: string | null = null;
   private useFixturesOnly = false;
+
+  private extractHttpError(err: unknown, fallback: string): string {
+    if (err && typeof err === 'object') {
+      const e = err as { error?: { error?: string; detail?: string; message?: string }; message?: string };
+      return e.error?.error || e.error?.detail || e.error?.message || e.message || fallback;
+    }
+    return fallback;
+  }
 
   loadProjectVariations(projectId: string): void {
     if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
@@ -327,6 +336,8 @@ export class VariationService {
       ],
     };
 
+    const prev = this.variations();
+    this.lastSyncError.set(null);
     this.variations.update((list) => list.map((v) => (v.id === variationId ? updatedVo : v)));
     if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
       this.http
@@ -337,7 +348,12 @@ export class VariationService {
           scheduleDays: updatedVo.assessedScheduleDays,
           justification: updatedVo.contractorNotes || updatedVo.reason,
         }, { withCredentials: true })
-        .subscribe({ error: () => undefined });
+        .subscribe({
+          error: (err) => {
+            this.variations.set(prev);
+            this.lastSyncError.set(this.extractHttpError(err, 'Failed to update variation draft on server.'));
+          },
+        });
     }
     return { ok: true, data: updatedVo };
   }
@@ -392,11 +408,18 @@ export class VariationService {
       ],
     };
 
+    const prev = this.variations();
+    this.lastSyncError.set(null);
     this.variations.update((list) => list.map((v) => (v.id === variationId ? submittedVo : v)));
     if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
       this.http
         .post<VariationOrder>(`/v1/contractor/projects/${encodeURIComponent(submittedVo.projectId)}/variations/${encodeURIComponent(variationId)}/pm-submit`, {}, { withCredentials: true })
-        .subscribe({ error: () => undefined });
+        .subscribe({
+          error: (err) => {
+            this.variations.set(prev);
+            this.lastSyncError.set(this.extractHttpError(err, 'Failed to submit variation order to Owner.'));
+          },
+        });
     }
     return { ok: true, data: submittedVo };
   }
@@ -454,7 +477,34 @@ export class VariationService {
       ],
     };
 
+    const prev = this.variations();
+    this.lastSyncError.set(null);
     this.variations.update((list) => list.map((v) => (v.id === dto.variationId ? assessedVo : v)));
+    if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
+      this.http
+        .patch<VariationOrder>(`/v1/contractor/projects/${encodeURIComponent(assessedVo.projectId)}/variations/${encodeURIComponent(dto.variationId)}`, {
+          costImpactLkr: assessedVo.assessedCostImpactLkr,
+          scheduleDays: assessedVo.assessedScheduleDays,
+          justification: assessedVo.contractorNotes || assessedVo.reason,
+          breakdown: assessedVo.breakdownItems,
+        }, { withCredentials: true })
+        .subscribe({
+          next: () => {
+            this.http!
+              .post(`/v1/contractor/projects/${encodeURIComponent(assessedVo.projectId)}/variations/${encodeURIComponent(dto.variationId)}/pm-submit`, {}, { withCredentials: true })
+              .subscribe({
+                error: (err) => {
+                  this.variations.set(prev);
+                  this.lastSyncError.set(this.extractHttpError(err, 'Failed to submit assessed variation to Owner.'));
+                },
+              });
+          },
+          error: (err) => {
+            this.variations.set(prev);
+            this.lastSyncError.set(this.extractHttpError(err, 'Failed to save variation assessment on server.'));
+          },
+        });
+    }
     return { ok: true, data: assessedVo };
   }
 
@@ -509,6 +559,8 @@ export class VariationService {
       ],
     };
 
+    const prev = this.variations();
+    this.lastSyncError.set(null);
     this.variations.update((list) => list.map((v) => (v.id === dto.variationId ? revisedVo : v)));
     if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
       this.http
@@ -521,9 +573,17 @@ export class VariationService {
           next: () => {
             this.http!
               .post(`/v1/contractor/projects/${encodeURIComponent(revisedVo.projectId)}/variations/${encodeURIComponent(dto.variationId)}/pm-submit`, {}, { withCredentials: true })
-              .subscribe({ error: () => undefined });
+              .subscribe({
+                error: (err) => {
+                  this.variations.set(prev);
+                  this.lastSyncError.set(this.extractHttpError(err, 'Failed to resubmit variation revision.'));
+                },
+              });
           },
-          error: () => undefined,
+          error: (err) => {
+            this.variations.set(prev);
+            this.lastSyncError.set(this.extractHttpError(err, 'Failed to save variation revision on server.'));
+          },
         });
     }
     return { ok: true, data: revisedVo };
@@ -569,11 +629,18 @@ export class VariationService {
       ],
     };
 
+    const prev = this.variations();
+    this.lastSyncError.set(null);
     this.variations.update((list) => list.map((v) => (v.id === variationId ? withdrawnVo : v)));
     if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
       this.http
         .post(`/v1/contractor/projects/${encodeURIComponent(withdrawnVo.projectId)}/variations/${encodeURIComponent(variationId)}/pm-withdraw`, { reason }, { withCredentials: true })
-        .subscribe({ error: () => undefined });
+        .subscribe({
+          error: (err) => {
+            this.variations.set(prev);
+            this.lastSyncError.set(this.extractHttpError(err, 'Failed to withdraw variation order on server.'));
+          },
+        });
     }
     return { ok: true, data: withdrawnVo };
   }
@@ -595,12 +662,19 @@ export class VariationService {
       return { ok: false, error: 'Only Draft variations can be discarded.' };
     }
 
+    const prev = this.variations();
+    this.lastSyncError.set(null);
     const targetVo = this.variations().find((v) => v.id === variationId);
     this.variations.update((list) => list.filter((v) => v.id !== variationId));
     if (targetVo && !this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
       this.http
         .delete(`/v1/contractor/projects/${encodeURIComponent(targetVo.projectId)}/variations/${encodeURIComponent(variationId)}`, { withCredentials: true })
-        .subscribe({ error: () => undefined });
+        .subscribe({
+          error: (err) => {
+            this.variations.set(prev);
+            this.lastSyncError.set(this.extractHttpError(err, 'Failed to delete variation draft on server.'));
+          },
+        });
     }
     return { ok: true };
   }
