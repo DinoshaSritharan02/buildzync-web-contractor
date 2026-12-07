@@ -38,15 +38,18 @@ export class AgreementReviewCardComponent {
   readonly inspectDocument = output<string>();
   readonly openConfirmModal = output<void>();
   readonly returnForAmendment = output<string>();
+  readonly declineAward = output<string>();
   readonly refreshVersion = output<string>();
   readonly openActiveProject = output<string>();
   readonly acknowledgeVersion = output<number>();
 
   // Component UI State
   readonly isReturningOpen = signal<boolean>(false);
+  readonly isDecliningOpen = signal<boolean>(false);
   readonly isMilestonesExpanded = signal<boolean>(false);
   readonly isHistoryExpanded = signal<boolean>(false);
   amendmentReason = '';
+  declineReason = '';
 
   formatMoney(amount: number): string {
     return formatLkr(amount);
@@ -70,7 +73,10 @@ export class AgreementReviewCardComponent {
 
   toggleReturnPanel(): void {
     this.isReturningOpen.update((open) => !open);
-    if (!this.isReturningOpen()) {
+    if (this.isReturningOpen()) {
+      this.isDecliningOpen.set(false);
+      this.declineReason = '';
+    } else {
       this.amendmentReason = '';
     }
   }
@@ -80,6 +86,24 @@ export class AgreementReviewCardComponent {
       this.returnForAmendment.emit(this.amendmentReason.trim());
       this.amendmentReason = '';
       this.isReturningOpen.set(false);
+    }
+  }
+
+  toggleDeclinePanel(): void {
+    this.isDecliningOpen.update((open) => !open);
+    if (this.isDecliningOpen()) {
+      this.isReturningOpen.set(false);
+      this.amendmentReason = '';
+    } else {
+      this.declineReason = '';
+    }
+  }
+
+  submitDecline(): void {
+    if (this.declineReason.trim().length >= 5) {
+      this.declineAward.emit(this.declineReason.trim());
+      this.declineReason = '';
+      this.isDecliningOpen.set(false);
     }
   }
 

@@ -51,6 +51,7 @@ describe('AgreementConfirmModalComponent (M3-04)', () => {
     fixture = TestBed.createComponent(AgreementConfirmModalComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('agreement', mockAgreement);
+    fixture.componentRef.setInput('defaultSignatoryName', 'Kamal Perera');
     fixture.detectChanges();
   });
 
@@ -62,13 +63,24 @@ describe('AgreementConfirmModalComponent (M3-04)', () => {
     expect(component.signatoryName).toBe('Kamal Perera');
   });
 
-  it('should have confirm button disabled until legal checkbox is checked', () => {
+  it('should have confirm button disabled until legal checkbox and signatory name are provided', async () => {
     const el: HTMLElement = fixture.nativeElement;
     const confirmBtn = el.querySelector('.confirm-submit-btn') as HTMLButtonElement;
+    const signatoryInput = el.querySelector('#signatory-name-input') as HTMLInputElement;
+    const legalCheckbox = el.querySelector('.bz-checkbox') as HTMLInputElement;
     expect(confirmBtn).toBeTruthy();
     expect(confirmBtn.disabled).toBe(true);
 
-    component.legalAcknowledged = true;
+    await fixture.whenStable();
+    signatoryInput.value = '';
+    signatoryInput.dispatchEvent(new Event('input'));
+    legalCheckbox.checked = true;
+    legalCheckbox.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(confirmBtn.disabled).toBe(true);
+
+    signatoryInput.value = 'Kamal Perera';
+    signatoryInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(confirmBtn.disabled).toBe(false);
   });

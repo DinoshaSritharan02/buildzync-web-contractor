@@ -96,7 +96,14 @@
           <div class="bz-inv-foot">
             <div class="inv-scope-due">
               <span class="inv-scope-chip">{{ 'tenders.scopeChip' | t: { ver: inv.scopeVersion } }}</span>
-              <span class="text-xs text-muted">{{ 'tenders.dueDate' | t: { date: formatDt(inv.expiresAt) } }}</span>
+              @if (inv.status === 'PendingResponse' || inv.status === 'Accepted') {
+                <span class="bz-countdown-pill" [class.is-expired]="isDeadlineExpired(inv)">
+                  <span class="bz-pulse-dot"></span>
+                  {{ formatCountdown(inv.expiresAt) }}
+                </span>
+              } @else {
+                <span class="text-xs text-muted">{{ 'tenders.dueDate' | t: { date: formatDt(inv.expiresAt) } }}</span>
+              }
             </div>
             <div class="inv-budget-val">
               @if (inv.ownerBudgetDisclosedLkr) {
@@ -155,6 +162,81 @@
             </p>
           </div>
           <app-status-badge [status]="inv.status" />
+        </div>
+
+        <!-- Stage-Aware Deadline & Award Window Strip (One Active Countdown Per Stage) -->
+        <div class="bz-deadline-strip mb-4">
+          @if (inv.status === 'PendingResponse' || inv.status === 'Accepted') {
+            <div class="bz-deadline-card bz-deadline-card--red" [class.is-expired]="isDeadlineExpired(inv)">
+              <div class="bz-deadline-top">
+                <span class="bz-deadline-lbl">
+                  <app-bz-icon name="clock" [size]="13" />
+                  Respond & Submit Quote ({{ inv.submissionWindowDays }} Days)
+                </span>
+                <span class="bz-deadline-date">Closes {{ formatDt(inv.expiresAt) }}</span>
+              </div>
+              <div class="bz-deadline-clock">
+                <span class="bz-pulse-dot"></span>
+                <span>{{ formatCountdown(inv.expiresAt) }}</span>
+              </div>
+              <div class="bz-deadline-track" aria-hidden="true">
+                <div class="bz-deadline-bar" [style.width.%]="deadlineRemainingPct(inv)"></div>
+              </div>
+            </div>
+
+            <div class="bz-deadline-card bz-deadline-card--amber">
+              <div class="bz-deadline-top">
+                <span class="bz-deadline-lbl bz-deadline-lbl--slate">
+                  Owner Award Window ({{ inv.awardWindowDays || inv.acceptanceValidityDays }} Days)
+                </span>
+                <span class="bz-deadline-date">By {{ formatDt(inv.awardClosesAt) }}</span>
+              </div>
+              <div class="bz-deadline-clock bz-deadline-clock--slate">
+                <span>Starts after quote submission</span>
+              </div>
+              <div class="text-xs text-muted mt-1">
+                Owner evaluates bids & awards within {{ inv.awardWindowDays || inv.acceptanceValidityDays }} days of dispatch.
+              </div>
+            </div>
+          } @else {
+            <div class="bz-deadline-card">
+              <div class="bz-deadline-top">
+                <span class="bz-deadline-lbl bz-deadline-lbl--slate">
+                  Submission Window ({{ inv.submissionWindowDays }} Days)
+                </span>
+                <span class="bz-deadline-date">Closed {{ formatDt(inv.expiresAt) }}</span>
+              </div>
+              <div class="bz-deadline-clock bz-deadline-clock--slate">
+                <span>{{ inv.status === 'QuoteSubmitted' ? 'Quote Submitted' : i18n.statusLabel(inv.status) }}</span>
+              </div>
+              <div class="text-xs text-muted mt-1">
+                @if (inv.status === 'QuoteSubmitted' && !isDeadlineExpired(inv)) {
+                  Revisions allowed until {{ formatDt(inv.expiresAt) }}.
+                } @else {
+                  Response window {{ inv.submissionWindowDays }} days from dispatch.
+                }
+              </div>
+            </div>
+
+            <div class="bz-deadline-card bz-deadline-card--amber">
+              <div class="bz-deadline-top">
+                <span class="bz-deadline-lbl bz-deadline-lbl--slate">
+                  Owner Award / Acceptance Window ({{ inv.awardWindowDays || inv.acceptanceValidityDays }} Days)
+                </span>
+                <span class="bz-deadline-date">Expires {{ formatDt(inv.awardClosesAt) }}</span>
+              </div>
+              <div class="bz-deadline-clock bz-deadline-clock--slate">
+                @if (inv.status === 'QuoteSubmitted') {
+                  <span>{{ formatCountdown(inv.awardClosesAt) }}</span>
+                } @else {
+                  <span>{{ i18n.statusLabel(inv.status) }}</span>
+                }
+              </div>
+              <div class="text-xs text-muted mt-1">
+                Set by Project Owner at dispatch ({{ inv.submissionWindowDays }}d response · {{ inv.awardWindowDays || inv.acceptanceValidityDays }}d award window).
+              </div>
+            </div>
+          }
         </div>
 
         <!-- 4-Stage Interactive Lifecycle Stepper -->
@@ -237,6 +319,27 @@
           }
         }
 
+        <!-- Addendum Pending Acknowledgment Alert Banner (visible in Stage 1 & Stage 2) -->
+        @if (inv.acknowledgedScopeVersion < inv.scopeVersion) {
+          <div class="bz-banner bz-banner--warning addendum-alert-banner mb-3">
+            <app-bz-icon name="alert" [size]="18" />
+            <div class="flex-between w-full">
+              <span>
+                <strong>{{ 'tenders.addendumAlertTitle' | t }}</strong>
+                {{ 'tenders.addendumAlertBody' | t: { ver: inv.scopeVersion } }}
+              </span>
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+                [disabled]="isAcknowledging()"
+                (click)="acknowledgeAddendum(inv)"
+              >
+                {{ 'tenders.acknowledgeBtn' | t: { ver: inv.scopeVersion } }}
+              </button>
+            </div>
+          </div>
+        }
+
         <!-- STAGE 1: OWNER BRIEF & INVITATION RESPONSE -->
         @if (displayedStep() === 1) {
         <!-- Missing Scope Warning State -->
@@ -297,7 +400,7 @@
             <div class="bz-addr-strip">
               <app-bz-icon name="lock" [size]="14" />
               <span>{{ 'tenders.siteStreetAddressLbl' | t }}</span>
-              <strong>{{ inv.status === 'Accepted' && inv.scope.unlockedSiteAddress ? inv.scope.unlockedSiteAddress : ('tenders.protectedUntilAgreement' | t) }}</strong>
+              <strong>{{ (inv.status === 'Accepted' || inv.status === 'Awarded') && inv.scope.unlockedSiteAddress ? inv.scope.unlockedSiteAddress : ('tenders.protectedUntilAgreement' | t) }}</strong>
             </div>
 
             <!-- Shared Tender Drawings & Documents -->
@@ -337,39 +440,24 @@
           </div>
         }
 
-        <!-- Addendum Pending Acknowledgment Alert Banner -->
-        @if (inv.acknowledgedScopeVersion < inv.scopeVersion) {
-          <div class="bz-banner bz-banner--warning addendum-alert-banner mb-3">
-            <app-bz-icon name="alert" [size]="18" />
-            <div class="flex-between w-full">
-              <span>
-                <strong>{{ 'tenders.addendumAlertTitle' | t }}</strong>
-                {{ 'tenders.addendumAlertBody' | t: { ver: inv.scopeVersion } }}
-              </span>
-              <button
-                type="button"
-                class="bz-btn bz-btn-primary bz-btn-sm"
-                [disabled]="isAcknowledging()"
-                (click)="acknowledgeAddendum(inv)"
-              >
-                {{ 'tenders.acknowledgeBtn' | t: { ver: inv.scopeVersion } }}
-              </button>
-            </div>
-          </div>
-        }
-
         <!-- Invitation Response Controls (PendingResponse) -->
         @if (inv.status === 'PendingResponse') {
           <div class="bz-banner bz-banner--info mb-4">
             <div class="w-full">
               <div class="flex-between flex-wrap gap-2">
-                <span>{{ 'tenders.acceptBannerText' | t: { ver: inv.scopeVersion } }}</span>
+                <div class="flex-col gap-1">
+                  <span>{{ 'tenders.acceptBannerText' | t: { ver: inv.scopeVersion } }}</span>
+                  <span class="bz-countdown-pill" [class.is-expired]="isDeadlineExpired(inv)">
+                    <span class="bz-pulse-dot"></span>
+                    Accept & quote within {{ inv.submissionWindowDays }} days: {{ formatCountdown(inv.expiresAt) }}
+                  </span>
+                </div>
                 <div class="flex-row gap-2">
                   <button
                     type="button"
                     class="bz-btn bz-btn-primary bz-btn-sm"
-                    [disabled]="!eligibility().eligible || isAccepting()"
-                    [title]="!eligibility().eligible ? eligibility().reason : ('tenders.acceptTitleEligible' | t)"
+                    [disabled]="!eligibility().eligible || isAccepting() || isDeadlineExpired(inv)"
+                    [title]="isDeadlineExpired(inv) ? 'Tender response window expired' : (!eligibility().eligible ? eligibility().reason : ('tenders.acceptTitleEligible' | t))"
                     (click)="acceptInvitation(inv.id)"
                   >
                     {{ 'tenders.acceptOpenBoqBtn' | t }}
@@ -451,6 +539,7 @@
               (acknowledgeVersion)="handleAcknowledgeAgreementVersion($event)"
               (openConfirmModal)="openAgreementConfirmModal()"
               (returnForAmendment)="handleReturnForAmendment($event)"
+              (declineAward)="handleDeclinePendingAward($event)"
               (refreshVersion)="handleRefreshAgreement($event)"
             />
           } @else {
@@ -519,9 +608,17 @@
                     {{ 'tenders.boqHint' | t }}
                   </div>
                 </div>
-                <div class="bz-total-pill bz-money">
-                  <span>{{ 'tenders.pricedTotalLbl' | t }}</span>
-                  <strong>{{ formatMoney(computedQuoteTotal()) }}</strong>
+                <div class="flex-row align-center gap-2 flex-wrap">
+                  @if (inv.status === 'Accepted') {
+                    <span class="bz-countdown-pill bz-countdown-pill--lg" [class.is-expired]="isDeadlineExpired(inv)">
+                      <span class="bz-pulse-dot"></span>
+                      Due in {{ formatCountdown(inv.expiresAt) }}
+                    </span>
+                  }
+                  <div class="bz-total-pill bz-money">
+                    <span>{{ 'tenders.pricedTotalLbl' | t }}</span>
+                    <strong>{{ formatMoney(computedQuoteTotal()) }}</strong>
+                  </div>
                 </div>
               </div>
 
@@ -915,7 +1012,7 @@
     [agreement]="ag"
     [isSubmitting]="agreementsService.isSubmittingConfirmation()"
     [errorMessage]="agreementsService.errorMsg()"
-    [defaultSignatoryName]="authContext.currentUser()?.fullName || 'Kamal Perera'"
+    [defaultSignatoryName]="authContext.currentUser()?.fullName || ''"
     (confirm)="handleContractorAgreementConfirm($event)"
     (cancel)="closeAgreementConfirmModal()"
   />
