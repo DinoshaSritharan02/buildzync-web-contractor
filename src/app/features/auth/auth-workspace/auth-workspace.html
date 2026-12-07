@@ -977,6 +977,32 @@
               </div>
             </div>
 
+            <div class="con-section-tag">Email &amp; Password Sign-In (Optional)</div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Create Password (Optional)</label>
+                <input
+                  class="bz-input"
+                  type="password"
+                  [(ngModel)]="googlePassword"
+                  name="googlePassword"
+                  placeholder="Min 8 chars — enables email sign-in later"
+                  autocomplete="new-password"
+                />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Confirm Password</label>
+                <input
+                  class="bz-input"
+                  type="password"
+                  [(ngModel)]="googleConfirmPassword"
+                  name="googleConfirmPassword"
+                  placeholder="Re-enter password"
+                  autocomplete="new-password"
+                />
+              </div>
+            </div>
+
             <button
               type="button"
               class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2 con-primary-cta"

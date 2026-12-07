@@ -166,6 +166,8 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   googleDistrict = 'Colombo';
   googlePhone = '';
   googleHeadOfficeAddress = '';
+  googlePassword = '';
+  googleConfirmPassword = '';
 
   // Sign in fields
   loginEmail = '';
@@ -493,6 +495,18 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const optionalPassword = this.googlePassword.trim();
+    if (optionalPassword) {
+      if (optionalPassword.length < 8) {
+        this.setAuthError('Password must be at least 8 characters long.');
+        return;
+      }
+      if (optionalPassword !== this.googleConfirmPassword.trim()) {
+        this.setAuthError('Passwords do not match.');
+        return;
+      }
+    }
+
     this.isSubmitting.set(true);
     try {
       const res = await this.authService.completeContractorGoogleOnboarding({
@@ -505,6 +519,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         businessRegNo: this.googleBusinessRegNo.trim() || undefined,
         cidaGrade: this.googleCidaGrade,
         headOfficeAddress: this.googleHeadOfficeAddress.trim() || undefined,
+        password: optionalPassword || undefined,
       });
 
       if (!res.ok) {
