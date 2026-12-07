@@ -82,15 +82,7 @@ export class SupervisorSitesComponent implements OnInit {
   }
 
   public getCoverImage(site: Project): string {
-    if (site.coverImageUrl) return site.coverImageUrl;
-    const key = `${site.id} ${site.name}`.toLowerCase();
-    if (key.includes('townhouse') || key.includes('colombo')) {
-      return '/assets/images/phase1/portfolio_2.png';
-    }
-    if (key.includes('lakeside') || key.includes('villa')) {
-      return '/assets/images/phase1/portfolio_1.png';
-    }
-    return '/assets/images/phase1/hero_villa.png';
+    return site.coverImageUrl || '';
   }
 
   public formatDate(iso: string): string {

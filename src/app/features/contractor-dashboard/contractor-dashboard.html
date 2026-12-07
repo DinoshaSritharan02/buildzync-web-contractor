@@ -95,7 +95,13 @@
             [style.borderLeftColor]="p.originType === 'ContractorOriginated' ? 'var(--bz-blue)' : 'var(--bz-orange)'"
           >
             <div class="bz-tile-thumb">
-              <img [src]="safeCoverUrl(p.coverImage)" [alt]="p.coverImage ? p.title : ''" (error)="onCoverImgError($event)" />
+              @if (p.coverImage) {
+                <img [src]="p.coverImage" [alt]="p.title" />
+              } @else {
+                <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#F1F5F9;color:#94A3B8;">
+                  <app-bz-icon name="building" [size]="28" />
+                </div>
+              }
             </div>
 
             <div class="bz-tile-body">

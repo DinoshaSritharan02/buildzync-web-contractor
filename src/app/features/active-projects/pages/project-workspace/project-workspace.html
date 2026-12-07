@@ -46,7 +46,9 @@
   } @else {
     <!-- Project Hero Header Card (CON-SCR-017) -->
     <header class="project-hero-card mb-4">
-      <img [src]="coverImageUrl()" alt="" aria-hidden="true" class="hero-cover-bg" />
+      @if (coverImageUrl()) {
+        <img [src]="coverImageUrl()" alt="" aria-hidden="true" class="hero-cover-bg" />
+      }
       <div class="hero-cover-scrim" aria-hidden="true"></div>
       <div class="hero-cover-content">
         <div class="hero-top-grid mb-3">
