@@ -84,7 +84,9 @@
     <div class="sites-grid bz-grid bz-grid-2" *ngIf="filteredSites().length > 0; else emptySitesTpl">
     <div class="site-card" *ngFor="let site of filteredSites()">
       <div class="site-photo-banner">
-        <img [src]="getCoverImage(site)" [alt]="site.name" class="site-banner-img" />
+        @if (getCoverImage(site)) {
+          <img [src]="getCoverImage(site)" [alt]="site.name" class="site-banner-img" />
+        }
         <div class="site-banner-scrim" aria-hidden="true"></div>
         <div class="site-banner-content">
           <div class="site-banner-top flex-between">
