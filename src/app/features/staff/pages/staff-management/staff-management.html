@@ -68,6 +68,27 @@
               {{ 'staff.passwordSetupNote' | t }}
             </span>
           </div>
+          @if (cred.activationUrl) {
+            <div class="flex-row flex-wrap mt-2" style="gap: 8px; align-items: center;">
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+                (click)="copyActivationLink(cred.activationUrl)"
+              >
+                {{ copiedActivationLink() ? '✓ Activation Link Copied' : 'Copy Activation Link' }}
+              </button>
+              <a
+                [href]="cred.activationUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                style="text-decoration: none;"
+              >
+                Open Activation Page ↗
+              </a>
+              <span class="text-xs text-muted">Share this single-use link directly if the email lands in Spam.</span>
+            </div>
+          }
         </div>
         <div class="flex-row flex-wrap" style="gap: 8px;">
           <button

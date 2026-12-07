@@ -110,4 +110,5 @@ export interface DispatchedInvitationBanner {
   assignedProjectCount: number;
   message: string;
   invitationToken?: string; // Stored purely for testing/mock activation link, never password
+  activationUrl?: string;
 }
