@@ -115,7 +115,17 @@ export class ContractorProjectsService {
     this.tasks.set([...tasks]);
   }
 
+  private extractHttpError(err: unknown, fallback: string): string {
+    if (err && typeof err === 'object') {
+      const e = err as { error?: { error?: string; detail?: string; message?: string }; message?: string };
+      return e.error?.error || e.error?.detail || e.error?.message || e.message || fallback;
+    }
+    return fallback;
+  }
+
   createMilestone(projectId: string, newMs: Milestone): Milestone {
+    const prev = this.milestones();
+    this.error.set(null);
     this.milestones.update((list) => [...list, newMs]);
     if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
       this.http
@@ -130,13 +140,18 @@ export class ContractorProjectsService {
               this.milestones.update((list) => list.map((m) => (m.id === newMs.id ? { ...newMs, ...persisted } : m)));
             }
           },
-          error: () => undefined,
+          error: (err) => {
+            this.milestones.set(prev);
+            this.error.set(this.extractHttpError(err, 'Failed to create milestone on server.'));
+          },
         });
     }
     return newMs;
   }
 
   createChildTask(projectId: string, newTask: ProjectTask): ProjectTask {
+    const prev = this.tasks();
+    this.error.set(null);
     this.tasks.update((list) => [...list, newTask]);
     if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
       this.http
@@ -157,13 +172,18 @@ export class ContractorProjectsService {
               this.tasks.update((list) => list.map((t) => (t.id === newTask.id ? { ...newTask, ...persisted } : t)));
             }
           },
-          error: () => undefined,
+          error: (err) => {
+            this.tasks.set(prev);
+            this.error.set(this.extractHttpError(err, 'Failed to create field task on server.'));
+          },
         });
     }
     return newTask;
   }
 
   publishTaskToOwner(projectId: string, taskId: string): void {
+    const prev = this.tasks();
+    this.error.set(null);
     this.tasks.update((list) =>
       list.map((t) => {
         if (t.id !== taskId) return t;
@@ -186,12 +206,17 @@ export class ContractorProjectsService {
               this.tasks.update((list) => list.map((t) => (t.id === taskId ? { ...t, ...persisted } : t)));
             }
           },
-          error: () => this.error.set('Failed to publish task to Owner. Please try again.'),
+          error: (err) => {
+            this.tasks.set(prev);
+            this.error.set(this.extractHttpError(err, 'Failed to publish task to Owner. Please try again.'));
+          },
         });
     }
   }
 
   returnTaskForCorrection(projectId: string, taskId: string, reason = 'Returned by PM for site rework'): void {
+    const prev = this.tasks();
+    this.error.set(null);
     this.tasks.update((list) =>
       list.map((t) =>
         t.id === taskId
@@ -215,7 +240,10 @@ export class ContractorProjectsService {
               this.tasks.update((list) => list.map((t) => (t.id === taskId ? { ...t, ...persisted } : t)));
             }
           },
-          error: () => this.error.set('Failed to return task to Supervisor.'),
+          error: (err) => {
+            this.tasks.set(prev);
+            this.error.set(this.extractHttpError(err, 'Failed to return task to Supervisor.'));
+          },
         });
     }
   }
@@ -251,6 +279,8 @@ export class ContractorProjectsService {
   }
 
   dispatchRectificationTask(projectId: string, parentTaskId: string, rectTask: ProjectTask): void {
+    const prev = this.tasks();
+    this.error.set(null);
     this.tasks.update((list) => [
       ...list.map((t) => (t.id === parentTaskId ? { ...t, status: 'InProgress' as const } : t)),
       rectTask,
@@ -267,7 +297,10 @@ export class ContractorProjectsService {
               this.tasks.update((list) => list.map((t) => (t.id === rectTask.id ? { ...rectTask, ...persisted } : t)));
             }
           },
-          error: () => undefined,
+          error: (err) => {
+            this.tasks.set(prev);
+            this.error.set(this.extractHttpError(err, 'Failed to dispatch rectification task.'));
+          },
         });
     }
   }

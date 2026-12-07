@@ -39,6 +39,7 @@ export class CommunicationService {
 
   // --- Notifications State Signals ---
   public readonly notifications = signal<AppNotification[]>([]);
+  private readonly translatingKeys = new Set<string>();
   private useFixturesOnly = false;
 
   public loadNotifications(): void {
@@ -238,6 +239,83 @@ export class CommunicationService {
     }
 
     return { ok: true, data: newMsg };
+  }
+
+  public formalizeDraftWithAi(
+    projectId: string,
+    text: string,
+    channel: ChatChannel,
+    onResult: (formalized: string) => void,
+  ): void {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    if (this.useFixturesOnly || !this.http || !(this.auth?.isAuthenticated?.() ?? false) || !this.canAccessChannel(channel)) {
+      return;
+    }
+
+    this.http
+      .post<{ formalizedText?: string }>(
+        `/v1/projects/${encodeURIComponent(projectId)}/chat/formalize`,
+        { draftText: trimmed, targetLocale: 'en' },
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (res) => {
+          if (res?.formalizedText) {
+            onResult(res.formalizedText);
+          }
+        },
+        error: () => undefined,
+      });
+  }
+
+  public translateMessageWithAi(projectId: string, msg: ChatMessage, lang: ChatReadLang): void {
+    if (lang === 'Original' || (msg.translations && msg.translations[lang])) {
+      return;
+    }
+    if (this.useFixturesOnly || !this.http || !(this.auth?.isAuthenticated?.() ?? false)) {
+      return;
+    }
+
+    const requestKey = `${msg.id}:${lang}`;
+    if (this.translatingKeys.has(requestKey)) {
+      return;
+    }
+    this.translatingKeys.add(requestKey);
+
+    const targetLocale = lang === 'தமிழ்' ? 'ta' : lang === 'සිංහල' ? 'si' : 'en';
+    this.http
+      .post<{ translatedText?: string }>(
+        `/v1/projects/${encodeURIComponent(projectId)}/chat/translate`,
+        { messageId: msg.id, targetLocale },
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (res) => {
+          this.translatingKeys.delete(requestKey);
+          const translated = res?.translatedText;
+          if (!translated) return;
+          this.messages.update((list) =>
+            list.map((m) =>
+              m.id === msg.id
+                ? {
+                    ...m,
+                    translations: {
+                      Original: m.translations?.Original ?? m.text,
+                      EN: m.translations?.EN ?? '',
+                      'தமிழ்': m.translations?.['தமிழ்'] ?? '',
+                      'සිංහල': m.translations?.['සිංහල'] ?? '',
+                      [lang]: translated,
+                    } as ChatMessage['translations'],
+                  }
+                : m,
+            ),
+          );
+        },
+        error: () => {
+          this.translatingKeys.delete(requestKey);
+        },
+      });
   }
 
   /**

@@ -239,7 +239,11 @@
                 }
               </div>
               <div class="text-xs text-muted mt-1">
-                Set by Project Owner at dispatch ({{ inv.submissionWindowDays }}d response · {{ inv.awardWindowDays || inv.acceptanceValidityDays }}d award window).
+                @if (inv.status === 'NotSelected' || inv.status === 'Cancelled' || inv.status === 'Withdrawn') {
+                  Closed — Owner moved to Agreement stage.
+                } @else {
+                  Set by Project Owner at dispatch ({{ inv.submissionWindowDays }}d response · {{ inv.awardWindowDays || inv.acceptanceValidityDays }}d award window).
+                }
               </div>
             </div>
           }
@@ -309,8 +313,8 @@
         <!-- Bid Eligibility Status Banner -->
         @if (eligibility(); as elig) {
           @if (!elig.eligible) {
-            <div class="bz-banner bz-banner--warning mb-3">
-              <app-bz-icon name="shield" [size]="18" />
+            <div [class]="isInvitationClosed() ? 'bz-banner bz-banner--danger mb-3' : 'bz-banner bz-banner--warning mb-3'">
+              <app-bz-icon [name]="isInvitationClosed() ? 'lock' : 'shield'" [size]="18" />
               <div class="flex-between w-full">
                 <div>
                   <strong>{{ elig.title }}:</strong> {{ elig.reason }}
@@ -325,8 +329,8 @@
           }
         }
 
-        <!-- Addendum Pending Acknowledgment Alert Banner (visible in Stage 1 & Stage 2) -->
-        @if (inv.acknowledgedScopeVersion < inv.scopeVersion) {
+        <!-- Addendum Pending Acknowledgment Alert Banner (visible in Stage 1 & Stage 2 when active) -->
+        @if (inv.acknowledgedScopeVersion < inv.scopeVersion && !isInvitationClosed()) {
           <div class="bz-banner bz-banner--warning addendum-alert-banner mb-3">
             <app-bz-icon name="alert" [size]="18" />
             <div class="flex-between w-full">
@@ -534,6 +538,7 @@
               [isStale]="agreementsService.isAgreementStale()"
               [reviewedVersion]="agreementsService.reviewedVersion()"
               [canConfirm]="agreementsService.canContractorConfirm()"
+              [isUploadingDoc]="agreementsService.isUploadingDocument()"
               [isSubmittingConfirm]="agreementsService.isSubmittingConfirmation()"
               [isSubmittingReturn]="agreementsService.isSubmittingReturn()"
               [lastConfirmationReceipt]="agreementsService.lastConfirmationReceipt()"
@@ -542,6 +547,7 @@
               [errorMsg]="agreementsService.errorMsg()"
               [successMsg]="agreementsService.successMsg()"
               (inspectDocument)="handleInspectAgreementDoc($event)"
+              (uploadDocument)="handleUploadAgreementPdf($event)"
               (acknowledgeVersion)="handleAcknowledgeAgreementVersion($event)"
               (openConfirmModal)="openAgreementConfirmModal()"
               (returnForAmendment)="handleReturnForAmendment($event)"
@@ -1008,6 +1014,7 @@
     [title]="previewDoc()"
     [fileName]="previewDoc()"
     [fileAssetId]="previewDocAssetId()"
+    [downloadUrl]="agreementsService.activeAgreement()?.agreementDocumentUrl || ''"
     (close)="closeDocPreview()"
   />
 }

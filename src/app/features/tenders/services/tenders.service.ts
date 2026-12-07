@@ -281,7 +281,7 @@ export class TendersService {
       };
     }
 
-    // 3. Status checks
+    // 3. Terminal / Closed status checks
     if (tender.status === 'Declined') {
       return {
         eligible: false,
@@ -291,12 +291,12 @@ export class TendersService {
       };
     }
 
-    if (tender.status === 'Expired' || new Date(tender.expiresAt).getTime() < Date.now()) {
+    if (tender.status === 'NotSelected') {
       return {
         eligible: false,
-        code: 'EXPIRED',
-        title: 'Tender Window Expired',
-        reason: `The submission window for this tender closed on ${new Date(tender.expiresAt).toLocaleDateString()}.`,
+        code: 'NOT_SELECTED',
+        title: 'Tender Closed — Not Selected',
+        reason: 'The Project Owner selected another contractor and entered the Agreement stage. Your invitation and any quotation for this tender are automatically cancelled.',
       };
     }
 
@@ -304,8 +304,17 @@ export class TendersService {
       return {
         eligible: false,
         code: 'WITHDRAWN',
-        title: 'Invitation Inactive',
-        reason: 'The Project Owner has withdrawn or cancelled this tender solicitation.',
+        title: 'Invitation Cancelled',
+        reason: 'This tender invitation or quotation has been cancelled and can no longer be modified.',
+      };
+    }
+
+    if (tender.status === 'Expired' || new Date(tender.expiresAt).getTime() < Date.now()) {
+      return {
+        eligible: false,
+        code: 'EXPIRED',
+        title: 'Tender Window Expired',
+        reason: `The submission window for this tender closed on ${new Date(tender.expiresAt).toLocaleDateString()}.`,
       };
     }
 

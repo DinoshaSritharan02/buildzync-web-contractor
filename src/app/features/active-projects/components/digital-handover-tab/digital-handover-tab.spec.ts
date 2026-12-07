@@ -319,13 +319,12 @@ describe('DigitalHandoverTabComponent (M8-02 / CON-SCR-024)', () => {
     });
   });
 
-  describe('Simulate Owner Acceptance & Project Completion Gate', () => {
-    it('transitions package to Acknowledged on simulated Owner acceptance without mutating project status', () => {
-      component.openSimulateModal();
-      component.simulateDecision.set('Acknowledge');
-      fixture.detectChanges();
+  describe('Owner Acceptance & Project Completion Gate', () => {
+    it('does not expose client-side Simulate Owner button and renders server-side Acknowledged status cleanly', () => {
+      expect(fixture.nativeElement.textContent).not.toContain('Simulate Owner');
 
-      component.confirmSimulate();
+      const v2 = component.currentPackage()!;
+      handoverService.simulateOwnerDecision(v2.id, 'Acknowledge');
       fixture.detectChanges();
 
       expect(component.currentPackage()?.status).toBe('Acknowledged');

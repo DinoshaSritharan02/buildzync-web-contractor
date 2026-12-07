@@ -18,6 +18,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthContextService } from '../../core/auth/auth-context.service';
+import { ContractorProjectsService } from './contractor-projects.service';
 import {
   HandoverAsBuiltDrawing,
   HandoverChecklistCategory,
@@ -35,6 +36,7 @@ import {
 export class HandoverService {
   private readonly auth = inject(AuthContextService);
   private readonly http = inject(HttpClient, { optional: true });
+  private readonly projectsService = inject(ContractorProjectsService, { optional: true });
 
   // Reactive state
   readonly packages = signal<HandoverPackage[]>([]);
@@ -223,7 +225,24 @@ export class HandoverService {
       );
     }
 
+    // 5. Milestones completion gate
+    const projectMilestones =
+      this.projectsService?.milestones().filter((m) => m.projectId === pkg.projectId) ?? [];
+    const milestonesComplete =
+      projectMilestones.length > 0
+        ? projectMilestones.every(
+            (m) =>
+              m.status === 'QualityAccepted' ||
+              m.status === 'Completed' ||
+              (m.percentComplete ?? 0) >= 100,
+          )
+        : this.useFixturesOnly;
+    if (!milestonesComplete) {
+      missing.push('Milestones: All project milestones must be 100% completed & accepted before publication.');
+    }
+
     const isReady =
+      milestonesComplete &&
       checklistComplete &&
       warrantiesAttached &&
       asBuiltsAttached &&
@@ -237,7 +256,7 @@ export class HandoverService {
     return {
       isReady,
       missingRequiredItems: missing,
-      milestonesComplete: true, // Superstructure and finishing milestones verified
+      milestonesComplete,
       checklistComplete,
       warrantiesAttached,
       asBuiltsAttached,
@@ -629,7 +648,7 @@ export class HandoverService {
 
     this.packages.set(updatedList);
     this.selectedPackageId.set(newPackage.id);
-    this.syncHandoverAction(pkg.projectId, { action: 'startCorrection' });
+    this.syncHandoverAction(pkg.projectId, { action: 'openCorrection' });
 
     return { ok: true, data: newPackage };
   }

@@ -589,13 +589,10 @@ export class StaffService {
       return { ok: false, error: 'Mandatory audit reason must be at least 5 characters long.' };
     }
 
-    const asgn = this.assignments().find((a) => a.id === dto.assignmentId);
-    const targetId = asgn?.userId ?? dto.assignmentId;
-
     try {
       await firstValueFrom(
         this.http.post<{ ok: boolean }>(
-          `${this.apiBaseUrl()}/contractor/supervisors/${encodeURIComponent(targetId)}/revoke`,
+          `${this.apiBaseUrl()}/contractor/staff/assignments/${encodeURIComponent(dto.assignmentId)}/revoke`,
           { reason: trimmedReason },
           {
             headers: this.authHeaders(),

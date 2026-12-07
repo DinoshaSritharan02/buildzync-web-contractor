@@ -202,8 +202,22 @@ export class FinanceClaimsTabComponent implements OnInit {
     this.financeService.getQuotationBaselineTotal(this.projectId()),
   );
 
+  readonly approvedAddonsTotal = computed(() =>
+    this.financeService.getApprovedAddonsTotal(this.projectId()),
+  );
+
   readonly revisedContractValue = computed(() =>
     this.financeService.getRevisedContractValue(this.projectId()),
+  );
+
+  readonly totalDirectExpensesSpent = computed(() =>
+    this.financeService.getTotalActualSpent(this.projectId()),
+  );
+
+  readonly openPosCommitmentTotal = computed(
+    () =>
+      this.financeService.serverOpenPosCommitmentLkr() ??
+      (this.financeService.isLiveContext() ? 0 : 1450000),
   );
 
   readonly totalVerifiedReceived = computed(() =>

@@ -255,53 +255,38 @@
         </span>
       </div>
 
-      <div class="mat-item-card mat-item-card--featured">
-        <div class="flex-between mb-2">
-          <div>
-            <span class="trade-pill">{{ 'materials.sampleTradeFlooring' | t }}</span>
-            <strong class="item-title ml-2">{{ 'materials.sampleTitleTiles' | t }}</strong>
-            <div class="text-xs text-muted mt-1">{{ 'materials.sampleDueMeta' | t: { date: formatDate('2026-11-20') } }}</div>
-          </div>
-          <span class="task-chip chip--accepted">
-            <app-bz-icon name="check" [size]="12" /> {{ 'materials.sampleConfirmedChip' | t }}
-          </span>
-        </div>
-
-        <div class="mat-options-grid mb-3">
-          <div class="option-card chosen">
-            <div class="flex-between mb-1">
-              <strong class="text-xs font-bold option-title">{{ 'materials.sampleOptATitle' | t }}</strong>
-              <span class="bz-badge bz-badge--success text-2xs">{{ 'materials.sampleOwnerChosenBadge' | t }}</span>
+      @for (sel of ownerSelectionRequests(); track sel.id) {
+        <div class="mat-item-card mat-item-card--featured mb-3">
+          <div class="flex-between mb-2">
+            <div>
+              <span class="trade-pill">{{ sel.selectionCategory || sel.specification || 'Selection' }}</span>
+              <strong class="item-title ml-2">{{ sel.materialName }}</strong>
+              <div class="text-xs text-muted mt-1">{{ sel.needByDate }}</div>
             </div>
-            <p class="text-xs text-muted mb-2">{{ 'materials.sampleOptADesc' | t }}</p>
-            <span class="bz-badge text-2xs bg-slate-100 text-slate-700 font-semibold">{{ 'materials.sampleOptABadge' | t }}</span>
+            <span class="task-chip chip--accepted">
+              <app-bz-icon name="check" [size]="12" /> {{ sel.selectionStatus || sel.status }}
+            </span>
           </div>
 
-          <div class="option-card">
-            <div class="flex-between mb-1">
-              <strong class="text-xs font-bold option-title">{{ 'materials.sampleOptBTitle' | t }}</strong>
-            </div>
-            <p class="text-xs text-muted mb-2">{{ 'materials.sampleOptBDesc' | t }}</p>
-            <span class="bz-badge text-2xs bg-amber-50 text-amber-700 font-semibold border border-amber-200">+ LKR 450,000.00</span>
+          <div class="decision-footer pt-2 border-top flex-between">
+            <span class="text-xs text-emerald-700 font-semibold flex-row gap-1 items-center">
+              <app-bz-icon name="check-circle" [size]="14" />
+              <span>{{ sel.selectedOptionName || sel.pmDecisionNotes || 'Awaiting Owner selection sync' }}</span>
+            </span>
+            @if (isPm()) {
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                (click)="setFilter('pos')"
+              >
+                <app-bz-icon name="file" [size]="12" /> {{ 'materials.proceedStep3Btn' | t }}
+              </button>
+            }
           </div>
         </div>
-
-        <div class="decision-footer pt-2 border-top flex-between">
-          <span class="text-xs text-emerald-700 font-semibold flex-row gap-1 items-center">
-            <app-bz-icon name="check-circle" [size]="14" />
-            <span>{{ 'materials.ownerConfirmedReady' | t }}</span>
-          </span>
-          @if (isPm()) {
-            <button
-              type="button"
-              class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
-              (click)="setFilter('pos')"
-            >
-              <app-bz-icon name="file" [size]="12" /> {{ 'materials.proceedStep3Btn' | t }}
-            </button>
-          }
-        </div>
-      </div>
+      } @empty {
+        <div class="text-xs text-muted p-3">No pending Owner finish or material selections for this project.</div>
+      }
     </section>
   }
 

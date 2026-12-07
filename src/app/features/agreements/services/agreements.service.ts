@@ -1,8 +1,9 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, throwError } from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
+import { Observable, from, of, throwError } from 'rxjs';
+import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { AuthContextService } from '../../../core/auth/auth-context.service';
+import { FileStorageService } from '../../../shared/services/file-storage.service';
 import {
   AgreementDetailResponse,
   ContractorAgreementConfirmRequest,
@@ -21,12 +22,14 @@ import {
 export class AgreementsService {
   private readonly http = inject(HttpClient);
   private readonly authContext = inject(AuthContextService);
+  private readonly fileStorage = inject(FileStorageService, { optional: true });
 
   // Core Reactive Signals
   readonly activeAgreement = signal<AgreementDetailResponse | null>(null);
   readonly reviewedVersion = signal<number>(1);
   readonly latestServerVersion = signal<number>(1);
   readonly isLoading = signal<boolean>(false);
+  readonly isUploadingDocument = signal<boolean>(false);
   readonly isSubmittingConfirmation = signal<boolean>(false);
   readonly isSubmittingReturn = signal<boolean>(false);
   readonly errorMsg = signal<string | null>(null);
@@ -51,7 +54,12 @@ export class AgreementsService {
     if (ag.isActivated) return false;
     if (ag.contractorConfirmation.isConfirmed) return false;
     if (this.isAgreementStale()) return false;
-    if (ag.status === 'ReturnedForAmendment' || ag.status === 'Superseded') return false;
+    if (ag.status === 'ReturnedForAmendment' || ag.status === 'Superseded' || ag.status === 'Cancelled') return false;
+    const hasDoc = Boolean(
+      ag.hasUploadedDocument ??
+        (ag.agreementDocumentUrl && !String(ag.agreementDocumentUrl).startsWith('buildzync://')),
+    );
+    if (!hasDoc) return false;
     return true;
   });
 
@@ -170,8 +178,7 @@ export class AgreementsService {
       proposedEndDate: raw['proposedEndDate'] || '',
       retentionPercentage: Number(raw['retentionPercentage'] ?? 10),
       defectLiabilityMonths: Number(raw['defectLiabilityMonths'] ?? 12),
-      agreementDocumentName: raw['agreementDocumentName'] || 'Construction-Contract-Agreement.pdf',
-      agreementDocumentUrl: raw['agreementDocumentUrl'],
+      ...this.extractDocumentFields(raw),
       paymentScheduleSummary: Array.isArray(raw['paymentScheduleSummary']) ? raw['paymentScheduleSummary'] : [],
       contractorConfirmation: contractorConf,
       ownerConfirmation: ownerConf,
@@ -184,6 +191,111 @@ export class AgreementsService {
       updatedAt: raw['updatedAt'] || nowIso,
       amendmentHistory: Array.isArray(raw['amendmentHistory']) ? raw['amendmentHistory'] : [],
     };
+  }
+
+  private extractDocumentFields(raw: Record<string, any>): {
+    hasUploadedDocument: boolean;
+    agreementDocumentName: string | null;
+    agreementDocumentUrl: string | null;
+    agreementDocumentFileAssetId: string | null;
+    agreementDocumentSizeBytes: number | null;
+    agreementDocumentUploadedAt: string | null;
+  } {
+    const rawUrl = typeof raw['agreementDocumentUrl'] === 'string' ? raw['agreementDocumentUrl'].trim() : '';
+    const rawName = typeof raw['agreementDocumentName'] === 'string' ? raw['agreementDocumentName'].trim() : '';
+    const isRealUrl = !!rawUrl && !rawUrl.startsWith('buildzync://');
+    const explicitFlag = raw['hasUploadedDocument'];
+    const hasDoc = explicitFlag !== undefined ? Boolean(explicitFlag) : (isRealUrl && !!rawName);
+
+    let assetId = typeof raw['agreementDocumentFileAssetId'] === 'string'
+      ? raw['agreementDocumentFileAssetId'].trim()
+      : null;
+    if (!assetId && rawUrl) {
+      const m = /\/v1\/files\/([^/?#]+)\/download-url/i.exec(rawUrl);
+      if (m?.[1]) assetId = decodeURIComponent(m[1]);
+    }
+
+    return {
+      hasUploadedDocument: hasDoc,
+      agreementDocumentName: hasDoc ? (rawName || 'Agreement-Document.pdf') : null,
+      agreementDocumentUrl: hasDoc && rawUrl ? rawUrl : null,
+      agreementDocumentFileAssetId: hasDoc ? assetId : null,
+      agreementDocumentSizeBytes:
+        hasDoc && raw['agreementDocumentSizeBytes'] != null
+          ? Number(raw['agreementDocumentSizeBytes'])
+          : null,
+      agreementDocumentUploadedAt:
+        hasDoc && raw['agreementDocumentUploadedAt'] ? String(raw['agreementDocumentUploadedAt']) : null,
+    };
+  }
+
+  /**
+   * Upload formal Agreement PDF to Cloudflare R2 / Object Storage and attach it to Agreement.
+   */
+  uploadAgreementPdf(agreementId: string, file: File): Observable<{ success: boolean }> {
+    const ag = this.activeAgreement();
+    if (!ag) {
+      this.errorMsg.set('No active agreement found.');
+      return of({ success: false });
+    }
+
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      this.errorMsg.set('Please select a valid PDF document (.pdf).');
+      return of({ success: false });
+    }
+
+    if (!this.fileStorage?.canUploadOverHttp()) {
+      this.errorMsg.set('Authenticated file upload service is unavailable.');
+      return of({ success: false });
+    }
+
+    this.isUploadingDocument.set(true);
+    this.errorMsg.set(null);
+    this.successMsg.set(null);
+
+    const parsedRowVer = ag.rowVersion ? Number(String(ag.rowVersion).replace(/"/g, '').trim()) : undefined;
+
+    return from(
+      this.fileStorage.uploadFile(file, {
+        category: 'ProjectDocument',
+        projectId: ag.projectId || null,
+        accessClass: 'OwnerShared',
+      }),
+    ).pipe(
+      switchMap((uploaded) =>
+        this.http.post<Record<string, any>>(
+          `/v1/contractor/agreements/${encodeURIComponent(agreementId)}/document`,
+          {
+            fileAssetId: uploaded.fileAssetId,
+            fileName: uploaded.fileName || file.name,
+            expectedRowVersion: Number.isFinite(parsedRowVer) ? parsedRowVer : undefined,
+          },
+          { withCredentials: true },
+        ),
+      ),
+      map((raw) => {
+        const mapped = this.mapRawAgreement(raw, ag.tenderId, ag.projectId);
+        if (mapped) {
+          this.activeAgreement.set(mapped);
+          this.reviewedVersion.set(mapped.version);
+          this.latestServerVersion.set(mapped.version);
+        }
+        this.isUploadingDocument.set(false);
+        this.successMsg.set('Agreement PDF uploaded and sent to the Project Owner for review.');
+        return { success: true };
+      }),
+      catchError((httpErr) => {
+        this.isUploadingDocument.set(false);
+        this.errorMsg.set(
+          httpErr?.detail ||
+            httpErr?.error?.detail ||
+            httpErr?.message ||
+            'Failed to upload agreement PDF. Please try again.',
+        );
+        return of({ success: false });
+      }),
+    );
   }
 
   /**

@@ -160,7 +160,7 @@
 
         <div style="border-top: 1px solid var(--bz-border); padding-top: 10px; margin-top: 12px; text-align: center;">
           <a
-            routerLink="/contractor/notifications"
+            [routerLink]="authContext.isSupervisor() ? '/supervisor/notifications' : '/contractor/notifications'"
             class="bz-btn bz-btn-ghost bz-btn-sm"
             (click)="notifOpen.set(false)"
             style="font-size: 12px; color: var(--bz-orange); text-decoration: none;"

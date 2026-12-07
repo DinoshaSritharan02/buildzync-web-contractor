@@ -73,12 +73,12 @@ describe('Auth and Role Guards', () => {
     expect(result).toBe(true);
   });
 
-  it('roleGuard should redirect SiteSupervisor away from PM-only routes to /contractor/projects', () => {
+  it('roleGuard should redirect SiteSupervisor away from PM-only routes to /supervisor/dashboard', () => {
     authContext.setUser(supervisorUser);
     const guard = roleGuard([UserRole.ContractorPM]);
     const result = TestBed.runInInjectionContext(() => guard(dummyRoute, dummyState));
     expect(result instanceof UrlTree).toBe(true);
-    expect(router.serializeUrl(result as UrlTree)).toBe('/contractor/projects');
+    expect(router.serializeUrl(result as UrlTree)).toBe('/supervisor/dashboard');
   });
 
   it('roleGuard should allow SiteSupervisor on shared active-projects routes', () => {

@@ -31,7 +31,8 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
       providers: [
         TendersService,
         QuotationsService,
-        CompanyAiService,        AuthContextService,
+        CompanyAiService,
+        AuthContextService,
         CompanyProfileService,
         provideRouter([]),
         provideHttpClient(),
@@ -509,6 +510,38 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
       expect(ag?.status).toBe('ReturnedForAmendment');
       expect(ag?.amendmentHistory.length).toBe(1);
       expect(ag?.amendmentHistory[0].reason).toContain('adjusted retention percentage');
+    });
+
+    it('should lock non-selected contractor UI to read-only Stage 1 when Owner enters Agreement with another firm', () => {
+      const base = component.tendersService.allInvitations()[0];
+      const closedTender: ContractorTenderPackage = {
+        ...base,
+        id: 'inv_closed_rival',
+        status: 'NotSelected',
+      };
+      tendersService.hydrateForTesting([closedTender], 'inv_closed_rival');
+      quotationsService.hydrateForTesting(
+        {
+          inv_closed_rival: {
+            ...TEST_QUOTATIONS_STORE['inv_apex_lakeside'],
+            tenderId: 'inv_closed_rival',
+            status: 'Submitted',
+          },
+        },
+        {},
+        'inv_closed_rival',
+      );
+      component.selectInvitation('inv_closed_rival');
+      flushAgreements('inv_closed_rival');
+      fixture.detectChanges();
+
+      expect(component.isInvitationClosed()).toBe(true);
+      expect(component.lifecycleStage()).toBe(1);
+      expect(component.canAccessStep(2)).toBe(false);
+      expect(component.canAccessStep(3)).toBe(false);
+      const compiled = fixture.nativeElement as HTMLElement;
+      const dangerBanner = compiled.querySelector('.bz-banner--danger');
+      expect(dangerBanner?.textContent).toContain('Tender Closed — Not Selected');
     });
   });
 });

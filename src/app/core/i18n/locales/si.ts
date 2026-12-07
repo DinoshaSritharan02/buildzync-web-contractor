@@ -75,6 +75,8 @@ export const SI_TRANSLATIONS: DeepTranslationTree<typeof EN_TRANSLATIONS> = {
     statusDeclined: 'ප්‍රතික්ෂේප කළ',
     statusExpired: 'කල් ඉකුත් වූ',
     statusAwarded: 'ප්‍රදානය කළ',
+    statusNotSelected: 'තෝරා නොගත්',
+    statusCancelled: 'අවලංගු කළ',
     statusPaid: 'ගෙවූ',
     statusPartial: 'අර්ධ',
     statusDiscrepancy: 'වෙනස්කම',

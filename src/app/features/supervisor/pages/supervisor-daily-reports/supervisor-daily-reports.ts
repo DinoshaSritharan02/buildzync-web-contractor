@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -49,8 +50,10 @@ export class SupervisorDailyReportsComponent implements OnInit {
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly route = inject(ActivatedRoute);
   private readonly i18n = inject(I18nService);
+  private readonly http = inject(HttpClient, { optional: true });
 
   public readonly lockedProjectId = input<string | null>(null);
+  public readonly isTranscribingVoice = signal<boolean>(false);
 
   // Form Model
   public readonly selectedProjId = signal<string>('');
@@ -115,9 +118,7 @@ export class SupervisorDailyReportsComponent implements OnInit {
     }
 
     this.projectsService.loadProjects().subscribe((list) => {
-      const user = this.authService.currentUser();
-      const assignedIds = new Set(user?.assignedProjectIds || []);
-      const accessible = list.filter((p) => assignedIds.size === 0 || assignedIds.has(p.id));
+      const accessible = list.filter((p) => this.authService.hasProjectAccess(p.id));
       const pid = this.lockedProjectId() || this.selectedProjId() || accessible[0]?.id;
       if (pid && !this.selectedProjId()) {
         this.selectedProjId.set(pid);
@@ -145,6 +146,18 @@ export class SupervisorDailyReportsComponent implements OnInit {
     this.errorMessage.set(null);
     this.successMessage.set(null);
     this.checkAndRestoreDraft();
+  }
+
+  private computeDailyHeadcount(): number {
+    const pid = this.effectiveProjId();
+    const date = this.reportDate();
+    const marked = this.opsService
+      .attendance()
+      .filter((a) => a.projectId === pid && a.date === date);
+    if (marked.length > 0) {
+      return marked.filter((a) => a.status === 'Present' || a.status === 'HalfDay').length;
+    }
+    return this.opsService.workers().filter((w) => w.projectId === pid).length;
   }
 
   voicePlaceholder(): string {
@@ -188,13 +201,69 @@ export class SupervisorDailyReportsComponent implements OnInit {
     const text = this.voiceSpokenText().trim();
     if (!text) return;
 
-    // Simulate structured extraction decoupled from AI backend
+    // Populate structured draft synchronously, then enrich via backend AI when HTTP is live
+    this.applyLocalVoiceDraftFallback(text);
+
+    const projectId = this.effectiveProjId();
+    if (this.http && projectId && this.authService.isAuthenticated()) {
+      this.isTranscribingVoice.set(true);
+      this.http
+        .post<{
+          draft?: {
+            workCompletedSummary?: string;
+            quantitiesCompleted?: string;
+            weatherCondition?: string;
+            delayHours?: number;
+            labourHeadcount?: number;
+            materialsUsed?: string;
+          };
+          rawTranscript?: string;
+        }>(
+          `/v1/supervisor/projects/${encodeURIComponent(projectId)}/ai/daily-log-transcribe`,
+          {
+            voiceTranscript: text,
+            inputLocale: this.voiceLang(),
+            consentRecorded: true,
+          },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (res) => {
+            this.isTranscribingVoice.set(false);
+            const draft = res?.draft;
+            if (!draft) return;
+            const parsedWeather = (draft.weatherCondition === 'Heavy Rain' || draft.weatherCondition === 'Overcast' || draft.weatherCondition === 'Clear')
+              ? draft.weatherCondition
+              : (text.includes('மழை') || text.includes('rain') ? 'Heavy Rain' : 'Clear');
+            const parsed: ParsedVoiceDailyLog = {
+              workSummary: draft.workCompletedSummary || text,
+              quantitiesCompleted: draft.quantitiesCompleted || '',
+              weather: parsedWeather as WeatherCondition,
+              delayHours: Number(draft.delayHours ?? 0),
+              crewSummary: `${draft.labourHeadcount ?? this.computeDailyHeadcount()} Workers on site`,
+              materialsMentioned: draft.materialsUsed || '',
+              originalTranscript: res.rawTranscript || text,
+            };
+            this.workSummary.set(parsed.workSummary);
+            this.quantitiesCompleted.set(parsed.quantitiesCompleted);
+            this.weather.set(parsed.weather);
+            this.delayHours.set(parsed.delayHours);
+            this.lastParsedVoice.set(parsed);
+          },
+          error: () => {
+            this.isTranscribingVoice.set(false);
+          },
+        });
+    }
+  }
+
+  private applyLocalVoiceDraftFallback(text: string): void {
     const parsed: ParsedVoiceDailyLog = {
       workSummary: text,
       quantitiesCompleted: '8 Columns C1-C8 (Ready-Mix Grade 30)',
       weather: text.includes('மழை') || text.includes('rain') ? 'Heavy Rain' : 'Clear',
       delayHours: text.includes('delay') || text.includes('ප්‍රමාද') ? 2 : 0,
-      crewSummary: '14 Workers (4 Masons, 6 Steel Fixers, 4 Helpers)',
+      crewSummary: `${this.computeDailyHeadcount()} Workers on site`,
       materialsMentioned: 'Ready-Mix Concrete Grade 30, T16 Rebar, Formwork Plywood',
       originalTranscript: text,
     };
@@ -255,7 +324,7 @@ export class SupervisorDailyReportsComponent implements OnInit {
         constructionStage: this.constructionStage(),
         weather: this.weather(),
         delayHours: Number(this.delayHours()) || 0,
-        headcount: 14,
+        headcount: this.computeDailyHeadcount(),
         workSummary: summary,
         quantitiesCompleted:
           this.quantitiesCompleted().trim() || this.i18n.t('supReports.defaultQtyFallback'),

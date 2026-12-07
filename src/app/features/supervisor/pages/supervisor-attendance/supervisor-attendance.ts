@@ -145,9 +145,7 @@ export class SupervisorAttendanceComponent implements OnInit {
     }
 
     this.projectsService.loadProjects().subscribe((list) => {
-      const user = this.authService.currentUser();
-      const assignedIds = new Set(user?.assignedProjectIds || []);
-      const accessible = list.filter((p) => assignedIds.size === 0 || assignedIds.has(p.id));
+      const accessible = list.filter((p) => this.authService.hasProjectAccess(p.id));
       const pid = this.lockedProjectId() || this.selectedProjId() || accessible[0]?.id;
       if (pid && !this.selectedProjId()) {
         this.selectedProjId.set(pid);
