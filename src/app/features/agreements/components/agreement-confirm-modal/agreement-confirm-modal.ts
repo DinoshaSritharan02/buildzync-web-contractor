@@ -20,7 +20,7 @@ export class AgreementConfirmModalComponent {
   readonly agreement = input.required<AgreementDetailResponse>();
   readonly isSubmitting = input<boolean>(false);
   readonly errorMessage = input<string | null>(null);
-  readonly defaultSignatoryName = input<string>('Kamal Perera');
+  readonly defaultSignatoryName = input<string>('');
 
   readonly confirm = output<ContractorAgreementConfirmRequest>();
   readonly cancel = output<void>();

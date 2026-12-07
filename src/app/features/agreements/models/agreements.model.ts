@@ -12,7 +12,8 @@ export type AgreementStatus =
   | 'ActiveConfirmed'
   | 'Active'
   | 'ReturnedForAmendment'
-  | 'Superseded';
+  | 'Superseded'
+  | 'Cancelled';
 
 export interface PaymentMilestoneScheduleItem {
   milestoneNumber: number;
@@ -64,6 +65,8 @@ export interface AgreementDetailResponse {
   contractorConfirmation: PartyConfirmationRecord;
   ownerConfirmation: PartyConfirmationRecord;
   status: AgreementStatus;
+  fingerprint?: string;
+  rowVersion?: string;
   isActivated: boolean;
   unlockedSiteAddress?: string;
   createdAt: string;
@@ -74,6 +77,8 @@ export interface AgreementDetailResponse {
 export interface ContractorAgreementConfirmRequest {
   agreementId: string;
   expectedVersion: number;
+  expectedFingerprint?: string;
+  expectedRowVersion?: number;
   signatoryName: string;
   timestamp: string;
   legalAcknowledgment: boolean;
@@ -100,6 +105,7 @@ export interface AgreementActivationReceipt {
 export interface AgreementReturnRequest {
   reason: string;
   expectedVersion: number;
+  expectedRowVersion?: number;
 }
 
 /**

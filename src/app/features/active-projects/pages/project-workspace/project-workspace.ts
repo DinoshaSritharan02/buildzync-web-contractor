@@ -76,11 +76,16 @@ export class ProjectWorkspaceComponent implements OnInit, OnDestroy {
   public readonly loadError = this.projectsService.error;
   public readonly hasLoadedProject = computed<boolean>(() => {
     const pid = this.projectId();
-    return Boolean(this.projectsService.getProjectById(pid) ?? this.projectsService.projects()[0]);
+    const match = pid
+      ? this.projectsService.getProjectById(pid)
+      : this.projectsService.projects()[0];
+    return Boolean(match);
   });
   public readonly project = computed<Project>(() => {
     const pid = this.projectId();
-    const match = this.projectsService.getProjectById(pid) ?? this.projectsService.projects()[0];
+    const match = pid
+      ? this.projectsService.getProjectById(pid)
+      : this.projectsService.projects()[0];
     return (
       match ?? {
         id: pid,

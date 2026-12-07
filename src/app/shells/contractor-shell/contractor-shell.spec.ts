@@ -45,10 +45,10 @@ describe('ContractorShell', () => {
     expect(compiled.querySelector('.brand')?.textContent).toContain('BuildZync');
   });
 
-  it('should render all 6 PM navigation links for ContractorPM role', () => {
+  it('should render all 8 PM navigation links including Company Profile and Settings & Language', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const navLinks = compiled.querySelectorAll('.nav-item');
-    expect(navLinks.length).toBe(6);
+    expect(navLinks.length).toBe(8);
     const navText = compiled.querySelector('.bz-nav')?.textContent ?? '';
     expect(navText).toContain('Contractor Dashboard');
     expect(navText).toContain('Projects Portfolio');
@@ -56,6 +56,8 @@ describe('ContractorShell', () => {
     expect(navText).toContain('Company AI Vault');
     expect(navText).toContain('Staff Management');
     expect(navText).toContain('Clients');
+    expect(navText).toContain('Company Profile');
+    expect(navText).toContain('Settings & Language');
   });
 
   it('should restrict sidebar navigation for SiteSupervisor and hide PM commercial links', () => {
@@ -64,24 +66,37 @@ describe('ContractorShell', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     const navLinks = compiled.querySelectorAll('.nav-item');
-    expect(navLinks.length).toBe(2);
+    expect(navLinks.length).toBe(3);
 
     const navText = compiled.querySelector('.bz-nav')?.textContent ?? '';
     expect(navText).toContain('Supervisor Dashboard');
     expect(navText).toContain('Assigned Sites');
+    expect(navText).toContain('Settings & Language');
     expect(navText).not.toContain('Contractor Dashboard');
     expect(navText).not.toContain('Tenders & Direct Req');
     expect(navText).not.toContain('Company AI Vault');
     expect(navText).not.toContain('Staff Management');
     expect(navText).not.toContain('Clients');
+    expect(navText).not.toContain('Company Profile');
 
     expect(component.portalTitle()).toContain('Site Operations & Execution Portal');
   });
 
-  it('should display current user full name and role', () => {
+  it('should display current user full name in topbar pill without opening a dropdown on click', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.user-name')?.textContent).toContain('Kamal Perera (PM)');
-    expect(compiled.querySelector('.user-role')?.textContent).toContain('ContractorPM');
+    const profilePill = compiled.querySelector('.bz-icon-profile-btn') as HTMLElement | null;
+    expect(profilePill).toBeTruthy();
+    expect(compiled.querySelector('.bz-profile-name')?.textContent).toContain('Kamal Perera (PM)');
+    profilePill?.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.bz-profile-menu')).toBeNull();
+  });
+
+  it('should render Sign Out button in the sidebar footer when authenticated', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const signOutBtn = compiled.querySelector('.bz-sidebar-footer .bz-sidebar-signout-btn');
+    expect(signOutBtn).toBeTruthy();
+    expect(signOutBtn?.textContent).toContain('Sign Out');
   });
 
   it('should render organisation name in topbar title', () => {
@@ -114,7 +129,7 @@ describe('ContractorShell', () => {
     const compiled = prodFixture.nativeElement as HTMLElement;
     expect(prodComponent.notifications().length).toBe(0);
     expect(prodComponent.navItems().length).toBe(0);
-    expect(compiled.querySelector('.user-badge')).toBeNull();
+    expect(compiled.querySelector('.bz-sidebar-footer')).toBeNull();
     expect(compiled.textContent).not.toContain('PrimeBuild Construction Ltd');
     expect(compiled.querySelector('.bz-avatar-chip')?.textContent?.trim()).toBe('--');
   });
