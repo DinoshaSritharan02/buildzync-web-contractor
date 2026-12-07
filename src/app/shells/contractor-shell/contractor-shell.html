@@ -44,16 +44,17 @@
       }
     </nav>
 
-    <!-- Bottom User Badge -->
-    @if (authContext.currentUser(); as user) {
-      <div class="bz-sidebar-footer user-badge">
-        <div class="flex-row" style="gap: 10px; align-items: center;">
-          <span class="bz-avatar-chip orange">{{ userInitials() }}</span>
-          <div style="min-width: 0; flex: 1;">
-            <div class="user-name bz-footer-user-name">{{ user.fullName }}</div>
-            <div class="user-role bz-footer-user-role">{{ user.role }}</div>
-          </div>
-        </div>
+    <!-- Bottom Sign Out -->
+    @if (authContext.currentUser()) {
+      <div class="bz-sidebar-footer">
+        <button
+          type="button"
+          class="bz-sidebar-signout-btn"
+          (click)="signOut()"
+        >
+          <app-bz-icon name="logout" [size]="16" />
+          <span>{{ i18n.t('shell.menuSignOut') }}</span>
+        </button>
       </div>
     }
   </aside>
@@ -77,12 +78,12 @@
         </div>
       </div>
 
-      <div class="flex-row" style="gap: 8px; position: relative; align-items: center;" (click)="$event.stopPropagation()">
+      <div class="flex-row" style="gap: 8px; position: relative; align-items: center;">
         <!-- Notifications Bell -->
         <button
           type="button"
           class="bz-icon-notif-btn"
-          (click)="notifOpen.set(!notifOpen()); profileMenuOpen.set(false)"
+          (click)="notifOpen.set(!notifOpen())"
           [attr.aria-label]="i18n.t('shell.notificationsAria')"
           [title]="i18n.t('shell.notificationsTitle')"
         >
@@ -94,45 +95,14 @@
 
         <span class="bz-topbar-divider" aria-hidden="true"></span>
 
-        <!-- Profile Button -->
-        <button
-          type="button"
+        <!-- Profile Pill (display + hover only) -->
+        <div
           class="bz-icon-profile-btn"
-          (click)="profileMenuOpen.set(!profileMenuOpen()); notifOpen.set(false)"
-          [attr.aria-label]="i18n.t('shell.profileMenuAria')"
           [title]="authContext.currentUser()?.fullName || i18n.t('shell.profileTitle')"
         >
           <span class="bz-avatar-chip orange" style="width: 30px; height: 30px; font-size: 11px;">{{ userInitials() }}</span>
           <span class="bz-profile-name">{{ authContext.currentUser()?.fullName || i18n.t('shell.guestFallback') }}</span>
-        </button>
-
-        <!-- Profile Dropdown Menu -->
-        @if (profileMenuOpen()) {
-          <div class="bz-profile-menu" (click)="$event.stopPropagation()">
-            <div class="flex-row" style="gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--bz-border);">
-              <span class="bz-avatar-chip orange">{{ userInitials() }}</span>
-              <div style="min-width: 0;">
-                <div style="font-weight: 700; font-size: 13px; color: var(--bz-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                  {{ authContext.currentUser()?.fullName || i18n.t('shell.guestFallback') }}
-                </div>
-                <div class="text-xs text-muted">{{ roleBadgeLabel() }}</div>
-              </div>
-            </div>
-            <div style="display: grid; gap: 4px; padding-top: 8px;">
-              @if (authContext.isPM()) {
-                <a routerLink="/contractor/profile" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
-                  <app-bz-icon name="shield" [size]="15" /> {{ i18n.t('shell.menuCompanyProfile') }}
-                </a>
-              }
-              <a routerLink="/contractor/settings" class="bz-profile-item" (click)="profileMenuOpen.set(false)">
-                <app-bz-icon name="settings" [size]="15" /> {{ i18n.t('shell.menuSettingsLanguage') }}
-              </a>
-              <button type="button" class="bz-profile-item danger" (click)="signOut()">
-                <app-bz-icon name="logout" [size]="15" /> {{ i18n.t('shell.menuSignOut') }}
-              </button>
-            </div>
-          </div>
-        }
+        </div>
       </div>
     </header>
 
