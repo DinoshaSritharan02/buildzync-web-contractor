@@ -37,7 +37,7 @@ export function roleGuard(allowedRoles: readonly UserRole[]): CanActivateFn {
     }
 
     if (authContext.isSupervisor()) {
-      return router.createUrlTree(['/contractor/projects']);
+      return router.createUrlTree(['/supervisor/dashboard']);
     }
 
     if (authContext.isPM()) {

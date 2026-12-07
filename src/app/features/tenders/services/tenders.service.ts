@@ -109,7 +109,8 @@ export class TendersService {
             scopeVersion: raw.scopeVersion ?? 1,
             acknowledgedScopeVersion: raw.acknowledgedScopeVersion ?? 1,
             submissionWindowDays: raw.submissionWindowDays ?? 7,
-            acceptanceValidityDays: raw.acceptanceValidityDays ?? 14,
+            acceptanceValidityDays: raw.acceptanceValidityDays ?? raw.awardWindowDays ?? 14,
+            awardWindowDays: raw.awardWindowDays ?? raw.acceptanceValidityDays ?? 14,
             sentAt: raw.sentAt || new Date().toISOString(),
             expiresAt: raw.expiresAt || raw.submissionDeadline || new Date().toISOString(),
             awardClosesAt: raw.awardClosesAt || raw.submissionDeadline || new Date().toISOString(),
@@ -117,7 +118,7 @@ export class TendersService {
             ownerBudgetDisclosedLkr: raw.ownerBudgetDisclosedLkr ?? null,
             declineExplanation: raw.declineExplanation ?? undefined,
             addendumNotes: raw.addendumNotes || [],
-            coverImageUrl: raw.coverImageUrl || 'assets/images/phase1/contractor_cover.png',
+            coverImageUrl: raw.coverImageUrl || '',
             ownerName: raw.ownerName || 'Project Owner',
             ownerUserId: raw.ownerUserId || '',
             scope: raw.scope
@@ -159,7 +160,10 @@ export class TendersService {
     return this.http
       .post<CommandReceipt>(
         `/v1/contractor/tenders/${encodeURIComponent(tenderId)}/decline`,
-        { explanation: req.explanation.trim() },
+        {
+          reasonCode: req.reasonCode,
+          explanation: req.explanation.trim(),
+        },
         { withCredentials: true },
       )
       .pipe(
@@ -277,7 +281,7 @@ export class TendersService {
       };
     }
 
-    // 3. Status checks
+    // 3. Terminal / Closed status checks
     if (tender.status === 'Declined') {
       return {
         eligible: false,
@@ -287,12 +291,12 @@ export class TendersService {
       };
     }
 
-    if (tender.status === 'Expired' || new Date(tender.expiresAt).getTime() < Date.now()) {
+    if (tender.status === 'NotSelected') {
       return {
         eligible: false,
-        code: 'EXPIRED',
-        title: 'Tender Window Expired',
-        reason: `The submission window for this tender closed on ${new Date(tender.expiresAt).toLocaleDateString()}.`,
+        code: 'NOT_SELECTED',
+        title: 'Tender Closed — Not Selected',
+        reason: 'The Project Owner selected another contractor and entered the Agreement stage. Your invitation and any quotation for this tender are automatically cancelled.',
       };
     }
 
@@ -300,8 +304,17 @@ export class TendersService {
       return {
         eligible: false,
         code: 'WITHDRAWN',
-        title: 'Invitation Inactive',
-        reason: 'The Project Owner has withdrawn or cancelled this tender solicitation.',
+        title: 'Invitation Cancelled',
+        reason: 'This tender invitation or quotation has been cancelled and can no longer be modified.',
+      };
+    }
+
+    if (tender.status === 'Expired' || new Date(tender.expiresAt).getTime() < Date.now()) {
+      return {
+        eligible: false,
+        code: 'EXPIRED',
+        title: 'Tender Window Expired',
+        reason: `The submission window for this tender closed on ${new Date(tender.expiresAt).toLocaleDateString()}.`,
       };
     }
 

@@ -33,19 +33,6 @@
         </div>
       }
 
-      <!-- Simulate Owner Actions (Dev / Testing) -->
-      @if (isPm()) {
-        <button
-          type="button"
-          class="bz-btn bz-btn-outline bz-btn-sm"
-          (click)="openSimulateModal()"
-          [title]="'handover.simulateTitle' | t"
-        >
-          <app-bz-icon name="tool" [size]="14" />
-          <span>{{ 'handover.simulateBtn' | t }}</span>
-        </button>
-      }
-
       <!-- Publish Handover CTA Button (PM Only) -->
       @if (isPm() && currentPackage()?.status !== 'Acknowledged') {
         <button
@@ -969,71 +956,6 @@
       <div class="bz-modal-footer flex-row" style="justify-content: flex-end;">
         <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="closePreviewModal()">
           {{ 'handover.close' | t }}
-        </button>
-      </div>
-    </div>
-  </div>
-}
-
-<!-- 5. SIMULATE OWNER DECISION MODAL (Dev / Testing) -->
-@if (showSimulateModal()) {
-  <div class="bz-modal-backdrop" (click)="closeSimulateModal()">
-    <div class="bz-modal" (click)="$event.stopPropagation()">
-      <div class="bz-modal-header flex-between">
-        <h4 class="bz-modal-title">{{ 'handover.simulateModalTitle' | t }}</h4>
-        <button type="button" class="bz-btn-close" (click)="closeSimulateModal()">✕</button>
-      </div>
-
-      <div class="bz-modal-body">
-        <p class="text-xs text-muted mb-3">
-          {{ 'handover.simulateModalSub' | t }}
-        </p>
-
-        <div class="form-group mb-3">
-          <label class="form-label text-xs">{{ 'handover.simDecisionLbl' | t }}</label>
-          <div class="flex-row" style="gap: 16px;">
-            <label class="radio-label text-xs">
-              <input
-                type="radio"
-                name="decision"
-                value="Acknowledge"
-                [ngModel]="simulateDecision()"
-                (ngModelChange)="simulateDecision.set($event)"
-              />
-              {{ 'handover.simAckOption' | t }}
-            </label>
-            <label class="radio-label text-xs">
-              <input
-                type="radio"
-                name="decision"
-                value="Return"
-                [ngModel]="simulateDecision()"
-                (ngModelChange)="simulateDecision.set($event)"
-              />
-              {{ 'handover.simReturnOption' | t }}
-            </label>
-          </div>
-        </div>
-
-        @if (simulateDecision() === 'Return') {
-          <div class="form-group mb-3">
-            <label class="form-label text-xs">{{ 'handover.simReturnReasonLbl' | t }}</label>
-            <textarea
-              class="bz-textarea"
-              rows="3"
-              [ngModel]="simulateReason()"
-              (ngModelChange)="simulateReason.set($event)"
-            ></textarea>
-          </div>
-        }
-      </div>
-
-      <div class="bz-modal-footer flex-row" style="gap: 8px; justify-content: flex-end;">
-        <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="closeSimulateModal()">
-          {{ 'handover.cancel' | t }}
-        </button>
-        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="confirmSimulate()">
-          {{ 'handover.simulateBtn' | t }}
         </button>
       </div>
     </div>

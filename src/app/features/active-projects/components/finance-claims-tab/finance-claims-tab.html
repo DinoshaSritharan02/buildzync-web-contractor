@@ -39,7 +39,7 @@
         </div>
         <div class="fin-kpi-sub">
           {{ 'finance.baseLabel' | t }} <strong>{{ formatMoney(quotationBaselineTotal()) }}</strong> &middot; {{ 'finance.addOnsLabel' | t }}
-          <strong style="color: #c4b5fd;">+{{ formatMoney(300000) }}</strong>
+          <strong style="color: #c4b5fd;">+{{ formatMoney(approvedAddonsTotal()) }}</strong>
         </div>
       </div>
 
@@ -76,8 +76,8 @@
           {{ formatMoney(totalActualAndAccruedCost()) }}
         </div>
         <div class="fin-kpi-sub" style="color: #fde68a;">
-          {{ 'finance.spentLabel' | t }} <strong>{{ formatMoney(expenses().length > 0 ? 3310000 : 0) }}</strong> &middot; {{ 'finance.accruedLabel' | t }}
-          <strong>{{ formatMoney(totalSalaryPoolAccrued() + 1450000) }}</strong>
+          {{ 'finance.spentLabel' | t }} <strong>{{ formatMoney(totalDirectExpensesSpent()) }}</strong> &middot; {{ 'finance.accruedLabel' | t }}
+          <strong>{{ formatMoney(totalSalaryPoolAccrued() + openPosCommitmentTotal()) }}</strong>
         </div>
       </div>
 

@@ -104,6 +104,14 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           }
         }
 
+        if (error.status === 403 && !isOnAuthRoute) {
+          const code = (apiError.code || '').toLowerCase();
+          const msg = (apiError.detail || apiError.title || '').toLowerCase();
+          if (code.includes('suspend') || msg.includes('account suspended') || msg.includes('organisation suspended')) {
+            void router.navigate(['/restricted/suspended']);
+          }
+        }
+
         return throwError(() => apiError);
       }
 

@@ -74,12 +74,14 @@ interface ApiCreateInvitationResponse {
   supervisor?: ApiSupervisorDto | null;
   assignments?: ApiStaffAssignmentDto[];
   error?: string | null;
+  activationUrl?: string | null;
 }
 
 interface ApiResendInvitationResponse {
   ok: boolean;
   supervisor?: ApiSupervisorDto | null;
   error?: string | null;
+  activationUrl?: string | null;
 }
 
 @Injectable({
@@ -454,7 +456,7 @@ export class StaffService {
    */
   async registerSupervisorAsync(
     dto: RegisterSupervisorDto,
-  ): Promise<StaffOpResult<{ supervisor: SupervisorAccount; token: string; deliveryStatus: 'Delivered' }>> {
+  ): Promise<StaffOpResult<{ supervisor: SupervisorAccount; token: string; deliveryStatus: 'Delivered'; activationUrl?: string }>> {
     if (!this.http) {
       return this.registerSupervisor(dto);
     }
@@ -510,6 +512,7 @@ export class StaffService {
           supervisor: mapped,
           token: 'emailed',
           deliveryStatus: 'Delivered',
+          activationUrl: resp.activationUrl ?? undefined,
         },
       };
     } catch (err) {
@@ -525,7 +528,7 @@ export class StaffService {
    */
   async resendInvitationAsync(
     supervisorId: string,
-  ): Promise<StaffOpResult<{ deliveryStatus: 'Delivered'; message: string }>> {
+  ): Promise<StaffOpResult<{ deliveryStatus: 'Delivered'; message: string; activationUrl?: string }>> {
     if (!this.http) {
       return this.resendInvitation(supervisorId);
     }
@@ -558,6 +561,7 @@ export class StaffService {
         data: {
           deliveryStatus: 'Delivered',
           message: `Secure activation invitation resent to ${mapped.email}.`,
+          activationUrl: resp.activationUrl ?? undefined,
         },
       };
     } catch (err) {
@@ -585,13 +589,10 @@ export class StaffService {
       return { ok: false, error: 'Mandatory audit reason must be at least 5 characters long.' };
     }
 
-    const asgn = this.assignments().find((a) => a.id === dto.assignmentId);
-    const targetId = asgn?.userId ?? dto.assignmentId;
-
     try {
       await firstValueFrom(
         this.http.post<{ ok: boolean }>(
-          `${this.apiBaseUrl()}/contractor/supervisors/${encodeURIComponent(targetId)}/revoke`,
+          `${this.apiBaseUrl()}/contractor/staff/assignments/${encodeURIComponent(dto.assignmentId)}/revoke`,
           { reason: trimmedReason },
           {
             headers: this.authHeaders(),

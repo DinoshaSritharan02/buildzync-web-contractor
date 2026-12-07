@@ -586,7 +586,10 @@ export class AuthService {
       );
       if (res.ok && res.session) {
         this.authContext.setSession(res.session);
-        return { ok: true, redirectTo: res.redirectTo || '/contractor/projects' };
+        const isSup =
+          res.session.user?.role === UserRole.SiteSupervisor ||
+          res.session.user?.role === UserRole.SiteEngineer;
+        return { ok: true, redirectTo: res.redirectTo || (isSup ? '/supervisor/dashboard' : '/contractor/projects') };
       }
       return { ok: res.ok, redirectTo: res.redirectTo, error: res.error };
     } catch {
@@ -634,7 +637,10 @@ export class AuthService {
       );
       if (res.ok && res.session) {
         this.authContext.setSession(res.session);
-        return { ...res, redirectTo: res.redirectTo || '/contractor/projects' };
+        const isSup =
+          res.session.user?.role === UserRole.SiteSupervisor ||
+          res.session.user?.role === UserRole.SiteEngineer;
+        return { ...res, redirectTo: res.redirectTo || (isSup ? '/supervisor/dashboard' : '/contractor/projects') };
       }
       return res;
     } catch {

@@ -17,6 +17,8 @@ describe('CompanyVerificationComponent (CON-SCR-010)', () => {
   let httpTesting: HttpTestingController;
 
   beforeEach(async () => {
+    sessionStorage.clear();
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [CompanyVerificationComponent],
       providers: [
@@ -50,6 +52,8 @@ describe('CompanyVerificationComponent (CON-SCR-010)', () => {
 
   afterEach(() => {
     httpTesting.verify();
+    sessionStorage.clear();
+    localStorage.clear();
   });
 
   it('should create the CompanyVerificationComponent', () => {

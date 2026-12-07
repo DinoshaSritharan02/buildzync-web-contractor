@@ -75,6 +75,8 @@ export const TA_TRANSLATIONS: DeepTranslationTree<typeof EN_TRANSLATIONS> = {
     statusDeclined: 'மறுக்கப்பட்டது',
     statusExpired: 'காலாவதியானது',
     statusAwarded: 'வழங்கப்பட்டது',
+    statusNotSelected: 'தேர்வு செய்யப்படவில்லை',
+    statusCancelled: 'ரத்து செய்யப்பட்டது',
     statusPaid: 'செலுத்தப்பட்டது',
     statusPartial: 'பகுதி',
     statusDiscrepancy: 'வேறுபாடு',

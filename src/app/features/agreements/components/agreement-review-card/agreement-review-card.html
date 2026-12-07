@@ -48,10 +48,14 @@
       </div>
     </div>
 
-    <div>
-      <app-status-badge
-        [status]="agreement().isActivated ? 'Active' : (agreement().status === 'ReturnedForAmendment' ? 'Rejected' : 'AgreementPending')"
-      />
+    <div class="flex-row gap-2 align-center">
+      @if (agreement().isActivated) {
+        <span class="bz-badge bz-badge--success">Active Project</span>
+      } @else if (hasDocument()) {
+        <span class="bz-badge bz-badge--info">Sent to Owner</span>
+      } @else {
+        <span class="bz-badge bz-badge--warning">Upload Agreement PDF</span>
+      }
     </div>
   </div>
 
@@ -119,7 +123,7 @@
           <button
             type="button"
             class="bz-btn bz-btn-secondary bz-btn-sm"
-            (click)="inspectDocument.emit(agreement().agreementDocumentName)"
+            (click)="inspectDocument.emit(resolvedDocName())"
           >
             <app-bz-icon name="file" [size]="14" /> {{ 'agreements.inspectVersionBtn' | t: { ver: agreement().version } }}
           </button>
@@ -152,7 +156,7 @@
           <button
             type="button"
             class="bz-btn bz-btn-secondary bz-btn-sm"
-            (click)="inspectDocument.emit(agreement().agreementDocumentName)"
+            (click)="inspectDocument.emit(resolvedDocName())"
           >
             {{ 'agreements.inspectDocVersionBtn' | t: { ver: diag.authoritativeVersion } }}
           </button>
@@ -288,116 +292,147 @@
     }
   </div>
 
-  <!-- Primary Action Controls -->
-  <div class="flex-row flex-wrap gap-2 align-center">
-    <!-- PDF Preview Button -->
-    <button
-      type="button"
-      class="bz-btn bz-btn-secondary bz-btn-sm"
-      (click)="inspectDocument.emit(agreement().agreementDocumentName)"
-    >
-      <app-bz-icon name="file" [size]="14" />
-      {{ 'agreements.inspectDocBtn' | t: { name: agreement().agreementDocumentName } }}
-    </button>
+  <!-- Formal Agreement PDF Document Section -->
+  <div class="ag-doc-panel mb-3">
+    <div class="flex-between align-center flex-wrap gap-2 mb-2">
+      <div class="text-xs font-bold text-navy">Formal Contract Agreement (PDF)</div>
+      @if (hasDocument()) {
+        <span class="bz-badge bz-badge--success">PDF Uploaded</span>
+      } @else {
+        <span class="bz-badge bz-badge--warning">PDF Required</span>
+      }
+    </div>
 
-    <!-- Contractor Confirmation Button -->
-    @if (!agreement().isActivated && !agreement().contractorConfirmation.isConfirmed && agreement().status !== 'ReturnedForAmendment') {
-      <button
-        type="button"
-        class="bz-btn bz-btn-primary bz-btn-sm confirm-agreement-btn"
-        [disabled]="!canConfirm() || isSubmittingConfirm()"
-        (click)="openConfirmModal.emit()"
-      >
-        <app-bz-icon name="check" [size]="14" />
-        @if (isSubmittingConfirm()) {
-          {{ 'agreements.recordingConfirmation' | t }}
-        } @else if (agreement().ownerConfirmation.isConfirmed) {
-          {{ 'agreements.confirmActivateBtn' | t }}
-        } @else {
-          {{ 'agreements.confirmMySideBtn' | t }}
-        }
-      </button>
-
-      <button
-        type="button"
-        class="bz-btn bz-btn-danger-outline bz-btn-sm"
-        (click)="toggleReturnPanel()"
-      >
-        {{ 'agreements.returnAmendmentBtn' | t }}
-      </button>
+    @if (hasDocument() && !isReplacingDoc()) {
+      <div class="flex-between align-center flex-wrap gap-2">
+        <div class="flex-row align-center gap-2">
+          <app-bz-icon name="file" [size]="18" />
+          <div>
+            <div class="text-xs font-bold text-navy">{{ resolvedDocName() }}</div>
+            <div class="text-xs text-muted">
+              {{ formatFileSize(agreement().agreementDocumentSizeBytes) }}
+              @if (agreement().agreementDocumentUploadedAt) {
+                &middot; Uploaded {{ formatDt(agreement().agreementDocumentUploadedAt) }}
+              }
+            </div>
+          </div>
+        </div>
+        <div class="flex-row flex-wrap gap-2">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            (click)="inspectDocument.emit(resolvedDocName())"
+          >
+            <app-bz-icon name="file" [size]="14" />
+            {{ 'agreements.inspectDocBtn' | t: { name: resolvedDocName() } }}
+          </button>
+          @if (!agreement().isActivated && agreement().status !== 'Cancelled') {
+            <button
+              type="button"
+              class="bz-btn bz-btn-secondary bz-btn-sm"
+              [disabled]="isUploadingDoc()"
+              (click)="toggleReplaceDoc()"
+            >
+              Replace PDF
+            </button>
+          }
+        </div>
+      </div>
     }
 
-    <!-- If already confirmed by Contractor but Owner still pending -->
-    @if (!agreement().isActivated && agreement().contractorConfirmation.isConfirmed) {
-      <span class="text-xs text-muted flex-row gap-1 align-center">
-        <app-bz-icon name="check" [size]="14" />
-        {{ 'agreements.signedByAwaitingOwner' | t: { name: agreement().contractorConfirmation.confirmedBy ?? '', date: formatDt(agreement().contractorConfirmation.confirmedAt) } }}
-      </span>
+    @if (!hasDocument() || isReplacingDoc()) {
+      <div class="ag-upload-drop">
+        <div class="text-xs text-secondary">
+          Upload the signed/formal construction agreement PDF for <strong>{{ agreement().projectTitle }}</strong> so the Project Owner can download, review, and accept it.
+        </div>
+        <input
+          #pdfPicker
+          type="file"
+          accept=".pdf,application/pdf"
+          class="ag-pdf-file-input"
+          (change)="onPdfFileSelected($event)"
+        />
+        <div class="ag-upload-row">
+          <div class="flex-row align-center flex-wrap gap-2">
+            <button
+              type="button"
+              class="bz-btn bz-btn-secondary bz-btn-sm"
+              [disabled]="isUploadingDoc()"
+              (click)="pdfPicker.click()"
+            >
+              Choose PDF File
+            </button>
+            @if (selectedPdfFile(); as picked) {
+              <span class="ag-file-chip">
+                <app-bz-icon name="file" [size]="13" />
+                {{ picked.name }} ({{ formatFileSize(picked.size) }})
+              </span>
+            }
+          </div>
+          <div class="flex-row gap-2">
+            @if (isReplacingDoc()) {
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                [disabled]="isUploadingDoc()"
+                (click)="toggleReplaceDoc()"
+              >
+                Cancel
+              </button>
+            }
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm upload-agreement-pdf-btn"
+              [disabled]="!selectedPdfFile() || isUploadingDoc()"
+              (click)="submitSelectedPdf()"
+            >
+              {{ isUploadingDoc() ? 'Uploading PDF...' : 'Upload & Send Agreement PDF' }}
+            </button>
+          </div>
+        </div>
+        @if (localDocError(); as docErr) {
+          <div class="text-xs text-danger">{{ docErr }}</div>
+        }
+      </div>
     }
   </div>
 
-  <!-- Return for Amendment Form Panel -->
-  @if (isReturningOpen() && !agreement().isActivated) {
-    <div class="return-amendment-panel mt-3">
-      <div class="text-xs font-bold text-navy mb-1">
-        {{ 'agreements.returnPanelTitle' | t }}
+  <!-- Stage Guidance Notice -->
+  @if (!agreement().isActivated && agreement().status !== 'Cancelled') {
+    @if (!hasDocument()) {
+      <div class="ag-flow-hint mb-3">
+        <app-bz-icon name="clock" [size]="16" />
+        <div>
+          <strong>Step 1:</strong> Upload your Agreement PDF and click <strong>Upload &amp; Send Agreement PDF</strong>. The Project Owner will review it and activate the project.
+        </div>
       </div>
-      <div class="text-xs text-muted mb-2">
-        {{ 'agreements.returnPanelSub' | t }}
+    } @else if (!agreement().ownerConfirmation.isConfirmed) {
+      <div class="ag-flow-hint is-ready mb-3">
+        <app-bz-icon name="check" [size]="16" />
+        <div>
+          <strong>Agreement PDF Sent to Owner:</strong> Waiting for <strong>{{ agreement().ownerName }}</strong> to review, confirm, and activate the project.
+        </div>
       </div>
-
-      <div class="flex-row gap-2">
-        <input
-          class="bz-input"
-          style="flex: 1;"
-          [(ngModel)]="amendmentReason"
-          [placeholder]="'agreements.returnPlaceholder' | t"
-          (keydown.enter)="submitReturn()"
-        />
-        <button
-          type="button"
-          class="bz-btn bz-btn-danger bz-btn-sm"
-          [disabled]="amendmentReason.trim().length < 5 || isSubmittingReturn()"
-          (click)="submitReturn()"
-        >
-          {{ isSubmittingReturn() ? ('agreements.sending' | t) : ('agreements.sendBackRevisionBtn' | t) }}
-        </button>
-        <button
-          type="button"
-          class="bz-btn bz-btn-secondary bz-btn-sm"
-          (click)="toggleReturnPanel()"
-        >
-          {{ 'agreements.cancel' | t }}
-        </button>
-      </div>
-    </div>
+    }
   }
 
-  <!-- Historical Amendment History (if any) -->
-  @if (agreement().amendmentHistory.length > 0) {
-    <div class="amendment-history-wrapper mt-3">
-      <button
-        type="button"
-        class="text-xs font-bold text-muted flex-row gap-1 align-center terms-toggle-btn"
-        (click)="toggleHistory()"
-      >
-        <span>{{ 'agreements.amendmentHistoryBtn' | t: { count: agreement().amendmentHistory.length } }}</span>
-        <span class="toggle-indicator">{{ isHistoryExpanded() ? '▲' : '▼' }}</span>
-      </button>
+  <!-- Error / Success Feedback -->
+  @if (errorMsg(); as err) {
+    <div class="bz-banner bz-banner--danger mb-3 text-xs">{{ err }}</div>
+  }
+  @if (successMsg(); as ok) {
+    <div class="bz-banner bz-banner--success mb-3 text-xs">{{ ok }}</div>
+  }
 
-      @if (isHistoryExpanded()) {
-        <div class="amendment-items mt-2">
-          @for (amd of agreement().amendmentHistory; track amd.amendmentId) {
-            <div class="amendment-item text-xs p-2 mb-1">
-              <div class="flex-between mb-1">
-                <strong>{{ amd.requestedBy }} &middot; v{{ amd.version }}</strong>
-                <span class="text-muted">{{ formatDt(amd.requestedAt) }}</span>
-              </div>
-              <div class="text-secondary">{{ amd.reason }}</div>
-            </div>
-          }
+  @if (agreement().status === 'Cancelled') {
+    <div class="bz-banner bz-banner--danger w-full mt-2">
+      <app-bz-icon name="x" [size]="16" />
+      <div class="w-full">
+        <strong>Award Cancelled</strong>
+        <div class="text-xs mt-1">
+          This agreement is closed.
         </div>
-      }
+      </div>
     </div>
   }
 </div>

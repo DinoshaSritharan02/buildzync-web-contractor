@@ -10,6 +10,7 @@ import { StatusBadgeComponent } from '../../../../shared/components/status-badge
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { Project, ProjectTask, SupervisorSiteSummary } from '../../../../shared/models/project.model';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { ProcurementService } from '../../../../shared/services/procurement.service';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
 
 @Component({
@@ -31,6 +32,7 @@ export class SupervisorDashboardComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly opsService = inject(SupervisorOperationsService);
+  private readonly procurementService = inject(ProcurementService);
   private readonly router = inject(Router);
 
   public readonly tasks = this.opsService.tasks;
@@ -53,12 +55,16 @@ export class SupervisorDashboardComponent implements OnInit {
     const pids = new Set(sites.map((s) => s.id));
     const scopedTasks = this.tasks().filter((t) => pids.has(t.projectId));
     const attendance = this.opsService.attendance();
+    const pendingDeliveries = this.procurementService
+      .purchaseOrders()
+      .filter((po) => pids.has(po.projectId) && (po.status === 'IssuedExternal' || po.status === 'PartiallyDelivered'))
+      .length;
     return {
       assignedSitesCount: sites.length,
       openTasksCount: scopedTasks.filter((t) => t.status !== 'Completed').length,
       todayAttendanceCheckedIn: attendance.filter((a) => a.status === 'Present' || a.status === 'HalfDay').length,
       todayAttendanceTotal: Math.max(attendance.length, this.opsService.workers().length),
-      gateDeliveriesPending: 0,
+      gateDeliveriesPending: pendingDeliveries,
     };
   });
 
@@ -71,6 +77,7 @@ export class SupervisorDashboardComponent implements OnInit {
       const firstSite = list.find((p) => this.auth.hasProjectAccess(p.id));
       if (firstSite) {
         this.opsService.loadProjectOperations(firstSite.id);
+        this.procurementService.loadProjectProcurement(firstSite.id);
       }
     });
   }
@@ -83,18 +90,8 @@ export class SupervisorDashboardComponent implements OnInit {
   });
 
   public acknowledgeTask(taskId: string): void {
-    this.tasks.update((list) =>
-      list.map((t) => {
-        if (t.id === taskId) {
-          return {
-            ...t,
-            status: 'InProgress' as const,
-            acknowledgedAt: new Date().toISOString(),
-          };
-        }
-        return t;
-      }),
-    );
+    const actorName = this.currentUser()?.fullName || 'Site Supervisor';
+    this.opsService.acknowledgeTask(taskId, actorName);
   }
 
   public openSite(projectId: string): void {

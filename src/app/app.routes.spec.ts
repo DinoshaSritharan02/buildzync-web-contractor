@@ -44,19 +44,19 @@ describe('App Routing Smoke Tests', () => {
     expect(location.path()).toBe('/auth');
   });
 
-  it('should redirect SiteSupervisor from PM commercial routes to "/contractor/projects"', async () => {
+  it('should redirect SiteSupervisor from PM commercial routes to "/supervisor/dashboard"', async () => {
     authContext.setUser(TEST_SUPERVISOR_USER);
     await router.navigate(['/contractor/tenders']);
-    expect(location.path()).toBe('/contractor/projects');
+    expect(location.path()).toBe('/supervisor/dashboard');
 
     await router.navigate(['/contractor/clients']);
-    expect(location.path()).toBe('/contractor/projects');
+    expect(location.path()).toBe('/supervisor/dashboard');
 
     await router.navigate(['/contractor/ai-vault']);
-    expect(location.path()).toBe('/contractor/projects');
+    expect(location.path()).toBe('/supervisor/dashboard');
 
     await router.navigate(['/contractor']);
-    expect(location.path()).toBe('/contractor/projects');
+    expect(location.path()).toBe('/supervisor/dashboard');
   });
 
   it('should navigate to "/contractor/clients" and "/contractor/ai-vault" for ContractorPM', async () => {

@@ -88,7 +88,7 @@ describe('AgreementReviewCardComponent (M3-04)', () => {
     expect(el.textContent).toContain('Pending'); // Contractor pending
   });
 
-  it('should display stale version warning and disable confirm button when isStale is true', () => {
+  it('should display stale version warning and acknowledge terms button when isStale is true', () => {
     fixture.componentRef.setInput('isStale', true);
     fixture.componentRef.setInput('reviewedVersion', 1);
     fixture.componentRef.setInput('canConfirm', false);
@@ -97,25 +97,22 @@ describe('AgreementReviewCardComponent (M3-04)', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('Agreement Version Mismatch (Review Required)');
     expect(el.textContent).toContain('Acknowledge Terms');
-
-    const confirmBtn = el.querySelector('.confirm-agreement-btn') as HTMLButtonElement;
-    expect(confirmBtn).toBeTruthy();
-    expect(confirmBtn.disabled).toBe(true);
   });
 
-  it('should emit openConfirmModal when confirm button is clicked', () => {
-    let modalOpened = false;
-    component.openConfirmModal.subscribe(() => {
-      modalOpened = true;
+  it('should emit inspectDocument when PDF preview button is clicked', () => {
+    let inspectedName = '';
+    component.inspectDocument.subscribe((name) => {
+      inspectedName = name;
     });
 
     const el: HTMLElement = fixture.nativeElement;
-    const confirmBtn = el.querySelector('.confirm-agreement-btn') as HTMLButtonElement;
-    expect(confirmBtn).toBeTruthy();
-    expect(confirmBtn.disabled).toBe(false);
+    const inspectBtn = Array.from(el.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('CIDA-Standard-Agreement-Lake-v1.pdf'),
+    ) as HTMLButtonElement;
+    expect(inspectBtn).toBeTruthy();
 
-    confirmBtn.click();
-    expect(modalOpened).toBe(true);
+    inspectBtn.click();
+    expect(inspectedName).toBe('CIDA-Standard-Agreement-Lake-v1.pdf');
   });
 
   it('should display client-side local validation diagnostic notice when present', () => {
@@ -182,47 +179,32 @@ describe('AgreementReviewCardComponent (M3-04)', () => {
     expect(el.textContent).toContain('ACTIVE (Unlocked)');
   });
 
-  it('should validate and emit returnForAmendment only with >= 5 chars explanation', () => {
-    let returnedReason = '';
-    component.returnForAmendment.subscribe((r) => {
-      returnedReason = r;
-    });
-
-    // Open panel
-    component.toggleReturnPanel();
-    fixture.detectChanges();
-
-    component.amendmentReason = 'bad';
-    component.submitReturn();
-    expect(returnedReason).toBe(''); // Not emitted because length < 5
-
-    component.amendmentReason = 'Need payment schedule milestone 2 shifted by 2 weeks.';
-    component.submitReturn();
-    expect(returnedReason).toBe('Need payment schedule milestone 2 shifted by 2 weeks.');
-  });
-
-  it('should display unlocked site address and Dev4 workspace button when agreement is activated', () => {
-    const activatedAgreement: AgreementDetailResponse = {
+  it('should emit uploadDocument when PDF file is selected and Upload & Send is clicked', () => {
+    const pendingUploadAgreement: AgreementDetailResponse = {
       ...mockAgreement,
-      contractorConfirmation: {
-        isConfirmed: true,
-        confirmedBy: 'Kamal Perera (PM)',
-        confirmedAt: '2026-11-21T12:00:00Z',
-        role: 'ContractorPM',
-        versionConfirmed: 1,
-      },
-      isActivated: true,
-      status: 'ActiveConfirmed',
+      hasUploadedDocument: false,
+      agreementDocumentName: null,
+      agreementDocumentUrl: null,
+      ownerConfirmation: { isConfirmed: false },
+      status: 'PendingConfirmation',
     };
 
-    fixture.componentRef.setInput('agreement', activatedAgreement);
+    fixture.componentRef.setInput('agreement', pendingUploadAgreement);
     fixture.detectChanges();
 
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.textContent).toContain('Site Address Unlocked & Milestones Active:');
-    expect(el.textContent).toContain('No. 42 Lake View Sanctuary, Kurunegala');
-    const link = el.querySelector('.active-handoff-btn') as HTMLElement;
-    expect(link).toBeTruthy();
-    expect(link.textContent).toContain('Open Active Project Workspace');
+    expect(el.textContent).toContain('PDF Required');
+    expect(el.textContent).toContain('Upload & Send Agreement PDF');
+    expect(el.textContent).not.toContain('Return for Amendment');
+    expect(el.textContent).not.toContain('Decline Award');
+
+    let emittedFile: File | null = null;
+    component.uploadDocument.subscribe((f) => {
+      emittedFile = f;
+    });
+    const fakePdf = new File(['%PDF-1.4\n%%EOF'], 'contract.pdf', { type: 'application/pdf' });
+    component.selectedPdfFile.set(fakePdf);
+    component.submitSelectedPdf();
+    expect(emittedFile).toBe(fakePdf);
   });
 });

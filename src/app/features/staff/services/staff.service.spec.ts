@@ -387,5 +387,19 @@ describe('StaffService HTTP Integration', () => {
     });
     const resendResult = await resendPromise;
     expect(resendResult.ok).toBe(true);
+
+    const revokePromise = service.revokeAssignmentAsync({
+      assignmentId: 'asgn-proj-a',
+      reason: 'Reassigned to another site supervisor.',
+    });
+    const revokeReq = httpMock.expectOne('/v1/contractor/staff/assignments/asgn-proj-a/revoke');
+    expect(revokeReq.request.method).toBe('POST');
+    expect(revokeReq.request.body).toEqual({ reason: 'Reassigned to another site supervisor.' });
+    revokeReq.flush({ ok: true });
+    await Promise.resolve();
+    const dirReload = httpMock.expectOne('/v1/contractor/supervisors');
+    dirReload.flush({ ok: true, supervisors: [], assignments: [], assignableProjects: [] });
+    const revokeResult = await revokePromise;
+    expect(revokeResult.ok).toBe(true);
   });
 });
