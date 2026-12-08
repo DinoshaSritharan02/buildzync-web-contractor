@@ -87,7 +87,7 @@
                 class="bz-inv-thumb"
               />
             } @else {
-              <div class="bz-inv-thumb" style="display:flex;align-items:center;justify-content:center;background:#F1F5F9;color:#94A3B8;">
+              <div class="bz-inv-thumb bz-empty-thumb">
                 <app-bz-icon name="building" [size]="20" />
               </div>
             }
@@ -106,6 +106,11 @@
                 <span class="bz-countdown-pill" [class.is-expired]="isDeadlineExpired(inv)">
                   <span class="bz-pulse-dot"></span>
                   {{ formatCountdown(inv.expiresAt) }}
+                </span>
+              } @else if (inv.status === 'QuoteSubmitted' && isAwardWindowExpired(inv)) {
+                <span class="bz-countdown-pill is-expired">
+                  <span class="bz-pulse-dot"></span>
+                  {{ formatCountdown(inv.awardClosesAt) }}
                 </span>
               } @else {
                 <span class="text-xs text-muted">{{ 'tenders.dueDate' | t: { date: formatDt(inv.expiresAt) } }}</span>
@@ -224,7 +229,7 @@
               </div>
             </div>
 
-            <div class="bz-deadline-card bz-deadline-card--amber">
+            <div class="bz-deadline-card bz-deadline-card--amber" [class.is-expired]="inv.status === 'QuoteSubmitted' && isAwardWindowExpired(inv)">
               <div class="bz-deadline-top">
                 <span class="bz-deadline-lbl bz-deadline-lbl--slate">
                   Owner Award / Acceptance Window ({{ inv.awardWindowDays || inv.acceptanceValidityDays }} Days)
@@ -241,6 +246,8 @@
               <div class="text-xs text-muted mt-1">
                 @if (inv.status === 'NotSelected' || inv.status === 'Cancelled' || inv.status === 'Withdrawn') {
                   Closed — Owner moved to Agreement stage.
+                } @else if (isSubmittedQuoteExpired(inv)) {
+                  Award & validity window closed without selection — bid commitment lapsed.
                 } @else {
                   Set by Project Owner at dispatch ({{ inv.submissionWindowDays }}d response · {{ inv.awardWindowDays || inv.acceptanceValidityDays }}d award window).
                 }
@@ -558,10 +565,18 @@
             <div class="bz-section-panel mb-4">
               <div class="flex-between mb-2">
                 <div class="bz-panel-kicker">{{ 'tenders.step3Agreement' | t }}</div>
-                <span class="bz-badge bz-badge--info">Awaiting Owner Selection</span>
+                @if (isSubmittedQuoteExpired(inv)) {
+                  <span class="bz-badge bz-badge--danger">Award Window Expired</span>
+                } @else {
+                  <span class="bz-badge bz-badge--info">Awaiting Owner Selection</span>
+                }
               </div>
               <p class="text-sm text-muted mb-3">
-                Your BOQ quotation has been submitted to the Project Owner. Once the Owner selects your bid and issues the formal agreement, it will appear here for dual confirmation.
+                @if (isSubmittedQuoteExpired(inv)) {
+                  {{ 'tenders.quoteExpiredBody' | t: { date: formatDt(effectiveQuoteExpiryDate(inv)) } }}
+                } @else {
+                  Your BOQ quotation has been submitted to the Project Owner. Once the Owner selects your bid and issues the formal agreement, it will appear here for dual confirmation.
+                }
               </p>
               <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="selectStep(2)">
                 &larr; Review Submitted BOQ Quote
@@ -595,6 +610,7 @@
                 [revisions]="revisionHistory()"
                 [selectedRevision]="inspectedRevision()"
                 [currentQuote]="activeQuote()"
+                [canCreateRevision]="!isDeadlineExpired(inv) && !isSubmittedQuoteExpired(inv)"
                 (selectRevision)="handleSelectRevision($event)"
                 (createRevision)="handleCreateRevision($event)"
               />
@@ -851,7 +867,7 @@
                 <button
                   type="button"
                   class="bz-btn bz-btn-secondary"
-                  [disabled]="activeQuote()?.status === 'Submitted' || inv.status === 'QuoteSubmitted' || inv.status === 'Awarded' || quotationsService.isSavingDraft()"
+                  [disabled]="isInvitationClosed() || activeQuote()?.status === 'Submitted' || inv.status === 'QuoteSubmitted' || inv.status === 'Awarded' || quotationsService.isSavingDraft()"
                   (click)="saveDraft()"
                 >
                   {{ quotationsService.isSavingDraft() ? ('tenders.savingDraft' | t) : ('tenders.saveDraftBtn' | t) }}
@@ -866,7 +882,7 @@
                       <app-bz-icon name="check" [size]="15" />
                       <span>Quotation Submitted (v{{ activeQuote()?.version || 1 }})</span>
                     </button>
-                    @if (activeQuote()?.status === 'Submitted') {
+                    @if (activeQuote()?.status === 'Submitted' && !isDeadlineExpired(inv) && !isSubmittedQuoteExpired(inv)) {
                       <button
                         type="button"
                         class="bz-btn bz-btn-secondary"
@@ -879,6 +895,7 @@
                     <button
                       type="button"
                       class="bz-btn bz-btn-primary"
+                      [disabled]="isInvitationClosed()"
                       (click)="openSubmitModal()"
                     >
                       {{ 'tenders.submitQuotationBtn' | t }}
@@ -944,7 +961,7 @@
                     <button
                       type="button"
                       class="bz-btn bz-btn-navy bz-btn-sm send-reply-btn"
-                      [disabled]="!clarificationText.trim()"
+                      [disabled]="!clarificationText.trim() || isInvitationClosed()"
                       (click)="sendClarification()"
                     >
                       {{ 'tenders.sendReplyBtn' | t }}
@@ -970,12 +987,19 @@
           </div>
         }
 
-        <!-- Expired State Banner -->
-        @if (inv.status === 'Expired') {
+        <!-- Expired State Banners -->
+        @if (isInvitationClosed() && inv.status !== 'NotSelected' && inv.status !== 'Cancelled' && inv.status !== 'Withdrawn' && inv.status !== 'Declined') {
           <div class="bz-banner bz-banner--neutral mb-4">
             <app-bz-icon name="clock" [size]="18" />
             <div>
               <strong>{{ 'tenders.expiredTitle' | t }}</strong> {{ 'tenders.expiredBody' | t: { date: formatDt(inv.expiresAt) } }}
+            </div>
+          </div>
+        } @else if (isSubmittedQuoteExpired(inv)) {
+          <div class="bz-banner bz-banner--warning mb-4">
+            <app-bz-icon name="clock" [size]="18" />
+            <div>
+              <strong>{{ 'tenders.quoteExpiredTitle' | t }}</strong> {{ 'tenders.quoteExpiredBody' | t: { date: formatDt(effectiveQuoteExpiryDate(inv)) } }}
             </div>
           </div>
         }

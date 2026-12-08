@@ -1,14 +1,5 @@
 <div class="bz-siteops-tab">
   <!-- Alerts & Feedback -->
-  @if (!isOnline()) {
-    <div class="bz-alert bz-alert-warning mb-3" role="status">
-      <app-bz-icon name="wifi-off" class="alert-icon"></app-bz-icon>
-      <div class="alert-content">
-        <strong>{{ 'siteOps.offlineActiveTitle' | t }}</strong>
-        <span> {{ 'siteOps.offlineActiveBody' | t }}</span>
-      </div>
-    </div>
-  }
 
   @if (actionError()) {
     <div class="bz-alert bz-alert-danger mb-3" role="alert">
@@ -160,6 +151,20 @@
           <p class="bz-col-sub">{{ 'siteOps.musterRosterSub' | t: { date: selectedDate() } }}</p>
         </div>
         <div class="bz-col-actions">
+          @if (projectMilestones().length > 0) {
+            <select
+              class="bz-select bz-select-sm"
+              style="max-width: 210px;"
+              [ngModel]="selectedStageId()"
+              (ngModelChange)="selectedStageId.set($event)"
+              aria-label="Attendance work stage"
+            >
+              <option value="auto">{{ 'supAtt.stageAuto' | t }}</option>
+              @for (ms of projectMilestones(); track ms.id) {
+                <option [value]="ms.id">{{ ms.title }}</option>
+              }
+            </select>
+          }
           <button
             type="button"
             class="bz-btn bz-btn-sm bz-btn-outline"
@@ -371,7 +376,16 @@
                               ? ('siteOps.halfDay4h' | t)
                               : ('siteOps.absent' | t)
                         }}
+                        @if ((rec.overtimeHours || 0) > 0) {
+                          (+{{ rec.overtimeHours }}h OT)
+                        }
                       </span>
+                      @if (rec.milestoneTitle) {
+                        <span class="trade-chip">{{ rec.milestoneTitle }}</span>
+                      }
+                      @if (rec.isPayrollSettled) {
+                        <span class="bz-worker-status-chip is-present">{{ 'supAtt.payrollSettledChip' | t }}</span>
+                      }
                     } @else {
                       <span class="bz-worker-status-chip is-unmarked">{{ 'siteOps.unmarkedChip' | t }}</span>
                     }
@@ -386,12 +400,26 @@
               </div>
 
               <div class="worker-actions">
+                <select
+                  class="bz-select bz-select-sm"
+                  style="width: auto; min-width: 70px;"
+                  [ngModel]="workerOvertimeHours(w.id)"
+                  (ngModelChange)="setWorkerOvertime(w.id, +$event)"
+                  [disabled]="isDayLocked() || !!recordFor(w.id)?.isPayrollSettled"
+                  aria-label="Overtime hours"
+                >
+                  <option [value]="0">0h OT</option>
+                  <option [value]="1">+1h OT</option>
+                  <option [value]="2">+2h OT</option>
+                  <option [value]="3">+3h OT</option>
+                  <option [value]="4">+4h OT</option>
+                </select>
                 <div class="btn-group-segmented">
                   <button
                     type="button"
                     class="seg-btn"
                     [class.active]="recordFor(w.id)?.status === 'Present'"
-                    [disabled]="isDayLocked()"
+                    [disabled]="isDayLocked() || !!recordFor(w.id)?.isPayrollSettled"
                     (click)="markAttendance(w.id, 'Present')"
                   >
                     {{ 'siteOps.present8h' | t }}
@@ -400,7 +428,7 @@
                     type="button"
                     class="seg-btn"
                     [class.active]="recordFor(w.id)?.status === 'HalfDay'"
-                    [disabled]="isDayLocked()"
+                    [disabled]="isDayLocked() || !!recordFor(w.id)?.isPayrollSettled"
                     (click)="markAttendance(w.id, 'HalfDay')"
                   >
                     {{ 'siteOps.halfDay4h' | t }}
@@ -409,13 +437,13 @@
                     type="button"
                     class="seg-btn"
                     [class.active]="recordFor(w.id)?.status === 'Absent'"
-                    [disabled]="isDayLocked()"
+                    [disabled]="isDayLocked() || !!recordFor(w.id)?.isPayrollSettled"
                     (click)="markAttendance(w.id, 'Absent')"
                   >
                     {{ 'siteOps.absent' | t }}
                   </button>
                 </div>
-                @if (!isDayLocked()) {
+                @if (!isDayLocked() && !recordFor(w.id)?.isPayrollSettled) {
                   <button
                     type="button"
                     class="bz-btn bz-btn-xs bz-btn-ghost"
@@ -807,8 +835,7 @@
           </button>
           <button
             type="button"
-            class="bz-btn bz-btn-primary"
-            style="background:#dc2626;border-color:#dc2626"
+            class="bz-btn bz-btn-danger"
             (click)="submitReturnForCorrection()"
             [disabled]="actionInProgress() || !returnReasonText().trim()"
           >
@@ -873,7 +900,6 @@
           <button
             type="button"
             class="bz-btn bz-btn-primary"
-            style="background:#16a34a;border-color:#16a34a"
             (click)="confirmPublishToOwner()"
             [disabled]="actionInProgress()"
           >

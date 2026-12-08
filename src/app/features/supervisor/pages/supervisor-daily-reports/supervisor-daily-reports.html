@@ -16,17 +16,6 @@
     </header>
   }
 
-  <!-- Offline Warning Banner -->
-  @if (!isOnline()) {
-    <div class="bz-alert bz-alert-warning" role="status">
-      <app-bz-icon name="wifi-off" class="alert-icon"></app-bz-icon>
-      <div class="alert-content">
-        <strong>{{ 'supReports.offlineTitle' | t }}</strong>
-        <span> {{ 'supReports.offlineBody' | t }}</span>
-      </div>
-    </div>
-  }
-
   <!-- Status / Error Messages -->
   @if (errorMessage()) {
     <div class="bz-alert bz-alert-danger" role="alert">

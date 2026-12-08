@@ -55,6 +55,7 @@ export class WbsPlanningTabComponent {
 
   public readonly milestones = this.projectsService.milestones;
   public readonly tasks = this.projectsService.tasks;
+  public readonly projectsError = this.projectsService.error;
   public readonly selectedMilestoneId = signal<string>('');
 
   constructor() {
@@ -75,6 +76,8 @@ export class WbsPlanningTabComponent {
 
   public readonly showAddMilestone = signal<boolean>(false);
   public readonly showAddTask = signal<boolean>(false);
+  public readonly editingMilestoneId = signal<string | null>(null);
+  public readonly editingTaskId = signal<string | null>(null);
   public readonly openMilestoneChat = signal<boolean>(false);
   public readonly openChatTaskId = signal<string | null>(null);
   public milestoneChatDraft = '';
@@ -126,11 +129,20 @@ export class WbsPlanningTabComponent {
   public newMsPhase = 'Superstructure';
   public newMsDate = '';
 
+  public editMsTitle = '';
+  public editMsPhase = 'Superstructure';
+  public editMsDate = '';
+
   public newTaskTitle = '';
   public newTaskDesc = '';
   public newTaskAssignee = '';
   public newTaskDueDate = '';
   public newTaskInstruction = '';
+
+  public editTaskTitle = '';
+  public editTaskDesc = '';
+  public editTaskAssignee = '';
+  public editTaskDueDate = '';
 
   public activeRectificationTask = signal<ProjectTask | null>(null);
   public rectTaskTitle = '';
@@ -157,7 +169,98 @@ export class WbsPlanningTabComponent {
   public selectMilestone(id: string): void {
     this.selectedMilestoneId.set(id);
     this.showAddTask.set(false);
+    this.editingMilestoneId.set(null);
+    this.editingTaskId.set(null);
     this.openChatTaskId.set(null);
+  }
+
+  public isTaskPending(task: ProjectTask): boolean {
+    return (
+      (task.status === 'NotStarted' || task.status === 'Pending') &&
+      (task.reportedPercentage ?? 0) === 0 &&
+      (task.publishedPercentage ?? 0) === 0 &&
+      (task.acceptedPercentage ?? 0) === 0 &&
+      !task.publishedToOwner &&
+      !task.acknowledgedAt &&
+      (!task.evidencePhotos || task.evidencePhotos.length === 0)
+    );
+  }
+
+  public canEditMilestone(ms: Milestone): boolean {
+    if (!this.isPm()) return false;
+    const isPending = ms.status === 'Pending' || ms.status === 'Planned';
+    if (!isPending || (ms.percentComplete ?? 0) > 0) return false;
+    const msTasks = this.tasks().filter((t) => t.milestoneId === ms.id);
+    return !msTasks.some((t) => !this.isTaskPending(t));
+  }
+
+  public canEditTask(task: ProjectTask): boolean {
+    return this.isPm() && this.isTaskPending(task);
+  }
+
+  public openEditMilestone(ms: Milestone): void {
+    if (!this.canEditMilestone(ms)) return;
+    this.showAddMilestone.set(false);
+    this.editingMilestoneId.set(ms.id);
+    this.editMsTitle = ms.title;
+    this.editMsPhase = ms.phaseName || 'Superstructure';
+    this.editMsDate = ms.targetCompletionDate || '';
+  }
+
+  public cancelEditMilestone(): void {
+    this.editingMilestoneId.set(null);
+  }
+
+  public saveMilestoneEdit(ms: Milestone): void {
+    if (!this.canEditMilestone(ms)) {
+      this.editingMilestoneId.set(null);
+      return;
+    }
+    const title = this.editMsTitle.trim();
+    if (!title) return;
+    this.projectsService.updateMilestone(this.projectId(), ms.id, {
+      title,
+      phaseName: this.editMsPhase,
+      targetCompletionDate: this.editMsDate || ms.targetCompletionDate,
+    });
+    this.editingMilestoneId.set(null);
+  }
+
+  public openEditTask(task: ProjectTask): void {
+    if (!this.canEditTask(task)) return;
+    this.showAddTask.set(false);
+    this.editingTaskId.set(task.id);
+    this.editTaskTitle = task.title;
+    this.editTaskDesc = task.description || '';
+    this.editTaskAssignee =
+      task.assignedSupervisorId ||
+      this.availableSupervisors().find((s) => s.name === task.assigneeName)?.id ||
+      '';
+    this.editTaskDueDate = task.dueDate || '';
+  }
+
+  public cancelEditTask(): void {
+    this.editingTaskId.set(null);
+  }
+
+  public saveTaskEdit(task: ProjectTask): void {
+    if (!this.canEditTask(task)) {
+      this.editingTaskId.set(null);
+      return;
+    }
+    const title = this.editTaskTitle.trim();
+    if (!title) return;
+    const matchedSup = this.availableSupervisors().find(
+      (s) => s.id === this.editTaskAssignee || s.name === this.editTaskAssignee,
+    );
+    this.projectsService.updateChildTask(this.projectId(), task.id, {
+      title,
+      description: this.editTaskDesc.trim() || title,
+      assignedSupervisorId: matchedSup?.id ?? (this.editTaskAssignee || task.assignedSupervisorId),
+      assigneeName: matchedSup?.name ?? task.assigneeName,
+      dueDate: this.editTaskDueDate || task.dueDate,
+    });
+    this.editingTaskId.set(null);
   }
 
   public toggleMilestoneChat(): void {

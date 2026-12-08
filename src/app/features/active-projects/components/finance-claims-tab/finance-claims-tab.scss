@@ -59,7 +59,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 700;
   background: rgba(245, 158, 11, 0.2);
   color: #fde68a;
@@ -77,7 +77,7 @@
 
 .fin-owner-tag,
 .synced-date-tag {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   padding: 3px 8px;
   border-radius: 6px;
 }
@@ -120,7 +120,7 @@
 }
 
 .fin-kpi-label {
-  font-size: 0.625rem;
+  font-size: 11.5px;
   font-weight: 700;
   color: #94a3b8;
   letter-spacing: 0.04em;
@@ -134,13 +134,13 @@
 }
 
 .fin-kpi-sub {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   color: #cbd5e1;
   margin-top: 2px;
 }
 
 .fin-kpi-badge {
-  font-size: 0.625rem;
+  font-size: 11.5px;
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 4px;
@@ -179,7 +179,7 @@
 
 .safeguard-text { line-height: 1.45; color: #14532d; }
 .safeguard-tag {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 700;
   background: #dcfce7;
   color: #15803d;
@@ -224,7 +224,7 @@
 }
 
 .fin-nav-count {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   padding: 1px 6px;
   border-radius: 10px;
   background: #f1f5f9;
@@ -249,12 +249,13 @@
 }
 
 .fin-pill-badge {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 4px;
 
-  &.badge-healthy { background: #ecfdf5; color: #065f46; }
+  &.badge-healthy,
+  &.badge-success { background: #ecfdf5; color: #065f46; }
   &.badge-warning { background: #fef3c7; color: #92400e; }
   &.badge-overrun { background: #fee2e2; color: #991b1b; }
   &.badge-neutral { background: #f1f5f9; color: #334155; }
@@ -273,7 +274,7 @@
 .claim-card,
 .fin-cost-tile {
   border: 1px solid var(--bz-border, #e2e8f0);
-  border-radius: 8px;
+  border-radius: 12px;
   background: #fff;
 }
 
@@ -314,7 +315,7 @@
 }
 
 .tile-val { font-size: 0.875rem; }
-.sub-note { font-size: 0.6875rem; }
+.sub-note { font-size: 11.5px; }
 
 /* Sub-Tab 2: Pending Claims & Salary Pool */
 .fin-pool-banner,
@@ -406,7 +407,7 @@
 }
 
 .claim-num-badge {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 800;
   background: #f1f5f9;
   padding: 2px 6px;
@@ -456,7 +457,8 @@
 .bz-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -466,21 +468,24 @@
 
 .bz-modal-dialog {
   background: #fff;
-  border-radius: 10px;
+  border-radius: 16px;
   width: 100%;
   max-width: 520px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
   overflow: hidden;
 }
 
 .bz-modal-header,
 .bz-modal-footer {
-  padding: 12px 18px;
+  padding: 14px 18px;
   display: flex;
 }
 
 .bz-modal-header {
-  border-bottom: 1px solid #e2e8f0;
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+  color: #FFFFFF;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   justify-content: space-between;
   align-items: center;
 }
@@ -494,15 +499,20 @@
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 700;
+  color: #FFFFFF;
 }
 
 .bz-modal-close {
-  background: none;
-  border: none;
-  font-size: 1.25rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  font-size: 1.15rem;
+  line-height: 1;
   cursor: pointer;
-  color: #64748b;
-  padding: 0;
+  color: #FFFFFF;
+  padding: 3px 8px;
+
+  &:hover { background: rgba(255, 255, 255, 0.2); }
 }
 
 .bz-modal-body { padding: 16px 18px; }

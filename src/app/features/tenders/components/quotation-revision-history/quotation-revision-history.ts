@@ -15,6 +15,7 @@ export class QuotationRevisionHistoryComponent {
   @Input() revisions: QuotationRevisionRecord[] = [];
   @Input() selectedRevision: QuotationRevisionRecord | null = null;
   @Input() currentQuote: QuotationDraft | null = null;
+  @Input() canCreateRevision = true;
 
   @Output() selectRevision = new EventEmitter<QuotationRevisionRecord | null>();
   @Output() createRevision = new EventEmitter<number>();

@@ -8,18 +8,39 @@
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   border-left: 4px solid #16a34a;
-  border-radius: 6px;
-  padding: 10px 14px;
+  border-radius: 12px;
+  padding: 11px 16px;
   color: #166534;
 }
 
+.dwg-site-picker {
+  min-width: 220px;
+}
+
+.dwg-shield-icon {
+  color: #0284c7;
+}
+
+.dwg-filter-card {
+  padding: 12px 16px;
+}
+
+.dwg-search-wrap {
+  min-width: 220px;
+  flex: 0 1 280px;
+}
+
+.dwg-search-input {
+  font-size: 13px;
+}
+
 .redaction-badge {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   background: #dcfce7;
   color: #15803d;
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 3px 9px;
+  border-radius: 9999px;
   letter-spacing: 0.2px;
   white-space: nowrap;
 }
@@ -45,10 +66,10 @@
 }
 
 .discipline-badge {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 3px 10px;
+  border-radius: 9999px;
 
   &--arch {
     background: #eff6ff;
@@ -77,7 +98,7 @@
   padding: 10px 14px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 .rev-tag-badge {
@@ -85,17 +106,17 @@
   font-weight: 800;
   background: #e2e8f0;
   color: #1e293b;
-  padding: 2px 7px;
-  border-radius: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
 }
 
 .approved-badge {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #15803d;
   background: #dcfce7;
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 3px 9px;
+  border-radius: 9999px;
 }
 
 .view-sheet-btn {

@@ -532,6 +532,9 @@ export const ORG_COMMERCIAL_EN = {
     expiredTitle: 'Tender Submission Window Closed:',
     expiredBody:
       'This invitation expired on {{date}}. No further quotation submissions or actions are permitted.',
+    quoteExpiredTitle: 'Owner Award Window / Bid Validity Lapsed:',
+    quoteExpiredBody:
+      'Your quotation was submitted, but the award and validity window closed on {{date}} without selection. Your bid commitment has lapsed — await an Owner re-tender or formal validity extension request.',
     noSelectionTitle: 'Select an Invitation',
     noSelectionSub:
       'Choose an incoming tender invitation from the inbox on the left to inspect scope, drawings, and respond.',
@@ -1107,6 +1110,9 @@ export const ORG_COMMERCIAL_TA: DeepTranslationTree<typeof ORG_COMMERCIAL_EN> = 
     expiredTitle: 'டெண்டர் சமர்ப்பிப்புச் சாளரம் மூடப்பட்டது:',
     expiredBody:
       'இந்த அழைப்பு {{date}} அன்று காலாவதியானது. இனி விலைப்புள்ளி சமர்ப்பிப்புகள் அல்லது செயல்கள் அனுமதிக்கப்படாது.',
+    quoteExpiredTitle: 'உரிமையாளர் தேர்வு சாளரம் / விலைப்புள்ளி செல்லுபடி காலாவதியானது:',
+    quoteExpiredBody:
+      'உங்கள் விலைப்புள்ளி சமர்ப்பிக்கப்பட்டது, ஆனால் {{date}} அன்று தேர்வு சாளரம் முடிந்துவிட்டது. உரிமையாளரின் புதிய டெண்டர் அல்லது கால நீட்டிப்பு கோரிக்கைக்காக காத்திருக்கவும்.',
     noSelectionTitle: 'ஒரு அழைப்பைத் தேர்ந்தெடுக்கவும்',
     noSelectionSub:
       'வரம்பு, வரைபடங்களை ஆய்வு செய்து பதிலளிக்க இடதுபுற இன்பாக்ஸிலிருந்து வரும் டெண்டர் அழைப்பைத் தேர்ந்தெடுக்கவும்.',
@@ -1682,6 +1688,9 @@ export const ORG_COMMERCIAL_SI: DeepTranslationTree<typeof ORG_COMMERCIAL_EN> = 
     expiredTitle: 'ටෙන්ඩර් ඉදිරිපත් කිරීමේ කාලසීමාව වැසී ඇත:',
     expiredBody:
       'මෙම ආරාධනාව {{date}} දින කල් ඉකුත් විය. තවදුරටත් මිල ගණන් ඉදිරිපත් කිරීම් හෝ ක්‍රියාමාර්ග සඳහා අවසර නැත.',
+    quoteExpiredTitle: 'හිමිකරුගේ තේරීම් කාලසීමාව / මිල ගණන් වලංගුතාව අවසන් විය:',
+    quoteExpiredBody:
+      'ඔබගේ මිල ගණන ඉදිරිපත් කරන ලද නමුත් තේරීම් කාලසීමාව {{date}} දින අවසන් විය. හිමිකරුගේ නව ටෙන්ඩරයක් හෝ කාලය දීර්ඝ කිරීමේ ඉල්ලීමක් අපේක්ෂා කරන්න.',
     noSelectionTitle: 'ආරාධනාවක් තෝරන්න',
     noSelectionSub:
       'විෂය පථය, ඇඳීම් පරීක්ෂා කර ප්‍රතිචාර දැක්වීමට වම්පස එන ලිපි පෙට්ටියෙන් ලැබුණු ටෙන්ඩර් ආරාධනාවක් තෝරන්න.',

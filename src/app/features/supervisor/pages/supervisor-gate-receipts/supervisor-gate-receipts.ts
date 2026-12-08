@@ -84,6 +84,7 @@ export class SupervisorGateReceiptsComponent implements OnInit {
   reqUnit = signal<string>('Bags');
   reqNeedByDate = signal<string>(new Date().toISOString().slice(0, 10));
   reqNotes = signal<string>('');
+  reqRequiresOwnerSelection = signal<boolean>(false);
 
   readonly currentUser = computed(() => this.auth.currentUser());
 
@@ -159,11 +160,27 @@ export class SupervisorGateReceiptsComponent implements OnInit {
       if (pid && !this.lockedProjectId() && !siteQuery) {
         this.reqProjId.set(pid);
       }
-      if (pid) {
-        this.procurementService.loadProjectProcurement(pid);
-        this.opsService.loadProjectOperations(pid);
+      if (this.lockedProjectId() || (siteQuery && siteQuery !== 'ALL')) {
+        if (pid) {
+          this.procurementService.loadProjectProcurement(pid);
+          this.opsService.loadProjectOperations(pid);
+        }
+      } else {
+        for (const p of accessible) {
+          this.procurementService.loadProjectProcurement(p.id);
+          this.opsService.loadProjectOperations(p.id);
+        }
       }
     });
+  }
+
+  milestoneTitleForTask(projectId: string, milestoneId?: string): string {
+    if (!milestoneId) return '';
+    return (
+      this.projectsService
+        .getMilestonesForProject(projectId)
+        .find((m) => m.id === milestoneId)?.title || ''
+    );
   }
 
   projectTitle(projectId: string): string {
@@ -269,6 +286,7 @@ export class SupervisorGateReceiptsComponent implements OnInit {
       unit: this.reqUnit().trim() || 'Units',
       requestedQty: Number(this.reqQty()),
       needByDate: this.reqNeedByDate(),
+      requiresOwnerSelection: this.reqRequiresOwnerSelection(),
     });
 
     if (res.ok && res.data) {
@@ -281,6 +299,7 @@ export class SupervisorGateReceiptsComponent implements OnInit {
       );
       this.reqMatName.set('');
       this.reqNotes.set('');
+      this.reqRequiresOwnerSelection.set(false);
     } else {
       this.errorMsg.set(res.error || this.i18n.t('supReceipts.errReqFailed'));
     }

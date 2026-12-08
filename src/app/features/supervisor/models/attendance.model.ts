@@ -3,6 +3,7 @@ export type AttendanceStatus = 'Present' | 'HalfDay' | 'Absent';
 export interface SiteWorker {
   id: string;
   projectId: string;
+  assignedProjectId?: string;
   fullName: string;
   trade: string;
   phone?: string;
@@ -19,6 +20,13 @@ export interface WorkerAttendanceRecord {
   date: string;
   status: AttendanceStatus;
   hoursWorked: number;
+  overtimeHours?: number;
+  milestoneId?: string;
+  milestoneTitle?: string;
+  taskId?: string;
+  taskTitle?: string;
+  isPayrollSettled?: boolean;
+  payrollExpenseId?: string;
   recordedByName: string;
   recordedAt: string;
   auditNote?: string;

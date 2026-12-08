@@ -20,6 +20,12 @@
     </div>
   </div>
 
+  <!-- Server Error Banner -->
+  <div class="bz-banner bz-banner--danger mb-3" *ngIf="projectsError() as wbsErr">
+    <app-bz-icon name="alert" [size]="16" />
+    <span class="text-xs">{{ wbsErr }}</span>
+  </div>
+
   <!-- Inline Milestone Creation Drawer / Form (PM Only) -->
   <div class="inline-form-card mb-4" *ngIf="showAddMilestone()">
     <div class="form-header flex-between mb-3">
@@ -126,6 +132,15 @@
             <button
               type="button"
               class="bz-btn bz-btn-secondary bz-btn-sm"
+              *ngIf="canEditMilestone(currentMs)"
+              (click)="editingMilestoneId() === currentMs.id ? cancelEditMilestone() : openEditMilestone(currentMs)"
+            >
+              <app-bz-icon name="edit" [size]="14" />
+              {{ editingMilestoneId() === currentMs.id ? ('wbs.cancel' | t) : 'Edit Milestone' }}
+            </button>
+            <button
+              type="button"
+              class="bz-btn bz-btn-secondary bz-btn-sm"
               *ngIf="isPm()"
               (click)="showAddTask.set(!showAddTask())"
             >
@@ -139,6 +154,49 @@
           <span><strong>{{ 'wbs.metaPhase' | t }}</strong> {{ currentMs.phaseName }}</span>
           <span><strong>{{ 'wbs.metaTargetDue' | t }}</strong> {{ formatDate(currentMs.targetCompletionDate) }}</span>
           <span><strong>{{ 'wbs.metaOverallProgress' | t }}</strong> {{ currentMs.percentComplete ?? 0 }}%</span>
+        </div>
+
+        <!-- Inline Edit Milestone Form (Only while Pending before work starts) -->
+        <div class="inline-form-card mt-3" *ngIf="editingMilestoneId() === currentMs.id && canEditMilestone(currentMs)">
+          <div class="form-header flex-between mb-3">
+            <strong class="form-title">Edit Pending Milestone</strong>
+            <button type="button" class="bz-btn-icon-close" (click)="cancelEditMilestone()">
+              <app-bz-icon name="x" [size]="16" />
+            </button>
+          </div>
+          <div class="form-grid bz-grid bz-grid-3 mb-3">
+            <div class="form-group">
+              <label class="form-label text-xs font-bold text-muted">{{ 'wbs.msTitleLbl' | t }}</label>
+              <input type="text" class="form-input" [(ngModel)]="editMsTitle" />
+            </div>
+            <div class="form-group">
+              <label class="form-label text-xs font-bold text-muted">{{ 'wbs.msPhaseLbl' | t }}</label>
+              <select class="form-select" [(ngModel)]="editMsPhase">
+                <option value="Substructure">{{ 'wbs.phaseSubstructure' | t }}</option>
+                <option value="Superstructure">{{ 'wbs.phaseSuperstructure' | t }}</option>
+                <option value="Roofing">{{ 'wbs.phaseRoofing' | t }}</option>
+                <option value="Finishes">{{ 'wbs.phaseFinishes' | t }}</option>
+                <option value="External Works">{{ 'wbs.phaseExternal' | t }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label text-xs font-bold text-muted">{{ 'wbs.targetDateLbl' | t }}</label>
+              <input type="date" class="form-input" [(ngModel)]="editMsDate" />
+            </div>
+          </div>
+          <div class="flex-row gap-2 justify-end">
+            <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="cancelEditMilestone()">
+              {{ 'wbs.cancel' | t }}
+            </button>
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              [disabled]="!editMsTitle.trim()"
+              (click)="saveMilestoneEdit(currentMs)"
+            >
+              Save Milestone
+            </button>
+          </div>
         </div>
 
         <!-- Inline Milestone Client Chat Box (PM Only - Synced with Owner Mobile App) -->
@@ -466,6 +524,16 @@
               <button
                 type="button"
                 class="bz-btn bz-btn-secondary bz-btn-sm"
+                *ngIf="canEditTask(task)"
+                (click)="editingTaskId() === task.id ? cancelEditTask() : openEditTask(task)"
+              >
+                <app-bz-icon name="edit" [size]="14" />
+                {{ editingTaskId() === task.id ? ('wbs.cancel' | t) : 'Edit Task' }}
+              </button>
+
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
                 *ngIf="task.publishedToOwner || task.status === 'ReportedComplete' || (task.evidencePhotos && task.evidencePhotos.length > 0)"
                 (click)="openReturnModal(task)"
               >
@@ -493,6 +561,53 @@
               <span class="synced-tag text-xs font-bold" *ngIf="task.publishedToOwner && task.publishedPercentage >= task.reportedPercentage && !task.ownerIssueNote">
                 {{ 'wbs.syncedToOwner' | t }}
               </span>
+            </div>
+          </div>
+
+          <!-- Inline Edit Pending Task Form (Only while Pending before work starts) -->
+          <div class="inline-form-card mt-3" *ngIf="editingTaskId() === task.id && canEditTask(task)">
+            <div class="form-header flex-between mb-3">
+              <strong class="form-title">Edit Pending Task</strong>
+              <button type="button" class="bz-btn-icon-close" (click)="cancelEditTask()">
+                <app-bz-icon name="x" [size]="16" />
+              </button>
+            </div>
+            <div class="form-grid bz-grid bz-grid-2 mb-3">
+              <div class="form-group">
+                <label class="form-label text-xs font-bold text-muted">{{ 'wbs.taskTitleLbl' | t }}</label>
+                <input type="text" class="form-input" [(ngModel)]="editTaskTitle" />
+              </div>
+              <div class="form-group">
+                <label class="form-label text-xs font-bold text-muted">{{ 'wbs.assigneeLbl' | t }}</label>
+                <div class="select-wrapper">
+                  <select class="form-select bz-supervisor-select" [(ngModel)]="editTaskAssignee">
+                    @for (sup of availableSupervisors(); track sup.id) {
+                      <option [value]="sup.id">{{ sup.name }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label text-xs font-bold text-muted">{{ 'wbs.scopeDescLbl' | t }}</label>
+                <input type="text" class="form-input" [(ngModel)]="editTaskDesc" />
+              </div>
+              <div class="form-group">
+                <label class="form-label text-xs font-bold text-muted">{{ 'wbs.taskDueDateLbl' | t }}</label>
+                <input type="date" class="form-input" [(ngModel)]="editTaskDueDate" />
+              </div>
+            </div>
+            <div class="flex-row gap-2 justify-end">
+              <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="cancelEditTask()">
+                {{ 'wbs.cancel' | t }}
+              </button>
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+                [disabled]="!editTaskTitle.trim()"
+                (click)="saveTaskEdit(task)"
+              >
+                Save Task
+              </button>
             </div>
           </div>
 

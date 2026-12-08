@@ -100,7 +100,7 @@
 
       <!-- Empty State -->
       <div *ngIf="messages().length === 0" class="chat-empty-state">
-        <div class="empty-icon">💬</div>
+        <div class="empty-icon"><app-bz-icon name="chat" [size]="28" /></div>
         <div class="empty-title">
           {{ 'workspace.emptyChatTitle' | t: { channel: (activeChannel() === 'OwnerContractor' ? ('workspace.emptyOwnerChannel' | t) : ('workspace.emptyInternalChannel' | t)) } }}
         </div>
@@ -116,7 +116,9 @@
           <app-bz-icon name="alert-triangle" [size]="14" />
           <span>{{ errorMessage() }}</span>
         </div>
-        <button type="button" class="error-dismiss-btn" (click)="errorMessage.set('')">✕</button>
+        <button type="button" class="error-dismiss-btn" aria-label="Dismiss" (click)="errorMessage.set('')">
+          <app-bz-icon name="x" [size]="14" />
+        </button>
       </div>
 
       <!-- Textarea Input -->

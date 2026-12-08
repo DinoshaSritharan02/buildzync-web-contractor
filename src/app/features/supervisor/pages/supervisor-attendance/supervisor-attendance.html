@@ -24,17 +24,6 @@
     </header>
   }
 
-  <!-- Offline Warning Banner -->
-  @if (!isOnline()) {
-    <div class="bz-alert bz-alert-warning" role="status">
-      <app-bz-icon name="wifi-off" class="alert-icon"></app-bz-icon>
-      <div class="alert-content">
-        <strong>{{ 'supAtt.offlineTitle' | t }}</strong>
-        <span> {{ 'supAtt.offlineBody' | t }}</span>
-      </div>
-    </div>
-  }
-
   <!-- Action Alert Banners -->
   @if (actionError()) {
     <div class="bz-alert bz-alert-danger" role="alert">
@@ -106,21 +95,31 @@
           id="work-stage"
           class="bz-select"
           [ngModel]="selectedStage()"
-          (ngModelChange)="selectedStage.set($event)"
+          (ngModelChange)="selectedStage.set($event); selectedTaskId.set('')"
         >
-          <option value="Auto-detect Active Stage">{{ 'supAtt.stageAuto' | t }}</option>
-          @if (projectMilestones().length > 0) {
-            @for (ms of projectMilestones(); track ms.id) {
-              <option [value]="ms.title">{{ ms.title }}</option>
-            }
-          } @else {
-            <option value="Substructure & Foundations">{{ 'supAtt.stageSubstructure' | t }}</option>
-            <option value="Ground Floor Structure">{{ 'supAtt.stageGroundFloor' | t }}</option>
-            <option value="First Floor Slab & Columns">{{ 'supAtt.stageFirstFloor' | t }}</option>
-            <option value="Finishes & MEP Rough-in">{{ 'supAtt.stageFinishes' | t }}</option>
+          <option value="auto">{{ 'supAtt.stageAuto' | t }}</option>
+          @for (ms of projectMilestones(); track ms.id) {
+            <option [value]="ms.id">{{ ms.title }}</option>
           }
         </select>
       </div>
+
+      @if (stageTasks().length > 0) {
+        <div class="bz-field">
+          <label class="bz-label" for="work-task">{{ 'supAtt.taskLabel' | t }}</label>
+          <select
+            id="work-task"
+            class="bz-select"
+            [ngModel]="selectedTaskId()"
+            (ngModelChange)="selectedTaskId.set($event)"
+          >
+            <option value="">{{ 'supAtt.taskOptionalAll' | t }}</option>
+            @for (tk of stageTasks(); track tk.id) {
+              <option [value]="tk.id">{{ tk.title }}</option>
+            }
+          </select>
+        </div>
+      }
     </div>
   </div>
 
@@ -287,8 +286,14 @@
                 <div class="bz-record-status-row">
                   @if (recordFor(worker.id); as rec) {
                     <span class="bz-status-indicator" [class]="'status-' + rec.status.toLowerCase()">
-                      <strong>{{ rec.status }}</strong> ({{ rec.hoursWorked }}h)
+                      <strong>{{ rec.status }}</strong> ({{ rec.hoursWorked }}h@if ((rec.overtimeHours || 0) > 0) { + {{ rec.overtimeHours }}h OT})
                     </span>
+                    @if (rec.milestoneTitle) {
+                      <span class="bz-trade-pill">{{ rec.milestoneTitle }}</span>
+                    }
+                    @if (rec.isPayrollSettled) {
+                      <span class="bz-audit-pill">{{ 'supAtt.payrollSettledChip' | t }}</span>
+                    }
                     <span class="bz-logged-by">&middot; {{ 'supAtt.loggedByPrefix' | t: { name: rec.recordedByName } }}</span>
                     @if (rec.auditNote) {
                       <span class="bz-audit-pill" [title]="rec.auditNote">
@@ -304,6 +309,22 @@
 
             <!-- Attendance Actions & Correction Reason -->
             <div class="bz-worker-actions">
+              <div class="bz-ot-wrap">
+                <label class="text-xs text-muted" [for]="'ot-' + worker.id">OT:</label>
+                <select
+                  [id]="'ot-' + worker.id"
+                  class="bz-select bz-ot-select"
+                  [ngModel]="workerOvertimeHours(worker.id)"
+                  (ngModelChange)="setWorkerOvertime(worker.id, +$event)"
+                  [disabled]="isDayLocked() || !!recordFor(worker.id)?.isPayrollSettled"
+                >
+                  <option [value]="0">0h OT</option>
+                  <option [value]="1">+1h OT</option>
+                  <option [value]="2">+2h OT</option>
+                  <option [value]="3">+3h OT</option>
+                  <option [value]="4">+4h OT</option>
+                </select>
+              </div>
               @if (recordFor(worker.id); as rec) {
                 <div class="bz-correction-box">
                   <input
@@ -312,7 +333,7 @@
                     [placeholder]="'supAtt.correctionPlaceholder' | t"
                     [value]="correctionReasons()[worker.id] || ''"
                     (input)="setCorrectionReason(worker.id, $any($event.target).value)"
-                    [disabled]="isDayLocked()"
+                    [disabled]="isDayLocked() || !!rec.isPayrollSettled"
                     [attr.aria-label]="'supAtt.correctionAria' | t"
                   />
                 </div>
@@ -324,7 +345,7 @@
                   class="bz-btn bz-btn-sm"
                   [class.bz-btn-primary]="recordFor(worker.id)?.status === 'Present'"
                   [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'Present'"
-                  [disabled]="isDayLocked()"
+                  [disabled]="isDayLocked() || !!recordFor(worker.id)?.isPayrollSettled"
                   (click)="mark(worker.id, 'Present')"
                 >
                   {{ 'supAtt.presentBtn' | t }}
@@ -335,7 +356,7 @@
                   class="bz-btn bz-btn-sm"
                   [class.bz-btn-primary]="recordFor(worker.id)?.status === 'HalfDay'"
                   [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'HalfDay'"
-                  [disabled]="isDayLocked()"
+                  [disabled]="isDayLocked() || !!recordFor(worker.id)?.isPayrollSettled"
                   (click)="mark(worker.id, 'HalfDay')"
                 >
                   {{ 'supAtt.halfDayBtn' | t }}
@@ -346,7 +367,7 @@
                   class="bz-btn bz-btn-sm"
                   [class.bz-btn-danger]="recordFor(worker.id)?.status === 'Absent'"
                   [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'Absent'"
-                  [disabled]="isDayLocked()"
+                  [disabled]="isDayLocked() || !!recordFor(worker.id)?.isPayrollSettled"
                   (click)="mark(worker.id, 'Absent')"
                 >
                   {{ 'supAtt.absentBtn' | t }}

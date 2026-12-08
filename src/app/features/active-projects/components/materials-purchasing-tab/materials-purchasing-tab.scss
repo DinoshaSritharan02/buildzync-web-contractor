@@ -46,7 +46,7 @@
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 700;
   border-radius: 9999px;
   background: rgba(16, 185, 129, 0.2);
@@ -63,54 +63,6 @@
 
 .live-pulse { background: #8b5cf6; }
 .mat-subtitle { margin: 4px 0 0; color: #cbd5e1 !important; }
-
-.mat-pipeline-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-}
-
-.mat-nav-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 14px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.08);
-  color: #e2e8f0;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.16);
-    border-color: rgba(255, 255, 255, 0.3);
-    color: #ffffff;
-  }
-
-  &.active {
-    background: #ea580c;
-    color: #ffffff;
-    border-color: #ea580c;
-
-    .pill-step-num { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
-    .pill-count-badge { background: #ffffff; color: #ea580c; }
-  }
-}
-
-.pill-step-num, .pill-count-badge {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #cbd5e1;
-}
 
 .kpi-grid {
   display: grid;
@@ -179,14 +131,14 @@
 .kpi-content { display: flex; flex-direction: column; }
 
 .kpi-label {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   color: #64748b;
   text-transform: uppercase;
   font-weight: 700;
 }
 
 .dispute-pulse-badge {
-  font-size: 0.5625rem;
+  font-size: 11.5px;
   font-weight: 800;
   padding: 1px 4px;
   border-radius: 3px;
@@ -250,7 +202,7 @@
 }
 
 .mat-badge-type {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 4px;
@@ -281,14 +233,14 @@
 .synced-badge {
   background: #f3e8ff;
   color: #7c3aed;
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 12px;
 }
 
 .trade-pill {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 800;
   text-transform: uppercase;
   background: #f1f5f9;
@@ -373,7 +325,7 @@
 }
 
 .po-progress-text {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 700;
   color: #475569;
 }
@@ -412,7 +364,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   color: #64748b;
   background: #f1f5f9;
   padding: 3px 6px;
@@ -420,7 +372,7 @@
 }
 
 .po-price { color: #0f172a; }
-.po-redacted { font-style: italic; font-size: 0.6875rem; }
+.po-redacted { font-style: italic; font-size: 11.5px; }
 
 .mat-receipt-card {
   &.is-disputed { border-left: 4px solid #ef4444; background: #fffcfc; }
@@ -492,10 +444,12 @@
 
 .bz-modal-card {
   background: #fff;
-  border-radius: 10px;
+  border-radius: 16px;
   width: 100%;
-  max-width: 500px;
-  padding: 20px;
+  max-width: 520px;
+  padding: 22px 24px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
 }
 
 .dispute-summary {

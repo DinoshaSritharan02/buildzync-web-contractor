@@ -5,7 +5,8 @@
 }
 
 .site-selector-wrap {
-  min-width: 240px;
+  min-width: 220px;
+  flex: 0 1 280px;
 }
 
 .confidentiality-shield {
@@ -23,15 +24,17 @@
 
 .po-gate-card {
   background: #ffffff;
-  border: 1px solid var(--bz-border, #e2e8f0);
+  border: 1px solid var(--bz-card-border, rgba(15, 23, 42, 0.08));
   border-left: 4px solid var(--bz-orange, #ea580c);
-  border-radius: 8px;
-  padding: 14px 16px;
-  transition: border-color 0.15s ease;
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
     border-color: #cbd5e1;
     border-left-color: var(--bz-orange, #ea580c);
+    box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.12);
   }
 }
 
@@ -46,19 +49,23 @@
 
 .grn-form-wrap {
   background: #f8fafc;
-  border-radius: 6px;
-  padding: 12px;
+  border: 1px solid var(--bz-border, #e2e8f0);
+  border-radius: 10px;
+  padding: 14px;
 }
 
 .receipts-ledger-card {
   background: #ffffff;
-  border: 1px solid var(--bz-border, #e2e8f0);
-  border-radius: 8px;
-  padding: 16px;
+  border: 1px solid var(--bz-card-border, rgba(15, 23, 42, 0.08));
+  border-radius: 14px;
+  padding: 18px;
 }
 
 .receipt-item {
   background: #ffffff;
+  border-radius: 10px;
+  flex-wrap: wrap;
+  gap: 10px;
   transition: background 0.15s ease;
 
   &:hover {
@@ -67,17 +74,17 @@
 }
 
 .receipt-thumbnail {
-  width: 48px;
-  height: 40px;
+  width: 56px;
+  height: 42px;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: 6px;
   border: 1px solid #cbd5e1;
   flex-shrink: 0;
 }
 
 .requests-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 16px;
 }
 

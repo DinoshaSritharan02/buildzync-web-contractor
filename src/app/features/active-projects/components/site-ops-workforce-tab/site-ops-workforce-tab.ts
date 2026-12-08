@@ -79,6 +79,10 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
   public readonly newWorkerRate = signal<number>(4800);
   public readonly newWorkerPhone = signal<string>('');
 
+  // Stage Allocation & Overtime for Attendance (Option B)
+  public readonly selectedStageId = signal<string>('auto');
+  public readonly overtimeHoursByWorker = signal<Record<string, number>>({});
+
   // Attendance Audit Note Controls (matching CON-SCR-019 prototype)
   public readonly expandedCorrections = signal<Record<string, boolean>>({});
   public readonly correctionReasons = signal<Record<string, string>>({});
@@ -92,6 +96,10 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
   // Data Computeds
   public readonly workers = computed<SiteWorker[]>(() => {
     return this.opsService.getWorkers(this.projectId());
+  });
+
+  public readonly projectMilestones = computed(() => {
+    return this.projectsService.getMilestonesForProject(this.projectId());
   });
 
   public readonly attendanceRecords = computed<WorkerAttendanceRecord[]>(() => {
@@ -206,8 +214,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     let total = 0;
     for (const record of this.attendanceRecords()) {
       const rate = workerMap.get(record.workerId) || 4800;
-      if (record.status === 'Present') total += rate;
-      else if (record.status === 'HalfDay') total += Math.round(rate / 2);
+      total += this.computeWorkerShiftWage(rate, record.status, record.overtimeHours || 0);
     }
     return total;
   });
@@ -253,10 +260,42 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     if (!this.isPm()) return 0;
     const rec = this.recordFor(worker.id);
     if (!rec) return 0;
-    const rate = worker.dailyRateLkr || 4800;
-    if (rec.status === 'Present') return rate;
-    if (rec.status === 'HalfDay') return Math.round(rate / 2);
-    return 0;
+    return this.computeWorkerShiftWage(worker.dailyRateLkr || 4800, rec.status, rec.overtimeHours || 0);
+  }
+
+  private computeWorkerShiftWage(rate: number, status: AttendanceStatus, overtimeHours: number): number {
+    const base = status === 'Present' ? rate : status === 'HalfDay' ? Math.round(rate / 2) : 0;
+    if (base <= 0) return 0;
+    const clampedOt = Math.max(0, Math.min(8, overtimeHours || 0));
+    const otPay = clampedOt > 0 ? Math.round((rate / 8) * 1.5 * clampedOt) : 0;
+    return base + otPay;
+  }
+
+  workerOvertimeHours(workerId: string): number {
+    return this.overtimeHoursByWorker()[workerId] ?? this.recordFor(workerId)?.overtimeHours ?? 0;
+  }
+
+  setWorkerOvertime(workerId: string, hours: number): void {
+    const clamped = Math.max(0, Math.min(8, Number(hours) || 0));
+    this.overtimeHoursByWorker.update((curr) => ({ ...curr, [workerId]: clamped }));
+  }
+
+  private resolveAttendanceTarget(workerId?: string): {
+    milestoneId?: string;
+    milestoneTitle?: string;
+    overtimeHours: number;
+  } {
+    const msList = this.projectMilestones();
+    const chosenId = this.selectedStageId();
+    const fallback = msList.find((m) => m.status === 'InProgress') ?? msList[0];
+    const resolved =
+      (chosenId && chosenId !== 'auto' ? msList.find((m) => m.id === chosenId) : undefined) ??
+      fallback;
+    return {
+      milestoneId: resolved?.id,
+      milestoneTitle: resolved?.title,
+      overtimeHours: workerId ? (this.overtimeHoursByWorker()[workerId] ?? 0) : 0,
+    };
   }
 
   toggleCorrection(workerId: string): void {
@@ -309,6 +348,8 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
         status,
         pmName,
         note,
+        true,
+        this.resolveAttendanceTarget(worker.id),
       );
       if (this.correctionReasons()[workerId]?.trim()) {
         const nextReasons = { ...this.correctionReasons() };
@@ -334,6 +375,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
         this.selectedDate(),
         pmName,
         'Full shift marked present by Contractor PM',
+        this.resolveAttendanceTarget(),
       );
       this.actionMessage.set(
         this.i18n.t('siteOps.msgMarkedAllPresent', {

@@ -195,19 +195,8 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   readonly selectedStep = signal<1 | 2 | 3 | 4 | null>(null);
 
   readonly isInvitationClosed = computed<boolean>(() => {
-    const status = this.selectedTender()?.status;
-    return (
-      status === 'NotSelected' ||
-      status === 'Cancelled' ||
-      status === 'Withdrawn' ||
-      status === 'Declined' ||
-      status === 'Expired'
-    );
-  });
-
-  readonly lifecycleStage = computed<1 | 2 | 3 | 4>(() => {
     const t = this.selectedTender();
-    if (!t) return 1;
+    if (!t) return false;
     if (
       t.status === 'NotSelected' ||
       t.status === 'Cancelled' ||
@@ -215,7 +204,16 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
       t.status === 'Declined' ||
       t.status === 'Expired'
     ) {
-      return 1; // Closed/cancelled invitations remain strictly read-only on Stage 1 brief
+      return true;
+    }
+    return (t.status === 'PendingResponse' || t.status === 'Accepted') && this.isDeadlineExpired(t);
+  });
+
+  readonly lifecycleStage = computed<1 | 2 | 3 | 4>(() => {
+    const t = this.selectedTender();
+    if (!t) return 1;
+    if (this.isInvitationClosed()) {
+      return 1; // Closed/cancelled/expired invitations remain strictly read-only on Stage 1 brief
     }
     const ag = this.agreementsService.activeAgreement();
     if (ag && ag.isActivated) {
@@ -371,6 +369,30 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     if (inv.status === 'Expired') return true;
     const ms = new Date(inv.expiresAt).getTime();
     return Number.isFinite(ms) && this.nowTick() >= ms;
+  }
+
+  isAwardWindowExpired(inv: ContractorTenderSummary): boolean {
+    if (!inv.awardClosesAt) return false;
+    const ms = new Date(inv.awardClosesAt).getTime();
+    return Number.isFinite(ms) && this.nowTick() >= ms;
+  }
+
+  isQuoteValidityExpired(): boolean {
+    const q = this.activeQuote();
+    if (!q || q.status !== 'Submitted' || !q.validityDate) return false;
+    const ms = Date.parse(`${q.validityDate}T23:59:59Z`);
+    return Number.isFinite(ms) && this.nowTick() >= ms;
+  }
+
+  isSubmittedQuoteExpired(inv: ContractorTenderSummary): boolean {
+    return (
+      inv.status === 'QuoteSubmitted' &&
+      (this.isAwardWindowExpired(inv) || this.isQuoteValidityExpired())
+    );
+  }
+
+  effectiveQuoteExpiryDate(inv: ContractorTenderSummary): string {
+    return this.activeQuote()?.validityDate || inv.awardClosesAt || inv.expiresAt;
   }
 
   formatCountdown(isoTarget: string): string {
@@ -628,7 +650,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
 
   handleCreateRevision(basedOnVersion: number): void {
     const tender = this.selectedTender();
-    if (!tender || this.isInvitationClosed()) return;
+    if (!tender || this.isInvitationClosed() || this.isDeadlineExpired(tender) || this.isSubmittedQuoteExpired(tender)) return;
 
     this.quotationsService.createRevision(tender.id, `Created Revision based on v${basedOnVersion}`);
   }

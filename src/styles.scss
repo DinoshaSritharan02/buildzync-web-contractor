@@ -1,6 +1,7 @@
 @use './styles/tokens';
 @use './styles/contractor-auth-hud';
 @use './styles/landing-hero';
+@use './styles/authenticated-system';
 
 * {
   box-sizing: border-box;
@@ -116,7 +117,7 @@ select {
   }
 
   .cmd-stat-lbl {
-    font-size: 10.5px;
+    font-size: 11.5px;
     font-weight: 600;
     color: #94A3B8;
     text-transform: uppercase;
@@ -152,7 +153,7 @@ select {
   height: 20px;
   padding: 0 6px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   margin-left: 6px;
   background: #E2E8F0;
@@ -261,7 +262,7 @@ select {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 800;
     background: #E2E8F0;
     color: #64748B;
@@ -294,7 +295,7 @@ select {
 }
 
 .bz-cmd-kicker {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -741,7 +742,7 @@ select {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
   border: 1px solid transparent;
@@ -1282,7 +1283,7 @@ select {
     background: rgba(56, 189, 248, 0.18);
     color: #bae6fd;
     border: 1px solid rgba(125, 211, 252, 0.34);
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 700;
     padding: 4px 11px;
     border-radius: 9999px;
@@ -1423,7 +1424,7 @@ select {
     }
 
     .bz-kpi-label {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -1569,7 +1570,7 @@ select {
         inset-inline: 0;
         background: rgba(15, 23, 42, 0.75);
         color: #FFFFFF;
-        font-size: 9.5px;
+        font-size: 11.5px;
         font-weight: 700;
         text-transform: uppercase;
         text-align: center;
@@ -1618,6 +1619,10 @@ select {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+
+      @media (max-width: 640px) {
+        grid-template-columns: 1fr;
+      }
     }
   }
 
@@ -1696,7 +1701,7 @@ select {
     }
 
     .bz-worker-status-chip {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       padding: 2px 7px;
       border-radius: 9999px;
@@ -1720,7 +1725,7 @@ select {
     }
 
     .wage-earned {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       color: #1D4ED8;
       background: #EFF6FF;
@@ -1880,12 +1885,12 @@ select {
       color: #1D4ED8;
       padding: 2px 7px;
       border-radius: 6px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
     }
 
     .wage-rate {
-      font-size: 11px;
+      font-size: 11.5px;
       color: #64748B;
       font-weight: 500;
     }
@@ -1992,7 +1997,7 @@ select {
     .report-version-badge {
       background: #E0F2FE;
       color: #0284C7;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       padding: 2px 6px;
       border-radius: 5px;
@@ -2105,7 +2110,7 @@ select {
       inset-inline: 0;
       background: rgba(15, 23, 42, 0.7);
       color: #FFFFFF;
-      font-size: 9px;
+      font-size: 11.5px;
       font-weight: 700;
       text-transform: uppercase;
       text-align: center;
@@ -2136,7 +2141,7 @@ select {
 
     .return-box-foot {
       color: #991B1B;
-      font-size: 11px;
+      font-size: 11.5px;
       font-style: italic;
     }
   }
@@ -2229,7 +2234,7 @@ select {
 
     .event-time {
       color: #94A3B8;
-      font-size: 11px;
+      font-size: 11.5px;
     }
 
     .event-notes {
@@ -2239,7 +2244,7 @@ select {
     }
 
     .event-photos-tag {
-      font-size: 11px;
+      font-size: 11.5px;
       color: #2563EB;
       font-weight: 600;
       margin-top: 2px;
@@ -2521,7 +2526,7 @@ select {
 
   .bz-cmd-kicker {
     color: #fdba74;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -2582,12 +2587,16 @@ select {
   .site-card,
   .bz-filter-bar,
   .bz-task-card,
+  .bz-task-item,
   .bz-metric-card,
   .receipt-card,
-  .drawing-card {
+  .receipt-item,
+  .po-gate-card,
+  .drawing-card,
+  .drawing-item-card {
     border-radius: 16px;
     border-color: rgba(15, 23, 42, 0.08);
-    box-shadow: 0 10px 26px -18px rgba(11, 19, 36, 0.14);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 22px -18px rgba(11, 19, 36, 0.14);
   }
 }
 

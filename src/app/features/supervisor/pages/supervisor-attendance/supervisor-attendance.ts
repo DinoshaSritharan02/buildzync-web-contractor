@@ -52,7 +52,9 @@ export class SupervisorAttendanceComponent implements OnInit {
 
   public readonly selectedProjId = signal<string>('');
   public readonly selectedDate = signal<string>(new Date().toISOString().split('T')[0]);
-  public readonly selectedStage = signal<string>('Auto-detect Active Stage');
+  public readonly selectedStage = signal<string>('auto');
+  public readonly selectedTaskId = signal<string>('');
+  public readonly overtimeHoursByWorker = signal<Record<string, number>>({});
 
   public readonly musterPhotoUrl = signal<string>('');
   public readonly musterNotes = signal<string>('');
@@ -110,6 +112,13 @@ export class SupervisorAttendanceComponent implements OnInit {
 
   public readonly projectMilestones = computed(() => {
     return this.projectsService.getMilestonesForProject(this.effectiveProjId());
+  });
+
+  public readonly stageTasks = computed(() => {
+    const allTasks = this.projectsService.getTasksForProject(this.effectiveProjId());
+    const stageId = this.selectedStage();
+    if (!stageId || stageId === 'auto') return allTasks;
+    return allTasks.filter((t) => t.milestoneId === stageId);
   });
 
   public readonly isOnline = computed(() => {
@@ -223,6 +232,7 @@ export class SupervisorAttendanceComponent implements OnInit {
     try {
       const supervisorName =
         this.authService.currentUser()?.fullName || 'Sunil Perera (Site Supervisor)';
+      const target = this.resolveAttendanceTarget(workerId);
       this.opsService.markAttendance(
         this.effectiveProjId(),
         this.selectedDate(),
@@ -232,6 +242,8 @@ export class SupervisorAttendanceComponent implements OnInit {
         status,
         supervisorName,
         reason,
+        true,
+        target,
       );
 
       // Clear the reason after applying
@@ -247,6 +259,42 @@ export class SupervisorAttendanceComponent implements OnInit {
     } catch (err: any) {
       this.actionError.set(err.message || this.i18n.t('supAtt.errUpdateFailed'));
     }
+  }
+
+  workerOvertimeHours(workerId: string): number {
+    return this.overtimeHoursByWorker()[workerId] ?? this.recordFor(workerId)?.overtimeHours ?? 0;
+  }
+
+  setWorkerOvertime(workerId: string, hours: number): void {
+    const clamped = Math.max(0, Math.min(8, Number(hours) || 0));
+    this.overtimeHoursByWorker.update((curr) => ({ ...curr, [workerId]: clamped }));
+  }
+
+  private resolveAttendanceTarget(workerId?: string): {
+    milestoneId?: string;
+    milestoneTitle?: string;
+    taskId?: string;
+    taskTitle?: string;
+    overtimeHours: number;
+  } {
+    const msList = this.projectMilestones();
+    const taskId = this.selectedTaskId() || undefined;
+    const task = taskId ? this.projectsService.getTasksForProject(this.effectiveProjId()).find((t) => t.id === taskId) : undefined;
+    const selectedMsId = this.selectedStage();
+    const fallbackMs =
+      msList.find((m) => m.status === 'InProgress') ?? msList[0];
+    const resolvedMs =
+      (task ? msList.find((m) => m.id === task.milestoneId) : undefined) ??
+      (selectedMsId && selectedMsId !== 'auto' ? msList.find((m) => m.id === selectedMsId) : undefined) ??
+      fallbackMs;
+    const ot = workerId ? (this.overtimeHoursByWorker()[workerId] ?? 0) : 0;
+    return {
+      milestoneId: resolvedMs?.id,
+      milestoneTitle: resolvedMs?.title,
+      taskId: task?.id,
+      taskTitle: task?.title,
+      overtimeHours: ot,
+    };
   }
 
   markAllPresent(): void {
@@ -266,6 +314,7 @@ export class SupervisorAttendanceComponent implements OnInit {
         this.selectedDate(),
         supervisorName,
         this.i18n.t('supAtt.defaultAllPresentNote'),
+        this.resolveAttendanceTarget(),
       );
       this.actionMessage.set(
         this.i18n.t('supAtt.msgAllPresent', {

@@ -90,7 +90,9 @@ export class SessionService {
 
     this.inFlightRefresh$ = this.ensureCsrf().pipe(
       switchMap((csrf) => {
-        const headers: Record<string, string> = {};
+        const headers: Record<string, string> = {
+          'X-BuildZync-Portal': 'Standard',
+        };
         if (csrf) {
           headers['X-CSRF-Token'] = csrf;
         }
@@ -121,6 +123,7 @@ export class SessionService {
         },
         error: () => {
           this.inFlightRefresh$ = null;
+          this._csrfToken.set(null);
         },
       })
     );
@@ -134,7 +137,9 @@ export class SessionService {
   async signOut(): Promise<void> {
     try {
       const csrf = this._csrfToken() ?? (await firstValueFrom(this.ensureCsrf()));
-      const headers: Record<string, string> = {};
+      const headers: Record<string, string> = {
+        'X-BuildZync-Portal': 'Standard',
+      };
       if (csrf) {
         headers['X-CSRF-Token'] = csrf;
       }
