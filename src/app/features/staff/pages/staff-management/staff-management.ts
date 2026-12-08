@@ -23,9 +23,11 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ConfirmModalComponent } from '../../../../shared/components/confirm-modal/confirm-modal';
+import { ImageUploadDropzoneComponent } from '../../../../shared/components/image-upload-dropzone/image-upload-dropzone';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { Project } from '../../../../shared/models/project.model';
+import { FileStorageService } from '../../../../shared/services/file-storage.service';
 import {
   DispatchedInvitationBanner,
   OPERATIONAL_SCOPE_PRESETS,
@@ -44,6 +46,7 @@ import { StaffService } from '../../services/staff.service';
     BzIconComponent,
     StatusBadgeComponent,
     ConfirmModalComponent,
+    ImageUploadDropzoneComponent,
     StateFeedbackComponent,
     TranslatePipe,
   ],
@@ -53,6 +56,7 @@ import { StaffService } from '../../services/staff.service';
 export class StaffManagementComponent implements OnInit {
   readonly staffService = inject(StaffService);
   private readonly auth = inject(AuthContextService);
+  private readonly fileStorage = inject(FileStorageService, { optional: true });
   readonly i18n = inject(I18nService);
 
   readonly isLoading = this.staffService.loading;
@@ -106,9 +110,10 @@ export class StaffManagementComponent implements OnInit {
   readonly supName = signal<string>('');
   readonly supEmail = signal<string>('');
   readonly supPhone = signal<string>('+94 77 321 8844');
+  readonly supAvatarPhotos = signal<string[]>([]);
+  readonly supAvatarFile = signal<File | null>(null);
   readonly operationalScopePresets = OPERATIONAL_SCOPE_PRESETS;
   readonly selectedScopePreset = signal<string>('full-execution');
-  readonly selectedProjectIds = signal<string[]>(['proj-active-001']);
   readonly formError = signal<string | null>(null);
   readonly isSubmitting = signal<boolean>(false);
 
@@ -137,22 +142,36 @@ export class StaffManagementComponent implements OnInit {
     this.supName.set('');
     this.supEmail.set('');
     this.supPhone.set('+94 77 321 8844');
+    this.supAvatarPhotos.set([]);
+    this.supAvatarFile.set(null);
     this.selectedScopePreset.set('full-execution');
-    this.selectedProjectIds.set(
-      this.assignableProjects().length > 0 ? [this.assignableProjects()[0].id] : [],
-    );
     this.registerDrawerOpen.set(true);
+  }
+
+  onAvatarPhotosChange(photos: string[]): void {
+    this.supAvatarPhotos.set(photos.slice(0, 1));
+    if (photos.length === 0) {
+      this.supAvatarFile.set(null);
+    }
+    this.formError.set(null);
+  }
+
+  onAvatarFilesSelected(files: File[]): void {
+    this.supAvatarFile.set(files[0] ?? null);
+  }
+
+  onAvatarUploadError(err: string): void {
+    this.formError.set(err);
+  }
+
+  clearAvatarPhoto(): void {
+    this.supAvatarPhotos.set([]);
+    this.supAvatarFile.set(null);
   }
 
   closeRegisterDrawer(): void {
     this.registerDrawerOpen.set(false);
     this.formError.set(null);
-  }
-
-  toggleProjectSelection(projectId: string): void {
-    this.selectedProjectIds.update((list) =>
-      list.includes(projectId) ? list.filter((id) => id !== projectId) : [...list, projectId],
-    );
   }
 
   submitRegisterSupervisor(): void {
@@ -172,37 +191,67 @@ export class StaffManagementComponent implements OnInit {
       return;
     }
 
-    if (this.selectedProjectIds().length === 0) {
-      this.formError.set(this.i18n.t('staff.errProjectRequired'));
-      return;
-    }
-
     const preset =
       this.operationalScopePresets.find((p) => p.id === this.selectedScopePreset()) ??
       this.operationalScopePresets[0];
 
-    const payload = {
+    const basePayload = {
       fullName: name,
       email,
       phone: this.supPhone().trim(),
       operationalScope: `${preset.name} — ${preset.description}`,
       canAttestReceipt: preset.canAttestReceipt,
-      assignedProjectIds: this.selectedProjectIds(),
+      assignedProjectIds: [] as string[],
     };
 
     if (!this.staffService.isHttpBacked) {
       this.isSubmitting.set(true);
-      const result = this.staffService.registerSupervisor(payload);
+      const previewUrl = this.supAvatarPhotos()[0];
+      const result = this.staffService.registerSupervisor({
+        ...basePayload,
+        ...(previewUrl ? { avatarUrl: previewUrl } : {}),
+      });
       this.isSubmitting.set(false);
-      this.applyRegisterResult(result, payload.assignedProjectIds.length);
+      this.applyRegisterResult(result, basePayload.assignedProjectIds.length);
       return;
     }
 
     this.isSubmitting.set(true);
-    void this.staffService
-      .registerSupervisorAsync(payload)
-      .then((result) => this.applyRegisterResult(result, payload.assignedProjectIds.length))
-      .finally(() => this.isSubmitting.set(false));
+    void this.submitHttpRegistration(basePayload).finally(() => this.isSubmitting.set(false));
+  }
+
+  private async submitHttpRegistration(
+    basePayload: {
+      fullName: string;
+      email: string;
+      phone: string;
+      operationalScope: string;
+      canAttestReceipt: boolean;
+      assignedProjectIds: string[];
+    },
+  ): Promise<void> {
+    let avatarUrl: string | undefined;
+    const rawFile = this.supAvatarFile();
+    if (rawFile && this.fileStorage?.canUploadOverHttp()) {
+      try {
+        const completed = await this.fileStorage.uploadFile(rawFile, {
+          category: 'VerificationEvidence',
+          projectId: null,
+          accessClass: 'ContractorPrivate',
+        });
+        avatarUrl = `/v1/files/${encodeURIComponent(completed.fileAssetId)}/download-url`;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Failed to upload profile photo.';
+        this.formError.set(msg);
+        return;
+      }
+    }
+
+    const result = await this.staffService.registerSupervisorAsync({
+      ...basePayload,
+      ...(avatarUrl ? { avatarUrl } : {}),
+    });
+    this.applyRegisterResult(result, basePayload.assignedProjectIds.length);
   }
 
   private applyRegisterResult(
@@ -222,10 +271,14 @@ export class StaffManagementComponent implements OnInit {
         activationUrl: result.data.activationUrl,
       });
       this.successMessage.set(
-        this.i18n.t('staff.registerSuccessMsg', {
-          name: result.data.supervisor.fullName,
-          count: assignedProjectCount,
-        }),
+        assignedProjectCount > 0
+          ? this.i18n.t('staff.registerSuccessMsg', {
+              name: result.data.supervisor.fullName,
+              count: assignedProjectCount,
+            })
+          : this.i18n.t('staff.registerSuccessNoProjectsMsg', {
+              name: result.data.supervisor.fullName,
+            }),
       );
     } else {
       this.formError.set(result.error ?? this.i18n.t('staff.registerErrorDefault'));

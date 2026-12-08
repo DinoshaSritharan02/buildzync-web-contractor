@@ -341,7 +341,11 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
 
     // Live polling every 25 seconds with in-flight guard so Owner awards & dual agreement signatures reflect reliably
     if (typeof window !== 'undefined') {
-      this.countdownHandle = setInterval(() => this.nowTick.set(Date.now()), 1000);
+      this.countdownHandle = setInterval(() => {
+        const now = Date.now();
+        this.nowTick.set(now);
+        this.tendersService.purgeExpiredTenders(now);
+      }, 1000);
       if (this.authContext.isAuthenticated()) {
         this.livePollHandle = setInterval(() => this.silentLiveSync(), 25000);
         if (typeof document !== 'undefined') {

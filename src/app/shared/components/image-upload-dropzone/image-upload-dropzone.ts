@@ -38,6 +38,7 @@ export class ImageUploadDropzoneComponent {
   );
 
   readonly photosChange = output<string[]>();
+  readonly filesSelected = output<File[]>();
   readonly uploadError = output<string>();
 
   readonly dragging = signal<boolean>(false);
@@ -143,6 +144,7 @@ export class ImageUploadDropzoneComponent {
       } else {
         this.photosChange.emit([cleanUrls[0]]);
       }
+      this.filesSelected.emit(validFiles);
     });
   }
 }

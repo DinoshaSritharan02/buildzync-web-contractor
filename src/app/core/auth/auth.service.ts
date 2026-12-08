@@ -380,6 +380,7 @@ export class AuthService {
           organisationId: exchange.session.user?.organisationId ?? '',
           organisationName: exchange.session.user?.organisationName,
           assignedProjectIds: exchange.session.user?.assignedProjectIds ?? [],
+          avatarUrl: exchange.session.user?.avatarUrl ?? null,
         },
       };
       this.authContext.setSession(normalizedSession);
@@ -675,15 +676,15 @@ export class AuthService {
     }
   }
 
-  async deleteAccount(
+  async deactivateAccount(
     currentPassword?: string,
     confirmationText?: string,
   ): Promise<{ ok: boolean; error?: string }> {
     try {
       const res = await firstValueFrom(
         this.http
-          .post<{ ok: boolean; deleted?: boolean; error?: string }>(
-            `${this.apiConfig.baseUrl}/me/delete-account`,
+          .post<{ ok: boolean; deactivated?: boolean; error?: string }>(
+            `${this.apiConfig.baseUrl}/me/deactivate-account`,
             {
               currentPassword: currentPassword?.trim() ? currentPassword : null,
               confirmationText: confirmationText?.trim() || null,
@@ -692,7 +693,7 @@ export class AuthService {
           )
           .pipe(
             catchError((err) =>
-              of({ ok: false, error: this.extractErrorMessage(err, 'Could not delete account.') }),
+              of({ ok: false, error: this.extractErrorMessage(err, 'Could not deactivate account.') }),
             ),
           ),
       );
@@ -701,7 +702,7 @@ export class AuthService {
       }
       return res;
     } catch {
-      return { ok: false, error: 'Network error deleting account.' };
+      return { ok: false, error: 'Network error deactivating account.' };
     }
   }
 }

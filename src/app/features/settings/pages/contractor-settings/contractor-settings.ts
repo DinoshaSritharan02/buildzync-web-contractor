@@ -47,12 +47,12 @@ export class ContractorSettingsComponent {
   readonly pwError = signal<string | null>(null);
   readonly pwSuccess = signal<string | null>(null);
 
-  // Delete Account state
-  readonly showDeleteConfirm = signal(false);
-  deletePassword = '';
-  deleteConfirmText = '';
-  readonly deleteBusy = signal(false);
-  readonly deleteError = signal<string | null>(null);
+  // Deactivate Account state
+  readonly showDeactivateConfirm = signal(false);
+  deactivatePassword = '';
+  deactivateConfirmText = '';
+  readonly deactivateBusy = signal(false);
+  readonly deactivateError = signal<string | null>(null);
 
   readonly tokenVersion = computed(() => {
     return '1';
@@ -158,28 +158,28 @@ export class ContractorSettingsComponent {
     }
   }
 
-  async submitDeleteAccount(): Promise<void> {
-    this.deleteError.set(null);
+  async submitDeactivateAccount(): Promise<void> {
+    this.deactivateError.set(null);
 
-    if (!this.deletePassword.trim() && this.deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
-      this.deleteError.set('Enter your password (or type DELETE if you signed in with Google).');
+    if (!this.deactivatePassword.trim() && this.deactivateConfirmText.trim().toUpperCase() !== 'DEACTIVATE') {
+      this.deactivateError.set('Enter your password (or type DEACTIVATE if you signed in with Google).');
       return;
     }
     if (!this.authService) {
-      this.deleteError.set('Authentication service unavailable.');
+      this.deactivateError.set('Authentication service unavailable.');
       return;
     }
 
-    this.deleteBusy.set(true);
+    this.deactivateBusy.set(true);
     try {
-      const res = await this.authService.deleteAccount(this.deletePassword, this.deleteConfirmText);
+      const res = await this.authService.deactivateAccount(this.deactivatePassword, this.deactivateConfirmText);
       if (!res.ok) {
-        this.deleteError.set(res.error || 'Could not delete account.');
+        this.deactivateError.set(res.error || 'Could not deactivate account.');
         return;
       }
       void this.router?.navigateByUrl('/auth');
     } finally {
-      this.deleteBusy.set(false);
+      this.deactivateBusy.set(false);
     }
   }
 }

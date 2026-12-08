@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { AuthContextService } from '../../core/auth/auth-context.service';
+import { UserRole } from '../../core/auth/auth.models';
 import { Milestone, Project, ProjectTask } from '../models/project.model';
 
 interface ProjectsListResponse {
@@ -45,6 +46,21 @@ export class ContractorProjectsService {
       map((res) => (res?.items ?? []).map((p) => this.normalizeProject(p))),
       tap((items) => {
         this.projects.set(items);
+        if (!this.useFixturesOnly && this.auth) {
+          const user = this.auth.currentUser();
+          if (
+            user &&
+            (user.role === UserRole.SiteSupervisor || user.role === UserRole.SiteEngineer)
+          ) {
+            const nextIds = items.map((p) => p.id);
+            const currentSet = new Set(user.assignedProjectIds ?? []);
+            const changed =
+              nextIds.length !== currentSet.size || nextIds.some((id) => !currentSet.has(id));
+            if (changed) {
+              this.auth.setUser({ ...user, assignedProjectIds: nextIds });
+            }
+          }
+        }
         this.isLoading.set(false);
       }),
       catchError(() => {

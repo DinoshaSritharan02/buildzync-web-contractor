@@ -217,4 +217,20 @@ describe('SupervisorAttendanceComponent (CON-SCR-029)', () => {
     expect(options).toContain('Foundation Piling & Pile Caps');
     expect(options).toContain('Upper Slab Shuttering');
   });
+
+  it('should link attendance to selected WBS task and render task deployment summary on the right panel', () => {
+    const task = component.allProjectTasks()[0];
+    const worker = component.workers()[0];
+    expect(task).toBeDefined();
+    expect(worker).toBeDefined();
+
+    component.selectedTaskId.set(task.id);
+    component.mark(worker.id, 'Present');
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.bz-worker-card').length).toBe(component.workers().length);
+    expect(el.querySelector('.bz-task-deploy-card')?.textContent).toContain(task.title);
+    expect(el.querySelector('.bz-task-deploy-card')?.textContent).toContain(worker.fullName);
+  });
 });

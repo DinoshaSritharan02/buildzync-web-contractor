@@ -160,15 +160,20 @@ describe('StaffManagementComponent (CON-SCR-013)', () => {
       expect(component.formError()).toContain('valid work email');
     });
 
-    it('shows validation error when zero projects are selected', () => {
+    it('allows supervisor registration without project selection and does not render project checklist', () => {
+      const initialCount = staffService.supervisors().length;
       component.openRegisterDrawer();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.project-checkbox-list')).toBeNull();
+
       component.supName.set('Bandara Silva');
       component.supEmail.set('bandara.s@apexbuild.lk');
-      component.selectedProjectIds.set([]); // Zero projects
       component.submitRegisterSupervisor();
       fixture.detectChanges();
 
-      expect(component.formError()).toContain('At least one construction project must be selected');
+      expect(component.formError()).toBeNull();
+      expect(staffService.supervisors().length).toBe(initialCount + 1);
     });
 
     it('successfully submits valid form, closes drawer, and displays secure invitation notice', () => {
@@ -176,7 +181,6 @@ describe('StaffManagementComponent (CON-SCR-013)', () => {
       component.supName.set('Upul Dissanayake');
       component.supEmail.set('upul.d@apexbuild.lk');
       component.supPhone.set('+94 77 999 1122');
-      component.selectedProjectIds.set(['proj-active-001']);
       fixture.detectChanges();
 
       component.submitRegisterSupervisor();
@@ -189,7 +193,7 @@ describe('StaffManagementComponent (CON-SCR-013)', () => {
       expect(component.dispatchedNotice()).not.toBeNull();
       expect(component.dispatchedNotice()?.fullName).toBe('Upul Dissanayake');
       expect(component.dispatchedNotice()?.email).toBe('upul.d@apexbuild.lk');
-      expect(component.dispatchedNotice()?.assignedProjectCount).toBe(1);
+      expect(component.dispatchedNotice()?.assignedProjectCount).toBe(0);
 
       // Verify NO PLAINTEXT PASSWORD in confirmation notice
       const bannerEl = fixture.nativeElement.querySelector('.dispatched-card');

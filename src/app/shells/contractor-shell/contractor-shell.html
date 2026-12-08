@@ -100,7 +100,13 @@
           class="bz-icon-profile-btn"
           [title]="authContext.currentUser()?.fullName || i18n.t('shell.profileTitle')"
         >
-          <span class="bz-avatar-chip orange bz-avatar-chip--sm">{{ userInitials() }}</span>
+          <span class="bz-avatar-chip orange bz-avatar-chip--sm">
+            @if (authContext.currentUser()?.avatarUrl) {
+              <img [src]="authContext.currentUser()!.avatarUrl!" [alt]="authContext.currentUser()?.fullName || 'User'" class="bz-avatar-img" />
+            } @else {
+              {{ userInitials() }}
+            }
+          </span>
           <span class="bz-profile-name">{{ authContext.currentUser()?.fullName || i18n.t('shell.guestFallback') }}</span>
         </div>
       </div>
