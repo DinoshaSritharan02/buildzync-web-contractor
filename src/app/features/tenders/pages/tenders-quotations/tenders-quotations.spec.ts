@@ -543,7 +543,6 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
       const dangerBanner = compiled.querySelector('.bz-banner--danger');
       expect(dangerBanner?.textContent).toContain('Tender Closed — Not Selected');
     });
-
     it('should lock Accepted draft tender to Stage 1 and show expired banner once submission deadline passes', () => {
       const base = component.tendersService.allInvitations()[0];
       const expiredDraftTender: ContractorTenderPackage = {

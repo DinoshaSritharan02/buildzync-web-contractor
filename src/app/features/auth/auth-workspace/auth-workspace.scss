@@ -430,3 +430,11 @@
 @media (max-width: 640px) {
   .con-grid-2 { grid-template-columns: 1fr; }
 }
+
+.con-field-hint--error {
+  margin: 0.35rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #dc2626;
+  font-weight: 500;
+}

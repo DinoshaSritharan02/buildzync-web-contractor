@@ -598,8 +598,11 @@
                       <label class="bz-label">{{ i18n.t('auth.workEmailLabel') }} <span class="req">*</span></label>
                       <div class="con-input-wrap">
                         <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="mail" [size]="14" /></span>
-                        <input type="email" class="bz-input con-input--icon" [(ngModel)]="regEmail" name="regEmail" [placeholder]="i18n.t('auth.sampleEmailPlaceholder')" />
+                        <input type="email" class="bz-input con-input--icon" [(ngModel)]="regEmail" name="regEmail" placeholder="name@gmail.com" />
                       </div>
+                      @if (regEmail.trim() && validateRegisterGmail(regEmail); as gmailErr) {
+                        <p class="con-field-hint--error" role="alert">{{ gmailErr }}</p>
+                      }
                     </div>
                   </div>
 
@@ -763,8 +766,11 @@
                 <label class="bz-label">{{ i18n.t('auth.verificationEmailLabel') }}</label>
                 <div class="con-input-wrap">
                   <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="mail" [size]="15" /></span>
-                  <input type="email" class="bz-input con-input--icon" [(ngModel)]="otpEmail" [placeholder]="i18n.t('auth.emailPlaceholder')" />
+                  <input type="email" class="bz-input con-input--icon" [(ngModel)]="otpEmail" placeholder="name@gmail.com" />
                 </div>
+                @if (otpFromRegister() && otpEmail.trim() && validateRegisterGmail(otpEmail); as otpGmailErr) {
+                  <p class="con-field-hint--error" role="alert">{{ otpGmailErr }}</p>
+                }
               </div>
             }
 
@@ -974,6 +980,32 @@
               <div class="bz-field">
                 <label class="bz-label">{{ i18n.t('auth.headOfficeAddressLabel') }}</label>
                 <input class="bz-input" [(ngModel)]="googleHeadOfficeAddress" name="googleHeadOfficeAddress" [placeholder]="i18n.t('auth.headOfficePlaceholder')" />
+              </div>
+            </div>
+
+            <div class="con-section-tag">Email &amp; Password Sign-In (Optional)</div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Create Password (Optional)</label>
+                <input
+                  class="bz-input"
+                  type="password"
+                  [(ngModel)]="googlePassword"
+                  name="googlePassword"
+                  placeholder="Min 8 chars — enables email sign-in later"
+                  autocomplete="new-password"
+                />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Confirm Password</label>
+                <input
+                  class="bz-input"
+                  type="password"
+                  [(ngModel)]="googleConfirmPassword"
+                  name="googleConfirmPassword"
+                  placeholder="Re-enter password"
+                  autocomplete="new-password"
+                />
               </div>
             </div>
 

@@ -80,6 +80,136 @@
           </p>
         </div>
       </section>
+
+      <!-- Account Security: Change Password -->
+      <section class="bz-card mb-4" aria-labelledby="security-credentials-heading">
+        <h2 id="security-credentials-heading" class="bz-card-title mb-3">
+          <app-bz-icon name="lock" [size]="18" />
+          Account Security &amp; Password
+        </h2>
+
+        <!-- Change Password Subsection -->
+        <div class="security-subpanel">
+          <h3 class="subpanel-title">Change Password</h3>
+          <p class="text-xs text-muted mb-3">
+            Updating your password automatically signs out other active devices.
+          </p>
+
+          @if (pwError()) {
+            <div class="settings-alert settings-alert--error mb-3" role="alert">{{ pwError() }}</div>
+          }
+          @if (pwSuccess()) {
+            <div class="settings-alert settings-alert--success mb-3" role="status">{{ pwSuccess() }}</div>
+          }
+
+          <div class="bz-field mb-2">
+            <label class="bz-label" for="pw-current">Current Password <span class="text-muted text-xs">(blank only if Google-only)</span></label>
+            <input
+              id="pw-current"
+              type="password"
+              class="bz-input"
+              [(ngModel)]="pwCurrent"
+              [disabled]="pwBusy()"
+              placeholder="Current password"
+            />
+          </div>
+          <div class="bz-field mb-2">
+            <label class="bz-label" for="pw-new">New Password (min 8 characters)</label>
+            <input
+              id="pw-new"
+              type="password"
+              class="bz-input"
+              [(ngModel)]="pwNew"
+              [disabled]="pwBusy()"
+              placeholder="Minimum 8 characters"
+            />
+          </div>
+          <div class="bz-field mb-3">
+            <label class="bz-label" for="pw-confirm">Confirm New Password</label>
+            <input
+              id="pw-confirm"
+              type="password"
+              class="bz-input"
+              [(ngModel)]="pwConfirm"
+              [disabled]="pwBusy()"
+              placeholder="Re-enter new password"
+            />
+          </div>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary"
+            [disabled]="pwBusy()"
+            (click)="submitChangePassword()"
+          >
+            {{ pwBusy() ? 'Updating...' : 'Update Password' }}
+          </button>
+        </div>
+      </section>
+
+      <!-- Danger Zone: Account Deletion & 6-Month Auto-Delete Policy -->
+      <section class="bz-card danger-zone-card mb-4" aria-labelledby="danger-zone-heading">
+        <h2 id="danger-zone-heading" class="bz-card-title danger-title mb-2">
+          <app-bz-icon name="shield" [size]="18" />
+          Account Lifecycle &amp; Delete Account
+        </h2>
+        <p class="text-xs text-muted mb-3">
+          Accounts with no login or session activity for <strong>6 months (180 days)</strong> are automatically deactivated and anonymized. You can also permanently delete your account below when no active project is in progress.
+        </p>
+
+        @if (!showDeleteConfirm()) {
+          <button
+            type="button"
+            class="bz-btn settings-btn-danger"
+            (click)="showDeleteConfirm.set(true); deleteError.set(null)"
+          >
+            Delete My Account...
+          </button>
+        } @else {
+          @if (deleteError()) {
+            <div class="settings-alert settings-alert--error mb-3" role="alert">{{ deleteError() }}</div>
+          }
+          <div class="bz-field mb-2">
+            <label class="bz-label" for="del-pw">Current Password</label>
+            <input
+              id="del-pw"
+              type="password"
+              class="bz-input"
+              [(ngModel)]="deletePassword"
+              [disabled]="deleteBusy()"
+              placeholder="Enter password (leave blank if Google-only)"
+            />
+          </div>
+          <div class="bz-field mb-3">
+            <label class="bz-label" for="del-confirm-text">Or type DELETE (for Google-only accounts)</label>
+            <input
+              id="del-confirm-text"
+              type="text"
+              class="bz-input"
+              [(ngModel)]="deleteConfirmText"
+              [disabled]="deleteBusy()"
+              placeholder="DELETE"
+            />
+          </div>
+          <div class="settings-btn-row">
+            <button
+              type="button"
+              class="bz-btn settings-btn-danger"
+              [disabled]="deleteBusy()"
+              (click)="submitDeleteAccount()"
+            >
+              {{ deleteBusy() ? 'Deleting...' : 'Permanently Delete Account' }}
+            </button>
+            <button
+              type="button"
+              class="bz-btn bz-btn-ghost"
+              [disabled]="deleteBusy()"
+              (click)="showDeleteConfirm.set(false); deleteError.set(null)"
+            >
+              Cancel
+            </button>
+          </div>
+        }
+      </section>
     </div>
 
     <!-- Right Column: Governance Policies -->
