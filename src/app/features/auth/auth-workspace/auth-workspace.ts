@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthContextService } from '../../../core/auth/auth-context.service';
 import { AuthMode, SignInResponse, StaffInvitation } from '../../../core/auth/auth.models';
+import { validateStrictGmail } from '../../../core/auth/gmail-validation';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { BzIconComponent } from '../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge';
@@ -54,6 +55,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   readonly showForcePw = signal(false);
   readonly resetCodeSent = signal(false);
   readonly editingOtpEmail = signal(false);
+  readonly otpFromRegister = signal(false);
   readonly otpCooldown = signal(0);
   readonly pendingForceChangeUserId = signal<string | null>(null);
   readonly pendingForceChangeEmail = signal('');
@@ -309,10 +311,17 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     this.infoMsg.set('');
     this.sessionLimitReached.set(false);
     this.mode.set(next);
+    if (next !== 'otp') {
+      this.otpFromRegister.set(false);
+    }
     if (next === 'otp') {
       this.editingOtpEmail.set(false);
       this.startOtpTimer();
     }
+  }
+
+  validateRegisterGmail(rawEmail: string): string | null {
+    return validateStrictGmail(rawEmail, this.i18n.t('auth.errRegEmail'));
   }
 
   nextRegisterStep(): void {
@@ -322,8 +331,9 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       this.setAuthError(this.i18n.t('auth.errRegName'));
       return;
     }
-    if (!this.regEmail.trim() || !this.regEmail.includes('@')) {
-      this.setAuthError(this.i18n.t('auth.errRegEmail'));
+    const gmailError = this.validateRegisterGmail(this.regEmail);
+    if (gmailError) {
+      this.setAuthError(gmailError);
       return;
     }
     if (!this.regLegalName.trim()) {
@@ -610,9 +620,10 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (!this.regEmail.trim() || !this.regEmail.includes('@')) {
+    const gmailError = this.validateRegisterGmail(this.regEmail);
+    if (gmailError) {
       this.regStep.set(1);
-      this.setAuthError(this.i18n.t('auth.errRegEmail'));
+      this.setAuthError(gmailError);
       return;
     }
 
@@ -663,6 +674,7 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
       this.otpEmail = this.regEmail;
       this.otpDigits = ['', '', '', '', '', ''];
       this.editingOtpEmail.set(false);
+      this.otpFromRegister.set(true);
       this.mode.set('otp');
       this.startOtpTimer();
       this.infoMsg.set(this.i18n.t('auth.msgOtpDispatched'));
@@ -731,6 +743,13 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
     if (!targetEmail) {
       this.setAuthError(this.i18n.t('auth.errOtpEmailFirst'));
       return;
+    }
+    if (this.otpFromRegister() || this.editingOtpEmail()) {
+      const gmailError = this.validateRegisterGmail(targetEmail);
+      if (gmailError) {
+        this.setAuthError(gmailError);
+        return;
+      }
     }
     this.startOtpTimer();
     const res = await this.authService.resendContractorOtp(targetEmail);

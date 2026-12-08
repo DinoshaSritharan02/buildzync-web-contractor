@@ -647,4 +647,61 @@ export class AuthService {
       return { ok: false, error: 'Network error accepting staff invitation.' };
     }
   }
+
+  async changePassword(
+    currentPassword: string | undefined,
+    newPassword: string,
+  ): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const res = await firstValueFrom(
+        this.http
+          .post<{ ok: boolean; error?: string }>(
+            `${this.apiConfig.baseUrl}/me/change-password`,
+            {
+              currentPassword: currentPassword?.trim() ? currentPassword : null,
+              newPassword,
+            },
+            { withCredentials: true },
+          )
+          .pipe(
+            catchError((err) =>
+              of({ ok: false, error: this.extractErrorMessage(err, 'Could not update password.') }),
+            ),
+          ),
+      );
+      return res;
+    } catch {
+      return { ok: false, error: 'Network error updating password.' };
+    }
+  }
+
+  async deleteAccount(
+    currentPassword?: string,
+    confirmationText?: string,
+  ): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const res = await firstValueFrom(
+        this.http
+          .post<{ ok: boolean; deleted?: boolean; error?: string }>(
+            `${this.apiConfig.baseUrl}/me/delete-account`,
+            {
+              currentPassword: currentPassword?.trim() ? currentPassword : null,
+              confirmationText: confirmationText?.trim() || null,
+            },
+            { withCredentials: true },
+          )
+          .pipe(
+            catchError((err) =>
+              of({ ok: false, error: this.extractErrorMessage(err, 'Could not delete account.') }),
+            ),
+          ),
+      );
+      if (res.ok) {
+        this.authContext.clearSession();
+      }
+      return res;
+    } catch {
+      return { ok: false, error: 'Network error deleting account.' };
+    }
+  }
 }

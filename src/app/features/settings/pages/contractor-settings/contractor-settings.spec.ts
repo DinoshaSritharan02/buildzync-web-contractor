@@ -1,14 +1,19 @@
 import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../../../testing/test-auth.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ContractorSettingsComponent } from './contractor-settings';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { API_CONFIG } from '../../../../core/http/api-config';
 import { UserRole } from '../../../../core/auth/auth.models';
 
 describe('ContractorSettingsComponent', () => {
   let component: ContractorSettingsComponent;
   let fixture: ComponentFixture<ContractorSettingsComponent>;
   let authContext: AuthContextService;
+  let http: HttpTestingController;
 
   beforeEach(async () => {
     TestBed.resetTestingModule();
@@ -30,18 +35,24 @@ describe('ContractorSettingsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ContractorSettingsComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'auth', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_CONFIG, useValue: { baseUrl: '/v1', timeoutMs: 30000 } },
         AuthContextService,
+        AuthService,
       ],
     }).compileComponents();
 
     authContext = TestBed.inject(AuthContextService);
+    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ContractorSettingsComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
   afterEach(() => {
+    http.verify();
     localStorage.removeItem('bz_preferred_locale');
   });
 
@@ -106,5 +117,31 @@ describe('ContractorSettingsComponent', () => {
     expect(el.textContent).toContain('Multi-Role Commercial Redaction Policy');
     expect(el.textContent).toContain('Dual-Confirmation Commercial Rule');
     expect(el.textContent).toContain('v2.4');
+  });
+
+  it('validates and submits password change and manual account deletion', async () => {
+    authContext.setUser(TEST_CONTRACTOR_PM_USER);
+
+    component.pwCurrent = 'OldPass@123';
+    component.pwNew = 'NewPass@123';
+    component.pwConfirm = 'Mismatch';
+    await component.submitChangePassword();
+    expect(component.pwError()).toContain('do not match');
+
+    component.pwConfirm = 'NewPass@123';
+    const pwPromise = component.submitChangePassword();
+    const pwReq = http.expectOne('/v1/me/change-password');
+    expect(pwReq.request.body).toEqual({ currentPassword: 'OldPass@123', newPassword: 'NewPass@123' });
+    pwReq.flush({ ok: true });
+    await pwPromise;
+    expect(component.pwSuccess()).toContain('Password updated');
+
+    component.deletePassword = 'NewPass@123';
+    const delPromise = component.submitDeleteAccount();
+    const delReq = http.expectOne('/v1/me/delete-account');
+    expect(delReq.request.body).toEqual({ currentPassword: 'NewPass@123', confirmationText: null });
+    delReq.flush({ ok: true, deleted: true });
+    await delPromise;
+    expect(authContext.isAuthenticated()).toBe(false);
   });
 });

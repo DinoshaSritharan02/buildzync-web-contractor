@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { UserRole } from '../../../../core/auth/auth.models';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { LocaleCode } from '../../../../core/i18n/i18n.types';
@@ -28,12 +30,29 @@ export interface GovernancePolicy {
 })
 export class ContractorSettingsComponent {
   readonly auth = inject(AuthContextService);
+  private readonly authService = inject(AuthService, { optional: true });
+  private readonly router = inject(Router, { optional: true });
   readonly i18n = inject(I18nService);
 
   readonly selectedLocale = this.i18n.locale;
 
   readonly localeSaveSuccess = signal<string | null>(null);
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Change Password state
+  pwCurrent = '';
+  pwNew = '';
+  pwConfirm = '';
+  readonly pwBusy = signal(false);
+  readonly pwError = signal<string | null>(null);
+  readonly pwSuccess = signal<string | null>(null);
+
+  // Delete Account state
+  readonly showDeleteConfirm = signal(false);
+  deletePassword = '';
+  deleteConfirmText = '';
+  readonly deleteBusy = signal(false);
+  readonly deleteError = signal<string | null>(null);
 
   readonly tokenVersion = computed(() => {
     return '1';
@@ -104,5 +123,63 @@ export class ContractorSettingsComponent {
       this.localeSaveSuccess.set(null);
       this.saveTimer = null;
     }, 4000);
+  }
+
+  async submitChangePassword(): Promise<void> {
+    this.pwError.set(null);
+    this.pwSuccess.set(null);
+
+    if (this.pwNew.length < 8) {
+      this.pwError.set('New password must be at least 8 characters.');
+      return;
+    }
+    if (this.pwNew !== this.pwConfirm) {
+      this.pwError.set('New password and confirm password do not match.');
+      return;
+    }
+    if (!this.authService) {
+      this.pwError.set('Authentication service unavailable.');
+      return;
+    }
+
+    this.pwBusy.set(true);
+    try {
+      const res = await this.authService.changePassword(this.pwCurrent, this.pwNew);
+      if (!res.ok) {
+        this.pwError.set(res.error || 'Could not update password.');
+        return;
+      }
+      this.pwCurrent = '';
+      this.pwNew = '';
+      this.pwConfirm = '';
+      this.pwSuccess.set('Password updated successfully. Other devices have been signed out.');
+    } finally {
+      this.pwBusy.set(false);
+    }
+  }
+
+  async submitDeleteAccount(): Promise<void> {
+    this.deleteError.set(null);
+
+    if (!this.deletePassword.trim() && this.deleteConfirmText.trim().toUpperCase() !== 'DELETE') {
+      this.deleteError.set('Enter your password (or type DELETE if you signed in with Google).');
+      return;
+    }
+    if (!this.authService) {
+      this.deleteError.set('Authentication service unavailable.');
+      return;
+    }
+
+    this.deleteBusy.set(true);
+    try {
+      const res = await this.authService.deleteAccount(this.deletePassword, this.deleteConfirmText);
+      if (!res.ok) {
+        this.deleteError.set(res.error || 'Could not delete account.');
+        return;
+      }
+      void this.router?.navigateByUrl('/auth');
+    } finally {
+      this.deleteBusy.set(false);
+    }
   }
 }
