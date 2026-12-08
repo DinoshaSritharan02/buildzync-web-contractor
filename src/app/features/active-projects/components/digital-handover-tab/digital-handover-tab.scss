@@ -6,10 +6,10 @@
 :host { display: block; width: 100%; }
 
 .handover-workspace {
-  background: var(--bz-surface, #fff);
-  border-radius: 8px;
-  padding: 18px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
 }
 
 .flex-between { display: flex; justify-content: space-between; align-items: center; }
@@ -58,7 +58,7 @@
 }
 
 .kpi-label {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 600;
   text-transform: uppercase;
   color: var(--bz-text-muted, #64748b);
@@ -67,7 +67,7 @@
 
 .kpi-value-row { display: flex; align-items: baseline; justify-content: space-between; }
 .kpi-value { font-size: 1.25rem; font-weight: 800; color: var(--bz-navy, #1e293b); }
-.kpi-unit, .kpi-subtext { font-size: 0.6875rem; color: var(--bz-text-muted, #64748b); }
+.kpi-unit, .kpi-subtext { font-size: 11.5px; color: var(--bz-text-muted, #64748b); }
 
 .progress-bar-bg {
   width: 100%;
@@ -114,7 +114,7 @@
 .pill-btn {
   padding: 3px 8px;
   border-radius: 12px;
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   border: 1px solid var(--bz-border, #e2e8f0);
   background: #fff;
   color: var(--bz-text-muted, #64748b);
@@ -138,7 +138,7 @@
 .category-tag, .required-badge, .optional-badge, .discipline-badge, .revision-tag,
 .duration-badge, .badge-status-sub, .milestone-badge, .rectification-badge,
 .badge-tag-current, .badge-role-note {
-  font-size: 0.625rem;
+  font-size: 11.5px;
   padding: 1px 5px;
   border-radius: 3px;
   font-weight: 600;
@@ -155,7 +155,7 @@
   padding: 0;
   color: var(--bz-primary, #2563eb);
   cursor: pointer;
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   text-decoration: underline;
 }
 
@@ -242,30 +242,48 @@
 }
 .bz-modal {
   background: #fff;
-  border-radius: 8px;
-  width: 90%;
-  max-width: 500px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  border-radius: 16px;
+  width: 92%;
+  max-width: 520px;
+  box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.28);
   overflow: hidden;
-  &.preview-modal { max-width: 400px; }
+  &.preview-modal { max-width: 420px; }
 }
-.bz-modal-header { padding: 12px 16px; border-bottom: 1px solid #e2e8f0; }
-.bz-modal-title { margin: 0; font-size: 0.9375rem; font-weight: 700; color: var(--bz-navy, #1e293b); }
-.bz-btn-close { background: none; border: none; font-size: 1rem; cursor: pointer; color: #94a3b8; }
-.bz-modal-body { padding: 14px 16px; max-height: 70vh; overflow-y: auto; }
-.bz-modal-footer { padding: 10px 16px; background: #f8fafc; border-top: 1px solid #e2e8f0; }
+.bz-modal-header {
+  padding: 15px 18px;
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+  color: #FFFFFF;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.bz-modal-title { margin: 0; font-size: 0.9375rem; font-weight: 700; color: #FFFFFF; }
+.bz-btn-close {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  font-size: 1rem;
+  cursor: pointer;
+  color: #FFFFFF;
+  padding: 3px 8px;
+  &:hover { background: rgba(255, 255, 255, 0.2); }
+}
+.bz-modal-body { padding: 16px 18px; max-height: 70vh; overflow-y: auto; }
+.bz-modal-footer { padding: 12px 18px; background: #f8fafc; border-top: 1px solid #e2e8f0; }
 
-.summary-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; }
+.summary-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
 .border-bottom { border-bottom: 1px solid #e2e8f0; }
-.confirmation-box { background: #fefce8; border: 1px solid #fef08a; border-radius: 6px; padding: 8px 10px; }
+.confirmation-box { background: #fefce8; border: 1px solid #fef08a; border-radius: 10px; padding: 10px 12px; }
 
 .bz-input, .bz-select, .bz-textarea {
   width: 100%;
-  padding: 5px 8px;
-  border: 1px solid #cbd5e1;
-  border-radius: 5px;
+  padding: 8px 12px;
+  border: 1px solid var(--bz-border-strong, #cbd5e1);
+  border-radius: 10px;
   font-size: 0.8125rem;
-  &:focus { outline: none; border-color: #2563eb; }
+  &:focus {
+    outline: none;
+    border-color: var(--bz-orange, #ea580c);
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
+  }
 }
 
 .form-group { margin-bottom: 8px; }

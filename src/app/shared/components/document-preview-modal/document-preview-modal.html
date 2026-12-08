@@ -1,6 +1,6 @@
 <div class="bz-overlay bz-overlay--center" role="dialog" aria-modal="true" (click)="close.emit()">
   <div class="bz-modal bz-modal-lg preview-modal" (click)="$event.stopPropagation()">
-    <div class="bz-modal-head">
+    <div class="bz-modal-head flex-wrap">
       <div class="flex-row gap-2">
         <app-bz-icon name="file" [size]="18" />
         <div>
@@ -10,7 +10,7 @@
           }
         </div>
       </div>
-      <div class="flex-row gap-2">
+      <div class="flex-row gap-2 flex-wrap">
         @if (hasLiveObjectStorage()) {
           <button
             type="button"

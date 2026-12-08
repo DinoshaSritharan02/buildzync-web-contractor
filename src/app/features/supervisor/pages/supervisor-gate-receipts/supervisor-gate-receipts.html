@@ -271,7 +271,12 @@
           <select class="bz-select" [(ngModel)]="reqTaskId">
             <option value="">{{ 'supReceipts.generalReqOption' | t }}</option>
             @for (t of tasksForReqProj(); track t.id) {
-              <option [value]="t.id">{{ t.title }}</option>
+              <option [value]="t.id">
+                @if (milestoneTitleForTask(t.projectId, t.milestoneId); as msTitle) {
+                  [{{ msTitle }}]
+                }
+                {{ t.title }}
+              </option>
             }
           </select>
         </div>
@@ -296,10 +301,15 @@
           </div>
         </div>
 
-        <div class="bz-field mb-3">
+        <div class="bz-field mb-2">
           <label class="bz-label">{{ 'supReceipts.reqNotesLbl' | t }}</label>
           <input class="bz-input" [(ngModel)]="reqNotes" [placeholder]="'supReceipts.reqNotesPlaceholder' | t" />
         </div>
+
+        <label class="flex-row gap-2 items-center text-xs mb-3" style="cursor: pointer;">
+          <input type="checkbox" [(ngModel)]="reqRequiresOwnerSelection" />
+          <span>{{ 'supReceipts.requiresBrandChoiceLbl' | t }}</span>
+        </label>
 
         <button
           type="button"
@@ -330,9 +340,17 @@
                 </div>
                 <div class="text-xs text-muted">
                   {{ projectTitle(mr.projectId) }} &middot;
+                  @if (mr.milestoneTitle) {
+                    <strong>{{ mr.milestoneTitle }}</strong> &middot;
+                  }
                   {{ 'supReceipts.taskPrefix' | t }} <strong>{{ mr.taskTitle || ('supReceipts.siteDirectiveFallback' | t) }}</strong> &middot;
                   {{ 'supReceipts.needByPrefix' | t }} <strong>{{ formatDate(mr.needByDate) }}</strong>
                 </div>
+                @if (mr.requiresOwnerSelection) {
+                  <div class="text-xs text-sky-700 mt-1">
+                    {{ mr.selectedOptionName ? ('Owner Brand Confirmed: ' + mr.selectedOptionName) : ('supReceipts.brandChoicePendingTag' | t) }}
+                  </div>
+                }
                 @if (mr.pmDecisionNotes) {
                   <div class="pm-note text-xs text-sky-800 bg-sky-50 p-1 mt-1 rounded">
                     {{ 'supReceipts.pmNotePrefix' | t: { notes: mr.pmDecisionNotes } }}

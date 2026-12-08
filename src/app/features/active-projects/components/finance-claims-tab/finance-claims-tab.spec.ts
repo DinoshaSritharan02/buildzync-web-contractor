@@ -101,26 +101,35 @@ describe('FinanceClaimsTabComponent (M6-10)', () => {
       fixture.detectChanges();
     });
 
-    it('renders accrued salary pool and allows requesting labour draw from selected shifts', () => {
+    it('renders accrued salary pool, gates unverified muster shifts, and settles verified crew payroll into stage Labor expenses', () => {
       component.salaryPoolShifts.set([
-        { id: 'ps-1', date: '2026-11-20', workerName: 'K. G. Sarath Kumara', trade: 'Steel Fixer', milestoneId: 'ms-002', shiftHours: 8, calculatedWageLkr: 5000 },
-        { id: 'ps-2', date: '2026-11-20', workerName: 'N. M. Gamini Bandara', trade: 'Mason', milestoneId: 'ms-002', shiftHours: 8, calculatedWageLkr: 4800 },
-        { id: 'ps-3', date: '2026-11-21', workerName: 'P. Ravindran', trade: 'Carpenter', milestoneId: 'ms-002', shiftHours: 8, calculatedWageLkr: 4900 },
-        { id: 'ps-4', date: '2026-11-21', workerName: 'S. Kumara', trade: 'Helper', milestoneId: 'ms-002', shiftHours: 8, calculatedWageLkr: 3200 },
+        { id: 'ps-1', date: '2026-11-20', workerName: 'K. G. Sarath Kumara', trade: 'Steel Fixer', milestoneId: 'ms-002', milestoneTitle: 'Ground Floor Slabs', shiftHours: 8, overtimeHours: 2, calculatedWageLkr: 6875, isMusterVerified: true },
+        { id: 'ps-2', date: '2026-11-20', workerName: 'N. M. Gamini Bandara', trade: 'Mason', milestoneId: 'ms-002', milestoneTitle: 'Ground Floor Slabs', shiftHours: 8, calculatedWageLkr: 4800, isMusterVerified: true },
+        { id: 'ps-3', date: '2026-11-21', workerName: 'P. Ravindran', trade: 'Carpenter', milestoneId: 'ms-002', milestoneTitle: 'Ground Floor Slabs', shiftHours: 8, calculatedWageLkr: 4900, isMusterVerified: true },
+        { id: 'ps-4', date: '2026-11-21', workerName: 'S. Kumara', trade: 'Helper', milestoneId: 'ms-002', milestoneTitle: 'Ground Floor Slabs', shiftHours: 8, calculatedWageLkr: 3200, isMusterVerified: false },
       ]);
+      fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       expect(el.textContent).toContain('Accrued Workforce Salary Pool');
+      expect(el.textContent).toContain('Ground Floor Slabs');
 
+      // Select only verified shifts (3 of 4)
       component.selectAllShifts();
       fixture.detectChanges();
-      expect(component.selectedPoolShiftIds().length).toBe(4);
-      expect(component.selectedSalaryPoolTotal()).toBeGreaterThan(0);
+      expect(component.selectedPoolShiftIds().length).toBe(3);
+      expect(component.selectedSalaryPoolTotal()).toBe(16575);
 
-      component.requestLabourDrawFromPool();
+      const initialExpenses = component.expenses().length;
+      component.settleSelectedCrewPayroll();
       fixture.detectChanges();
 
-      expect(component.actionSuccess()).toContain('Labour Advance Draw');
+      expect(component.actionSuccess()).toContain('Crew payroll');
       expect(component.selectedPoolShiftIds().length).toBe(0);
+      expect(component.salaryPoolShifts().map((s) => s.id)).toEqual(['ps-4']);
+      expect(component.expenses().length).toBe(initialExpenses + 1);
+      expect(component.expenses()[0].category).toBe('Labor');
+      expect(component.expenses()[0].milestoneId).toBe('ms-002');
+      expect(component.expenses()[0].amountLkr).toBe(16575);
     });
 
     it('renders claims pipeline with filter pills and active claims', () => {

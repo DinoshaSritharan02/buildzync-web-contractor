@@ -12,8 +12,9 @@
 
 .bz-modal-card {
   background: #FFFFFF;
-  border-radius: 12px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
   width: 100%;
   max-width: 540px;
   overflow: hidden;
@@ -23,8 +24,9 @@
 
 .bz-modal-head {
   padding: 16px 20px;
-  background: #F8FAFC;
-  border-bottom: 1px solid var(--bz-border, #E2E8F0);
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+  color: #FFFFFF;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -32,20 +34,21 @@
   .bz-modal-title {
     font-size: 1rem;
     font-weight: 800;
-    color: var(--bz-navy, #0F172A);
+    color: #FFFFFF;
   }
 
   .bz-modal-close-btn {
-    background: transparent;
-    border: none;
-    font-size: 1.5rem;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 7px;
+    font-size: 1.25rem;
     line-height: 1;
-    color: #64748B;
+    color: #FFFFFF;
     cursor: pointer;
-    padding: 0;
+    padding: 3px 8px;
 
     &:hover {
-      color: #0F172A;
+      background: rgba(255, 255, 255, 0.2);
     }
   }
 }

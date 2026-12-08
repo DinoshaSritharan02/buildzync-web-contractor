@@ -119,7 +119,7 @@
       <form [formGroup]="rateCardForm">
         <div class="bz-field">
           <label class="bz-label">{{ 'aiVault.positioningLbl' | t }}</label>
-          <select class="bz-input" formControlName="pricingStyle">
+          <select class="bz-select" formControlName="pricingStyle">
             <option value="ValueFocused">{{ 'aiVault.styleValueOption' | t }}</option>
             <option value="Balanced">{{ 'aiVault.styleBalancedOption' | t }}</option>
             <option value="LuxuryTurnkey">{{ 'aiVault.styleLuxuryOption' | t }}</option>
@@ -177,7 +177,7 @@
         <div class="bz-field">
           <label class="bz-label">{{ 'aiVault.costNotesField' | t }}</label>
           <textarea
-            class="bz-input"
+            class="bz-textarea"
             rows="3"
             formControlName="costNotes"
             [placeholder]="'aiVault.costNotesPlaceholder' | t"
@@ -191,7 +191,7 @@
             <div style="display: grid; gap: 6px;" class="mb-2">
               @for (inc of standardInclusions(); track $index) {
                 <div class="bz-chip-row">
-                  <span style="font-size: 11.5px;">&bull; {{ inc }}</span>
+                  <span class="text-xs">&bull; {{ inc }}</span>
                   <button
                     type="button"
                     class="bz-btn bz-btn-ghost bz-btn-sm"

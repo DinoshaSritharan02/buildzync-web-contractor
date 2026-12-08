@@ -82,6 +82,7 @@ describe('SessionService', () => {
     expect(refreshReq.request.method).toBe('POST');
     expect(refreshReq.request.withCredentials).toBe(true);
     expect(refreshReq.request.headers.get('X-CSRF-Token')).toBe('csrf_token_abc');
+    expect(refreshReq.request.headers.get('X-BuildZync-Portal')).toBe('Standard');
 
     refreshReq.flush({
       accessToken: 'rotated_access_jwt_xyz',
@@ -135,6 +136,7 @@ describe('SessionService', () => {
     expect(signoutReq.request.method).toBe('POST');
     expect(signoutReq.request.withCredentials).toBe(true);
     expect(signoutReq.request.headers.get('X-CSRF-Token')).toBe('signout_csrf');
+    expect(signoutReq.request.headers.get('X-BuildZync-Portal')).toBe('Standard');
     signoutReq.flush({});
 
     await signOutPromise;

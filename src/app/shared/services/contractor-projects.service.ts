@@ -149,6 +149,115 @@ export class ContractorProjectsService {
     return newMs;
   }
 
+  updateMilestone(
+    projectId: string,
+    milestoneId: string,
+    patch: { title: string; phaseName?: string; targetCompletionDate?: string },
+  ): void {
+    const prev = this.milestones();
+    this.error.set(null);
+    const trimmedTitle = patch.title.trim();
+    if (!trimmedTitle) return;
+
+    this.milestones.update((list) =>
+      list.map((m) =>
+        m.id === milestoneId
+          ? {
+              ...m,
+              title: trimmedTitle,
+              phaseName: patch.phaseName?.trim() || m.phaseName,
+              targetCompletionDate: patch.targetCompletionDate || m.targetCompletionDate,
+            }
+          : m,
+      ),
+    );
+
+    if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
+      this.http
+        .patch<Milestone>(
+          `/v1/contractor/projects/${encodeURIComponent(projectId)}/milestones/${encodeURIComponent(milestoneId)}`,
+          {
+            title: trimmedTitle,
+            phaseName: patch.phaseName?.trim(),
+            targetCompletionDate: patch.targetCompletionDate,
+          },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.milestones.update((list) =>
+                list.map((m) => (m.id === milestoneId ? { ...m, ...persisted } : m)),
+              );
+            }
+          },
+          error: (err) => {
+            this.milestones.set(prev);
+            this.error.set(this.extractHttpError(err, 'Unable to edit milestone.'));
+          },
+        });
+    }
+  }
+
+  updateChildTask(
+    projectId: string,
+    taskId: string,
+    patch: {
+      title: string;
+      description?: string;
+      assignedSupervisorId?: string;
+      assigneeName?: string;
+      dueDate?: string;
+    },
+  ): void {
+    const prev = this.tasks();
+    this.error.set(null);
+    const trimmedTitle = patch.title.trim();
+    if (!trimmedTitle) return;
+
+    this.tasks.update((list) =>
+      list.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              title: trimmedTitle,
+              description: patch.description !== undefined ? patch.description.trim() : t.description,
+              assignedSupervisorId: patch.assignedSupervisorId ?? t.assignedSupervisorId,
+              assigneeName: patch.assigneeName ?? t.assigneeName,
+              dueDate: patch.dueDate || t.dueDate,
+            }
+          : t,
+      ),
+    );
+
+    if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
+      this.http
+        .patch<ProjectTask>(
+          `/v1/contractor/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
+          {
+            title: trimmedTitle,
+            description: patch.description?.trim(),
+            assignedSupervisorId: patch.assignedSupervisorId,
+            dueDate: patch.dueDate,
+          },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.tasks.update((list) =>
+                list.map((t) => (t.id === taskId ? { ...t, ...persisted } : t)),
+              );
+            }
+          },
+          error: (err) => {
+            this.tasks.set(prev);
+            this.error.set(this.extractHttpError(err, 'Unable to edit task.'));
+          },
+        });
+    }
+  }
+
   createChildTask(projectId: string, newTask: ProjectTask): ProjectTask {
     const prev = this.tasks();
     this.error.set(null);

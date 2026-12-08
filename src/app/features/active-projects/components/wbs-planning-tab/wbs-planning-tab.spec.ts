@@ -202,4 +202,62 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
     authService.setUser(TEST_SUPERVISOR_USER);
     expect(component.getMilestoneChatMessages(ms).length).toBe(0);
   });
+
+  it('allows editing a milestone and task only while Pending, and removes edit actions once work starts', () => {
+    component.newMsTitle = 'External Plastering';
+    component.newMsPhase = 'Finishes';
+    component.newMsDate = '2026-10-15';
+    component.createMilestone();
+
+    const pendingMs = component.milestones().find((m) => m.title === 'External Plastering')!;
+    expect(component.canEditMilestone(pendingMs)).toBe(true);
+
+    component.newTaskTitle = 'Wall Scaffolding Setup';
+    component.newTaskDesc = 'Erect scaffolding on east elevation';
+    component.newTaskDueDate = '2026-09-20';
+    component.createChildTask();
+
+    const pendingTask = component.tasks().find((t) => t.title === 'Wall Scaffolding Setup')!;
+    expect(component.canEditTask(pendingTask)).toBe(true);
+    expect(component.canEditMilestone(pendingMs)).toBe(true);
+
+    fixture.detectChanges();
+    const hostTextBefore = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(hostTextBefore).toContain('Edit Milestone');
+    expect(hostTextBefore).toContain('Edit Task');
+
+    // Edit while Pending succeeds
+    component.openEditMilestone(pendingMs);
+    component.editMsTitle = 'External Plastering Revised';
+    component.saveMilestoneEdit(pendingMs);
+    expect(component.milestones().find((m) => m.id === pendingMs.id)?.title).toBe('External Plastering Revised');
+
+    component.openEditTask(pendingTask);
+    component.editTaskTitle = 'Wall Scaffolding Revised';
+    component.saveTaskEdit(pendingTask);
+    expect(component.tasks().find((t) => t.id === pendingTask.id)?.title).toBe('Wall Scaffolding Revised');
+
+    // Simulate work starting on the task -> both task and milestone lose edit permission & buttons vanish
+    const projectsService = TestBed.inject(ContractorProjectsService);
+    projectsService.tasks.update((list) =>
+      list.map((t) => (t.id === pendingTask.id ? { ...t, status: 'InProgress', reportedPercentage: 10 } : t)),
+    );
+    projectsService.milestones.update((list) =>
+      list.map((m) => (m.id === pendingMs.id ? { ...m, status: 'InProgress', percentComplete: 10 } : m)),
+    );
+    fixture.detectChanges();
+
+    const startedTask = component.tasks().find((t) => t.id === pendingTask.id)!;
+    const startedMs = component.milestones().find((m) => m.id === pendingMs.id)!;
+    expect(component.canEditTask(startedTask)).toBe(false);
+    expect(component.canEditMilestone(startedMs)).toBe(false);
+
+    const bannerActionsText =
+      ((fixture.nativeElement as HTMLElement).querySelector('.banner-actions')?.textContent || '');
+    expect(bannerActionsText).not.toContain('Edit Milestone');
+    const startedCard = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.task-review-card'),
+    ).find((el) => el.textContent?.includes('Wall Scaffolding Revised'));
+    expect(startedCard?.textContent || '').not.toContain('Edit Task');
+  });
 });

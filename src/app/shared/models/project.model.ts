@@ -24,6 +24,7 @@ export interface Project {
 }
 
 export type TaskStatus =
+  | 'Pending'
   | 'NotStarted'
   | 'InProgress'
   | 'Blocked'
@@ -98,7 +99,7 @@ export interface Milestone {
   phaseName?: string;
   targetCompletionDate: string;
   percentComplete?: number;
-  status: 'Pending' | 'InProgress' | 'Completed' | 'QualityAccepted';
+  status: 'Pending' | 'Planned' | 'InProgress' | 'Completed' | 'QualityAccepted';
   tasks: ProjectTask[];
 }
 

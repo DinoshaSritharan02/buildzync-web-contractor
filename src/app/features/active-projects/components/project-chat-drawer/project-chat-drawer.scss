@@ -37,12 +37,12 @@
   }
 
   .header-icon-box {
-    background: rgba(255, 102, 0, 0.18);
-    border: 1px solid rgba(255, 102, 0, 0.4);
-    border-radius: 8px;
-    padding: 6px;
+    background: rgba(234, 88, 12, 0.16);
+    border: 1px solid rgba(234, 88, 12, 0.38);
+    border-radius: 10px;
+    padding: 7px;
     display: flex;
-    color: #ff8833;
+    color: #FB923C;
   }
 
   .drawer-title {
@@ -54,7 +54,7 @@
   }
 
   .drawer-subtitle {
-    font-size: 11px;
+    font-size: 11.5px;
     color: #94a3b8;
     margin-top: 1px;
   }
@@ -115,7 +115,7 @@
   padding: 8px 14px;
   background: #f1f5f9;
   border-bottom: 1px solid #e2e8f0;
-  font-size: 11px;
+  font-size: 11.5px;
   color: #64748b;
   display: flex;
   align-items: center;
@@ -135,7 +135,7 @@
     gap: 4px;
 
     .read-label {
-      font-size: 10px;
+      font-size: 11.5px;
       font-weight: 700;
       color: #475569;
       margin-right: 2px;
@@ -143,7 +143,7 @@
 
     .read-lang-pill {
       border-radius: 999px;
-      font-size: 10px;
+      font-size: 11.5px;
       font-weight: 700;
       padding: 2px 7px;
       cursor: pointer;
@@ -205,7 +205,7 @@
       }
 
       .sender-role-badge {
-        font-size: 9px;
+        font-size: 11.5px;
         font-weight: 700;
         padding: 1px 5px;
         border-radius: 4px;
@@ -218,7 +218,7 @@
       }
 
       .message-time {
-        font-size: 10px;
+        font-size: 11.5px;
         color: #64748b;
       }
     }
@@ -236,14 +236,14 @@
       border-radius: 6px;
       background: #eef2ff;
       color: #3730a3;
-      font-size: 11px;
+      font-size: 11.5px;
       border-left: 3px solid #4338ca;
 
       .preview-lang-tag {
         display: flex;
         align-items: center;
         gap: 4px;
-        font-size: 9.5px;
+        font-size: 11.5px;
         font-weight: 700;
         color: #4338ca;
         margin-bottom: 2px;
@@ -299,16 +299,16 @@
     font-family: inherit;
     line-height: 1.4;
     padding: 8px 10px;
-    border-radius: 6px;
-    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    border: 1px solid var(--bz-border-strong, #cbd5e1);
     resize: none;
     min-height: 56px;
-    color: #0f172a;
+    color: var(--bz-navy, #0f172a);
 
     &:focus {
       outline: none;
-      border-color: #ff6600;
-      box-shadow: 0 0 0 2px rgba(255, 102, 0, 0.15);
+      border-color: var(--bz-orange, #ea580c);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
     }
   }
 
@@ -331,10 +331,10 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 5px 9px;
-      border-radius: 5px;
+      padding: 5px 10px;
+      border-radius: 7px;
       border: 1px solid #c7d2fe;
       background: #eef2ff;
       color: #4338ca;
@@ -343,8 +343,8 @@
       &:hover { background: #e0e7ff; }
 
       &.recording {
-        background: #dc2626;
-        border-color: #dc2626;
+        background: var(--bz-danger, #dc2626);
+        border-color: var(--bz-danger, #dc2626);
         color: #ffffff;
       }
     }
@@ -353,16 +353,17 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 6px 16px;
-      background: #ff6600;
+      padding: 7px 16px;
+      background: linear-gradient(135deg, var(--bz-orange, #ea580c) 0%, #f97316 100%);
       color: #ffffff;
-      border: 1px solid #e05500;
-      border-radius: 6px;
+      border: 1px solid transparent;
+      border-radius: 8px;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      box-shadow: 0 2px 8px rgba(234, 88, 12, 0.24);
 
-      &:hover:not(:disabled) { background: #e05500; }
+      &:hover:not(:disabled) { background: var(--bz-orange-hover, #c2410c); }
       &:disabled { opacity: 0.5; cursor: not-allowed; }
     }
   }

@@ -231,7 +231,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -245,7 +245,7 @@
 .chat-count-pill {
   background: var(--bz-orange, #f97316);
   color: #ffffff;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 800;
   border-radius: 9999px;
   padding: 1px 7px;
@@ -367,3 +367,16 @@
 .text-warning { color: var(--bz-warning); }
 .text-info { color: var(--bz-info); }
 .d-block { display: block; }
+
+@media (max-width: 680px) {
+  .project-hero-card {
+    padding: 18px 16px;
+    border-radius: 14px;
+  }
+
+  .tab-pane {
+    padding: 16px;
+    border-radius: 14px;
+    min-height: 360px;
+  }
+}
