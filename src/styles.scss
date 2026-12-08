@@ -2797,6 +2797,200 @@ select {
   }
 }
 
+/* WBS Milestone & Task Right Slide-Over Chat Drawer (matches Project Chat Drawer) */
+.wbs-side-chat-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 9999;
+  display: flex;
+  justify-content: flex-end;
+  animation: wbsFadeIn 0.15s ease-out;
+}
+
+.wbs-side-chat-drawer {
+  width: 460px;
+  max-width: 92vw;
+  height: 100%;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.22);
+  animation: wbsSlideInRight 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wbs-side-chat-header {
+  padding: 14px 18px;
+  background: #0F172A;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+
+  .header-identity {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .header-icon-box {
+    background: rgba(234, 88, 12, 0.16);
+    border: 1px solid rgba(234, 88, 12, 0.38);
+    border-radius: 10px;
+    padding: 7px;
+    display: flex;
+    color: #FB923C;
+    flex-shrink: 0;
+  }
+
+  .drawer-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: #FFFFFF;
+  }
+
+  .drawer-subtitle {
+    font-size: 11.5px;
+    color: #94A3B8;
+    margin-top: 1px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bz-drawer-close-btn {
+    background: transparent;
+    border: none;
+    color: #94A3B8;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+
+    &:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.1);
+    }
+  }
+}
+
+.wbs-side-chat-stream {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #F8FAFC;
+
+  .chat-message-card {
+    border-radius: 8px;
+    padding: 10px 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+    &.role-ProjectOwner {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+    }
+
+    &.role-ContractorPM {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+    }
+
+    .message-meta-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 11.5px;
+      gap: 8px;
+
+      .sender-name {
+        color: #0F172A;
+        font-weight: 700;
+        margin-right: 6px;
+      }
+
+      .sender-role-badge {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 1px 5px;
+        border-radius: 4px;
+        text-transform: uppercase;
+
+        &.ProjectOwner { background: #DBEAFE; color: #1E40AF; }
+        &.ContractorPM { background: #F1F5F9; color: #334155; }
+      }
+
+      .message-time {
+        font-size: 11px;
+        color: #64748B;
+      }
+    }
+
+    .message-body-text {
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+  }
+
+  .chat-empty-state {
+    text-align: center;
+    color: #94A3B8;
+    padding: 48px 16px;
+
+    .empty-icon { margin-bottom: 8px; }
+    .empty-title { font-size: 13px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .empty-sub { font-size: 11.5px; color: #94A3B8; margin: 0; }
+  }
+}
+
+.wbs-side-chat-footer {
+  padding: 12px 14px;
+  background: #FFFFFF;
+  border-top: 1px solid #E2E8F0;
+
+  .wbs-side-compose-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .wbs-chat-input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+
+    &:focus {
+      outline: none;
+      border-color: #EA580C;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
+    }
+  }
+}
+
+@keyframes wbsFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes wbsSlideInRight {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
 
 
 

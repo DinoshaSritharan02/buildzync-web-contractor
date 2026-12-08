@@ -144,7 +144,6 @@
           <tr>
             <th>{{ 'staff.colSupervisor' | t }}</th>
             <th>{{ 'staff.colRole' | t }}</th>
-            <th>{{ 'staff.colAssignedProjects' | t }}</th>
             <th>{{ 'staff.colLoginStatus' | t }}</th>
             <th>{{ 'staff.colLastLogin' | t }}</th>
             <th style="text-align: right;">{{ 'staff.colCredentialAction' | t }}</th>
@@ -175,19 +174,6 @@
                 <span class="badge-role-supervisor">{{ 'staff.roleSupervisorBadge' | t }}</span>
               </td>
 
-              <!-- Assigned Construction Projects (Styled Pills) -->
-              <td>
-                <div class="project-pills-wrap">
-                  @for (pId of sup.assignedProjectIds; track pId) {
-                    <span class="project-pill">
-                      {{ getProjectTitle(pId) }}
-                    </span>
-                  } @empty {
-                    <span class="text-xs text-muted italic">{{ 'staff.noActiveProjectsAssigned' | t }}</span>
-                  }
-                </div>
-              </td>
-
               <!-- Login & Activation Status -->
               <td>
                 @if (sup.accountStatus === 'Active') {
@@ -211,14 +197,24 @@
               <!-- Actions -->
               <td style="text-align: right;">
                 @if (sup.accountStatus === 'InvitationPending' || sup.accountStatus === 'Expired') {
-                  <button
-                    type="button"
-                    class="bz-btn bz-btn-secondary bz-btn-xs"
-                    (click)="resendInvitation(sup.id, sup.fullName, sup.email)"
-                    [title]="'staff.resendInviteTitle' | t"
-                  >
-                    {{ 'staff.resendInviteBtn' | t }}
-                  </button>
+                  <div class="flex-row" style="gap: 6px; justify-content: flex-end;">
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-secondary bz-btn-xs"
+                      (click)="resendInvitation(sup.id, sup.fullName, sup.email)"
+                      [title]="'staff.resendInviteTitle' | t"
+                    >
+                      {{ 'staff.resendInviteBtn' | t }}
+                    </button>
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-danger-outline bz-btn-xs"
+                      (click)="cancelPendingInvite(sup.id, sup.email)"
+                      title="Cancel and remove this pending invitation"
+                    >
+                      Cancel
+                    </button>
+                  </div>
                 } @else if (sup.accountStatus === 'Active') {
                   <span class="text-xs text-muted font-medium">{{ 'staff.activatedText' | t }}</span>
                 } @else {
@@ -228,7 +224,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="text-xs text-muted text-center py-4">
+              <td colspan="5" class="text-xs text-muted text-center py-4">
                 {{ 'staff.emptySupervisors' | t }}
               </td>
             </tr>

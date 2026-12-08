@@ -125,45 +125,47 @@
     </div>
   </div>
 
-  <!-- Summary Stats Bar -->
-  <div class="bz-summary-bar">
-    <div class="bz-stat-group">
-      <div class="bz-stat-chip">
-        <span class="stat-label">{{ 'supAtt.statTotalCrew' | t }}</span>
-        <span class="stat-value">{{ workers().length }}</span>
+  <!-- Summary Stats Bar (hidden when task-scoped inside Project Workspace) -->
+  @if (!lockedTaskId()) {
+    <div class="bz-summary-bar">
+      <div class="bz-stat-group">
+        <div class="bz-stat-chip">
+          <span class="stat-label">{{ 'supAtt.statTotalCrew' | t }}</span>
+          <span class="stat-value">{{ workers().length }}</span>
+        </div>
+        <div class="bz-stat-chip chip-present">
+          <span class="stat-label">{{ 'supAtt.statPresent' | t }}</span>
+          <span class="stat-value">{{ totalPresentCount() }}</span>
+        </div>
+        <div class="bz-stat-chip chip-half">
+          <span class="stat-label">{{ 'supAtt.statHalfDay' | t }}</span>
+          <span class="stat-value">{{ totalHalfDayCount() }}</span>
+        </div>
+        <div class="bz-stat-chip chip-absent">
+          <span class="stat-label">{{ 'supAtt.statAbsent' | t }}</span>
+          <span class="stat-value">{{ totalAbsentCount() }}</span>
+        </div>
       </div>
-      <div class="bz-stat-chip chip-present">
-        <span class="stat-label">{{ 'supAtt.statPresent' | t }}</span>
-        <span class="stat-value">{{ totalPresentCount() }}</span>
-      </div>
-      <div class="bz-stat-chip chip-half">
-        <span class="stat-label">{{ 'supAtt.statHalfDay' | t }}</span>
-        <span class="stat-value">{{ totalHalfDayCount() }}</span>
-      </div>
-      <div class="bz-stat-chip chip-absent">
-        <span class="stat-label">{{ 'supAtt.statAbsent' | t }}</span>
-        <span class="stat-value">{{ totalAbsentCount() }}</span>
-      </div>
-    </div>
 
-    <div class="bz-summary-actions">
-      @if (lockedProjectId()) {
-        <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="openWorkerDrawer()">
-          <app-bz-icon name="plus" [size]="14"></app-bz-icon>
-          <span>{{ 'supAtt.registerWorkerBtn' | t }}</span>
+      <div class="bz-summary-actions">
+        @if (lockedProjectId()) {
+          <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="openWorkerDrawer()">
+            <app-bz-icon name="plus" [size]="14"></app-bz-icon>
+            <span>{{ 'supAtt.registerWorkerBtn' | t }}</span>
+          </button>
+        }
+        <button
+          type="button"
+          class="bz-btn bz-btn-secondary bz-btn-sm"
+          [disabled]="isDayLocked() || workers().length === 0"
+          (click)="markAllPresent()"
+        >
+          <app-bz-icon name="check" [size]="14"></app-bz-icon>
+          <span>{{ 'supAtt.markAllPresentBtn' | t }}</span>
         </button>
-      }
-      <button
-        type="button"
-        class="bz-btn bz-btn-secondary bz-btn-sm"
-        [disabled]="isDayLocked() || workers().length === 0"
-        (click)="markAllPresent()"
-      >
-        <app-bz-icon name="check" [size]="14"></app-bz-icon>
-        <span>{{ 'supAtt.markAllPresentBtn' | t }}</span>
-      </button>
+      </div>
     </div>
-  </div>
+  }
 
   <!-- Two-Column Responsive Layout: Left = Project Registered Crew, Right = Task Execution & Morning Muster -->
   <div class="bz-sup-split-grid">

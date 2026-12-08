@@ -59,7 +59,7 @@ export class WbsPlanningTabComponent {
   public readonly selectedMilestoneId = signal<string>('');
 
   constructor() {
-    if (this.staffService.isHttpBacked && this.staffService.supervisors().length === 0) {
+    if (this.staffService.isHttpBacked && this.auth.isPM()) {
       void this.staffService.loadDirectory();
     }
     effect(() => {
@@ -68,8 +68,14 @@ export class WbsPlanningTabComponent {
         this.selectedMilestoneId.set(list[0].id);
       }
       const sups = this.availableSupervisors();
-      if (sups.length > 0 && (!this.newTaskAssignee || !sups.some((s) => s.id === this.newTaskAssignee))) {
-        this.newTaskAssignee = sups[0].id;
+      const currentUserId = this.auth.currentUser()?.id;
+      const activeSiteSup = sups.find((s) => s.status === 'Active' && s.id !== currentUserId);
+      const needsReset =
+        !this.newTaskAssignee ||
+        !sups.some((s) => s.id === this.newTaskAssignee) ||
+        (this.newTaskAssignee === currentUserId && !!activeSiteSup);
+      if (sups.length > 0 && needsReset) {
+        this.newTaskAssignee = (activeSiteSup ?? sups[0]).id;
       }
     });
   }
@@ -85,6 +91,16 @@ export class WbsPlanningTabComponent {
   public readonly showRectificationModal = signal<boolean>(false);
   public readonly returnModalTask = signal<ProjectTask | null>(null);
   public returnReasonDraft = '';
+  public readonly inspectModalTaskId = signal<string | null>(null);
+  public readonly selectedInspectPhoto = signal<string | null>(null);
+  public readonly activeInspectTask = computed<ProjectTask | null>(() => {
+    const id = this.inspectModalTaskId();
+    return id ? (this.tasks().find((t) => t.id === id) ?? null) : null;
+  });
+  public readonly activeChatTask = computed<ProjectTask | null>(() => {
+    const id = this.openChatTaskId();
+    return id ? (this.tasks().find((t) => t.id === id) ?? null) : null;
+  });
   public readonly previewPhoto = signal<string | null>(null);
   public readonly aiLoadingTaskId = signal<string | null>(null);
   public readonly aiErrorByTask = signal<Record<string, string>>({});
@@ -103,7 +119,8 @@ export class WbsPlanningTabComponent {
           email: s.email,
           status: s.accountStatus,
         };
-      });
+      })
+      .sort((a, b) => (a.status === 'Active' ? 0 : 1) - (b.status === 'Active' ? 0 : 1));
 
     const currentUser = this.auth.currentUser();
     if (currentUser && !list.some((s) => s.id === currentUser.id)) {
@@ -161,13 +178,48 @@ export class WbsPlanningTabComponent {
     );
   });
 
+  public readonly taskFilter = signal<'ALL' | 'NEEDS_REVIEW' | 'PUBLISHED' | 'ISSUES'>('ALL');
+
+  public readonly totalTasksCount = computed(() => this.tasks().length);
+
+  public readonly publishedTasksCount = computed(
+    () => this.tasks().filter((t) => t.publishedToOwner).length,
+  );
+
+  public readonly pendingReviewCount = computed(
+    () =>
+      this.tasks().filter(
+        (t) =>
+          !t.publishedToOwner &&
+          (t.status === 'ReportedComplete' || (t.evidencePhotos && t.evidencePhotos.length > 0)),
+      ).length,
+  );
+
   public readonly currentMilestoneTasks = computed(() => {
     const msId = this.selectedMilestoneId();
-    return this.tasks().filter((t) => t.milestoneId === msId);
+    const list = this.tasks().filter((t) => t.milestoneId === msId);
+    const filter = this.taskFilter();
+    if (filter === 'NEEDS_REVIEW') {
+      return list.filter(
+        (t) =>
+          !t.publishedToOwner &&
+          (t.status === 'ReportedComplete' || (t.evidencePhotos && t.evidencePhotos.length > 0)),
+      );
+    }
+    if (filter === 'PUBLISHED') {
+      return list.filter((t) => !!t.publishedToOwner);
+    }
+    if (filter === 'ISSUES') {
+      return list.filter(
+        (t) => !!t.ownerIssueNote || t.status === 'Flagged' || t.status === 'FlaggedIssue' || t.status === 'Blocked',
+      );
+    }
+    return list;
   });
 
   public selectMilestone(id: string): void {
     this.selectedMilestoneId.set(id);
+    this.taskFilter.set('ALL');
     this.showAddTask.set(false);
     this.editingMilestoneId.set(null);
     this.editingTaskId.set(null);
@@ -265,11 +317,25 @@ export class WbsPlanningTabComponent {
 
   public toggleMilestoneChat(): void {
     this.openMilestoneChat.update((v) => !v);
+    if (this.openMilestoneChat()) {
+      this.openChatTaskId.set(null);
+    }
+  }
+
+  public closeMilestoneChat(): void {
+    this.openMilestoneChat.set(false);
   }
 
   public toggleTaskChat(taskId: string): void {
     this.openChatTaskId.update((cur) => (cur === taskId ? null : taskId));
+    if (this.openChatTaskId()) {
+      this.openMilestoneChat.set(false);
+    }
     this.taskChatDraft = '';
+  }
+
+  public closeTaskChat(): void {
+    this.openChatTaskId.set(null);
   }
 
   public getMilestoneChatMessages(ms: Milestone): ChatMessage[] {
@@ -532,6 +598,17 @@ export class WbsPlanningTabComponent {
         };
         this.aiAssessments.update((current) => ({ ...current, [taskId]: assessment }));
       });
+  }
+
+  public openInspectModal(task: ProjectTask): void {
+    this.inspectModalTaskId.set(task.id);
+    const photos = task.evidencePhotos ?? task.photoUrls ?? [];
+    this.selectedInspectPhoto.set(photos[0] ?? null);
+  }
+
+  public closeInspectModal(): void {
+    this.inspectModalTaskId.set(null);
+    this.selectedInspectPhoto.set(null);
   }
 
   public openLightbox(url: string): void {

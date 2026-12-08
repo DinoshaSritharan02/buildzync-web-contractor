@@ -395,8 +395,23 @@ export class StaffService {
       );
 
       if (resp?.ok) {
-        const supervisors = (resp.supervisors ?? []).map((item) => this.mapApiSupervisor(item));
-        const supLookup = new Map(supervisors.map((s) => [s.userId ?? s.id, s]));
+        const rawSupervisors = (resp.supervisors ?? []).map((item) => this.mapApiSupervisor(item));
+        const byEmail = new Map<string, SupervisorAccount>();
+        const rankStatus = (st: StaffAccountStatus) =>
+          st === 'Active' ? 3 : st === 'InvitationPending' ? 2 : 1;
+        for (const sup of rawSupervisors) {
+          const key = (sup.email || sup.id).trim().toLowerCase();
+          const prev = byEmail.get(key);
+          if (!prev || rankStatus(sup.accountStatus) > rankStatus(prev.accountStatus)) {
+            byEmail.set(key, sup);
+          }
+        }
+        const supervisors = Array.from(byEmail.values());
+        const supLookup = new Map<string, SupervisorAccount>();
+        for (const s of supervisors) {
+          supLookup.set(s.id, s);
+          if (s.userId) supLookup.set(s.userId, s);
+        }
         const projectLookup = new Map(this.assignableProjects().map((p) => [p.id, p]));
 
         if ((resp.assignableProjects ?? []).length > 0) {
@@ -501,7 +516,11 @@ export class StaffService {
       }
 
       const mapped = this.mapApiSupervisor(resp.supervisor);
-      this.supervisors.update((list) => [mapped, ...list.filter((s) => s.id !== mapped.id)]);
+      const emailKey = mapped.email.trim().toLowerCase();
+      this.supervisors.update((list) => [
+        mapped,
+        ...list.filter((s) => s.id !== mapped.id && s.email.trim().toLowerCase() !== emailKey),
+      ]);
 
       return {
         ok: true,
@@ -565,6 +584,40 @@ export class StaffService {
       return {
         ok: false,
         error: this.extractHttpError(err, 'Failed to resend invitation.'),
+      };
+    }
+  }
+
+  /**
+   * Cancel / revoke a pending or expired supervisor invitation (removes unaccepted or typo'd invite).
+   */
+  async cancelInvitationAsync(invitationId: string): Promise<StaffOpResult<void>> {
+    if (!this.isPm()) {
+      return { ok: false, error: 'Unauthorized: Only Contractor PM can cancel invitations.' };
+    }
+
+    if (!this.http || this.useFixturesOnly) {
+      this.supervisors.update((list) => list.filter((s) => s.id !== invitationId));
+      return { ok: true };
+    }
+
+    try {
+      await firstValueFrom(
+        this.http.post<{ ok: boolean }>(
+          `${this.apiBaseUrl()}/contractor/supervisors/${encodeURIComponent(invitationId)}/revoke`,
+          { reason: 'Cancelled pending invitation by Contractor PM.' },
+          {
+            headers: this.authHeaders(),
+            withCredentials: true,
+          },
+        ),
+      );
+      this.supervisors.update((list) => list.filter((s) => s.id !== invitationId));
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error: this.extractHttpError(err, 'Could not cancel pending invitation.'),
       };
     }
   }

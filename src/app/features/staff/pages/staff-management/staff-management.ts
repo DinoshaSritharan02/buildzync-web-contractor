@@ -299,6 +299,18 @@ export class StaffManagementComponent implements OnInit {
       .then((result) => this.applyResendResult(result, supervisorId, fullName, email));
   }
 
+  cancelPendingInvite(invitationId: string, email: string): void {
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    void this.staffService.cancelInvitationAsync(invitationId).then((res) => {
+      if (res.ok) {
+        this.successMessage.set(`Cancelled pending invitation for ${email}.`);
+      } else {
+        this.errorMessage.set(res.error ?? 'Could not cancel pending invitation.');
+      }
+    });
+  }
+
   private applyResendResult(
     result: { ok: boolean; data?: { deliveryStatus: 'Delivered'; message: string; activationUrl?: string }; error?: string },
     supervisorId: string,

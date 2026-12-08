@@ -13,13 +13,13 @@
           <div>
             <h3 id="evidence-modal-title" class="font-bold text-base m-0 text-white">
               @if (isRework()) {
-                {{ 'taskEvidence.resubmitTitle' | t: { version: nextVersion() } }}
+                Resubmit Corrected Task Evidence
               } @else {
-                {{ 'taskEvidence.submitTitle' | t: { version: nextVersion() } }}
+                Submit Field Task Evidence &amp; Completion
               }
             </h3>
             <span class="text-xs text-slate-300">
-              {{ 'taskEvidence.taskMeta' | t: { id: task()?.id || '', site: siteName() || task()?.projectId || '' } }}
+              {{ task()?.title }}@if (siteName()) { &middot; {{ siteName() }} }
             </span>
           </div>
         </div>
@@ -35,29 +35,6 @@
 
       <!-- MODAL BODY -->
       <div class="bz-modal-body">
-        <!-- TASK CONTEXT BANNER -->
-        <div class="bz-task-summary-card mb-3">
-          <div class="flex-between items-center mb-1">
-            <h4 class="font-bold text-sm text-slate-800 m-0">{{ task()?.title }}</h4>
-            <app-status-badge [status]="task()?.status || 'InProgress'"></app-status-badge>
-          </div>
-          <p class="text-xs text-muted m-0 mb-2">{{ task()?.description }}</p>
-
-          <div class="flex-row gap-3 text-xs text-slate-600 mb-2">
-            <span><strong>{{ 'taskEvidence.targetDueLbl' | t }}</strong> {{ formatDate(task()?.dueDate) }}</span>
-            @if (task()?.assigneeName) {
-              <span><strong>{{ 'taskEvidence.assigneeLbl' | t }}</strong> {{ task()?.assigneeName }}</span>
-            }
-          </div>
-
-          @if (task()?.instructionText) {
-            <div class="bz-directive-box">
-              <strong class="directive-label">{{ 'taskEvidence.pmDirectiveLbl' | t }}</strong>
-              <span class="directive-text">{{ task()?.instructionText }}</span>
-            </div>
-          }
-        </div>
-
         <!-- REWORK / CORRECTION BANNER (WHEN RETURNED BY PM) -->
         @if (isRework() && task()?.pmReturnReason) {
           <div class="bz-alert bz-alert-danger mb-3" role="alert">
@@ -159,7 +136,7 @@
                     ></div>
                     <div class="bz-history-content">
                       <div class="flex-between text-xs mb-1">
-                        <strong class="action-tag">{{ ev.action }} (v{{ ev.version }})</strong>
+                        <strong class="action-tag">{{ ev.action }}</strong>
                         <span class="text-muted">{{ formatDate(ev.timestamp) }}</span>
                       </div>
                       <span class="text-xs text-slate-700 block mb-1">
@@ -184,15 +161,6 @@
             }
           </div>
         }
-
-        <!-- GOVERNANCE & PRIVACY INVARIANT NOTICE -->
-        <div class="bz-governance-notice">
-          <app-bz-icon name="info" [size]="16" class="text-blue-600"></app-bz-icon>
-          <div class="text-xs text-slate-600">
-            <strong>{{ 'taskEvidence.gateNoticeTitle' | t }}</strong>
-            <span> {{ 'taskEvidence.gateNoticeBody' | t }}</span>
-          </div>
-        </div>
       </div>
 
       <!-- MODAL FOOTER -->
@@ -210,12 +178,13 @@
           class="bz-btn bz-btn-primary"
           (click)="submitCompletion()"
           [disabled]="isSubmitting() || stagedPhotos().length === 0 || isSiteEngineer()"
+          [title]="stagedPhotos().length === 0 ? 'Upload at least 1 verification photo (max 4) to enable submission' : ''"
         >
           @if (isSubmitting()) {
             <span>{{ 'taskEvidence.submittingBtn' | t }}</span>
           } @else if (isRework()) {
             <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
-            <span>{{ 'taskEvidence.resubmitBtn' | t: { version: nextVersion() } }}</span>
+            <span>Resubmit Corrected Evidence</span>
           } @else {
             <app-bz-icon name="check" [size]="14"></app-bz-icon>
             <span>{{ 'taskEvidence.completeBtn' | t }}</span>
