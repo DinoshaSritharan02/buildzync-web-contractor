@@ -598,8 +598,11 @@
                       <label class="bz-label">{{ i18n.t('auth.workEmailLabel') }} <span class="req">*</span></label>
                       <div class="con-input-wrap">
                         <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="mail" [size]="14" /></span>
-                        <input type="email" class="bz-input con-input--icon" [(ngModel)]="regEmail" name="regEmail" [placeholder]="i18n.t('auth.sampleEmailPlaceholder')" />
+                        <input type="email" class="bz-input con-input--icon" [(ngModel)]="regEmail" name="regEmail" placeholder="name@gmail.com" />
                       </div>
+                      @if (regEmail.trim() && validateRegisterGmail(regEmail); as gmailErr) {
+                        <p class="con-field-hint--error" role="alert">{{ gmailErr }}</p>
+                      }
                     </div>
                   </div>
 
@@ -763,8 +766,11 @@
                 <label class="bz-label">{{ i18n.t('auth.verificationEmailLabel') }}</label>
                 <div class="con-input-wrap">
                   <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="mail" [size]="15" /></span>
-                  <input type="email" class="bz-input con-input--icon" [(ngModel)]="otpEmail" [placeholder]="i18n.t('auth.emailPlaceholder')" />
+                  <input type="email" class="bz-input con-input--icon" [(ngModel)]="otpEmail" placeholder="name@gmail.com" />
                 </div>
+                @if (otpFromRegister() && otpEmail.trim() && validateRegisterGmail(otpEmail); as otpGmailErr) {
+                  <p class="con-field-hint--error" role="alert">{{ otpGmailErr }}</p>
+                }
               </div>
             }
 

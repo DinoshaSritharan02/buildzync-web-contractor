@@ -163,8 +163,18 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
       expect(component.errorMsg()).toBe('Enter your full legal name.');
 
       component.regName = 'Eng. Chamara Fernando';
-      component.regEmail = 'chamara@lankabuild.lk';
+      component.regEmail = 'dgdfgd@gmil.com';
       component.regLegalName = 'Lanka Precision Builders';
+      component.regPhone = '+94 77 111 2222';
+      await component.submitRegister();
+      expect(component.errorMsg()).toContain('@gmail.com');
+
+      component.regEmail = 'chamara@lankabuild.lk';
+      await component.submitRegister();
+      expect(component.errorMsg()).toBe('Only @gmail.com email addresses are allowed for registration.');
+
+      component.regEmail = 'chamara.lanka@gmail.com';
+      component.regPhone = '';
       component.regBusinessRegNo = '';
       await component.submitRegister();
       expect(component.errorMsg()).toBe('Enter a valid work mobile phone number.');
@@ -189,7 +199,7 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
 
     it('should call POST /v1/auth/contractor/register and move to OTP verification', async () => {
       component.regName = 'Eng. Chamara Fernando';
-      component.regEmail = 'chamara@lankabuild.lk';
+      component.regEmail = 'chamara.lanka@gmail.com';
       component.regLegalName = 'Lanka Precision Builders';
       component.regTradingName = 'Lanka Precision';
       component.regBusinessRegNo = 'PV-99881';
@@ -205,7 +215,7 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toEqual({
         fullName: 'Eng. Chamara Fernando',
-        email: 'chamara@lankabuild.lk',
+        email: 'chamara.lanka@gmail.com',
         phone: '+94 77 111 2222',
         legalName: 'Lanka Precision Builders',
         tradingName: 'Lanka Precision',
@@ -215,17 +225,17 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
         headOfficeAddress: '42 Galle Road, Colombo 03',
         password: 'securepassword',
       });
-      req.flush({ ok: true, requiresOtp: true, email: 'chamara@lankabuild.lk', verificationRequired: true });
+      req.flush({ ok: true, requiresOtp: true, email: 'chamara.lanka@gmail.com', verificationRequired: true });
 
       await submitPromise;
       expect(component.mode()).toBe('otp');
-      expect(component.otpEmail).toBe('chamara@lankabuild.lk');
+      expect(component.otpEmail).toBe('chamara.lanka@gmail.com');
       expect(component.infoMsg()).toContain('Verification code dispatched');
     });
 
     it('allows registration when optional BRN and Head Office Address are omitted', async () => {
       component.regName = 'Eng. Kavindu Silva';
-      component.regEmail = 'kavindu@lankabuild.lk';
+      component.regEmail = 'kavindu.silva@gmail.com';
       component.regLegalName = 'Silva Civil Works';
       component.regPhone = '+94 77 333 4444';
       component.regDistrict = 'Galle';
@@ -238,7 +248,7 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
       const req = http.expectOne('/v1/auth/contractor/register');
       expect(req.request.body.businessRegNo).toBeUndefined();
       expect(req.request.body.headOfficeAddress).toBeUndefined();
-      req.flush({ ok: true, requiresOtp: true, email: 'kavindu@lankabuild.lk', verificationRequired: true });
+      req.flush({ ok: true, requiresOtp: true, email: 'kavindu.silva@gmail.com', verificationRequired: true });
 
       await submitPromise;
       expect(component.mode()).toBe('otp');
@@ -518,6 +528,11 @@ describe('AuthWorkspaceComponent (Real HTTP Auth)', () => {
       component.regEmail = 'chamara@lankabuild.lk';
       component.regLegalName = 'Lanka Precision Builders';
       component.regPhone = '+94 77 111 2222';
+      component.nextRegisterStep();
+      expect(component.regStep()).toBe(1);
+      expect(component.errorMsg()).toBe('Only @gmail.com email addresses are allowed for registration.');
+
+      component.regEmail = 'chamara.lanka@gmail.com';
       component.nextRegisterStep();
       fixture.detectChanges();
       expect(component.regStep()).toBe(2);
