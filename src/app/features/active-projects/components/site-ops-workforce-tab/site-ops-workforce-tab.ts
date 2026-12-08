@@ -8,7 +8,6 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
-import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import {
   AttendanceStatus,
   AttendanceTaskGroup,
@@ -36,7 +35,6 @@ export type ReportFilterTab = 'ALL' | 'Submitted' | 'InReview' | 'Returned' | 'P
     CommonModule,
     FormsModule,
     BzIconComponent,
-    StatusBadgeComponent,
     StateFeedbackComponent,
     TranslatePipe,
   ],

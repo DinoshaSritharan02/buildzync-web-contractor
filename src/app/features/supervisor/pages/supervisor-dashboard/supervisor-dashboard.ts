@@ -74,10 +74,10 @@ export class SupervisorDashboardComponent implements OnInit {
 
   public retryLoad(): void {
     this.projectsService.loadProjects().subscribe((list) => {
-      const firstSite = list.find((p) => this.auth.hasProjectAccess(p.id));
-      if (firstSite) {
-        this.opsService.loadProjectOperations(firstSite.id);
-        this.procurementService.loadProjectProcurement(firstSite.id);
+      const assigned = list.filter((p) => this.auth.hasProjectAccess(p.id));
+      for (const site of assigned) {
+        this.opsService.loadProjectOperations(site.id);
+        this.procurementService.loadProjectProcurement(site.id);
       }
     });
   }

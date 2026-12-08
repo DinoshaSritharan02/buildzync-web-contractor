@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,9 +13,9 @@ import { StatusBadgeComponent } from '../../../../shared/components/status-badge
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Project, ProjectTask } from '../../../../shared/models/project.model';
+import { TrilingualVoiceLang } from '../../models/daily-report.model';
 import { TaskEvidenceModalComponent } from '../../components/task-evidence-modal/task-evidence-modal';
 import { SupervisorAttendanceComponent } from '../supervisor-attendance/supervisor-attendance';
-import { SupervisorDailyReportsComponent } from '../supervisor-daily-reports/supervisor-daily-reports';
 import { SupervisorGateReceiptsComponent } from '../supervisor-gate-receipts/supervisor-gate-receipts';
 import { SupervisorDrawingsComponent } from '../supervisor-drawings/supervisor-drawings';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
@@ -79,7 +80,6 @@ export interface SiteDirectiveMessage {
     StatusBadgeComponent,
     DualProgressBarComponent,
     SupervisorAttendanceComponent,
-    SupervisorDailyReportsComponent,
     SupervisorGateReceiptsComponent,
     SupervisorDrawingsComponent,
     TaskEvidenceModalComponent,
@@ -97,19 +97,28 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
   private readonly procurementService = inject(ProcurementService);
   public readonly i18n = inject(I18nService);
   private readonly projectsService = inject(ContractorProjectsService);
-  private readonly route = inject(ActivatedRoute);
+  public readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient, { optional: true });
   private liveSyncTimer: ReturnType<typeof setInterval> | null = null;
 
   public readonly projectId = signal<string>('proj-active-001');
   public readonly selectedTaskId = signal<string | null>(null);
   public readonly activeTab = signal<SupervisorWorkspaceTab>('tasks');
+  public readonly activeTaskSubTab = signal<'attendance' | 'receipts'>('attendance');
   public readonly project = signal<Project | null>(null);
   public readonly tasks = computed(() => this.opsService.tasks());
   public readonly selectedTask = computed<ProjectTask | null>(() => {
     const tid = this.selectedTaskId();
     if (!tid) return null;
     return this.projectTasks().find((t) => t.id === tid) ?? null;
+  });
+  public readonly activeExecutionTask = computed<ProjectTask | null>(() => {
+    return this.selectedTask() ?? this.projectTasks()[0] ?? null;
+  });
+  public readonly isExecutionSplitView = computed(() => {
+    const tab = this.activeTab();
+    return tab === 'tasks' || tab === 'attendance' || tab === 'receipts';
   });
 
   // Field Blocker Dialog State
@@ -206,6 +215,16 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
   });
 
   public readonly newDirectiveText = signal<string>('');
+  public readonly voiceLanguages: TrilingualVoiceLang[] = ['தமிழ்', 'සිංහල', 'EN'];
+  public readonly voiceLang = signal<TrilingualVoiceLang>('தமிழ்');
+  public readonly voiceSpokenText = signal<string>('');
+  public readonly isRecordingVoice = signal<boolean>(false);
+  public readonly isTranscribingVoice = signal<boolean>(false);
+  public readonly lastParsedVoice = signal<{
+    workSummary: string;
+    crewSummary: string;
+    materialsMentioned: string;
+  } | null>(null);
 
   // Authorization and Project Scope Check
   public readonly isSupervisor = computed(() => this.auth.isSupervisor());
@@ -258,15 +277,20 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
 
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as SupervisorWorkspaceTab;
     if (tabParam && this.isValidTab(tabParam)) {
-      this.activeTab.set(tabParam);
+      const normalizedTab: SupervisorWorkspaceTab = tabParam === 'reports' ? 'chat' : tabParam;
+      this.activeTab.set(normalizedTab);
+      if (normalizedTab === 'attendance' || normalizedTab === 'receipts') {
+        this.activeTaskSubTab.set(normalizedTab);
+      }
     } else if (taskParam) {
-      this.activeTab.set('attendance');
+      this.activeTab.set('tasks');
+      this.activeTaskSubTab.set('attendance');
     }
 
     // Live-sync field workspace so Supervisor sees PM task updates, POs, drawings & directives in real time
     this.liveSyncTimer = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
-      if (!this.auth.isAuthenticated()) return;
+      if (!(this.auth.isAuthenticated?.() ?? false)) return;
       this.retryLoad();
     }, 15000);
   }
@@ -292,12 +316,40 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
     this.procurementService.loadProjectProcurement(idParam);
   }
 
-  public openTaskWorkspace(taskId: string, tab: SupervisorWorkspaceTab = 'attendance'): void {
+  public selectTask(taskId: string): void {
     this.selectedTaskId.set(taskId);
-    this.activeTab.set(tab);
+    if (!this.isExecutionSplitView()) {
+      this.activeTab.set(this.activeTaskSubTab());
+    }
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { taskId, tab },
+      queryParams: { taskId, tab: this.activeTaskSubTab() },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  public setTaskSubTab(subTab: 'attendance' | 'receipts'): void {
+    this.activeTaskSubTab.set(subTab);
+    this.activeTab.set(subTab);
+    const activeId = this.activeExecutionTask()?.id || this.selectedTaskId();
+    if (activeId && !this.selectedTaskId()) {
+      this.selectedTaskId.set(activeId);
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { taskId: activeId || null, tab: subTab },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  public openTaskWorkspace(taskId: string, tab: SupervisorWorkspaceTab = 'attendance'): void {
+    this.selectedTaskId.set(taskId);
+    const resolvedSubTab = tab === 'receipts' ? 'receipts' : 'attendance';
+    this.activeTaskSubTab.set(resolvedSubTab);
+    this.activeTab.set(tab === 'reports' ? 'chat' : tab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { taskId, tab: tab === 'reports' ? 'chat' : resolvedSubTab },
       queryParamsHandling: 'merge',
     });
   }
@@ -313,21 +365,18 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   public setTab(tab: SupervisorWorkspaceTab): void {
-    const requiresTask = tab === 'attendance' || tab === 'reports' || tab === 'receipts';
-    if (requiresTask && !this.selectedTaskId()) {
-      const firstTask = this.projectTasks()[0];
-      if (firstTask) {
-        this.openTaskWorkspace(firstTask.id, tab);
-        return;
+    const resolvedTab: SupervisorWorkspaceTab = tab === 'reports' ? 'chat' : tab;
+    if (resolvedTab === 'attendance' || resolvedTab === 'receipts') {
+      this.activeTaskSubTab.set(resolvedTab);
+      const targetTaskId = this.activeExecutionTask()?.id ?? null;
+      if (targetTaskId && !this.selectedTaskId()) {
+        this.selectedTaskId.set(targetTaskId);
       }
     }
-    if ((tab === 'drawings' || tab === 'chat') && this.selectedTaskId()) {
-      this.selectedTaskId.set(null);
-    }
-    this.activeTab.set(tab);
+    this.activeTab.set(resolvedTab);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { taskId: this.selectedTaskId() || null, tab },
+      queryParams: { taskId: this.selectedTaskId() || null, tab: resolvedTab },
       queryParamsHandling: 'merge',
     });
   }
@@ -336,12 +385,58 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
     return ['tasks', 'attendance', 'reports', 'receipts', 'drawings', 'chat'].includes(tab);
   }
 
+  private showFeedback(message: string): void {
+    this.feedbackMessage.set(message);
+    setTimeout(() => {
+      if (this.feedbackMessage() === message) {
+        this.feedbackMessage.set(null);
+      }
+    }, 5000);
+  }
+
+  public taskPhotos(task: ProjectTask): string[] {
+    return task.evidencePhotos?.length ? task.evidencePhotos : (task.photoUrls ?? []);
+  }
+
+  public isReworkState(task: ProjectTask): boolean {
+    return (
+      task.pmReviewStatus === 'Returned' ||
+      task.status === 'FlaggedIssue' ||
+      task.status === 'Flagged' ||
+      task.status === 'ReinspectionRequired'
+    );
+  }
+
+  public needsAcknowledgement(task: ProjectTask): boolean {
+    return task.status === 'NotStarted' || task.status === 'Pending';
+  }
+
+  public canSubmitOrResubmitEvidence(task: ProjectTask): boolean {
+    return task.status === 'InProgress' || this.isReworkState(task);
+  }
+
+  public canViewSubmittedEvidence(task: ProjectTask): boolean {
+    return (
+      task.pmReviewStatus === 'AwaitingReview' ||
+      task.pmReviewStatus === 'Published' ||
+      task.status === 'Completed' ||
+      task.status === 'ReportedComplete' ||
+      task.status === 'Published' ||
+      task.status === 'Accepted'
+    );
+  }
+
   public acknowledgeTask(taskId: string): void {
     const user = this.auth.currentUser();
-    this.opsService.acknowledgeTask(
-      taskId,
-      user?.fullName || this.i18n.t('supWs.defaultSupervisorName'),
-    );
+    try {
+      const updated = this.opsService.acknowledgeTask(
+        taskId,
+        user?.fullName || this.i18n.t('supWs.defaultSupervisorName'),
+      );
+      this.showFeedback(`Instruction acknowledged for "${updated.title}". Task is now In Progress.`);
+    } catch (err: any) {
+      this.showFeedback(err?.message || 'Unable to acknowledge task.');
+    }
   }
 
   public openBlockerModal(taskId: string): void {
@@ -363,12 +458,23 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.opsService.flagBlocker(taskId, this.selectedBlockerCategory(), reason);
-    this.closeBlockerModal();
+    try {
+      const updated = this.opsService.flagBlocker(taskId, this.selectedBlockerCategory(), reason);
+      this.closeBlockerModal();
+      this.showFeedback(`Field blocker escalated for "${updated.title}".`);
+    } catch (err: any) {
+      this.closeBlockerModal();
+      this.showFeedback(err?.message || 'Unable to escalate blocker.');
+    }
   }
 
   public resolveBlocker(taskId: string): void {
-    this.opsService.resolveBlocker(taskId);
+    try {
+      const updated = this.opsService.resolveBlocker(taskId);
+      this.showFeedback(`Blocker resolved. "${updated.title}" resumed to In Progress.`);
+    } catch (err: any) {
+      this.showFeedback(err?.message || 'Unable to resolve blocker.');
+    }
   }
 
   public completeTask(taskId: string): void {
@@ -390,10 +496,9 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
 
   public onEvidenceSubmitted(updatedTask: ProjectTask): void {
     this.closeEvidenceModal();
-    this.feedbackMessage.set(
+    this.showFeedback(
       this.i18n.t('supWs.evidenceSubmittedFeedback', { title: updatedTask.title }),
     );
-    setTimeout(() => this.feedbackMessage.set(null), 5000);
   }
 
   public openLightbox(url: string, caption?: string): void {
@@ -406,6 +511,96 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
     this.lightboxCaption.set('');
   }
 
+  public voicePlaceholder(): string {
+    const lang = this.voiceLang();
+    if (lang === 'தமிழ்') {
+      return 'தமிழ் voice note: இன்றைய வேலை நிலவரம் (8 தச்சர், 6 மேசன், தூண் கான்கிரீட் நிறைவு)...';
+    }
+    if (lang === 'සිංහල') {
+      return 'සිංහල voice note: අද දවසේ වැඩ (වඩු කාර්මිකයන් 8ක්, මේසන්වරු 6ක්, කොලම් කොන්ක්‍රීට්)...';
+    }
+    return 'EN voice note: Speak or type site update for Contractor PM...';
+  }
+
+  public toggleVoiceRecording(): void {
+    const next = !this.isRecordingVoice();
+    this.isRecordingVoice.set(next);
+
+    if (!next) {
+      if (!this.voiceSpokenText().trim()) {
+        const lang = this.voiceLang();
+        if (lang === 'தமிழ்') {
+          this.voiceSpokenText.set(
+            'இன்று காலை 8:00 மணிக்கு கிரவுண்ட் ஃப்ளோர் தூண்கள் C1 முதல் C8 வரை கான்கிரீட் போடப்பட்டது. 14 பேர் வேலை செய்தனர். மழை இல்லை.',
+          );
+        } else if (lang === 'සිංහල') {
+          this.voiceSpokenText.set(
+            'අද උදෑසන 8:00 ට බිම් මහලේ කොලම් C1 සිට C8 දක්වා කොන්ක්‍රීට් දැමීම අවසන් විය. කම්කරුවන් 14ක් වැඩ කළා. වර්ෂාව නැත.',
+          );
+        } else {
+          this.voiceSpokenText.set(
+            'Poured ground floor columns C1 to C8 with ready-mix concrete batch 4. 14 workers on site. Clear weather, no delays.',
+          );
+        }
+      }
+      this.applyTrilingualVoiceToChat();
+    }
+  }
+
+  public applyTrilingualVoiceToChat(): void {
+    const text = this.voiceSpokenText().trim();
+    if (!text) return;
+
+    const crewCount = this.totalAttendanceHeadcount() || this.opsService.getWorkers(this.projectId()).length;
+    const crewSummary = `${crewCount} Workers on site`;
+    const materialsMentioned = 'Ready-Mix Concrete Grade 30, T16 Rebar, Formwork Plywood';
+    this.lastParsedVoice.set({ workSummary: text, crewSummary, materialsMentioned });
+    this.newDirectiveText.set(text);
+
+    const pid = this.projectId();
+    if (this.http && pid && (this.auth.isAuthenticated?.() ?? false)) {
+      this.isTranscribingVoice.set(true);
+      this.http
+        .post<{
+          draft?: {
+            workCompletedSummary?: string;
+            quantitiesCompleted?: string;
+            weatherCondition?: string;
+            labourHeadcount?: number;
+            materialsUsed?: string;
+          };
+        }>(
+          `/v1/supervisor/projects/${encodeURIComponent(pid)}/ai/daily-log-transcribe`,
+          {
+            voiceTranscript: text,
+            inputLocale: this.voiceLang(),
+            consentRecorded: true,
+          },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (res) => {
+            this.isTranscribingVoice.set(false);
+            const draft = res?.draft;
+            if (!draft) return;
+            const summary = draft.workCompletedSummary || text;
+            const details: string[] = [summary];
+            if (draft.quantitiesCompleted) details.push(`Quantities: ${draft.quantitiesCompleted}`);
+            if (draft.weatherCondition) details.push(`Weather: ${draft.weatherCondition}`);
+            this.newDirectiveText.set(details.join(' | '));
+            this.lastParsedVoice.set({
+              workSummary: summary,
+              crewSummary: `${draft.labourHeadcount ?? crewCount} Workers on site`,
+              materialsMentioned: draft.materialsUsed || materialsMentioned,
+            });
+          },
+          error: () => {
+            this.isTranscribingVoice.set(false);
+          },
+        });
+    }
+  }
+
   public postDirectiveMessage(): void {
     const msg = this.newDirectiveText().trim();
     if (!msg) return;
@@ -416,6 +611,8 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
       text: msg,
     });
     this.newDirectiveText.set('');
+    this.voiceSpokenText.set('');
+    this.lastParsedVoice.set(null);
   }
 
   public formatDate(iso: string): string {

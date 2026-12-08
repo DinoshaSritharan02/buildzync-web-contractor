@@ -97,7 +97,7 @@
               <div class="glass-sub">{{ 'workspace.clientOwnerLbl' | t }} {{ project().clientName }}</div>
             </button>
 
-            <div class="hero-glass-card hero-finance" *ngIf="!isSupervisor()">
+            <div class="hero-glass-card hero-finance" *ngIf="!isSupervisor() && activeTab() === 'finance'">
               <span class="glass-kicker">{{ 'workspace.agreedContractSum' | t }}</span>
               <span class="finance-amount bz-money">{{ formatProjectValue(project().contractValueMinorUnits) }}</span>
               <span class="glass-sub">

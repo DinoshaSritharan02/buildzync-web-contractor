@@ -8,7 +8,6 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ImageUploadDropzoneComponent } from '../../../../shared/components/image-upload-dropzone/image-upload-dropzone';
-import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { ProjectTask } from '../../../../shared/models/project.model';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
 
@@ -19,7 +18,6 @@ import { SupervisorOperationsService } from '../../services/supervisor-operation
     CommonModule,
     FormsModule,
     BzIconComponent,
-    StatusBadgeComponent,
     ImageUploadDropzoneComponent,
     TranslatePipe,
   ],
@@ -74,7 +72,8 @@ export class TaskEvidenceModalComponent {
         this.errorMessage.set(null);
         this.successMessage.set(null);
         this.completionNotes.set(currentTask.supervisorCompletionNotes || '');
-        this.stagedPhotos.set(currentTask.evidencePhotos ? [...currentTask.evidencePhotos] : []);
+        const photos = currentTask.evidencePhotos ?? currentTask.photoUrls ?? [];
+        this.stagedPhotos.set([...photos]);
       }
     });
   }

@@ -91,6 +91,19 @@ export class ContractorProjectsService {
                 ? list.map((p) => (p.id === normalized.id ? normalized : p))
                 : [normalized, ...list];
             });
+            if (!this.useFixturesOnly && this.auth) {
+              const user = this.auth.currentUser();
+              if (
+                user &&
+                (user.role === UserRole.SiteSupervisor || user.role === UserRole.SiteEngineer) &&
+                !(user.assignedProjectIds ?? []).includes(normalized.id)
+              ) {
+                this.auth.setUser({
+                  ...user,
+                  assignedProjectIds: [...(user.assignedProjectIds ?? []), normalized.id],
+                });
+              }
+            }
           }
           if (res?.milestones) {
             this.milestones.set(res.milestones);

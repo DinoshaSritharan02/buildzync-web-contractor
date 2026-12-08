@@ -260,4 +260,42 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
     ).find((el) => el.textContent?.includes('Wall Scaffolding Revised'));
     expect(startedCard?.textContent || '').not.toContain('Edit Task');
   });
+
+  it('should filter work packages using the quick filter bar and render overview KPIs', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.wbs-header-card')).toBeTruthy();
+    expect(el.querySelector('.progress-matrix-bar')).toBeNull();
+    expect(el.querySelectorAll('.wbs-filter-pill').length).toBe(4);
+
+    const allCount = component.currentMilestoneTasks().length;
+    component.taskFilter.set('PUBLISHED');
+    fixture.detectChanges();
+    const publishedList = component.currentMilestoneTasks();
+    expect(publishedList.every((t) => !!t.publishedToOwner)).toBe(true);
+    expect(publishedList.length).toBeLessThanOrEqual(allCount);
+
+    component.taskFilter.set('ALL');
+    fixture.detectChanges();
+    expect(component.currentMilestoneTasks().length).toBe(allCount);
+  });
+
+  it('should render evidence photos and AI Visual Pre-Check inside the dedicated popup modal instead of inline on task cards', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.task-review-card .ai-precheck-section')).toBeNull();
+    expect(el.querySelector('.task-review-card .photos-grid')).toBeNull();
+
+    const taskWithPhotos = component.tasks().find((t) => t.evidencePhotos && t.evidencePhotos.length > 0);
+    expect(taskWithPhotos).toBeDefined();
+
+    component.openInspectModal(taskWithPhotos!);
+    fixture.detectChanges();
+
+    expect(component.activeInspectTask()?.id).toBe(taskWithPhotos!.id);
+    expect(el.querySelector('.bz-modal-card--wide .ai-precheck-section')).toBeTruthy();
+    expect(el.querySelector('.inspect-photo-stage')).toBeTruthy();
+
+    component.closeInspectModal();
+    fixture.detectChanges();
+    expect(component.activeInspectTask()).toBeNull();
+  });
 });

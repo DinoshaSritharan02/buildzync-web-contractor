@@ -58,10 +58,16 @@ describe('TaskEvidenceModalComponent (M5-08)', () => {
     fixture.detectChanges();
   });
 
-  it('should create the TaskEvidenceModalComponent', () => {
+  it('should create the TaskEvidenceModalComponent without rendering task ID, version, summary card, or gate notice', () => {
     expect(component).toBeTruthy();
     expect(component.task()?.id).toBe('task-test-01');
     expect(component.canSubmit()).toBe(true);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('task-test-01');
+    expect(el.textContent).not.toContain('(v1)');
+    expect(el.querySelector('.bz-task-summary-card')).toBeNull();
+    expect(el.querySelector('.bz-governance-notice')).toBeNull();
   });
 
   it('should validate minimum 1 photo required for completion', () => {

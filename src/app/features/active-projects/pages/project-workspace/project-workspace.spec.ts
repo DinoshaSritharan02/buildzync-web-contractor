@@ -51,9 +51,13 @@ describe('ProjectWorkspaceComponent', () => {
     expect(component.activeTab()).toBe('planning');
   });
 
-  it('should allow PM to switch to finance tab', () => {
+  it('should allow PM to switch to finance tab and only show agreed contract sum card inside finance', () => {
+    expect(fixture.nativeElement.querySelector('.hero-finance')).toBeNull();
+
     component.setTab('finance');
+    fixture.detectChanges();
     expect(component.activeTab()).toBe('finance');
+    expect(fixture.nativeElement.querySelector('.hero-finance')).toBeTruthy();
   });
 
   it('should allow PM to switch to variations tab and render app-variations-decisions-tab', () => {
