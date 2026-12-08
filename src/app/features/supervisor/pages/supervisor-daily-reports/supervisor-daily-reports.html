@@ -100,37 +100,44 @@
         </div>
       </div>
 
-      <div class="bz-form-grid">
-        <div class="bz-field">
-          <label class="bz-label" for="report-task">{{ 'supReports.linkedTaskLbl' | t }}</label>
-          <select
-            id="report-task"
-            class="bz-select"
-            [ngModel]="selectedTaskId()"
-            (ngModelChange)="selectedTaskId.set($event); saveDraft()"
-          >
-            <option value="">{{ 'supReports.generalActivitiesOpt' | t }}</option>
-            @for (t of projectTasks(); track t.id) {
-              <option [value]="t.id">{{ t.title }}</option>
-            }
-          </select>
-        </div>
+      @if (!hideMilestones()) {
+        <div class="bz-form-grid">
+          <div class="bz-field">
+            <label class="bz-label" for="report-task">{{ 'supReports.linkedTaskLbl' | t }}</label>
+            <select
+              id="report-task"
+              class="bz-select"
+              [ngModel]="selectedTaskId()"
+              (ngModelChange)="selectedTaskId.set($event); saveDraft()"
+            >
+              <option value="">{{ 'supReports.generalActivitiesOpt' | t }}</option>
+              @for (t of projectTasks(); track t.id) {
+                <option [value]="t.id">{{ t.title }}</option>
+              }
+            </select>
+          </div>
 
-        <div class="bz-field">
-          <label class="bz-label" for="report-stage">{{ 'supReports.stageLbl' | t }}</label>
-          <select
-            id="report-stage"
-            class="bz-select"
-            [ngModel]="constructionStage()"
-            (ngModelChange)="constructionStage.set($event); saveDraft()"
-          >
-            <option value="Substructure & Foundations">{{ 'supReports.stageSubstructure' | t }}</option>
-            <option value="Ground Floor Structure">{{ 'supReports.stageGroundFloor' | t }}</option>
-            <option value="First Floor Slab & Columns">{{ 'supReports.stageFirstFloor' | t }}</option>
-            <option value="Finishes & MEP Rough-in">{{ 'supReports.stageFinishes' | t }}</option>
-          </select>
+          <div class="bz-field">
+            <label class="bz-label" for="report-stage">{{ 'supReports.stageLbl' | t }}</label>
+            <select
+              id="report-stage"
+              class="bz-select"
+              [ngModel]="constructionStage()"
+              (ngModelChange)="constructionStage.set($event); saveDraft()"
+            >
+              <option value="Substructure & Foundations">{{ 'supReports.stageSubstructure' | t }}</option>
+              <option value="Ground Floor Structure">{{ 'supReports.stageGroundFloor' | t }}</option>
+              <option value="First Floor Slab & Columns">{{ 'supReports.stageFirstFloor' | t }}</option>
+              <option value="Finishes & MEP Rough-in">{{ 'supReports.stageFinishes' | t }}</option>
+            </select>
+          </div>
         </div>
-      </div>
+      } @else if (activeTaskObj(); as taskObj) {
+        <div class="bz-active-task-pill-row mb-2">
+          <span class="text-xs text-muted">{{ 'supReports.linkedTaskLbl' | t }}:</span>
+          <span class="bz-trade-pill"><strong>{{ taskObj.title }}</strong></span>
+        </div>
+      }
 
       <!-- Trilingual Voice-to-Daily-Log Bridge -->
       <div class="bz-voice-bridge-card">

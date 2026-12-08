@@ -157,7 +157,11 @@
               <td>
                 <div class="flex-row" style="gap: 10px; align-items: center;">
                   <span class="bz-avatar-chip orange">
-                    {{ sup.fullName.slice(0, 2).toUpperCase() }}
+                    @if (sup.avatarUrl) {
+                      <img [src]="sup.avatarUrl" [alt]="sup.fullName" class="bz-avatar-img" />
+                    } @else {
+                      {{ sup.fullName.slice(0, 2).toUpperCase() }}
+                    }
                   </span>
                   <div>
                     <strong class="text-sm font-bold">{{ sup.fullName }}</strong>
@@ -393,26 +397,37 @@
           </div>
         </div>
 
-        <!-- Assign to Construction Projects Checkboxes -->
+        <!-- Profile Photo (Optional) -->
         <div class="form-group mb-3">
-          <label class="form-label text-xs">
-            {{ 'staff.assignProjectsLabel' | t }} <span class="req">*</span> {{ 'staff.atLeastOneRequired' | t }}
-          </label>
-          <div class="project-checkbox-list">
-            @for (p of assignableProjects(); track p.id) {
-              <label class="project-checkbox-item flex-row">
-                <input
-                  type="checkbox"
-                  class="bz-checkbox mr-2"
-                  [checked]="selectedProjectIds().includes(p.id)"
-                  (change)="toggleProjectSelection(p.id)"
-                />
-                <div class="project-checkbox-text">
-                  <strong>{{ p.name }}</strong>
-                  <span class="text-xs text-muted ml-1">&middot; {{ p.district }}</span>
-                </div>
-              </label>
+          <div class="sup-photo-header">
+            <div>
+              <label class="form-label text-xs mb-0">{{ 'staff.profilePhotoLabel' | t }}</label>
+              <div class="text-xs text-muted">{{ 'staff.profilePhotoHint' | t }}</div>
+            </div>
+            @if (supAvatarPhotos().length > 0) {
+              <div class="sup-avatar-preview-wrap">
+                <img [src]="supAvatarPhotos()[0]" alt="Supervisor profile preview" class="sup-avatar-preview" />
+                <button
+                  type="button"
+                  class="btn-link text-xs"
+                  (click)="clearAvatarPhoto()"
+                >
+                  {{ 'staff.profilePhotoRemove' | t }}
+                </button>
+              </div>
             }
+          </div>
+          <div class="mt-2">
+            <app-image-upload-dropzone
+              [label]="'staff.profilePhotoLabel' | t"
+              [multiple]="false"
+              [maxPhotos]="1"
+              [photos]="supAvatarPhotos()"
+              [disabled]="isSubmitting()"
+              (photosChange)="onAvatarPhotosChange($event)"
+              (filesSelected)="onAvatarFilesSelected($event)"
+              (uploadError)="onAvatarUploadError($event)"
+            />
           </div>
         </div>
 

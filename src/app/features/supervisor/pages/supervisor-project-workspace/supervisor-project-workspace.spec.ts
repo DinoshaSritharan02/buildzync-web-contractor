@@ -123,16 +123,27 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       expect(component.activeTab()).toBe('receipts');
     }, 15000);
 
-    it('should display 6 permitted operational tabs', () => {
+    it('should display 3 project-level tabs initially and show task-scoped functions inside an opened task', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      const tabs = compiled.querySelectorAll('.bz-tab-btn');
-      expect(tabs.length).toBe(6);
+      const projectTabs = compiled.querySelectorAll('.bz-tab-btn');
+      expect(projectTabs.length).toBe(3);
       expect(compiled.textContent).toContain('Work Tasks');
+      expect(compiled.textContent).toContain('Approved Drawings');
+      expect(compiled.textContent).toContain('Site-to-PM Directives');
+      expect(compiled.querySelector('.bz-task-focus-bar')).toBeNull();
+
+      const task = component.projectTasks()[0];
+      expect(task).toBeDefined();
+      component.openTaskWorkspace(task.id);
+      fixture.detectChanges();
+
+      const taskTabs = compiled.querySelectorAll('.bz-tab-btn');
+      expect(taskTabs.length).toBe(4);
+      expect(compiled.querySelector('.bz-task-focus-bar')?.textContent).toContain(task.title);
       expect(compiled.textContent).toContain('Crew & Attendance');
       expect(compiled.textContent).toContain('Daily Site Diary');
       expect(compiled.textContent).toContain('Material Gate Receipts');
-      expect(compiled.textContent).toContain('Approved Drawings');
-      expect(compiled.textContent).toContain('Site-to-PM Directives');
+      expect(compiled.querySelector('#work-stage')).toBeNull();
     });
 
     it('should allow acknowledging an assigned task and stamp acknowledgedAt', () => {

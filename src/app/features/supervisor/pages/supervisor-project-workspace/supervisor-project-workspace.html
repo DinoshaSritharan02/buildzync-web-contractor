@@ -194,68 +194,115 @@
       </div>
     </div>
 
-    <!-- 6 SCOPED OPERATIONAL TABS NAVIGATION -->
-    <nav class="bz-tabs-nav" aria-label="Field Workspace Sections">
-      <button
-        type="button"
-        class="bz-tab-btn"
-        [class.active]="activeTab() === 'tasks'"
-        (click)="setTab('tasks')"
-      >
-        <app-bz-icon name="tasks" [size]="16"></app-bz-icon>
-        <span>{{ 'supWs.tabTasks' | t: { count: projectTasks().length } }}</span>
-      </button>
+    <!-- PROJECT-LEVEL NAVIGATION (When browsing Project Assigned Tasks) -->
+    @if (!selectedTask()) {
+      <nav class="bz-tabs-nav" aria-label="Project Workspace Sections">
+        <button
+          type="button"
+          class="bz-tab-btn"
+          [class.active]="activeTab() === 'tasks'"
+          (click)="setTab('tasks')"
+        >
+          <app-bz-icon name="tasks" [size]="16"></app-bz-icon>
+          <span>{{ 'supWs.tabTasks' | t: { count: projectTasks().length } }}</span>
+        </button>
 
-      <button
-        type="button"
-        class="bz-tab-btn"
-        [class.active]="activeTab() === 'attendance'"
-        (click)="setTab('attendance')"
-      >
-        <app-bz-icon name="users" [size]="16"></app-bz-icon>
-        <span>{{ 'supWs.tabAttendance' | t }}</span>
-      </button>
+        <button
+          type="button"
+          class="bz-tab-btn"
+          [class.active]="activeTab() === 'drawings'"
+          (click)="setTab('drawings')"
+        >
+          <app-bz-icon name="document" [size]="16"></app-bz-icon>
+          <span>{{ 'supWs.tabDrawings' | t }}</span>
+        </button>
 
-      <button
-        type="button"
-        class="bz-tab-btn"
-        [class.active]="activeTab() === 'reports'"
-        (click)="setTab('reports')"
-      >
-        <app-bz-icon name="document" [size]="16"></app-bz-icon>
-        <span>{{ 'supWs.tabReports' | t }}</span>
-      </button>
+        <button
+          type="button"
+          class="bz-tab-btn"
+          [class.active]="activeTab() === 'chat'"
+          (click)="setTab('chat')"
+        >
+          <app-bz-icon name="chat" [size]="16"></app-bz-icon>
+          <span>{{ 'supWs.tabChat' | t }}</span>
+        </button>
+      </nav>
+    } @else {
+      <!-- SELECTED TASK EXECUTION HEADER & TASK-SCOPED FUNCTIONS (Crew & Attendance, Daily Site Diary, Material Gate Receipts) -->
+      @if (selectedTask(); as currentTask) {
+        <div class="bz-task-focus-bar mb-3">
+          <div class="bz-task-focus-top">
+            <button type="button" class="bz-btn-secondary" (click)="exitTaskWorkspace()">
+              <app-bz-icon name="arrow-left" [size]="14"></app-bz-icon>
+              <span>{{ 'supWs.backToTasksBtn' | t }}</span>
+            </button>
+            <span class="bz-version-pill">{{ 'supWs.taskWorkspaceBadge' | t }}</span>
+            <app-status-badge [status]="currentTask.status"></app-status-badge>
+          </div>
+          <div class="bz-task-focus-main">
+            <div>
+              <h2 class="bz-task-name m-0">{{ currentTask.title }}</h2>
+              <p class="text-xs text-muted m-0">{{ 'supWs.taskScopeNotice' | t }}</p>
+            </div>
+            <div class="bz-task-card-actions m-0">
+              @if (currentTask.status === 'NotStarted') {
+                <button type="button" class="bz-action-btn bz-btn-ack" (click)="acknowledgeTask(currentTask.id)">
+                  <app-bz-icon name="check" [size]="14"></app-bz-icon>
+                  <span>{{ 'supWs.ackBtn' | t }}</span>
+                </button>
+              } @else if (currentTask.status === 'InProgress' || currentTask.pmReviewStatus === 'Returned') {
+                <button type="button" class="bz-action-btn bz-btn-complete" (click)="openEvidenceModal(currentTask)">
+                  <app-bz-icon name="camera" [size]="14"></app-bz-icon>
+                  <span>{{ 'supWs.completeAttachBtn' | t }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        </div>
 
-      <button
-        type="button"
-        class="bz-tab-btn"
-        [class.active]="activeTab() === 'receipts'"
-        (click)="setTab('receipts')"
-      >
-        <app-bz-icon name="truck" [size]="16"></app-bz-icon>
-        <span>{{ 'supWs.tabReceipts' | t }}</span>
-      </button>
+        <nav class="bz-tabs-nav" aria-label="Task Execution Sections">
+          <button
+            type="button"
+            class="bz-tab-btn"
+            [class.active]="activeTab() === 'attendance'"
+            (click)="setTab('attendance')"
+          >
+            <app-bz-icon name="users" [size]="16"></app-bz-icon>
+            <span>{{ 'supWs.tabAttendance' | t }}</span>
+          </button>
 
-      <button
-        type="button"
-        class="bz-tab-btn"
-        [class.active]="activeTab() === 'drawings'"
-        (click)="setTab('drawings')"
-      >
-        <app-bz-icon name="document" [size]="16"></app-bz-icon>
-        <span>{{ 'supWs.tabDrawings' | t }}</span>
-      </button>
+          <button
+            type="button"
+            class="bz-tab-btn"
+            [class.active]="activeTab() === 'reports'"
+            (click)="setTab('reports')"
+          >
+            <app-bz-icon name="document" [size]="16"></app-bz-icon>
+            <span>{{ 'supWs.tabReports' | t }}</span>
+          </button>
 
-      <button
-        type="button"
-        class="bz-tab-btn"
-        [class.active]="activeTab() === 'chat'"
-        (click)="setTab('chat')"
-      >
-        <app-bz-icon name="chat" [size]="16"></app-bz-icon>
-        <span>{{ 'supWs.tabChat' | t }}</span>
-      </button>
-    </nav>
+          <button
+            type="button"
+            class="bz-tab-btn"
+            [class.active]="activeTab() === 'receipts'"
+            (click)="setTab('receipts')"
+          >
+            <app-bz-icon name="truck" [size]="16"></app-bz-icon>
+            <span>{{ 'supWs.tabReceipts' | t }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="bz-tab-btn"
+            [class.active]="activeTab() === 'tasks'"
+            (click)="setTab('tasks')"
+          >
+            <app-bz-icon name="tasks" [size]="16"></app-bz-icon>
+            <span>{{ 'supWs.tabTaskOverview' | t }}</span>
+          </button>
+        </nav>
+      }
+    }
 
     <!-- TAB 1: WORK TASKS -->
     @if (activeTab() === 'tasks') {
@@ -472,32 +519,57 @@
                       <span>{{ 'supWs.viewSubmittedEvidenceBtn' | t }}</span>
                     </button>
                   }
+
+                  @if (selectedTask()?.id !== task.id) {
+                    <button
+                      type="button"
+                      class="bz-action-btn bz-btn-open-task"
+                      (click)="openTaskWorkspace(task.id)"
+                    >
+                      <app-bz-icon name="users" [size]="14"></app-bz-icon>
+                      <span>{{ 'supWs.openTaskWorkspaceBtn' | t }}</span>
+                    </button>
+                  }
                 </div>
               </div>
             }
           </div>
+          @if (!selectedTask()) {
+            <p class="text-xs text-muted mt-3 mb-0">{{ 'supWs.openAnyTaskHint' | t }}</p>
+          }
         }
       </section>
     }
 
-    <!-- TAB 2: CREW & ATTENDANCE -->
+    <!-- TAB 2: CREW & ATTENDANCE (Inside Selected Task) -->
     @if (activeTab() === 'attendance') {
       <section class="bz-tab-section" aria-labelledby="tab-attendance-heading">
-        <app-supervisor-attendance [lockedProjectId]="projectId()"></app-supervisor-attendance>
+        <app-supervisor-attendance
+          [lockedProjectId]="projectId()"
+          [lockedTaskId]="selectedTaskId()"
+          [hideMilestoneDetails]="true"
+        ></app-supervisor-attendance>
       </section>
     }
 
-    <!-- TAB 3: DAILY SITE DIARY -->
+    <!-- TAB 3: DAILY SITE DIARY (Inside Selected Task) -->
     @if (activeTab() === 'reports') {
       <section class="bz-tab-section" aria-labelledby="tab-diary-heading">
-        <app-supervisor-daily-reports [lockedProjectId]="projectId()"></app-supervisor-daily-reports>
+        <app-supervisor-daily-reports
+          [lockedProjectId]="projectId()"
+          [lockedTaskId]="selectedTaskId()"
+          [hideMilestoneDetails]="true"
+        ></app-supervisor-daily-reports>
       </section>
     }
 
-    <!-- TAB 4: MATERIAL GATE RECEIPTS (GRN / M6-03) -->
+    <!-- TAB 4: MATERIAL GATE RECEIPTS (Inside Selected Task) -->
     @if (activeTab() === 'receipts') {
       <section class="bz-tab-section" aria-labelledby="tab-receipts-heading">
-        <app-supervisor-gate-receipts [lockedProjectId]="projectId()" />
+        <app-supervisor-gate-receipts
+          [lockedProjectId]="projectId()"
+          [lockedTaskId]="selectedTaskId()"
+        />
       </section>
     }
 

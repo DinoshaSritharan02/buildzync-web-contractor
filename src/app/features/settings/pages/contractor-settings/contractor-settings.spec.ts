@@ -119,7 +119,7 @@ describe('ContractorSettingsComponent', () => {
     expect(el.textContent).toContain('v2.4');
   });
 
-  it('validates and submits password change and manual account deletion', async () => {
+  it('validates and submits password change and manual account deactivation', async () => {
     authContext.setUser(TEST_CONTRACTOR_PM_USER);
 
     component.pwCurrent = 'OldPass@123';
@@ -136,12 +136,12 @@ describe('ContractorSettingsComponent', () => {
     await pwPromise;
     expect(component.pwSuccess()).toContain('Password updated');
 
-    component.deletePassword = 'NewPass@123';
-    const delPromise = component.submitDeleteAccount();
-    const delReq = http.expectOne('/v1/me/delete-account');
-    expect(delReq.request.body).toEqual({ currentPassword: 'NewPass@123', confirmationText: null });
-    delReq.flush({ ok: true, deleted: true });
-    await delPromise;
+    component.deactivatePassword = 'NewPass@123';
+    const deactPromise = component.submitDeactivateAccount();
+    const deactReq = http.expectOne('/v1/me/deactivate-account');
+    expect(deactReq.request.body).toEqual({ currentPassword: 'NewPass@123', confirmationText: null });
+    deactReq.flush({ ok: true, deactivated: true });
+    await deactPromise;
     expect(authContext.isAuthenticated()).toBe(false);
   });
 });

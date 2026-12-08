@@ -35,11 +35,48 @@ export class TendersService {
   }
 
   /**
-   * Multi-tenant isolated invitations for current contractor organisation
+   * Returns true if a tender invitation's submission window or un-awarded quote award window has expired.
+   */
+  isExpiredPackage(pkg: ContractorTenderSummary, nowMs = Date.now()): boolean {
+    if (pkg.status === 'Awarded') return false;
+    if (pkg.status === 'Expired') return true;
+    if (pkg.status === 'QuoteSubmitted') {
+      if (!pkg.awardClosesAt) return false;
+      const awardMs = new Date(pkg.awardClosesAt).getTime();
+      return Number.isFinite(awardMs) && nowMs >= awardMs;
+    }
+    if (pkg.status === 'PendingResponse' || pkg.status === 'Accepted') {
+      const expMs = new Date(pkg.expiresAt).getTime();
+      return Number.isFinite(expMs) && nowMs >= expMs;
+    }
+    return false;
+  }
+
+  /**
+   * Removes any expired tenders from reactive memory and clears stale selection.
+   */
+  purgeExpiredTenders(nowMs = Date.now()): string[] {
+    const expiredIds = this.tenderStore()
+      .filter((t) => this.isExpiredPackage(t, nowMs))
+      .map((t) => t.id);
+    if (expiredIds.length === 0) return [];
+    const expiredSet = new Set(expiredIds);
+    this.tenderStore.update((list) => list.filter((t) => !expiredSet.has(t.id)));
+    const selected = this.selectedTenderId();
+    if (selected && expiredSet.has(selected)) {
+      this.selectedTenderId.set(this.allInvitations()[0]?.id ?? null);
+    }
+    return expiredIds;
+  }
+
+  /**
+   * Multi-tenant isolated invitations for current contractor organisation (expired invitations automatically removed)
    */
   readonly allInvitations = computed(() => {
     const orgId = this.authContext.currentUser()?.organisationId || 'org-cont-001';
-    return this.tenderStore().filter((t) => t.contractorOrgId === orgId);
+    return this.tenderStore().filter(
+      (t) => t.contractorOrgId === orgId && !this.isExpiredPackage(t),
+    );
   });
 
   /**
@@ -134,8 +171,14 @@ export class TendersService {
               : null,
           };
         });
-        const filtered = orgId ? mapped.filter((i) => i.contractorOrgId === orgId) : mapped;
+        const filtered = (orgId ? mapped.filter((i) => i.contractorOrgId === orgId) : mapped).filter(
+          (i) => !this.isExpiredPackage(i),
+        );
         this.tenderStore.set(filtered);
+        const sel = this.selectedTenderId();
+        if (sel && !filtered.some((i) => i.id === sel)) {
+          this.selectedTenderId.set(filtered[0]?.id ?? null);
+        }
         return filtered;
       }),
       catchError((err) => {

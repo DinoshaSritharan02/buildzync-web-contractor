@@ -543,7 +543,7 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
       const dangerBanner = compiled.querySelector('.bz-banner--danger');
       expect(dangerBanner?.textContent).toContain('Tender Closed — Not Selected');
     });
-    it('should lock Accepted draft tender to Stage 1 and show expired banner once submission deadline passes', () => {
+    it('should automatically remove Accepted draft tender once submission deadline passes', () => {
       const base = component.tendersService.allInvitations()[0];
       const expiredDraftTender: ContractorTenderPackage = {
         ...base,
@@ -553,18 +553,16 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
         awardClosesAt: '2026-10-15T18:00:00Z',
       };
       tendersService.hydrateForTesting([expiredDraftTender], 'inv_accepted_expired');
-      component.selectInvitation('inv_accepted_expired');
-      flushAgreements('inv_accepted_expired');
+      const purgedIds = tendersService.purgeExpiredTenders();
       fixture.detectChanges();
 
-      expect(component.isInvitationClosed()).toBe(true);
-      expect(component.lifecycleStage()).toBe(1);
-      expect(component.canAccessStep(2)).toBe(false);
-      const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('Tender Submission Window Closed');
+      expect(purgedIds).toContain('inv_accepted_expired');
+      expect(tendersService.allInvitations().some((t) => t.id === 'inv_accepted_expired')).toBe(false);
+      expect(component.displayedInvitations().some((t) => t.id === 'inv_accepted_expired')).toBe(false);
+      expect(component.selectedTender()).toBeNull();
     });
 
-    it('should show Award Window Expired banner and hide revision button when QuoteSubmitted award window lapses', () => {
+    it('should automatically remove QuoteSubmitted tender once award window lapses without agreement', () => {
       const base = component.tendersService.allInvitations()[0];
       const lapsedQuoteTender: ContractorTenderPackage = {
         ...base,
@@ -574,26 +572,12 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
         awardClosesAt: '2026-10-15T18:00:00Z',
       };
       tendersService.hydrateForTesting([lapsedQuoteTender], 'inv_quote_lapsed');
-      quotationsService.hydrateForTesting(
-        {
-          inv_quote_lapsed: {
-            ...TEST_QUOTATIONS_STORE['inv_apex_lakeside'],
-            tenderId: 'inv_quote_lapsed',
-            status: 'Submitted',
-            validityDate: '2026-10-15',
-          },
-        },
-        {},
-        'inv_quote_lapsed',
-      );
-      component.selectInvitation('inv_quote_lapsed');
-      flushAgreements('inv_quote_lapsed');
+      const purgedIds = tendersService.purgeExpiredTenders();
       fixture.detectChanges();
 
-      expect(component.isSubmittedQuoteExpired(lapsedQuoteTender)).toBe(true);
-      const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.textContent).toContain('Owner Award Window / Bid Validity Lapsed');
-      expect(compiled.textContent).not.toContain('Submit Revision');
+      expect(purgedIds).toContain('inv_quote_lapsed');
+      expect(tendersService.allInvitations().some((t) => t.id === 'inv_quote_lapsed')).toBe(false);
+      expect(component.selectedTender()).toBeNull();
     });
   });
 });

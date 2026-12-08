@@ -10,8 +10,13 @@ import { ImageUploadDropzoneComponent } from '../../../../shared/components/imag
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
-import { Project } from '../../../../shared/models/project.model';
-import { AttendanceStatus, WorkerAttendanceRecord } from '../../models/attendance.model';
+import { Project, ProjectTask } from '../../../../shared/models/project.model';
+import {
+  AttendanceStatus,
+  AttendanceTaskGroup,
+  buildAttendanceTaskGroups,
+  WorkerAttendanceRecord,
+} from '../../models/attendance.model';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
 
 export const COMMON_CONSTRUCTION_TRADES = [
@@ -49,11 +54,15 @@ export class SupervisorAttendanceComponent implements OnInit {
   private readonly i18n = inject(I18nService);
 
   public readonly lockedProjectId = input<string | null>(null);
+  public readonly lockedTaskId = input<string | null>(null);
+  public readonly hideMilestoneDetails = input<boolean>(false);
 
   public readonly selectedProjId = signal<string>('');
   public readonly selectedDate = signal<string>(new Date().toISOString().split('T')[0]);
   public readonly selectedStage = signal<string>('auto');
   public readonly selectedTaskId = signal<string>('');
+  public readonly effectiveTaskId = computed<string>(() => this.lockedTaskId() || this.selectedTaskId() || '');
+  public readonly hideMilestones = computed<boolean>(() => this.hideMilestoneDetails() || !!this.lockedTaskId());
   public readonly overtimeHoursByWorker = signal<Record<string, number>>({});
 
   public readonly musterPhotoUrl = signal<string>('');
@@ -114,11 +123,37 @@ export class SupervisorAttendanceComponent implements OnInit {
     return this.projectsService.getMilestonesForProject(this.effectiveProjId());
   });
 
+  public readonly allProjectTasks = computed<ProjectTask[]>(() => {
+    const fromProjects = this.projectsService.getTasksForProject(this.effectiveProjId());
+    if (fromProjects.length > 0) return fromProjects;
+    return this.opsService.tasks().filter((t) => t.projectId === this.effectiveProjId());
+  });
+
   public readonly stageTasks = computed(() => {
-    const allTasks = this.projectsService.getTasksForProject(this.effectiveProjId());
+    const allTasks = this.allProjectTasks();
     const stageId = this.selectedStage();
     if (!stageId || stageId === 'auto') return allTasks;
     return allTasks.filter((t) => t.milestoneId === stageId);
+  });
+
+  public readonly selectedTask = computed<ProjectTask | null>(() => {
+    const tid = this.effectiveTaskId();
+    if (!tid) return null;
+    return this.allProjectTasks().find((t) => t.id === tid) ?? null;
+  });
+
+  public readonly attendanceTaskGroups = computed<AttendanceTaskGroup[]>(() => {
+    const lockedTid = this.lockedTaskId();
+    const scopedRecords = lockedTid
+      ? this.attendanceRecords().filter((r) => r.taskId === lockedTid)
+      : this.attendanceRecords();
+    return buildAttendanceTaskGroups(
+      scopedRecords,
+      this.allProjectTasks(),
+      this.workers(),
+      false,
+      this.i18n.t('supAtt.taskOptionalAll'),
+    );
   });
 
   public readonly isOnline = computed(() => {
@@ -278,8 +313,8 @@ export class SupervisorAttendanceComponent implements OnInit {
     overtimeHours: number;
   } {
     const msList = this.projectMilestones();
-    const taskId = this.selectedTaskId() || undefined;
-    const task = taskId ? this.projectsService.getTasksForProject(this.effectiveProjId()).find((t) => t.id === taskId) : undefined;
+    const taskId = this.effectiveTaskId() || undefined;
+    const task = taskId ? this.allProjectTasks().find((t) => t.id === taskId) : undefined;
     const selectedMsId = this.selectedStage();
     const fallbackMs =
       msList.find((m) => m.status === 'InProgress') ?? msList[0];
@@ -289,7 +324,7 @@ export class SupervisorAttendanceComponent implements OnInit {
       fallbackMs;
     const ot = workerId ? (this.overtimeHoursByWorker()[workerId] ?? 0) : 0;
     return {
-      milestoneId: resolvedMs?.id,
+      milestoneId: resolvedMs?.id ?? task?.milestoneId,
       milestoneTitle: resolvedMs?.title,
       taskId: task?.id,
       taskTitle: task?.title,

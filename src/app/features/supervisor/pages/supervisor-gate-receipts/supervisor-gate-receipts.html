@@ -266,20 +266,24 @@
           </div>
         }
 
-        <div class="bz-field mb-2">
-          <label class="bz-label">{{ 'supReceipts.reqTaskLbl' | t }}</label>
-          <select class="bz-select" [(ngModel)]="reqTaskId">
-            <option value="">{{ 'supReceipts.generalReqOption' | t }}</option>
-            @for (t of tasksForReqProj(); track t.id) {
-              <option [value]="t.id">
-                @if (milestoneTitleForTask(t.projectId, t.milestoneId); as msTitle) {
-                  [{{ msTitle }}]
-                }
-                {{ t.title }}
-              </option>
-            }
-          </select>
-        </div>
+        @if (!lockedTaskId()) {
+          <div class="bz-field mb-2">
+            <label class="bz-label">{{ 'supReceipts.reqTaskLbl' | t }}</label>
+            <select class="bz-select" [(ngModel)]="reqTaskId">
+              <option value="">{{ 'supReceipts.generalReqOption' | t }}</option>
+              @for (t of tasksForReqProj(); track t.id) {
+                <option [value]="t.id">
+                  {{ t.title }}
+                </option>
+              }
+            </select>
+          </div>
+        } @else if (activeLockedTask(); as lockedTask) {
+          <div class="bz-active-task-pill-row mb-2">
+            <span class="text-xs text-muted">{{ 'supReceipts.reqTaskLbl' | t }}:</span>
+            <span class="bz-trade-pill"><strong>{{ lockedTask.title }}</strong></span>
+          </div>
+        }
 
         <div class="bz-field mb-2">
           <label class="bz-label">{{ 'supReceipts.reqMatLbl' | t }} <span class="req">*</span></label>

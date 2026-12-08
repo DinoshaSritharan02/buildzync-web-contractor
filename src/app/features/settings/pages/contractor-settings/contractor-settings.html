@@ -146,64 +146,64 @@
         </div>
       </section>
 
-      <!-- Danger Zone: Account Deletion & 6-Month Auto-Delete Policy -->
+      <!-- Account Deactivation -->
       <section class="bz-card danger-zone-card mb-4" aria-labelledby="danger-zone-heading">
         <h2 id="danger-zone-heading" class="bz-card-title danger-title mb-2">
           <app-bz-icon name="shield" [size]="18" />
-          Account Lifecycle &amp; Delete Account
+          Account Deactivation
         </h2>
         <p class="text-xs text-muted mb-3">
-          Accounts with no login or session activity for <strong>6 months (180 days)</strong> are automatically deactivated and anonymized. You can also permanently delete your account below when no active project is in progress.
+          Deactivate your account below when you no longer need portal access and no active project is in progress. Your active sessions will be signed out immediately while preserving historical project records.
         </p>
 
-        @if (!showDeleteConfirm()) {
+        @if (!showDeactivateConfirm()) {
           <button
             type="button"
             class="bz-btn settings-btn-danger"
-            (click)="showDeleteConfirm.set(true); deleteError.set(null)"
+            (click)="showDeactivateConfirm.set(true); deactivateError.set(null)"
           >
-            Delete My Account...
+            Deactivate Account...
           </button>
         } @else {
-          @if (deleteError()) {
-            <div class="settings-alert settings-alert--error mb-3" role="alert">{{ deleteError() }}</div>
+          @if (deactivateError()) {
+            <div class="settings-alert settings-alert--error mb-3" role="alert">{{ deactivateError() }}</div>
           }
           <div class="bz-field mb-2">
-            <label class="bz-label" for="del-pw">Current Password</label>
+            <label class="bz-label" for="deact-pw">Current Password</label>
             <input
-              id="del-pw"
+              id="deact-pw"
               type="password"
               class="bz-input"
-              [(ngModel)]="deletePassword"
-              [disabled]="deleteBusy()"
+              [(ngModel)]="deactivatePassword"
+              [disabled]="deactivateBusy()"
               placeholder="Enter password (leave blank if Google-only)"
             />
           </div>
           <div class="bz-field mb-3">
-            <label class="bz-label" for="del-confirm-text">Or type DELETE (for Google-only accounts)</label>
+            <label class="bz-label" for="deact-confirm-text">Or type DEACTIVATE (for Google-only accounts)</label>
             <input
-              id="del-confirm-text"
+              id="deact-confirm-text"
               type="text"
               class="bz-input"
-              [(ngModel)]="deleteConfirmText"
-              [disabled]="deleteBusy()"
-              placeholder="DELETE"
+              [(ngModel)]="deactivateConfirmText"
+              [disabled]="deactivateBusy()"
+              placeholder="DEACTIVATE"
             />
           </div>
           <div class="settings-btn-row">
             <button
               type="button"
               class="bz-btn settings-btn-danger"
-              [disabled]="deleteBusy()"
-              (click)="submitDeleteAccount()"
+              [disabled]="deactivateBusy()"
+              (click)="submitDeactivateAccount()"
             >
-              {{ deleteBusy() ? 'Deleting...' : 'Permanently Delete Account' }}
+              {{ deactivateBusy() ? 'Deactivating...' : 'Deactivate Account' }}
             </button>
             <button
               type="button"
               class="bz-btn bz-btn-ghost"
-              [disabled]="deleteBusy()"
-              (click)="showDeleteConfirm.set(false); deleteError.set(null)"
+              [disabled]="deactivateBusy()"
+              (click)="showDeactivateConfirm.set(false); deactivateError.set(null)"
             >
               Cancel
             </button>

@@ -186,13 +186,19 @@
           <div class="task-actions flex-between pt-2 border-top">
             <span class="text-xs text-muted tabular-nums">{{ 'supDash.progressLbl' | t: { pct: t.reportedPercentage }
               }}</span>
-            <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" *ngIf="t.status === 'NotStarted'"
-              (click)="acknowledgeTask(t.id)">
-              {{ 'supDash.ackBtn' | t }}
-            </button>
-            <span class="acknowledged-tag text-xs font-bold text-emerald-600" *ngIf="t.status !== 'NotStarted'">
-              {{ 'supDash.acknowledgedTag' | t }}
-            </span>
+            <div class="flex-row gap-2 items-center">
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" *ngIf="t.status === 'NotStarted'"
+                (click)="acknowledgeTask(t.id)">
+                {{ 'supDash.ackBtn' | t }}
+              </button>
+              <a
+                [routerLink]="['/supervisor/sites', t.projectId]"
+                [queryParams]="{ taskId: t.id }"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+              >
+                {{ 'supWs.openTaskWorkspaceBtn' | t }}
+              </a>
+            </div>
           </div>
         </div>
       </div>

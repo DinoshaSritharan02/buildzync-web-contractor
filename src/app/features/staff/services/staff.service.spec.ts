@@ -150,16 +150,18 @@ describe('StaffService (CON-SCR-013)', () => {
       expect(result.error).toContain('already exists for email');
     });
 
-    it('rejects registration with zero assigned projects', () => {
+    it('allows registration with zero assigned projects and optional avatarUrl', () => {
       const result = service.registerSupervisor({
         fullName: 'Valid Name',
         email: 'new.supervisor@example.com',
         operationalScope: 'Full Site Execution',
         assignedProjectIds: [],
+        avatarUrl: 'https://cdn.example.com/sup-avatar.png',
       });
 
-      expect(result.ok).toBe(false);
-      expect(result.error).toContain('At least one construction project must be selected');
+      expect(result.ok).toBe(true);
+      expect(result.data?.supervisor?.assignedProjectIds).toEqual([]);
+      expect(result.data?.supervisor?.avatarUrl).toBe('https://cdn.example.com/sup-avatar.png');
     });
 
     it('rejects registration with invalid project ID', () => {

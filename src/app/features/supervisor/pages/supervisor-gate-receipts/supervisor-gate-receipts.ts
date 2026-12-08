@@ -44,6 +44,7 @@ export interface GateDeliveryFormState {
 })
 export class SupervisorGateReceiptsComponent implements OnInit {
   readonly lockedProjectId = input<string | null>(null);
+  readonly lockedTaskId = input<string | null>(null);
 
   private readonly procurementService = inject(ProcurementService);
   private readonly projectsService = inject(ContractorProjectsService);
@@ -123,13 +124,20 @@ export class SupervisorGateReceiptsComponent implements OnInit {
 
   readonly matReqs = computed<MaterialRequest[]>(() => {
     const sf = this.effectiveSiteFilter();
+    const tid = this.lockedTaskId();
     const user = this.currentUser();
     const assignedIds = new Set(user?.assignedProjectIds || []);
 
     return this.procurementService
       .materialRequests()
       .filter((m) => assignedIds.has(m.projectId))
-      .filter((m) => sf === 'ALL' || m.projectId === sf);
+      .filter((m) => sf === 'ALL' || m.projectId === sf)
+      .filter((m) => !tid || !m.taskId || m.taskId === tid);
+  });
+
+  readonly activeLockedTask = computed<ProjectTask | null>(() => {
+    const tid = this.lockedTaskId();
+    return tid ? this.opsService.tasks().find((t) => t.id === tid) ?? null : null;
   });
 
   readonly tasksForReqProj = computed<ProjectTask[]>(() => {
@@ -280,7 +288,7 @@ export class SupervisorGateReceiptsComponent implements OnInit {
 
     const res = this.procurementService.createMaterialRequest({
       projectId: projId,
-      taskId: this.reqTaskId() || undefined,
+      taskId: this.lockedTaskId() || this.reqTaskId() || undefined,
       materialName: this.reqMatName().trim(),
       specification: this.reqNotes().trim() || 'SLS Standard Construction Grade',
       unit: this.reqUnit().trim() || 'Units',

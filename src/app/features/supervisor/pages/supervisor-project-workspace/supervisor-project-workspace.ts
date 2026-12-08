@@ -102,9 +102,15 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
   private liveSyncTimer: ReturnType<typeof setInterval> | null = null;
 
   public readonly projectId = signal<string>('proj-active-001');
+  public readonly selectedTaskId = signal<string | null>(null);
   public readonly activeTab = signal<SupervisorWorkspaceTab>('tasks');
   public readonly project = signal<Project | null>(null);
   public readonly tasks = computed(() => this.opsService.tasks());
+  public readonly selectedTask = computed<ProjectTask | null>(() => {
+    const tid = this.selectedTaskId();
+    if (!tid) return null;
+    return this.projectTasks().find((t) => t.id === tid) ?? null;
+  });
 
   // Field Blocker Dialog State
   public readonly blockerModalOpen = signal<boolean>(false);
@@ -245,9 +251,16 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
       this.retryLoad();
     }
 
+    const taskParam = this.route.snapshot.queryParamMap.get('taskId');
+    if (taskParam) {
+      this.selectedTaskId.set(taskParam);
+    }
+
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as SupervisorWorkspaceTab;
     if (tabParam && this.isValidTab(tabParam)) {
       this.activeTab.set(tabParam);
+    } else if (taskParam) {
+      this.activeTab.set('attendance');
     }
 
     // Live-sync field workspace so Supervisor sees PM task updates, POs, drawings & directives in real time
@@ -279,11 +292,42 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
     this.procurementService.loadProjectProcurement(idParam);
   }
 
-  public setTab(tab: SupervisorWorkspaceTab): void {
+  public openTaskWorkspace(taskId: string, tab: SupervisorWorkspaceTab = 'attendance'): void {
+    this.selectedTaskId.set(taskId);
     this.activeTab.set(tab);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab },
+      queryParams: { taskId, tab },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  public exitTaskWorkspace(): void {
+    this.selectedTaskId.set(null);
+    this.activeTab.set('tasks');
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { taskId: null, tab: 'tasks' },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  public setTab(tab: SupervisorWorkspaceTab): void {
+    const requiresTask = tab === 'attendance' || tab === 'reports' || tab === 'receipts';
+    if (requiresTask && !this.selectedTaskId()) {
+      const firstTask = this.projectTasks()[0];
+      if (firstTask) {
+        this.openTaskWorkspace(firstTask.id, tab);
+        return;
+      }
+    }
+    if ((tab === 'drawings' || tab === 'chat') && this.selectedTaskId()) {
+      this.selectedTaskId.set(null);
+    }
+    this.activeTab.set(tab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { taskId: this.selectedTaskId() || null, tab },
       queryParamsHandling: 'merge',
     });
   }

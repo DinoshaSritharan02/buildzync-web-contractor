@@ -166,9 +166,12 @@ describe('TendersService', () => {
       expect(eligibility.title).toContain('Addendum Acknowledgment Required');
     });
 
-    it('should restrict bid eligibility when tender submission window is expired', () => {
-      const target = service.allInvitations().find((t) => t.id === 'inv_apex_expired_sample')!;
-      const eligibility = service.computeBidEligibility(target);
+    it('should automatically remove expired tenders and identify EXPIRED in computeBidEligibility', () => {
+      // Expired sample from INITIAL_TEST_TENDERS must be automatically excluded from inbox
+      expect(service.allInvitations().some((t) => t.id === 'inv_apex_expired_sample')).toBe(false);
+
+      const expiredSample = INITIAL_TEST_TENDERS.find((t) => t.id === 'inv_apex_expired_sample')!;
+      const eligibility = service.computeBidEligibility(expiredSample);
 
       expect(eligibility.eligible).toBe(false);
       expect(eligibility.code).toBe('EXPIRED');

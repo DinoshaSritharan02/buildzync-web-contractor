@@ -385,6 +385,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -394,6 +395,13 @@
 
   &.orange {
     background: linear-gradient(135deg, var(--bz-orange) 0%, #FF962E 100%);
+  }
+
+  .bz-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
 }
 

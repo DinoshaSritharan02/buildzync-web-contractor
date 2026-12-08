@@ -41,6 +41,7 @@ interface ApiSupervisorDto {
   assignedProjectIds?: string[];
   assignedProjectNames?: string[];
   userId?: string | null;
+  avatarUrl?: string | null;
 }
 
 interface ApiStaffAssignmentDto {
@@ -162,14 +163,10 @@ export class StaffService {
       return { ok: false, error: `A staff account or invitation already exists for email: ${email}` };
     }
 
-    // 3. Project selection validation (Minimum 1 project required)
-    if (!dto.assignedProjectIds || dto.assignedProjectIds.length === 0) {
-      return { ok: false, error: 'At least one construction project must be selected for assignment.' };
-    }
-
-    // Validate that project IDs exist in organisation's assignable projects
+    // 3. Validate that any selected project IDs exist in organisation's assignable projects (0 projects allowed)
+    const assignedProjectIds = dto.assignedProjectIds ?? [];
     const availableIds = this.assignableProjects().map((p) => p.id);
-    const invalidIds = dto.assignedProjectIds.filter((id) => !availableIds.includes(id));
+    const invalidIds = assignedProjectIds.filter((id) => !availableIds.includes(id));
     if (invalidIds.length > 0) {
       return { ok: false, error: `Invalid project selection: ${invalidIds.join(', ')}` };
     }
@@ -192,17 +189,18 @@ export class StaffService {
       phone: dto.phone?.trim() || '+94 77 000 0000',
       role: UserRole.SiteSupervisor,
       accountStatus: 'InvitationPending',
-      assignedProjectIds: [...dto.assignedProjectIds],
+      assignedProjectIds: [...assignedProjectIds],
       mustChangePassword: true,
       lastLoginAt: null,
       invitedAt: now,
       invitedByPmName: pmName,
       invitationToken: token,
       invitationDeliveryStatus: 'Delivered',
+      avatarUrl: dto.avatarUrl,
     };
 
     // Create StaffAssignment records
-    const newAssignments: StaffAssignment[] = dto.assignedProjectIds.map((projId, index) => {
+    const newAssignments: StaffAssignment[] = assignedProjectIds.map((projId, index) => {
       const proj = this.assignableProjects().find((p) => p.id === projId);
       return {
         id: `asgn-${Date.now()}-${index + 1}`,
@@ -476,9 +474,7 @@ export class StaffService {
       return { ok: false, error: 'A valid work email address is required.' };
     }
 
-    if (!dto.assignedProjectIds || dto.assignedProjectIds.length === 0) {
-      return { ok: false, error: 'At least one construction project must be selected for assignment.' };
-    }
+    const assignedProjectIds = dto.assignedProjectIds ?? [];
 
     try {
       const resp = await firstValueFrom(
@@ -489,8 +485,9 @@ export class StaffService {
             email,
             phoneNumber: dto.phone?.trim() || undefined,
             role: UserRole.SiteSupervisor,
-            assignedProjectIds: dto.assignedProjectIds,
+            assignedProjectIds,
             scopePreset: dto.operationalScope,
+            avatarUrl: dto.avatarUrl?.trim() || undefined,
           },
           {
             headers: this.authHeaders(),
@@ -651,6 +648,7 @@ export class StaffService {
           : dto.invitationDeliveryStatus === 'Pending'
             ? 'Pending'
             : 'Delivered',
+      avatarUrl: dto.avatarUrl ?? undefined,
     };
   }
 
