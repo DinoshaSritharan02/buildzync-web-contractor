@@ -331,5 +331,36 @@ describe('DigitalHandoverTabComponent (M8-02 / CON-SCR-024)', () => {
       expect(fixture.nativeElement.textContent).toContain('Owner Formally Acknowledged');
       expect(fixture.nativeElement.textContent).toContain('Dev2 M8-04 closeout validation');
     });
+
+    it('allows attaching any closeout document category and blocks publish if milestonesGate is incomplete', () => {
+      component.setSection('documents');
+      fixture.detectChanges();
+
+      component.openAddDocModal();
+      component.docForm.set({
+        title: 'Municipal Certificate of Conformity',
+        category: 'StatutoryCOC',
+        fileName: 'COC-2026.pdf',
+        documentUrl: '/v1/files/ast_coc_01/download-url',
+        fileAssetId: 'ast_coc_01',
+        notes: 'Signed by municipal engineer.',
+      });
+      component.saveHandoverDoc();
+      fixture.detectChanges();
+
+      expect(component.currentPackage()?.documents?.some((d) => d.title === 'Municipal Certificate of Conformity')).toBe(true);
+
+      // Switch out of fixture-only shortcut by simulating live incomplete milestones gate
+      handoverService.milestonesGate.set({
+        milestonesCompleted: false,
+        completedCount: 1,
+        totalCount: 2,
+      });
+      (handoverService as unknown as { useFixturesOnly: boolean }).useFixturesOnly = false;
+      fixture.detectChanges();
+
+      expect(component.canPublish()).toBe(false);
+      expect(fixture.nativeElement.textContent).toContain('Handover Locked (1/2 Milestones 100% Accepted)');
+    });
   });
 });

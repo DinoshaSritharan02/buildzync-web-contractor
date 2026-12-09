@@ -23,6 +23,7 @@ import {
   HandoverAsBuiltDrawing,
   HandoverChecklistCategory,
   HandoverChecklistItem,
+  HandoverDocumentItem,
   HandoverOpResult,
   HandoverPackage,
   HandoverReadiness,
@@ -43,24 +44,104 @@ export class HandoverService {
   readonly selectedProjectId = signal<string>('proj-active-001');
   readonly selectedPackageId = signal<string | null>(null);
   readonly activeCategoryFilter = signal<'ALL' | HandoverChecklistCategory>('ALL');
+  readonly milestonesGate = signal<{ milestonesCompleted: boolean; completedCount: number; totalCount: number }>({
+    milestonesCompleted: false,
+    completedCount: 0,
+    totalCount: 0,
+  });
   private useFixturesOnly = false;
 
   loadProjectHandover(projectId: string): void {
     this.selectedProjectId.set(projectId);
     if (this.useFixturesOnly || !this.http || !projectId || !(this.auth?.isAuthenticated?.() ?? false)) return;
     this.http
-      .get<{ packages: HandoverPackage[] }>(
+      .get<{
+        packages: HandoverPackage[];
+        milestonesCompleted?: boolean;
+        completedMilestonesCount?: number;
+        totalMilestonesCount?: number;
+      }>(
         `/v1/contractor/projects/${encodeURIComponent(projectId)}/handover`,
         { withCredentials: true },
       )
       .subscribe({
         next: (res) => {
-          if (res?.packages) this.packages.set(res.packages);
+          if (typeof res?.milestonesCompleted === 'boolean' || typeof res?.totalMilestonesCount === 'number') {
+            this.milestonesGate.set({
+              milestonesCompleted: res.milestonesCompleted === true,
+              completedCount: res.completedMilestonesCount ?? 0,
+              totalCount: res.totalMilestonesCount ?? 0,
+            });
+          }
+          if (res?.packages) {
+            this.packages.set(res.packages);
+          }
         },
         error: () => {
           /* keep state */
         },
       });
+  }
+
+  initializeHandoverDraft(projectId: string): HandoverOpResult<HandoverPackage> {
+    if (!this.isPm()) {
+      return { ok: false, error: 'Only Contractor PM can initialize handover dossier.' };
+    }
+    const existing = this.packages().filter((p) => p.projectId === projectId);
+    if (existing.length > 0) {
+      return { ok: true, data: existing[0] };
+    }
+    const now = new Date().toISOString();
+    const draft: HandoverPackage = {
+      id: `hnd-pkg-${Date.now()}`,
+      projectId,
+      version: 'v1.0',
+      status: 'Draft',
+      submissionDate: null,
+      submittedByName: null,
+      acknowledgedAt: null,
+      acknowledgedByOwnerName: null,
+      returnReason: null,
+      checklistItems: [
+        {
+          id: 'chk-warranties',
+          category: 'Warranties',
+          title: 'Manufacturer Equipment, Paint & Waterproofing Warranties',
+          description: 'Signed product and applicator warranty certificates for Owner.',
+          isRequired: true,
+          isCompleted: false,
+        },
+        {
+          id: 'chk-asbuilt',
+          category: 'Drawings',
+          title: 'Final As-Built Drawings & Technical Records',
+          description: 'Final architectural, structural, or MEP record drawings.',
+          isRequired: true,
+          isCompleted: false,
+        },
+        {
+          id: 'chk-completion',
+          category: 'Statutory',
+          title: 'Completion Certificate & Closeout Manuals',
+          description: 'Practical completion confirmation, COC, and operating manuals.',
+          isRequired: true,
+          isCompleted: false,
+        },
+      ],
+      warranties: [],
+      asBuiltDrawings: [],
+      documents: [],
+      manualDocuments: [],
+      completionEvidences: [],
+      outstandingIssues: [],
+      createdAt: now,
+      updatedAt: now,
+      isCurrentVersion: true,
+    };
+    this.packages.update((prev) => [draft, ...prev]);
+    this.selectedPackageId.set(draft.id);
+    this.syncHandoverAction(projectId, { action: 'save', notes: JSON.stringify(draft) });
+    return { ok: true, data: draft };
   }
 
   hydrateForTesting(pkgs: HandoverPackage[], selectedProjectId = 'proj-active-001'): void {
@@ -226,19 +307,31 @@ export class HandoverService {
     }
 
     // 5. Milestones completion gate
+    const gate = this.milestonesGate();
     const projectMilestones =
       this.projectsService?.milestones().filter((m) => m.projectId === pkg.projectId) ?? [];
-    const milestonesComplete =
-      projectMilestones.length > 0
-        ? projectMilestones.every(
-            (m) =>
-              m.status === 'QualityAccepted' ||
-              m.status === 'Completed' ||
-              (m.percentComplete ?? 0) >= 100,
-          )
-        : this.useFixturesOnly;
+    const milestonesComplete = this.useFixturesOnly
+      ? (projectMilestones.length > 0
+          ? projectMilestones.every(
+              (m) =>
+                m.status === 'QualityAccepted' ||
+                m.status === 'Completed' ||
+                (m.percentComplete ?? 0) >= 100,
+            )
+          : true)
+      : gate.totalCount > 0
+        ? gate.milestonesCompleted
+        : projectMilestones.length > 0
+          ? projectMilestones.every(
+              (m) =>
+                m.status === 'QualityAccepted' ||
+                m.status === 'Completed' ||
+                (m.percentComplete ?? 0) >= 100,
+            )
+          : false;
     if (!milestonesComplete) {
-      missing.push('Milestones: All project milestones must be 100% completed & accepted before publication.');
+      const doneStr = gate.totalCount > 0 ? ` (${gate.completedCount}/${gate.totalCount} milestones completed)` : '';
+      missing.push(`Milestones${doneStr}: All project milestones & tasks must reach 100% Owner acceptance before publishing Handover.`);
     }
 
     const isReady =
@@ -370,7 +463,11 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
-    this.syncHandoverAction(pkg.projectId, { action: 'toggleChecklist', checklistItemId: itemId });
+    this.syncHandoverAction(pkg.projectId, {
+      action: 'toggleChecklist',
+      checklistItemId: itemId,
+      notes: JSON.stringify(updatedPackage),
+    });
 
     return { ok: true, data: updatedItem };
   }
@@ -411,7 +508,13 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
-    this.syncHandoverAction(pkg.projectId, { action: 'addChecklistItem', title: newItem.title, category: newItem.category, isRequired: newItem.isRequired });
+    this.syncHandoverAction(pkg.projectId, {
+      action: 'addChecklistItem',
+      title: newItem.title,
+      category: newItem.category,
+      isRequired: newItem.isRequired,
+      notes: JSON.stringify(updatedPackage),
+    });
 
     return { ok: true, data: newItem };
   }
@@ -460,7 +563,16 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
-    this.syncHandoverAction(pkg.projectId, { action: 'addWarranty', title: newWarranty.title, provider: newWarranty.provider, durationYears: newWarranty.durationYears, issueDate: newWarranty.issueDate, expiryDate: newWarranty.expiryDate });
+    this.syncHandoverAction(pkg.projectId, {
+      action: 'addWarranty',
+      title: newWarranty.title,
+      provider: newWarranty.provider,
+      durationYears: newWarranty.durationYears,
+      issueDate: newWarranty.issueDate,
+      expiryDate: newWarranty.expiryDate,
+      fileName: newWarranty.fileName,
+      notes: JSON.stringify(updatedPackage),
+    });
 
     return { ok: true, data: newWarranty };
   }
@@ -493,7 +605,11 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
-    this.syncHandoverAction(pkg.projectId, { action: 'removeWarranty', warrantyId });
+    this.syncHandoverAction(pkg.projectId, {
+      action: 'removeWarranty',
+      warrantyId,
+      notes: JSON.stringify(updatedPackage),
+    });
 
     return { ok: true };
   }
@@ -542,7 +658,15 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
-    this.syncHandoverAction(pkg.projectId, { action: 'addDrawing', drawingNumber: newDrawing.drawingNumber, title: newDrawing.title, discipline: newDrawing.discipline, revision: newDrawing.revision, fileName: newDrawing.fileName });
+    this.syncHandoverAction(pkg.projectId, {
+      action: 'addDrawing',
+      drawingNumber: newDrawing.drawingNumber,
+      title: newDrawing.title,
+      discipline: newDrawing.discipline,
+      revision: newDrawing.revision,
+      fileName: newDrawing.fileName,
+      notes: JSON.stringify(updatedPackage),
+    });
 
     return { ok: true, data: newDrawing };
   }
@@ -575,8 +699,86 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = updatedPackage;
     this.packages.set(newPackages);
-    this.syncHandoverAction(pkg.projectId, { action: 'removeDrawing', drawingId });
+    this.syncHandoverAction(pkg.projectId, {
+      action: 'removeDrawing',
+      drawingId,
+      notes: JSON.stringify(updatedPackage),
+    });
 
+    return { ok: true };
+  }
+
+  addHandoverDocument(
+    handoverId: string,
+    doc: Omit<HandoverDocumentItem, 'id' | 'uploadedAt'>,
+  ): HandoverOpResult<HandoverDocumentItem> {
+    if (!this.isPm()) {
+      return { ok: false, error: 'Unauthorized: Only Contractor PM can attach handover documents.' };
+    }
+    const pkgs = this.packages();
+    const pkgIndex = pkgs.findIndex((p) => p.id === handoverId);
+    if (pkgIndex === -1) {
+      return { ok: false, error: 'Handover package not found.' };
+    }
+    const pkg = pkgs[pkgIndex];
+    if (!pkg.isCurrentVersion || (pkg.status !== 'Draft' && pkg.status !== 'ReturnedForCompletion')) {
+      return { ok: false, error: 'Package cannot be edited in current state.' };
+    }
+    if (!doc.title || !doc.title.trim()) {
+      return { ok: false, error: 'Document title is required.' };
+    }
+
+    const newDoc: HandoverDocumentItem = {
+      ...doc,
+      id: `hdoc-${Date.now()}`,
+      uploadedAt: new Date().toISOString().slice(0, 10),
+    };
+    const updatedPackage: HandoverPackage = {
+      ...pkg,
+      documents: [...(pkg.documents ?? []), newDoc],
+      manualDocuments: [...pkg.manualDocuments, newDoc.title],
+      updatedAt: new Date().toISOString(),
+    };
+    const newPackages = [...pkgs];
+    newPackages[pkgIndex] = updatedPackage;
+    this.packages.set(newPackages);
+    this.syncHandoverAction(pkg.projectId, {
+      action: 'addDocument',
+      title: newDoc.title,
+      category: newDoc.category,
+      fileName: newDoc.fileName,
+      notes: JSON.stringify(updatedPackage),
+    });
+
+    return { ok: true, data: newDoc };
+  }
+
+  removeHandoverDocument(handoverId: string, docId: string): HandoverOpResult<void> {
+    if (!this.isPm()) {
+      return { ok: false, error: 'Unauthorized: Only Contractor PM can remove handover documents.' };
+    }
+    const pkgs = this.packages();
+    const pkgIndex = pkgs.findIndex((p) => p.id === handoverId);
+    if (pkgIndex === -1) {
+      return { ok: false, error: 'Handover package not found.' };
+    }
+    const pkg = pkgs[pkgIndex];
+    if (!pkg.isCurrentVersion || (pkg.status !== 'Draft' && pkg.status !== 'ReturnedForCompletion')) {
+      return { ok: false, error: 'Package cannot be edited in current state.' };
+    }
+    const updatedDocs = (pkg.documents ?? []).filter((d) => d.id !== docId);
+    const updatedPackage: HandoverPackage = {
+      ...pkg,
+      documents: updatedDocs,
+      updatedAt: new Date().toISOString(),
+    };
+    const newPackages = [...pkgs];
+    newPackages[pkgIndex] = updatedPackage;
+    this.packages.set(newPackages);
+    this.syncHandoverAction(pkg.projectId, {
+      action: 'removeDocument',
+      notes: JSON.stringify(updatedPackage),
+    });
     return { ok: true };
   }
 
@@ -699,6 +901,13 @@ export class HandoverService {
       };
     }
 
+    if (!this.readiness().milestonesComplete) {
+      return {
+        ok: false,
+        error: 'All project milestones & tasks must reach 100% Owner acceptance before publishing Handover.',
+      };
+    }
+
     // Verify readiness
     const incompleteRequired = pkg.checklistItems.filter((i) => i.isRequired && !i.isCompleted);
     if (incompleteRequired.length > 0) {
@@ -746,7 +955,10 @@ export class HandoverService {
     const newPackages = [...pkgs];
     newPackages[pkgIndex] = publishedPackage;
     this.packages.set(newPackages);
-    this.syncHandoverAction(pkg.projectId, { action: 'publish', notes: dto.notes ?? pkg.notes });
+    this.syncHandoverAction(pkg.projectId, {
+      action: 'publish',
+      notes: JSON.stringify(publishedPackage),
+    });
 
     return { ok: true, data: publishedPackage };
   }
