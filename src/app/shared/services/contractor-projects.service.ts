@@ -445,6 +445,15 @@ export class ContractorProjectsService {
     );
   }
 
+  recordTaskVisualPrecheck(
+    taskId: string,
+    visualCheck: NonNullable<ProjectTask['aiVisualCheck']>,
+  ): void {
+    this.tasks.update((list) =>
+      list.map((t) => (t.id === taskId ? { ...t, aiVisualCheck: visualCheck } : t)),
+    );
+  }
+
   dispatchRectificationTask(projectId: string, parentTaskId: string, rectTask: ProjectTask): void {
     const prev = this.tasks();
     this.error.set(null);
