@@ -522,6 +522,35 @@ export class AuthService {
     }
   }
 
+  async verifyPasswordReset(
+    email: string,
+    otpCode: string,
+  ): Promise<{ ok: boolean; error?: string }> {
+    const cleanEmail = email.trim().toLowerCase();
+    const code = otpCode.trim();
+    if (!cleanEmail || code.length !== 6) {
+      return { ok: false, error: 'Enter your email and 6-digit recovery code.' };
+    }
+
+    try {
+      return await firstValueFrom(
+        this.http
+          .post<{ ok: boolean }>(`${this.apiConfig.baseUrl}/auth/recovery/verify`, {
+            email: cleanEmail,
+            code,
+          })
+          .pipe(
+            catchError((err) => {
+              const msg = this.extractErrorMessage(err, 'Recovery code verification failed.');
+              return of({ ok: false, error: msg });
+            }),
+          ),
+      );
+    } catch {
+      return { ok: false, error: 'Network error verifying recovery code.' };
+    }
+  }
+
   async completePasswordReset(
     email: string,
     otpCode: string,
@@ -531,8 +560,8 @@ export class AuthService {
     if (!cleanEmail || !otpCode.trim()) {
       return { ok: false, error: 'Enter your email and 6-digit recovery code.' };
     }
-    if (newPassword.trim().length < 6) {
-      return { ok: false, error: 'New password must be at least 6 characters.' };
+    if (newPassword.trim().length < 8) {
+      return { ok: false, error: 'New password must be at least 8 characters.' };
     }
 
     try {
