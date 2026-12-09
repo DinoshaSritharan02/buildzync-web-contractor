@@ -611,6 +611,44 @@ export class StaffService {
     }
   }
 
+  /**
+   * Assign an already-active supervisor in the organisation directly to additional projects.
+   */
+  async assignSupervisorToProjectsAsync(
+    supervisorUserId: string,
+    projectIds: string[],
+  ): Promise<StaffOpResult<{ assignedCount: number }>> {
+    if (!this.isPm()) {
+      return { ok: false, error: 'Unauthorized: Only Contractor PM can assign supervisors to projects.' };
+    }
+    if (!projectIds || projectIds.length === 0) {
+      return { ok: false, error: 'Select at least one project to assign.' };
+    }
+    if (!this.http) {
+      return { ok: true, data: { assignedCount: projectIds.length } };
+    }
+
+    try {
+      const resp = await firstValueFrom(
+        this.http.post<{ ok: boolean; assignedCount?: number }>(
+          `${this.apiBaseUrl()}/contractor/supervisors/${encodeURIComponent(supervisorUserId)}/assignments`,
+          { projectIds },
+          {
+            headers: this.authHeaders(),
+            withCredentials: true,
+          },
+        ),
+      );
+      await this.loadDirectory();
+      return { ok: true, data: { assignedCount: resp?.assignedCount ?? projectIds.length } };
+    } catch (err) {
+      return {
+        ok: false,
+        error: this.extractHttpError(err, 'Could not assign supervisor to selected projects.'),
+      };
+    }
+  }
+
   private apiBaseUrl(): string {
     return (this.apiConfig?.baseUrl ?? '/v1').replace(/\/$/, '');
   }
@@ -627,6 +665,7 @@ export class StaffService {
       Active: 'Active',
       Expired: 'Expired',
       Revoked: 'Revoked',
+      Suspended: 'Revoked',
       Disabled: 'Disabled',
     };
 
