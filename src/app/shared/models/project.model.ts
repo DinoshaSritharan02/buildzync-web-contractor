@@ -67,6 +67,12 @@ export interface ProjectTask {
   status: TaskStatus;
   assignedSupervisorId?: string;
   assigneeName?: string;
+  assigneeEmail?: string;
+  assigneePhone?: string;
+  assigneeAvatarUrl?: string;
+  assigneeRole?: string;
+  assigneeStatus?: string;
+  assigneeLastLoginAt?: string | null;
   dueDate: string;
   evidencePhotos?: string[];
   photoUrls?: string[];
@@ -89,6 +95,16 @@ export interface ProjectTask {
   pmPublishedAt?: string;
   version?: number;
   evidenceHistory?: TaskEvidenceHistoryEvent[];
+  aiVisualCheck?: {
+    jobId?: string;
+    outputId?: string;
+    readinessScore: number;
+    summary: string;
+    stageContextAlignment?: string;
+    checkItems: { category: string; observation: string; passed: boolean }[];
+    disclaimer: string;
+    createdAt?: string;
+  } | null;
 }
 
 export interface Milestone {

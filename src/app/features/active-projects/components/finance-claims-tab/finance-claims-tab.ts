@@ -24,6 +24,20 @@ import { FinanceService } from '../../../../shared/services/finance.service';
 
 export type { AccruedPoolShift } from '../../../../shared/models/finance.model';
 
+export interface MilestoneSalaryGroup {
+  milestoneId: string;
+  milestoneTitle: string;
+  status: string;
+  totalShiftsCount: number;
+  verifiedShiftIds: string[];
+  pendingShiftsCount: number;
+  verifiedAccruedLkr: number;
+  pendingAccruedLkr: number;
+  totalAccruedLkr: number;
+  settledSalaryLkr: number;
+  extraSalaryClaimedLkr: number;
+}
+
 @Component({
   selector: 'app-finance-claims-tab',
   standalone: true,
@@ -131,9 +145,101 @@ export class FinanceClaimsTabComponent implements OnInit {
   readonly verifiedPoolShifts = computed(() =>
     this.salaryPoolShifts().filter((s) => s.isMusterVerified !== false),
   );
+  readonly verifiedTotalAccruedLkr = computed(() =>
+    this.verifiedPoolShifts().reduce((sum, s) => sum + s.calculatedWageLkr, 0),
+  );
   readonly unverifiedPoolCount = computed(
     () => this.salaryPoolShifts().filter((s) => s.isMusterVerified === false).length,
   );
+
+  readonly milestoneSalaryGroups = computed<MilestoneSalaryGroup[]>(() => {
+    const msList = this.milestones();
+    const shifts = this.salaryPoolShifts();
+    const expenses = this.expenses();
+    const claims = this.claims();
+    const msIds = new Set(msList.map((m) => m.id));
+
+    const groups: MilestoneSalaryGroup[] = [];
+    for (let i = 0; i < msList.length; i++) {
+      const ms = msList[i];
+      const matched = shifts.filter((s) => s.milestoneId === ms.id);
+      const unmatched = i === 0 ? shifts.filter((s) => !msIds.has(s.milestoneId)) : [];
+      const msShifts = [...matched, ...unmatched];
+      const settledSalaryLkr = expenses
+        .filter((e) => e.milestoneId === ms.id && e.category === 'Labor')
+        .reduce((sum, e) => sum + e.amountLkr, 0);
+      const extraSalaryClaimedLkr = claims
+        .filter(
+          (c) =>
+            c.milestoneId === ms.id &&
+            c.claimCategory === 'LabourDraw' &&
+            c.status !== 'Rejected' &&
+            c.status !== 'Draft',
+        )
+        .reduce((sum, c) => sum + (c.variationExtraCostLkr || 0) + (c.unforeseenExtraCostLkr || 0), 0);
+
+      if (msShifts.length === 0 && settledSalaryLkr === 0 && extraSalaryClaimedLkr === 0) {
+        continue;
+      }
+
+      const verified = msShifts.filter((s) => s.isMusterVerified !== false);
+      const pending = msShifts.filter((s) => s.isMusterVerified === false);
+      const verifiedAccruedLkr = verified.reduce((sum, s) => sum + s.calculatedWageLkr, 0);
+      const pendingAccruedLkr = pending.reduce((sum, s) => sum + s.calculatedWageLkr, 0);
+
+      groups.push({
+        milestoneId: ms.id,
+        milestoneTitle: ms.title,
+        status: ms.status,
+        totalShiftsCount: msShifts.length,
+        verifiedShiftIds: verified.map((s) => s.id),
+        pendingShiftsCount: pending.length,
+        verifiedAccruedLkr,
+        pendingAccruedLkr,
+        totalAccruedLkr: verifiedAccruedLkr + pendingAccruedLkr,
+        settledSalaryLkr,
+        extraSalaryClaimedLkr,
+      });
+    }
+
+    if (groups.length === 0 && shifts.length > 0) {
+      const verified = shifts.filter((s) => s.isMusterVerified !== false);
+      const pending = shifts.filter((s) => s.isMusterVerified === false);
+      const verifiedAccruedLkr = verified.reduce((sum, s) => sum + s.calculatedWageLkr, 0);
+      const pendingAccruedLkr = pending.reduce((sum, s) => sum + s.calculatedWageLkr, 0);
+      groups.push({
+        milestoneId: shifts[0].milestoneId || 'ms-general',
+        milestoneTitle: shifts[0].milestoneTitle || this.i18n.t('finance.defaultStagePill'),
+        status: 'InProgress',
+        totalShiftsCount: shifts.length,
+        verifiedShiftIds: verified.map((s) => s.id),
+        pendingShiftsCount: pending.length,
+        verifiedAccruedLkr,
+        pendingAccruedLkr,
+        totalAccruedLkr: verifiedAccruedLkr + pendingAccruedLkr,
+        settledSalaryLkr: 0,
+        extraSalaryClaimedLkr: 0,
+      });
+    }
+
+    return groups;
+  });
+
+  readonly extraCostsByMilestone = computed<Record<string, { variationLkr: number; unforeseenLkr: number; totalLkr: number }>>(() => {
+    const out: Record<string, { variationLkr: number; unforeseenLkr: number; totalLkr: number }> = {};
+    for (const c of this.claims()) {
+      if (c.status === 'Rejected' || c.status === 'Draft') continue;
+      const v = c.variationExtraCostLkr || 0;
+      const u = c.unforeseenExtraCostLkr || 0;
+      if (v <= 0 && u <= 0) continue;
+      const cur = out[c.milestoneId] ?? { variationLkr: 0, unforeseenLkr: 0, totalLkr: 0 };
+      cur.variationLkr += v;
+      cur.unforeseenLkr += u;
+      cur.totalLkr += v + u;
+      out[c.milestoneId] = cur;
+    }
+    return out;
+  });
 
   // Permissions
   readonly isPm = computed(() => this.auth.isPM());
@@ -566,6 +672,48 @@ export class FinanceClaimsTabComponent implements OnInit {
   selectAllShifts(): void {
     this.poolError.set(null);
     this.selectedPoolShiftIds.set(this.verifiedPoolShifts().map((s) => s.id));
+  }
+
+  settleMilestonePayroll(group: MilestoneSalaryGroup): void {
+    this.poolError.set(null);
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+
+    if (group.verifiedShiftIds.length === 0 || group.verifiedAccruedLkr <= 0) {
+      this.poolError.set(this.i18n.t('finance.errPayrollUnverified'));
+      return;
+    }
+
+    this.payrollSettling.set(true);
+    const res = this.financeService.settleCrewPayroll(
+      {
+        projectId: this.projectId(),
+        shiftIds: group.verifiedShiftIds,
+        paymentMode: this.payrollPaymentMode(),
+        notes: `Milestone salary settlement: ${group.milestoneTitle}`,
+      },
+      (settled) => {
+        this.payrollSettling.set(false);
+        this.selectedPoolShiftIds.update((ids) => ids.filter((id) => !group.verifiedShiftIds.includes(id)));
+        const settledCount = settled?.settledShiftIds?.length ?? group.verifiedShiftIds.length;
+        const paidAmount = settled?.totalPaidLkr ?? group.verifiedAccruedLkr;
+        this.actionSuccess.set(
+          this.i18n.t('finance.msgPayrollSettled', {
+            amount: this.formatMoney(paidAmount),
+            count: settledCount,
+          }),
+        );
+      },
+      (errMsg) => {
+        this.payrollSettling.set(false);
+        this.poolError.set(errMsg || this.i18n.t('finance.errPayrollSettleFailed'));
+      },
+    );
+
+    if (!res.ok) {
+      this.payrollSettling.set(false);
+      this.poolError.set(res.error || this.i18n.t('finance.errPayrollSettleFailed'));
+    }
   }
 
   settleSelectedCrewPayroll(): void {

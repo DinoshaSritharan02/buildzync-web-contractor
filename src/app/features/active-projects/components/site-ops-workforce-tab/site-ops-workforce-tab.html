@@ -288,9 +288,6 @@
                                 ? ('siteOps.halfDay4h' | t)
                                 : ('siteOps.absent' | t)
                           }}
-                          @if ((rec.overtimeHours || 0) > 0) {
-                            (+{{ rec.overtimeHours }}h OT)
-                          }
                         </span>
                         @if (rec.taskTitle || rec.milestoneTitle) {
                           <span class="trade-chip">{{ rec.taskTitle || rec.milestoneTitle }}</span>
@@ -541,9 +538,6 @@
                                       ? ('siteOps.halfDay4h' | t)
                                       : ('siteOps.absent' | t)
                                 }}
-                                @if ((rec.overtimeHours || 0) > 0) {
-                                  (+{{ rec.overtimeHours }}h OT)
-                                }
                               </span>
                               @if (rec.isPayrollSettled) {
                                 <span class="bz-worker-status-chip is-present">{{ 'supAtt.payrollSettledChip' | t }}</span>
@@ -556,20 +550,6 @@
                         </div>
 
                         <div class="worker-actions">
-                          <select
-                            class="bz-select bz-select-sm"
-                            style="width: auto; min-width: 70px;"
-                            [ngModel]="workerOvertimeHours(rec.workerId)"
-                            (ngModelChange)="setWorkerOvertime(rec.workerId, +$event)"
-                            [disabled]="isDayLocked() || !!rec.isPayrollSettled"
-                            aria-label="Overtime hours"
-                          >
-                            <option [value]="0">0h OT</option>
-                            <option [value]="1">+1h OT</option>
-                            <option [value]="2">+2h OT</option>
-                            <option [value]="3">+3h OT</option>
-                            <option [value]="4">+4h OT</option>
-                          </select>
                           <div class="btn-group-segmented">
                             <button
                               type="button"

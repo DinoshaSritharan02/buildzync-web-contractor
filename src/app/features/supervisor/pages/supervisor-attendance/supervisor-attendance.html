@@ -229,7 +229,7 @@
                   <div class="bz-record-status-row">
                     @if (recordFor(worker.id); as rec) {
                       <span class="bz-status-indicator" [class]="'status-' + rec.status.toLowerCase()">
-                        <strong>{{ rec.status }}</strong> ({{ rec.hoursWorked }}h@if ((rec.overtimeHours || 0) > 0) { + {{ rec.overtimeHours }}h OT})
+                        <strong>{{ rec.status }}</strong> ({{ rec.hoursWorked }}h)
                       </span>
                       @if (rec.taskTitle) {
                         <span class="bz-trade-pill">{{ rec.taskTitle }}</span>
@@ -255,22 +255,6 @@
 
               <!-- Attendance Actions & Correction Reason -->
               <div class="bz-worker-actions">
-                <div class="bz-ot-wrap">
-                  <label class="text-xs text-muted" [for]="'ot-' + worker.id">OT:</label>
-                  <select
-                    [id]="'ot-' + worker.id"
-                    class="bz-select bz-ot-select"
-                    [ngModel]="workerOvertimeHours(worker.id)"
-                    (ngModelChange)="setWorkerOvertime(worker.id, +$event)"
-                    [disabled]="isDayLocked() || !!recordFor(worker.id)?.isPayrollSettled"
-                  >
-                    <option [value]="0">0h OT</option>
-                    <option [value]="1">+1h OT</option>
-                    <option [value]="2">+2h OT</option>
-                    <option [value]="3">+3h OT</option>
-                    <option [value]="4">+4h OT</option>
-                  </select>
-                </div>
                 @if (recordFor(worker.id); as rec) {
                   <div class="bz-correction-box">
                     <input
@@ -359,7 +343,7 @@
                 <div class="bz-task-crew-chips mt-2">
                   @for (rec of group.records; track rec.id) {
                     <span class="bz-crew-chip" [class]="'chip-' + rec.status.toLowerCase()">
-                      {{ rec.workerName }} ({{ rec.status === 'Present' ? '8h' : rec.status === 'HalfDay' ? '4h' : '0h' }}@if ((rec.overtimeHours || 0) > 0) { +{{ rec.overtimeHours }}h OT})
+                      {{ rec.workerName }} ({{ rec.status === 'Present' ? '8h' : rec.status === 'HalfDay' ? '4h' : '0h' }})
                     </span>
                   }
                 </div>

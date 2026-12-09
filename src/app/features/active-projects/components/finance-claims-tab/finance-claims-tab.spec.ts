@@ -111,7 +111,15 @@ describe('FinanceClaimsTabComponent (M6-10)', () => {
       fixture.detectChanges();
       const el = fixture.nativeElement as HTMLElement;
       expect(el.textContent).toContain('Accrued Workforce Salary Pool');
-      expect(el.textContent).toContain('Ground Floor Slabs');
+      expect(el.textContent).toContain('Superstructure & Masonry');
+      expect(el.querySelector('.pool-table-wrap')).toBeNull();
+      expect(el.querySelector('.fin-ms-salary-card')).toBeTruthy();
+
+      const groups = component.milestoneSalaryGroups();
+      const msGroup = groups.find((g) => g.milestoneId === 'ms-002');
+      expect(msGroup).toBeDefined();
+      expect(msGroup?.verifiedAccruedLkr).toBe(16575);
+      expect(msGroup?.pendingAccruedLkr).toBe(3200);
 
       // Select only verified shifts (3 of 4)
       component.selectAllShifts();
@@ -130,6 +138,24 @@ describe('FinanceClaimsTabComponent (M6-10)', () => {
       expect(component.expenses()[0].category).toBe('Labor');
       expect(component.expenses()[0].milestoneId).toBe('ms-002');
       expect(component.expenses()[0].amountLkr).toBe(16575);
+    });
+
+    it('settles verified payroll overall for a milestone via settleMilestonePayroll', () => {
+      component.salaryPoolShifts.set([
+        { id: 'ps-m1', date: '2026-11-22', workerName: 'Worker A', trade: 'Mason', milestoneId: 'ms-002', milestoneTitle: 'Ground Floor Slabs', shiftHours: 8, calculatedWageLkr: 5000, isMusterVerified: true },
+        { id: 'ps-m2', date: '2026-11-22', workerName: 'Worker B', trade: 'Helper', milestoneId: 'ms-002', milestoneTitle: 'Ground Floor Slabs', shiftHours: 8, calculatedWageLkr: 3500, isMusterVerified: true },
+      ]);
+      fixture.detectChanges();
+
+      const msGroup = component.milestoneSalaryGroups().find((g) => g.milestoneId === 'ms-002')!;
+      expect(msGroup.verifiedAccruedLkr).toBe(8500);
+
+      component.settleMilestonePayroll(msGroup);
+      fixture.detectChanges();
+
+      expect(component.actionSuccess()).toContain('Crew payroll');
+      expect(component.salaryPoolShifts().length).toBe(0);
+      expect(component.expenses()[0].amountLkr).toBe(8500);
     });
 
     it('renders claims pipeline with filter pills and active claims', () => {
