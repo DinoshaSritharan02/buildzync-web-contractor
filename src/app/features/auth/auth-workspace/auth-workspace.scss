@@ -226,19 +226,39 @@
   display: flex;
   align-items: center;
 
-  .bz-input { padding-right: 54px; }
+  .bz-input {
+    padding-right: 44px;
+
+    // Browser native password-reveal eye (Edge/IE) stacks on our custom toggle.
+    &::-ms-reveal,
+    &::-ms-clear {
+      display: none;
+    }
+  }
 }
 
 .bz-pw-toggle {
   position: absolute;
-  right: 10px;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
   background: transparent;
   border: none;
   color: var(--bz-text-muted, #64748B);
-  font-size: 11.5px;
-  font-weight: 700;
   cursor: pointer;
-  padding: 4px;
+  padding: 0;
+  border-radius: 8px;
+
+  &:hover {
+    color: var(--bz-navy, #0F172A);
+    background: rgba(15, 23, 42, 0.04);
+  }
 }
 
 .con-inline-link {
