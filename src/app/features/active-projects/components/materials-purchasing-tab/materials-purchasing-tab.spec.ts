@@ -89,18 +89,18 @@ describe('MaterialsPurchasingTabComponent (CON-SCR-020 / M6-03)', () => {
     expect(compiled.textContent).toContain('Portland Pozzolana Cement');
   });
 
-  it('should allow PM to open PO drawer for a pending requisition and issue a PO', () => {
+  it('should allow PM to open PO drawer for a payment-acknowledged requisition and issue a PO', () => {
     component.setFilter('requests');
     fixture.detectChanges();
 
-    const pendingReq = component
+    const readyReq = component
       .matRequests()
-      .find((r) => r.status === 'PendingPM');
-    expect(pendingReq).toBeDefined();
+      .find((r) => component.canIssuePoForReq(r));
+    expect(readyReq).toBeDefined();
 
-    component.openPoDrawer(pendingReq);
+    component.openPoDrawer(readyReq);
     expect(component.showPoDrawer()).toBe(true);
-    expect(component.poMaterialName()).toBe(pendingReq!.materialName);
+    expect(component.poMaterialName()).toBe(readyReq!.materialName);
 
     // Enter valid rates and confirm
     component.poUnitPrice.set(2200);
@@ -113,12 +113,168 @@ describe('MaterialsPurchasingTabComponent (CON-SCR-020 / M6-03)', () => {
     expect(component.actionSuccess()).toContain('issued successfully');
   });
 
+  it('hides Curate Brand Options on Standard Raw Material and gates Issue PO until full payment is acknowledged', () => {
+    procurementService.hydrateForTesting(
+      [
+        {
+          ...MOCK_MATERIAL_REQUESTS[3], // req-004: Standard Raw Material, PendingPM, no claim yet
+          id: 'req-std-unpaid',
+          requiresOwnerSelection: false,
+          linkedClaimId: undefined,
+          advanceClaimStatus: undefined,
+        },
+        {
+          ...MOCK_MATERIAL_REQUESTS[3],
+          id: 'req-brand-choice',
+          requiresOwnerSelection: true,
+          linkedDecisionId: undefined,
+        },
+      ],
+      MOCK_PURCHASE_ORDERS,
+      MOCK_MATERIAL_RECEIPTS,
+      MOCK_EXTERNAL_VENDORS,
+    );
+    component.setFilter('requests');
+    fixture.detectChanges();
+
+    const cards = Array.from(
+      fixture.nativeElement.querySelectorAll('.mat-item-card'),
+    ) as HTMLElement[];
+    expect(cards.length).toBe(2);
+
+    const stdCard = cards[0];
+    expect(stdCard.textContent).toContain('Standard Raw Material');
+    expect(stdCard.textContent).not.toContain('Curate Brand Options (Owner)');
+    expect(stdCard.textContent).toContain('Request Full Payment');
+    expect(stdCard.textContent).toContain('Request full payment before issuing PO');
+
+    const issuePoBtn = Array.from(stdCard.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Issue PO for This Requisition'),
+    ) as HTMLButtonElement | undefined;
+    expect(issuePoBtn?.disabled).toBe(true);
+
+    const brandCard = cards[1];
+    expect(brandCard.textContent).toContain('Curate Brand Options (Owner)');
+  });
+
+  it('publishes complete Owner Mobile brand selection fields including category, supplier, recommended flag, cost variance, and notes', () => {
+    const spy = vi.spyOn(procurementService, 'createOwnerBrandDecision');
+    const clientReq = {
+      ...MOCK_MATERIAL_REQUESTS[3],
+      id: 'req-tile-01',
+      materialName: 'Porcelain Floor Tiles',
+      requestedQty: 400,
+      unit: 'SqFt',
+      requiresOwnerSelection: true,
+    };
+
+    component.openBrandCurateModal(clientReq);
+    fixture.detectChanges();
+
+    expect(component.showBrandModal()).toBe(true);
+    component.brandCategory.set('Tiles');
+    component.updateBrandOption(0, {
+      brand: 'Rocell',
+      optionName: 'Matte Slate 600x600mm',
+      supplierName: 'Rocell Lanka PLC',
+      unitCostImpactLkr: 0,
+      description: 'Baseline ceramic grade with 5yr warranty',
+    });
+    component.toggleRecommendedOption(1);
+    component.updateBrandOption(1, {
+      brand: 'Lanka Tiles',
+      optionName: 'Italian Marble Porcelain',
+      supplierName: 'Lanka Walltile Depot',
+      unitCostImpactLkr: 24500,
+      description: 'Slip-resistant R11 premium finish',
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Finish / Material Category');
+    expect(fixture.nativeElement.textContent).toContain('+LKR 24,500 Extra');
+
+    component.confirmPublishBrandDecision();
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: 'Tiles',
+        options: expect.arrayContaining([
+          expect.objectContaining({
+            brand: 'Rocell',
+            supplierName: 'Rocell Lanka PLC',
+            isRecommended: false,
+          }),
+          expect.objectContaining({
+            brand: 'Lanka Tiles',
+            supplierName: 'Lanka Walltile Depot',
+            unitCostImpactLkr: 24500,
+            isRecommended: true,
+          }),
+        ]),
+      }),
+      expect.any(Function),
+      expect.any(Function),
+    );
+  });
+
   it('should display error if vendor is not selected or price is invalid', () => {
     component.openPoDrawer();
     component.poVendorId.set(''); // Empty vendor
     component.confirmIssuePo();
 
     expect(component.actionError()).toContain('select an approved external vendor');
+  });
+
+  it('opens Reject modal, updates reject reason via DOM textarea input, enables Confirm Rejection, and transitions requisition to Rejected', () => {
+    procurementService.hydrateForTesting(
+      [
+        {
+          ...MOCK_MATERIAL_REQUESTS[3],
+          id: 'req-reject-dom',
+          materialName: 'Tails semnth',
+          status: 'PendingPM',
+          linkedDecisionId: undefined,
+          linkedClaimId: undefined,
+        },
+      ],
+      MOCK_PURCHASE_ORDERS,
+      MOCK_MATERIAL_RECEIPTS,
+      MOCK_EXTERNAL_VENDORS,
+    );
+    component.setFilter('requests');
+    fixture.detectChanges();
+
+    const rejectBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find(
+      (b) => (b as HTMLButtonElement).textContent?.trim() === 'Reject',
+    ) as HTMLButtonElement | undefined;
+    expect(rejectBtn).toBeDefined();
+    rejectBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.showRejectReqModal()).toBe(true);
+    const modal = fixture.nativeElement.querySelector('.bz-modal-card') as HTMLElement;
+    const confirmBtn = Array.from(modal.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Confirm Rejection'),
+    ) as HTMLButtonElement;
+    expect(confirmBtn.disabled).toBe(true);
+
+    const textarea = modal.querySelector('textarea') as HTMLTextAreaElement;
+    textarea.value = 'Incorrect grade requested for foundation batch';
+    textarea.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component.rejectReqReason()).toBe('Incorrect grade requested for foundation batch');
+    expect(confirmBtn.disabled).toBe(false);
+
+    confirmBtn.click();
+    fixture.detectChanges();
+
+    expect(component.showRejectReqModal()).toBe(false);
+    const updated = component.matRequests().find((r) => r.id === 'req-reject-dom');
+    expect(updated?.status).toBe('Rejected');
+    expect(updated?.pmDecisionNotes).toBe('Incorrect grade requested for foundation batch');
+    const card = fixture.nativeElement.querySelector('.mat-item-card.is-rejected') as HTMLElement;
+    expect(card).toBeTruthy();
+    expect(card.textContent).toContain('Rejected Reason:');
   });
 
   it('should display purchase orders and total commercial cost for PM', () => {

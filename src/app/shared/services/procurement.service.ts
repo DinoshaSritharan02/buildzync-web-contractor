@@ -249,16 +249,35 @@ export class ProcurementService {
     const linkedReq = dto.materialRequestId
       ? this.materialRequests().find((r) => r.id === dto.materialRequestId)
       : undefined;
-    if (
-      linkedReq?.requiresOwnerSelection &&
-      linkedReq.selectionStatus !== 'OwnerSelected' &&
-      linkedReq.selectionStatus !== 'OwnerConfirmed'
-    ) {
-      return {
-        ok: false,
-        error:
-          'Owner brand/specification choice must be confirmed before issuing a Purchase Order for this requisition.',
-      };
+    if (linkedReq) {
+      if (
+        linkedReq.requiresOwnerSelection &&
+        linkedReq.selectionStatus !== 'OwnerSelected' &&
+        linkedReq.selectionStatus !== 'OwnerConfirmed'
+      ) {
+        return {
+          ok: false,
+          error:
+            'Owner brand/specification choice must be confirmed before issuing a Purchase Order for this requisition.',
+        };
+      }
+      const isPaidAck =
+        linkedReq.advanceClaimStatus === 'PaidAcknowledged' ||
+        linkedReq.advanceClaimStatus === 'Paid';
+      if (!linkedReq.requiresOwnerSelection && (!linkedReq.linkedClaimId || !isPaidAck)) {
+        return {
+          ok: false,
+          error:
+            'Request full payment from Owner and acknowledge receipt in Finance before issuing a Purchase Order for Standard Raw Material.',
+        };
+      }
+      if (linkedReq.requiresOwnerSelection && linkedReq.linkedClaimId && !isPaidAck) {
+        return {
+          ok: false,
+          error:
+            'Acknowledge Owner payment receipt in Finance before issuing a Purchase Order.',
+        };
+      }
     }
 
     const poNumber = `PO-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
@@ -579,25 +598,40 @@ export class ProcurementService {
     requestId: string,
     decision: 'ApproveForQuote' | 'Reject',
     notes?: string,
+    onSuccess?: (updated: MaterialRequest) => void,
+    onError?: (error: string) => void,
   ): ProcurementOpResult<MaterialRequest> {
     const user = this.auth.currentUser();
     if (!user || user.role !== UserRole.ContractorPM) {
-      return { ok: false, error: 'Only Contractor PM can review or reject material requisitions.' };
+      const msg = 'Only Contractor PM can review or reject material requisitions.';
+      onError?.(msg);
+      return { ok: false, error: msg };
     }
     if (decision === 'Reject' && (!notes || !notes.trim())) {
-      return { ok: false, error: 'A rejection reason is required when declining a requisition.' };
+      const msg = 'A rejection reason is required when declining a requisition.';
+      onError?.(msg);
+      return { ok: false, error: msg };
     }
 
     const req = this.materialRequests().find((r) => r.id === requestId && r.projectId === projectId);
     if (!req) {
-      return { ok: false, error: 'Material requisition not found.' };
+      const msg = 'Material requisition not found.';
+      onError?.(msg);
+      return { ok: false, error: msg };
     }
     if (decision === 'Reject') {
       if (req.status === 'Ordered' || req.status === 'Fulfilled') {
-        return { ok: false, error: 'Cannot reject a requisition after a Purchase Order has been issued.' };
+        const msg = 'Cannot reject a requisition after a Purchase Order has been issued.';
+        onError?.(msg);
+        return { ok: false, error: msg };
       }
-      if (req.linkedDecisionId || req.linkedClaimId) {
-        return { ok: false, error: 'Cannot reject a requisition after an Owner brand decision or Material Advance claim has been linked.' };
+      if (
+        (req.linkedDecisionId && req.selectionStatus !== 'RejectedByOwner') ||
+        (req.linkedClaimId && req.advanceClaimStatus !== 'Rejected')
+      ) {
+        const msg = 'Cannot reject a requisition after an Owner brand decision or Material Advance claim has been linked.';
+        onError?.(msg);
+        return { ok: false, error: msg };
       }
     }
 
@@ -621,15 +655,21 @@ export class ProcurementService {
         )
         .subscribe({
           next: (persisted) => {
+            const merged = persisted?.id ? { ...updated, ...persisted } : updated;
             if (persisted?.id) {
-              this.materialRequests.update((prev) => prev.map((r) => (r.id === requestId ? { ...updated, ...persisted } : r)));
+              this.materialRequests.update((prev) => prev.map((r) => (r.id === requestId ? merged : r)));
             }
+            onSuccess?.(merged);
           },
           error: (err) => {
             this.materialRequests.update((prev) => prev.map((r) => (r.id === requestId ? req : r)));
-            this.lastError.set(this.extractHttpError(err, 'Failed to update requisition status.'));
+            const msg = this.extractHttpError(err, 'Failed to update requisition status.');
+            this.lastError.set(msg);
+            onError?.(msg);
           },
         });
+    } else {
+      onSuccess?.(updated);
     }
     return { ok: true, data: updated };
   }

@@ -319,31 +319,31 @@
 
         <div class="bz-field mb-2">
           <label class="bz-label">{{ 'supReceipts.reqMatLbl' | t }} <span class="req">*</span></label>
-          <input class="bz-input" [(ngModel)]="reqMatName" [placeholder]="'supReceipts.reqMatPlaceholder' | t" />
+          <input class="bz-input" [ngModel]="reqMatName()" (ngModelChange)="reqMatName.set($event)" [placeholder]="'supReceipts.reqMatPlaceholder' | t" />
         </div>
 
         <div class="bz-grid bz-grid-3 mb-2">
           <div class="bz-field">
             <label class="bz-label">{{ 'supReceipts.reqQtyLbl' | t }} <span class="req">*</span></label>
-            <input type="number" min="1" class="bz-input" [(ngModel)]="reqQty" />
+            <input type="number" min="1" class="bz-input" [ngModel]="reqQty()" (ngModelChange)="reqQty.set(+$event || 0)" />
           </div>
           <div class="bz-field">
             <label class="bz-label">{{ 'supReceipts.reqUnitLbl' | t }}</label>
-            <input class="bz-input" [(ngModel)]="reqUnit" [placeholder]="'supReceipts.reqUnitPlaceholder' | t" />
+            <input class="bz-input" [ngModel]="reqUnit()" (ngModelChange)="reqUnit.set($event)" [placeholder]="'supReceipts.reqUnitPlaceholder' | t" />
           </div>
           <div class="bz-field">
             <label class="bz-label">{{ 'supReceipts.reqDateLbl' | t }}</label>
-            <input type="date" class="bz-input" [(ngModel)]="reqNeedByDate" />
+            <input type="date" class="bz-input" [ngModel]="reqNeedByDate()" (ngModelChange)="reqNeedByDate.set($event)" />
           </div>
         </div>
 
         <div class="bz-field mb-2">
           <label class="bz-label">{{ 'supReceipts.reqNotesLbl' | t }}</label>
-          <input class="bz-input" [(ngModel)]="reqNotes" [placeholder]="'supReceipts.reqNotesPlaceholder' | t" />
+          <input class="bz-input" [ngModel]="reqNotes()" (ngModelChange)="reqNotes.set($event)" [placeholder]="'supReceipts.reqNotesPlaceholder' | t" />
         </div>
 
         <label class="flex-row gap-2 items-center text-xs mb-3" style="cursor: pointer;">
-          <input type="checkbox" [(ngModel)]="reqRequiresOwnerSelection" />
+          <input type="checkbox" [ngModel]="reqRequiresOwnerSelection()" (ngModelChange)="reqRequiresOwnerSelection.set(!!$event)" />
           <span>{{ 'supReceipts.requiresBrandChoiceLbl' | t }}</span>
         </label>
 
@@ -369,7 +369,7 @@
         } @else {
           <div class="req-list flex-col gap-2">
             @for (mr of matReqs(); track mr.id) {
-              <div class="req-item p-2 border rounded">
+              <div class="req-item p-2 border rounded" [class.is-rejected]="mr.status === 'Rejected'">
                 <div class="flex-between mb-1">
                   <strong class="text-xs">{{ mr.materialName }} ({{ mr.requestedQty }} {{ mr.unit }})</strong>
                   <app-status-badge [status]="mr.status" />
@@ -382,14 +382,19 @@
                   {{ 'supReceipts.taskPrefix' | t }} <strong>{{ mr.taskTitle || ('supReceipts.siteDirectiveFallback' | t) }}</strong> &middot;
                   {{ 'supReceipts.needByPrefix' | t }} <strong>{{ formatDate(mr.needByDate) }}</strong>
                 </div>
-                @if (mr.requiresOwnerSelection) {
+                @if (mr.requiresOwnerSelection && mr.status !== 'Rejected') {
                   <div class="text-xs text-sky-700 mt-1">
                     {{ mr.selectedOptionName ? ('Owner Brand Confirmed: ' + mr.selectedOptionName) : ('supReceipts.brandChoicePendingTag' | t) }}
                   </div>
                 }
                 @if (mr.pmDecisionNotes) {
-                  <div class="pm-note text-xs text-sky-800 bg-sky-50 p-1 mt-1 rounded">
-                    {{ 'supReceipts.pmNotePrefix' | t: { notes: mr.pmDecisionNotes } }}
+                  <div
+                    class="pm-note text-xs p-1 mt-1 rounded"
+                    [class.pm-note--rejected]="mr.status === 'Rejected'"
+                    [class.text-sky-800]="mr.status !== 'Rejected'"
+                    [class.bg-sky-50]="mr.status !== 'Rejected'"
+                  >
+                    {{ mr.status === 'Rejected' ? ('Rejected Reason: ' + mr.pmDecisionNotes) : ('supReceipts.pmNotePrefix' | t: { notes: mr.pmDecisionNotes }) }}
                   </div>
                 }
               </div>

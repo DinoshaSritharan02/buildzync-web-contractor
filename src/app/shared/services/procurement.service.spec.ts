@@ -152,6 +152,25 @@ describe('ProcurementService (M6-03)', () => {
       expect(linkedReq?.status).toBe('Ordered');
     });
 
+    it('blocks Purchase Order on Standard Raw Material until Full Payment claim is acknowledged', () => {
+      authContext.setUser(mockPmUser);
+
+      const res = service.issuePurchaseOrder({
+        projectId: 'proj-active-001',
+        materialRequestId: 'req-004', // Standard Raw Material with no payment claim yet
+        vendorId: 'ven-003',
+        vendorName: 'Kandy Building Depot',
+        materialName: 'Engineering Red Clay Bricks',
+        unit: 'Pieces',
+        orderedQty: 5000,
+        unitPriceLkr: 45,
+        expectedDeliveryDate: '2026-12-05',
+      });
+
+      expect(res.ok).toBe(false);
+      expect(res.error).toContain('Request full payment');
+    });
+
     it('forbids Site Supervisor from issuing Purchase Orders', () => {
       authContext.setUser(mockSupervisorUser);
 

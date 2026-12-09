@@ -294,10 +294,23 @@
 
 .req-item {
   background: #ffffff;
+  transition: background 0.15s ease;
 
   &:hover {
     background: #f8fafc;
   }
+
+  &.is-rejected {
+    border-left: 3px solid #ef4444;
+    background: #fffafb;
+  }
+}
+
+.pm-note--rejected {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-weight: 600;
 }
 
 .bz-alert {
