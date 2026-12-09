@@ -109,9 +109,11 @@ export const MOCK_MATERIAL_REQUESTS: MaterialRequest[] = [
     needByDate: '2026-12-02',
     requestedByUserId: 'usr-sup-001',
     requestedByName: 'Sunil Silva (Site Supervisor)',
-    status: 'PendingPM',
+    status: 'ApprovedForQuote',
     createdAt: '2026-11-21T07:45:00Z',
     requiresOwnerSelection: false,
+    linkedClaimId: 'clm-003',
+    advanceClaimStatus: 'PaidAcknowledged',
   },
   {
     id: 'req-004',

@@ -91,6 +91,61 @@
           </div>
         </div>
 
+        <!-- OPTIONAL SUPPORTING DOCUMENTS UPLOAD -->
+        <div class="bz-doc-attach-section mb-3">
+          <div class="flex-between mb-1">
+            <label class="bz-label m-0" for="task-doc-upload">
+              Supporting Documents <span class="text-muted font-normal">(Optional)</span>
+            </label>
+            <span class="text-xs text-muted">{{ stagedDocuments().length }} / 4 attached</span>
+          </div>
+          <label
+            class="bz-doc-upload-trigger"
+            [class.is-disabled]="isSubmitting() || isUploadingDoc() || isSiteEngineer() || stagedDocuments().length >= 4"
+            for="task-doc-upload"
+          >
+            <app-bz-icon name="document" [size]="15"></app-bz-icon>
+            <span>
+              @if (isUploadingDoc()) {
+                Uploading document...
+              } @else {
+                Attach PDF, Word, Excel, CSV or TXT (Max 10 MB)
+              }
+            </span>
+            <input
+              id="task-doc-upload"
+              type="file"
+              multiple
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain"
+              [disabled]="isSubmitting() || isUploadingDoc() || isSiteEngineer() || stagedDocuments().length >= 4"
+              (change)="onDocumentsSelected($event)"
+              hidden
+            />
+          </label>
+
+          @if (stagedDocuments().length > 0) {
+            <div class="bz-doc-chips-list mt-2">
+              @for (doc of stagedDocuments(); track doc.url + doc.fileName; let idx = $index) {
+                <div class="bz-doc-chip">
+                  <button type="button" class="bz-doc-chip-link" (click)="openDocument(doc)" [title]="'Open ' + doc.fileName">
+                    <app-bz-icon name="document" [size]="13"></app-bz-icon>
+                    <span class="bz-doc-chip-name">{{ doc.fileName }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="bz-doc-chip-remove"
+                    (click)="removeDocument(idx)"
+                    [disabled]="isSubmitting() || isSiteEngineer()"
+                    aria-label="Remove document"
+                  >
+                    <app-bz-icon name="x" [size]="12"></app-bz-icon>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
         <!-- COMPLETION NOTES -->
         <div class="bz-field mb-3">
           <label class="bz-label" for="task-completion-notes">
@@ -154,6 +209,16 @@
                           }
                         </div>
                       }
+                      @if (ev.documents && ev.documents.length > 0) {
+                        <div class="bz-doc-chips-list mt-1">
+                          @for (doc of ev.documents; track doc.url + doc.fileName) {
+                            <button type="button" class="bz-doc-chip bz-doc-chip-link" (click)="openDocument(doc)">
+                              <app-bz-icon name="document" [size]="12"></app-bz-icon>
+                              <span class="bz-doc-chip-name">{{ doc.fileName }}</span>
+                            </button>
+                          }
+                        </div>
+                      }
                     </div>
                   </div>
                 }
@@ -177,7 +242,7 @@
           type="button"
           class="bz-btn bz-btn-primary"
           (click)="submitCompletion()"
-          [disabled]="isSubmitting() || stagedPhotos().length === 0 || isSiteEngineer()"
+          [disabled]="isSubmitting() || isUploadingDoc() || stagedPhotos().length === 0 || isSiteEngineer()"
           [title]="stagedPhotos().length === 0 ? 'Upload at least 1 verification photo (max 4) to enable submission' : ''"
         >
           @if (isSubmitting()) {

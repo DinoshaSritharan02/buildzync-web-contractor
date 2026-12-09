@@ -46,7 +46,7 @@
       </button>
     </div>
 
-    <!-- Channel Info & Trilingual Reading Bar -->
+    <!-- Channel Info Bar -->
     <div class="channel-info-bar">
       <div class="channel-scope-desc">
         <span *ngIf="activeChannel() === 'OwnerContractor'">
@@ -55,19 +55,6 @@
         <span *ngIf="activeChannel() === 'InternalTeam'">
           {{ 'workspace.descInternalChannel' | t }}
         </span>
-      </div>
-
-      <div class="read-lang-picker">
-        <span class="read-label">{{ 'workspace.readInLbl' | t }}</span>
-        <button
-          *ngFor="let lang of readLangs"
-          type="button"
-          class="read-lang-pill"
-          [class.active]="readLang() === lang"
-          (click)="setReadLang(lang)"
-        >
-          {{ lang }}
-        </button>
       </div>
     </div>
 
@@ -87,15 +74,6 @@
         </div>
 
         <div class="message-body-text">{{ m.text }}</div>
-
-        <!-- Translation Preview Banner (Preserves Original As Authoritative) -->
-        <div *ngIf="readLang() !== 'Original'" class="translation-preview-banner">
-          <div class="preview-lang-tag flex-row">
-            <app-bz-icon name="globe" [size]="12" />
-            <span>{{ 'workspace.translatedTo' | t: { lang: readLang() } }}</span>
-          </div>
-          <div class="preview-text">{{ getTranslation(m) }}</div>
-        </div>
       </div>
 
       <!-- Empty State -->
@@ -111,12 +89,12 @@
     <!-- Composer Footer -->
     <footer class="chat-composer-footer">
       <!-- Error Notification Banner -->
-      <div *ngIf="errorMessage()" class="bz-composer-error flex-between">
+      <div *ngIf="activeError()" class="bz-composer-error flex-between">
         <div class="flex-row">
           <app-bz-icon name="alert-triangle" [size]="14" />
-          <span>{{ errorMessage() }}</span>
+          <span>{{ activeError() }}</span>
         </div>
-        <button type="button" class="error-dismiss-btn" aria-label="Dismiss" (click)="errorMessage.set('')">
+        <button type="button" class="error-dismiss-btn" aria-label="Dismiss" (click)="dismissError()">
           <app-bz-icon name="x" [size]="14" />
         </button>
       </div>
@@ -136,36 +114,7 @@
       ></textarea>
 
       <!-- Action Buttons Bar -->
-      <div class="composer-actions-bar flex-between">
-        <div class="left-ai-tools flex-row">
-          <!-- Voice Button -->
-          <button
-            type="button"
-            class="bz-composer-tool-btn"
-            [class.recording]="isRecordingVoice()"
-            (click)="toggleVoice()"
-            [title]="isRecordingVoice() ? ('workspace.voiceStopTitle' | t) : ('workspace.voiceStartTitle' | t)"
-          >
-            <app-bz-icon name="mic" [size]="13" />
-            <span>{{ isRecordingVoice() ? ('workspace.voiceStopLabel' | t) : ('workspace.voiceStartLabel' | t) }}</span>
-          </button>
-
-          <!-- AI Formalize / Translate Button (Strict Invariant: No Auto-Send) -->
-          <button
-            type="button"
-            class="bz-composer-tool-btn ai-tool-btn"
-            (click)="formalizeDraft()"
-            [title]="
-              activeChannel() === 'OwnerContractor'
-                ? ('workspace.formalizeTitleOwner' | t)
-                : ('workspace.formalizeTitleInternal' | t)
-            "
-          >
-            <app-bz-icon name="spark" [size]="13" />
-            <span>{{ activeChannel() === 'OwnerContractor' ? ('workspace.formalizeBtnOwner' | t) : ('workspace.formalizeBtnInternal' | t) }}</span>
-          </button>
-        </div>
-
+      <div class="composer-actions-bar flex-end">
         <button
           type="button"
           class="bz-btn-send"

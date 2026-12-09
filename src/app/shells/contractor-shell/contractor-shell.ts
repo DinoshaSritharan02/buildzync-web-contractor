@@ -13,6 +13,7 @@ export interface NavLinkItem {
   route: string;
   icon: string;
   badgeCount?: number;
+  dividerBefore?: boolean;
 }
 
 export type AppShellNotification = AppNotification;
@@ -56,15 +57,6 @@ export class ContractorShell implements OnInit {
       this.authContext.currentUser()?.organisationName ||
       this.i18n.t('shell.defaultOrganisationName'),
   );
-
-  readonly userInitials = computed(() => {
-    const fullName = this.authContext.currentUser()?.fullName;
-    if (!fullName) return '--';
-    const raw = fullName.replace(/^(Eng\.|S\.|Dr\.)\s+/i, '').trim();
-    const parts = raw.split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return raw.slice(0, 2).toUpperCase() || '--';
-  });
 
   readonly roleBadgeLabel = computed(() => {
     const r = this.authContext.currentRole();
@@ -111,10 +103,10 @@ export class ContractorShell implements OnInit {
       { label: this.i18n.t('shell.navContractorDashboard'), route: '/contractor/dashboard', icon: 'dashboard' },
       { label: this.i18n.t('shell.navProjectsPortfolio'), route: '/contractor/projects', icon: 'building' },
       { label: this.i18n.t('shell.navTendersDirectReq'), route: '/contractor/tenders', icon: 'tender' },
-      { label: this.i18n.t('shell.navCompanyAiVault'), route: '/contractor/ai-vault', icon: 'spark' },
+      { label: this.i18n.t('shell.navCompanyAiVault'), route: '/contractor/ai-vault', icon: 'spark', dividerBefore: true },
       { label: this.i18n.t('shell.navStaffManagement'), route: '/contractor/staff', icon: 'users' },
       { label: this.i18n.t('shell.navClients'), route: '/contractor/clients', icon: 'briefcase' },
-      { label: this.i18n.t('shell.menuCompanyProfile'), route: '/contractor/profile', icon: 'shield' },
+      { label: this.i18n.t('shell.menuCompanyProfile'), route: '/contractor/profile', icon: 'shield', dividerBefore: true },
       { label: this.i18n.t('shell.menuSettingsLanguage'), route: '/contractor/settings', icon: 'settings' },
     ];
   });

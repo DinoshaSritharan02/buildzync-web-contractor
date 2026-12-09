@@ -1,30 +1,46 @@
 <div class="materials-purchasing-container">
   <!-- Top Operations Header -->
   <header class="mat-header mb-4">
-    <div class="flex-row gap-3 items-center">
-      <div class="mat-icon-circle">
-        <app-bz-icon name="truck" [size]="22" />
-      </div>
-      <div>
-        <div class="flex-row gap-2 items-center flex-wrap">
-          <h3 class="mat-title">{{ 'materials.mainTitle' | t }}</h3>
-          <span class="mat-header-badge">
-            <span class="pulse-dot"></span>
-            {{ 'materials.threeWayBadge' | t }}
-          </span>
+    <div class="mat-header-main flex-between flex-wrap gap-3">
+      <div class="flex-row gap-3 items-center">
+        <div class="mat-icon-circle">
+          <app-bz-icon name="truck" [size]="22" />
         </div>
-        <p class="mat-subtitle text-xs text-muted">
-          {{ 'materials.subtitle' | t }}
-        </p>
+        <div>
+          <div class="flex-row gap-2 items-center flex-wrap">
+            <h3 class="mat-title">{{ 'materials.mainTitle' | t }}</h3>
+            <span class="mat-header-badge">
+              <span class="pulse-dot"></span>
+              {{ 'materials.threeWayBadge' | t }}
+            </span>
+          </div>
+          <p class="mat-subtitle text-xs text-muted">
+            {{ 'materials.subtitle' | t }}
+          </p>
+        </div>
+      </div>
+
+      <div class="mat-hero-stats">
+        <div class="mat-hero-stat-pill">
+          <span class="stat-kicker">Pending PM</span>
+          <strong class="tabular-nums">{{ pendingReqs() }}</strong>
+        </div>
+        <div class="mat-hero-stat-pill">
+          <span class="stat-kicker">Active POs</span>
+          <strong class="tabular-nums">{{ purchaseOrders().length }}</strong>
+        </div>
+        <div class="mat-hero-stat-pill">
+          <span class="stat-kicker">Gate GRNs</span>
+          <strong class="tabular-nums">{{ receipts().length }}</strong>
+        </div>
       </div>
     </div>
-
   </header>
 
-  <!-- KPI Summary Ribbon -->
+  <!-- KPI Summary & 4-Stage Pipeline Ribbon -->
   <section class="kpi-grid mb-4">
     <div
-      class="kpi-card"
+      class="kpi-card kpi-stage--navy"
       [class.is-active-tab]="activeFilter() === 'requests'"
       (click)="setFilter('requests')"
     >
@@ -32,6 +48,7 @@
         <app-bz-icon name="clipboard" [size]="18" />
       </div>
       <div class="kpi-content">
+        <span class="kpi-step-tag">Stage 01</span>
         <span class="kpi-label">{{ 'materials.kpiRequisitions' | t }}</span>
         <span class="kpi-value tabular-nums">
           {{ matRequests().length }}
@@ -42,7 +59,7 @@
     </div>
 
     <div
-      class="kpi-card"
+      class="kpi-card kpi-stage--orange"
       [class.is-active-tab]="activeFilter() === 'decisions'"
       (click)="setFilter('decisions')"
     >
@@ -50,6 +67,7 @@
         <app-bz-icon name="spark" [size]="18" />
       </div>
       <div class="kpi-content">
+        <span class="kpi-step-tag">Stage 02</span>
         <span class="kpi-label">{{ 'materials.kpiSelections' | t }}</span>
         <span class="kpi-value val--orange tabular-nums">
           {{ ownerDecisions().length || ownerSelectionRequests().length }}
@@ -60,7 +78,7 @@
     </div>
 
     <div
-      class="kpi-card"
+      class="kpi-card kpi-stage--sky"
       [class.is-active-tab]="activeFilter() === 'pos'"
       (click)="setFilter('pos')"
     >
@@ -68,6 +86,7 @@
         <app-bz-icon name="file" [size]="18" />
       </div>
       <div class="kpi-content">
+        <span class="kpi-step-tag">Stage 03</span>
         <span class="kpi-label">{{ 'materials.kpiPurchaseOrders' | t }}</span>
         <span class="kpi-value val--info tabular-nums">
           {{ purchaseOrders().length }}
@@ -78,7 +97,7 @@
     </div>
 
     <div
-      class="kpi-card"
+      class="kpi-card kpi-stage--emerald"
       [class.is-active-tab]="activeFilter() === 'receipts'"
       (click)="setFilter('receipts')"
     >
@@ -86,6 +105,7 @@
         <app-bz-icon name="truck" [size]="18" />
       </div>
       <div class="kpi-content">
+        <span class="kpi-step-tag">Stage 04</span>
         <span class="kpi-label">{{ 'materials.kpiAttestedReceipts' | t }}</span>
         <span class="kpi-value val--success tabular-nums">
           {{ receipts().length }}
@@ -97,7 +117,7 @@
 
     @if (disputedReceipts() > 0) {
       <div
-        class="kpi-card kpi-card--dispute"
+        class="kpi-card kpi-card--dispute kpi-stage--rose"
         (click)="setFilter('receipts')"
       >
         <div class="kpi-icon kpi-icon--danger">
@@ -159,7 +179,7 @@
 
       <div class="mat-list flex-col gap-3">
         @for (mr of matRequests(); track mr.id) {
-          <div class="mat-item-card">
+          <div class="mat-item-card" [class.is-ordered]="mr.status === 'Ordered' || mr.status === 'Fulfilled'" [class.is-pending]="mr.status === 'PendingPM'" [class.is-rejected]="mr.status === 'Rejected'">
             <div class="flex-between items-start mb-2">
               <div>
                 <div class="flex-row gap-2 items-center flex-wrap">
@@ -213,7 +233,9 @@
                   </span>
                 }
                 @if (mr.pmDecisionNotes) {
-                  <span class="text-muted">Note: <em>{{ mr.pmDecisionNotes }}</em></span>
+                  <span [class.mat-reject-note]="mr.status === 'Rejected'" [class.text-muted]="mr.status !== 'Rejected'">
+                    {{ mr.status === 'Rejected' ? 'Rejected Reason:' : 'Note:' }} <em>{{ mr.pmDecisionNotes }}</em>
+                  </span>
                 }
               </div>
             }
@@ -222,7 +244,7 @@
               <span class="text-xs text-muted">{{ 'materials.createdLbl' | t }} {{ formatDate(mr.createdAt) }}</span>
               <div class="flex-row gap-2 flex-wrap">
                 @if (isPm() && (mr.status === 'PendingPM' || mr.status === 'ApprovedForQuote')) {
-                  @if (!mr.linkedDecisionId) {
+                  @if (mr.requiresOwnerSelection && !mr.linkedDecisionId) {
                     <button
                       type="button"
                       class="bz-btn bz-btn-secondary bz-btn-sm"
@@ -231,9 +253,9 @@
                       <app-bz-icon name="spark" [size]="12" />
                       {{ 'materials.curateBrandsBtn' | t }}
                     </button>
-                  } @else if (!canIssuePoForReq(mr)) {
+                  } @else if (getPoBlockHintKey(mr); as hintKey) {
                     <span class="text-xs text-amber-700 font-semibold">
-                      ⏳ {{ 'materials.awaitingOwnerBrandLbl' | t }}
+                      ⏳ {{ hintKey | t }}
                     </span>
                   }
                   @if (!mr.linkedClaimId) {
@@ -254,13 +276,15 @@
                     <app-bz-icon name="file" [size]="12" />
                     {{ 'materials.issuePoForReqBtn' | t }}
                   </button>
-                  <button
-                    type="button"
-                    class="bz-btn bz-btn-outline-danger bz-btn-sm"
-                    (click)="openRejectReq(mr)"
-                  >
-                    {{ 'materials.rejectReqBtn' | t }}
-                  </button>
+                  @if (!mr.linkedDecisionId && !mr.linkedClaimId) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-outline-danger bz-btn-sm"
+                      (click)="openRejectReq(mr)"
+                    >
+                      {{ 'materials.rejectReqBtn' | t }}
+                    </button>
+                  }
                 }
                 @if (mr.status === 'Ordered' || mr.status === 'Fulfilled') {
                   <span class="text-xs text-emerald-700 font-semibold flex-row gap-1 items-center badge-po-issued">
@@ -362,13 +386,26 @@
               <span>{{ dec.selectedOptionName || dec.ownerChoiceNote || 'Awaiting Owner selection on Mobile App' }}</span>
             </span>
             @if (isPm() && (dec.status === 'Selected' || dec.status === 'Approved' || dec.status === 'Confirmed')) {
-              <button
-                type="button"
-                class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
-                (click)="issuePoFromDecision(dec)"
-              >
-                <app-bz-icon name="file" [size]="12" /> {{ 'materials.proceedStep3Btn' | t }}
-              </button>
+              <div class="flex-row gap-2 flex-wrap">
+                @if (linkedReqForDecision(dec); as linkedReq) {
+                  @if (!linkedReq.linkedClaimId) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-outline bz-btn-sm"
+                      (click)="openFullPaymentFromDecision(dec)"
+                    >
+                      {{ 'materials.requestAdvanceBtn' | t }}
+                    </button>
+                  }
+                }
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                  (click)="issuePoFromDecision(dec)"
+                >
+                  <app-bz-icon name="file" [size]="12" /> {{ 'materials.proceedStep3Btn' | t }}
+                </button>
+              </div>
             }
           </div>
         </div>
@@ -442,46 +479,64 @@
           <div class="bz-grid bz-grid-2 mb-3">
             <div class="bz-field">
               <label class="bz-label">{{ 'materials.matNameLbl' | t }} <span class="req">*</span></label>
-              <input class="bz-input" [(ngModel)]="poMaterialName" [placeholder]="'materials.matNamePlaceholder' | t" />
+              <input class="bz-input" [ngModel]="poMaterialName()" (ngModelChange)="poMaterialName.set($event)" [placeholder]="'materials.matNamePlaceholder' | t" />
             </div>
             <div class="bz-field">
               <label class="bz-label">{{ 'materials.specInputLbl' | t }}</label>
-              <input class="bz-input" [(ngModel)]="poSpec" [placeholder]="'materials.specInputPlaceholder' | t" />
+              <input class="bz-input" [ngModel]="poSpec()" (ngModelChange)="poSpec.set($event)" [placeholder]="'materials.specInputPlaceholder' | t" />
             </div>
           </div>
 
           <div class="bz-grid bz-grid-3 mb-3">
             <div class="bz-field">
-              <label class="bz-label">{{ 'materials.vendorLbl' | t }} <span class="req">*</span></label>
-              <select class="bz-select" [(ngModel)]="poVendorId">
-                @for (v of vendors(); track v.id) {
-                  <option [value]="v.id">{{ v.name }} ({{ v.specialty }})</option>
+              <div class="flex-between items-center">
+                <label class="bz-label">{{ 'materials.vendorLbl' | t }} <span class="req">*</span></label>
+                @if (vendors().length > 0 && poVendorId() !== '__custom__') {
+                  <button type="button" class="vendor-mode-link" (click)="useCustomVendorMode()">+ Type new</button>
+                } @else if (vendors().length > 0 && poVendorId() === '__custom__') {
+                  <button type="button" class="vendor-mode-link" (click)="useSavedVendorMode()">Saved list</button>
                 }
-              </select>
+              </div>
+              @if (vendors().length === 0 || poVendorId() === '__custom__') {
+                <input
+                  type="text"
+                  class="bz-input"
+                  [ngModel]="poCustomVendorName()"
+                  (ngModelChange)="poCustomVendorName.set($event)"
+                  placeholder="Type supplier / vendor name (e.g. Tokyo Cement Ltd)"
+                />
+              } @else {
+                <select class="bz-select" [ngModel]="poVendorId()" (ngModelChange)="poVendorId.set($event)">
+                  @for (v of vendors(); track v.id) {
+                    <option [value]="v.id">{{ v.name }} ({{ v.specialty }})</option>
+                  }
+                  <option value="__custom__">+ Type New Vendor / Supplier...</option>
+                </select>
+              }
             </div>
             <div class="bz-field">
               <label class="bz-label">{{ 'materials.orderedQtyLbl' | t }} <span class="req">*</span></label>
-              <input type="number" class="bz-input" [(ngModel)]="poQty" min="1" />
+              <input type="number" class="bz-input" [ngModel]="poQty()" (ngModelChange)="poQty.set(+$event || 0)" min="1" />
             </div>
             <div class="bz-field">
               <label class="bz-label">{{ 'materials.unitLbl' | t }}</label>
-              <input class="bz-input" [(ngModel)]="poUnit" [placeholder]="'materials.unitPlaceholder' | t" />
+              <input class="bz-input" [ngModel]="poUnit()" (ngModelChange)="poUnit.set($event)" [placeholder]="'materials.unitPlaceholder' | t" />
             </div>
           </div>
 
           <div class="bz-grid bz-grid-3 mb-3">
             <div class="bz-field">
               <label class="bz-label">{{ 'materials.unitRateLbl' | t }} <span class="req">*</span></label>
-              <input type="number" class="bz-input" [(ngModel)]="poUnitPrice" min="1" />
+              <input type="number" class="bz-input" [ngModel]="poUnitPrice()" (ngModelChange)="poUnitPrice.set(+$event || 0)" min="1" />
             </div>
             <div class="bz-field">
               <label class="bz-label">{{ 'materials.etaDeliveryLbl' | t }} <span class="req">*</span></label>
-              <input type="date" class="bz-input" [(ngModel)]="poDeliveryDate" />
+              <input type="date" class="bz-input" [ngModel]="poDeliveryDate()" (ngModelChange)="poDeliveryDate.set($event)" />
             </div>
             @if (!poTargetReqId() && projectMilestones().length > 0) {
               <div class="bz-field">
                 <label class="bz-label">{{ 'materials.targetStageLbl' | t }}</label>
-                <select class="bz-select" [(ngModel)]="poMilestoneId">
+                <select class="bz-select" [ngModel]="poMilestoneId()" (ngModelChange)="poMilestoneId.set($event)">
                   @for (ms of projectMilestones(); track ms.id) {
                     <option [value]="ms.id">{{ ms.title }}</option>
                   }
@@ -576,10 +631,14 @@
               <div class="flex-row gap-2 items-center flex-wrap">
                 @if (po.paymentStatus === 'PaidDisbursed') {
                   <span class="bz-badge bz-badge--success text-2xs">✓ {{ 'materials.poPaidExpensedBadge' | t }}</span>
+                } @else if (poHasUnresolvedDispute(po)) {
+                  <span class="po-dispute-block-pill text-2xs" title="Resolve active gate delivery discrepancies in Stage 4.">
+                    ⚠ GRN Discrepancy Unresolved
+                  </span>
                 } @else if (isPm() && po.receivedQty > 0) {
                   <button
                     type="button"
-                    class="bz-btn bz-btn-secondary bz-btn-sm"
+                    class="bz-btn bz-btn-outline bz-btn-sm"
                     (click)="openDisburseModal(po)"
                   >
                     {{ 'materials.disbursePoBtn' | t }}
@@ -741,7 +800,8 @@
             <textarea
               class="bz-textarea"
               rows="3"
-              [(ngModel)]="disputeResolutionText"
+              [ngModel]="disputeResolutionText()"
+              (ngModelChange)="disputeResolutionText.set($event)"
               [placeholder]="'materials.pmResolutionPlaceholder' | t"
             ></textarea>
           </div>
@@ -774,10 +834,16 @@
         </div>
         <div class="bz-modal-body mb-4">
           <p class="text-xs text-muted mb-2">{{ targetReqForAction()?.materialName }}</p>
+          @if (actionError()) {
+            <div class="bz-alert bz-alert--danger mb-2 text-xs">
+              {{ actionError() }}
+            </div>
+          }
           <textarea
             class="bz-textarea"
             rows="3"
-            [(ngModel)]="rejectReqReason"
+            [ngModel]="rejectReqReason()"
+            (ngModelChange)="rejectReqReason.set($event)"
             [placeholder]="'materials.rejectReasonPlaceholder' | t"
           ></textarea>
         </div>
@@ -798,77 +864,206 @@
 
   <!-- CURATE OWNER BRAND OPTIONS MODAL -->
   @if (showBrandModal()) {
-    <div class="bz-modal-backdrop">
-      <div class="bz-modal-card" style="max-width: 640px; width: 95%;">
-        <div class="bz-modal-head flex-between mb-3 pb-2 border-bottom">
-          <div>
-            <strong class="text-base text-navy">{{ 'materials.brandModalTitle' | t }}</strong>
-            <div class="text-xs text-muted">{{ 'materials.brandModalSub' | t }}</div>
+    <div class="bz-modal-backdrop" (click)="closeBrandModal()">
+      <div class="bz-modal-card bz-modal-card--brand" (click)="$event.stopPropagation()">
+        <div class="brand-modal-hero">
+          <div class="brand-modal-hero__left">
+            <span class="brand-modal-hero__icon">
+              <app-bz-icon name="spark" [size]="18" />
+            </span>
+            <div>
+              <strong class="brand-modal-hero__title">{{ 'materials.brandModalTitle' | t }}</strong>
+              <div class="brand-modal-hero__sub">{{ 'materials.brandModalSub' | t }}</div>
+            </div>
           </div>
-          <button type="button" class="bz-btn-icon" (click)="closeBrandModal()">✕</button>
+          <button type="button" class="brand-modal-close" (click)="closeBrandModal()" [attr.aria-label]="'materials.closeDialogAria' | t">✕</button>
         </div>
-        <div class="bz-modal-body mb-3" style="max-height: 60vh; overflow-y: auto;">
-          <div class="bz-grid bz-grid-2 mb-2">
-            <div class="bz-field">
-              <label class="bz-label">{{ 'materials.brandDecisionTitleLbl' | t }}</label>
-              <input class="bz-input" [(ngModel)]="brandTitle" />
+
+        <div class="brand-modal-scroll">
+          <!-- Decision Metadata -->
+          <div class="brand-meta-box mb-3">
+            <div class="bz-grid bz-grid-2 mb-2" style="gap: 12px;">
+              <div class="bz-field">
+                <label class="bz-label">{{ 'materials.brandDecisionTitleLbl' | t }} <span class="req">*</span></label>
+                <input class="bz-input" [ngModel]="brandTitle()" (ngModelChange)="brandTitle.set($event)" placeholder="e.g. Master Bedroom Floor Tiles (400 SqFt)" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">{{ 'materials.brandCategoryLbl' | t }}</label>
+                <select class="bz-select" [ngModel]="brandCategory()" (ngModelChange)="brandCategory.set($event)">
+                  @for (cat of brandCategoryOptions; track cat) {
+                    <option [value]="cat">{{ cat }}</option>
+                  }
+                </select>
+              </div>
             </div>
+
+            <div class="bz-grid bz-grid-2 mb-2" style="gap: 12px;">
+              <div class="bz-field">
+                <label class="bz-label">{{ 'materials.brandDueLbl' | t }}</label>
+                <input type="date" class="bz-input" [ngModel]="brandDueDate()" (ngModelChange)="brandDueDate.set($event)" />
+              </div>
+              @if (targetReqForAction(); as req) {
+                <div class="bz-field">
+                  <label class="bz-label">Linked Requisition</label>
+                  <div class="brand-linked-req-pill">
+                    {{ req.materialName }} &middot; <strong>{{ req.requestedQty }} {{ req.unit }}</strong>
+                  </div>
+                </div>
+              }
+            </div>
+
             <div class="bz-field">
-              <label class="bz-label">{{ 'materials.brandDueLbl' | t }}</label>
-              <input type="date" class="bz-input" [(ngModel)]="brandDueDate" />
+              <label class="bz-label">{{ 'materials.brandDescLbl' | t }}</label>
+              <textarea class="bz-textarea" rows="2" [ngModel]="brandDesc()" (ngModelChange)="brandDesc.set($event)" placeholder="Guidance sent to Project Owner Mobile App..."></textarea>
             </div>
           </div>
-          <div class="bz-field mb-3">
-            <label class="bz-label">{{ 'materials.brandDescLbl' | t }}</label>
-            <textarea class="bz-textarea" rows="2" [(ngModel)]="brandDesc"></textarea>
-          </div>
+
+          <!-- Options Builder -->
           <div class="flex-between mb-2">
-            <strong class="text-xs text-navy">{{ 'materials.brandOptionsHeading' | t: { count: brandOptions().length } }}</strong>
+            <div>
+              <strong class="text-sm text-navy">{{ 'materials.brandOptionsHeading' | t: { count: brandOptions().length } }}</strong>
+              <div class="text-xs text-muted">Each option syncs to the Owner Mobile App with brand, notes, cost impact &amp; photo preview.</div>
+            </div>
             @if (brandOptions().length < 4) {
-              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="addBrandOption()">+ {{ 'materials.addOptionBtn' | t }}</button>
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="addBrandOption()">
+                + {{ 'materials.addOptionBtn' | t }}
+              </button>
             }
           </div>
-          @for (opt of brandOptions(); track $index) {
-            <div class="p-2 border rounded mb-2 bg-slate-50">
-              <div class="bz-grid bz-grid-3 mb-1" style="gap: 8px;">
-                <input
-                  class="bz-input bz-input-sm"
-                  placeholder="Brand (e.g. Rocell / Tokyo Super)"
-                  [ngModel]="opt.brand"
-                  (ngModelChange)="updateBrandOption($index, { brand: $event })"
-                />
-                <input
-                  class="bz-input bz-input-sm"
-                  placeholder="Spec / Option Name"
-                  [ngModel]="opt.optionName"
-                  (ngModelChange)="updateBrandOption($index, { optionName: $event })"
-                />
-                <input
-                  type="number"
-                  class="bz-input bz-input-sm"
-                  placeholder="+Cost Delta (LKR)"
-                  [ngModel]="opt.unitCostImpactLkr"
-                  (ngModelChange)="updateBrandOption($index, { unitCostImpactLkr: +$event })"
-                />
+
+          <div class="brand-options-stack">
+            @for (opt of brandOptions(); track $index) {
+              <div class="brand-option-card" [class.is-recommended]="opt.isRecommended">
+                <div class="brand-option-card__head">
+                  <span class="brand-option-index">Option #{{ $index + 1 }}</span>
+                  <div class="flex-row gap-2 items-center">
+                    <button
+                      type="button"
+                      class="brand-rec-toggle"
+                      [class.is-active]="opt.isRecommended"
+                      (click)="toggleRecommendedOption($index)"
+                    >
+                      <app-bz-icon name="award" [size]="12" />
+                      {{ 'materials.brandRecommendedLbl' | t }}
+                    </button>
+                    @if (brandOptions().length > 2) {
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-outline-danger bz-btn-sm"
+                        (click)="removeBrandOption($index)"
+                        title="Remove option"
+                      >✕</button>
+                    }
+                  </div>
+                </div>
+
+                <div class="bz-grid bz-grid-3 mb-2" style="gap: 10px;">
+                  <div class="bz-field">
+                    <label class="bz-label">Brand Name <span class="req">*</span></label>
+                    <input
+                      class="bz-input bz-input-sm"
+                      placeholder="e.g. Rocell / Tokyo Super"
+                      [ngModel]="opt.brand"
+                      (ngModelChange)="updateBrandOption($index, { brand: $event })"
+                    />
+                  </div>
+                  <div class="bz-field">
+                    <label class="bz-label">Spec / Option Name <span class="req">*</span></label>
+                    <input
+                      class="bz-input bz-input-sm"
+                      placeholder="e.g. Matte 600x600 Porcelain"
+                      [ngModel]="opt.optionName"
+                      (ngModelChange)="updateBrandOption($index, { optionName: $event })"
+                    />
+                  </div>
+                  <div class="bz-field">
+                    <label class="bz-label">{{ 'materials.brandSupplierLbl' | t }}</label>
+                    <input
+                      class="bz-input bz-input-sm"
+                      placeholder="e.g. Rocell Lanka PLC"
+                      [ngModel]="opt.supplierName || ''"
+                      (ngModelChange)="updateBrandOption($index, { supplierName: $event })"
+                    />
+                  </div>
+                </div>
+
+                <div class="bz-grid bz-grid-2 mb-2" style="gap: 10px;">
+                  <div class="bz-field">
+                    <div class="flex-between mb-1">
+                      <label class="bz-label" style="margin: 0;">{{ 'materials.brandCostVarianceLbl' | t }}</label>
+                      <span
+                        class="brand-delta-tag"
+                        [class.is-extra]="opt.unitCostImpactLkr > 0"
+                        [class.is-saving]="opt.unitCostImpactLkr < 0"
+                      >
+                        @if (opt.unitCostImpactLkr > 0) {
+                          +LKR {{ opt.unitCostImpactLkr | number }} Extra
+                        } @else if (opt.unitCostImpactLkr < 0) {
+                          -LKR {{ (-opt.unitCostImpactLkr) | number }} Savings
+                        } @else {
+                          Baseline (LKR 0)
+                        }
+                      </span>
+                    </div>
+                    <input
+                      type="number"
+                      class="bz-input bz-input-sm"
+                      placeholder="0"
+                      [ngModel]="opt.unitCostImpactLkr"
+                      (ngModelChange)="updateBrandOption($index, { unitCostImpactLkr: +$event || 0 })"
+                    />
+                  </div>
+                  <div class="bz-field">
+                    <label class="bz-label">{{ 'materials.brandOptionNotesLbl' | t }}</label>
+                    <input
+                      class="bz-input bz-input-sm"
+                      placeholder="Finish specs, dimensions, warranty or lead time"
+                      [ngModel]="opt.description || ''"
+                      (ngModelChange)="updateBrandOption($index, { description: $event })"
+                    />
+                  </div>
+                </div>
+
+                <!-- Sample Photo Attachment -->
+                <div class="brand-photo-row">
+                  <div class="brand-photo-row__left">
+                    <label class="brand-photo-upload-btn">
+                      <app-bz-icon name="camera" [size]="13" />
+                      <span>{{ opt.imageUrl ? 'Change Sample Photo' : ('materials.brandAttachPhotoBtn' | t) }}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        hidden
+                        (change)="onBrandOptionPhotoSelected($index, $event)"
+                      />
+                    </label>
+                    <span class="text-xs text-muted">PNG, JPG, WEBP (max 5 MB) · Visible on Owner Mobile</span>
+                  </div>
+                  @if (opt.imageUrl) {
+                    <div class="brand-photo-preview-chip">
+                      <img [src]="opt.imageUrl" [alt]="opt.optionName || opt.brand" class="brand-photo-thumb" />
+                      <button
+                        type="button"
+                        class="brand-photo-clear"
+                        (click)="removeBrandOptionPhoto($index)"
+                        title="Remove photo"
+                      >✕</button>
+                    </div>
+                  }
+                </div>
               </div>
-              <div class="flex-between items-center gap-2">
-                <input
-                  class="bz-input bz-input-sm"
-                  style="flex: 1;"
-                  placeholder="Notes for Owner (0 LKR = baseline; >0 = Additional Cost Variation)"
-                  [ngModel]="opt.description || ''"
-                  (ngModelChange)="updateBrandOption($index, { description: $event })"
-                />
-                @if (brandOptions().length > 2) {
-                  <button type="button" class="bz-btn bz-btn-outline-danger bz-btn-sm" (click)="removeBrandOption($index)">✕</button>
-                }
-              </div>
-            </div>
-          }
+            }
+          </div>
         </div>
-        <div class="bz-modal-foot flex-between pt-2 border-top">
+
+        <div class="brand-modal-foot">
           <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeBrandModal()">{{ 'materials.cancel' | t }}</button>
-          <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="confirmPublishBrandDecision()">
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+            [disabled]="!isBrandPublishValid()"
+            (click)="confirmPublishBrandDecision()"
+          >
             {{ 'materials.publishBrandsBtn' | t }}
           </button>
         </div>
@@ -888,11 +1083,11 @@
           <p class="text-xs text-muted mb-2">{{ targetReqForAction()?.materialName }} ({{ targetReqForAction()?.milestoneTitle || 'Project Stage' }})</p>
           <div class="bz-field mb-2">
             <label class="bz-label">{{ 'materials.advanceAmountLbl' | t }}</label>
-            <input type="number" min="1" class="bz-input" [(ngModel)]="advanceAmountLkr" />
+            <input type="number" min="1" class="bz-input" [ngModel]="advanceAmountLkr()" (ngModelChange)="advanceAmountLkr.set(+$event || 0)" />
           </div>
           <div class="bz-field">
             <label class="bz-label">{{ 'materials.advanceNotesLbl' | t }}</label>
-            <input class="bz-input" [(ngModel)]="advanceNotes" placeholder="Vendor quote / mobilization advance details..." />
+            <input class="bz-input" [ngModel]="advanceNotes()" (ngModelChange)="advanceNotes.set($event)" placeholder="Vendor quote / invoice reference and full payment notes..." />
           </div>
         </div>
         <div class="bz-modal-foot flex-between pt-2 border-top">
@@ -905,8 +1100,8 @@
     </div>
   }
 
-  <!-- DISBURSE PO TO STAGE EXPENSE MODAL -->
-  @if (showDisburseModal()) {
+  <!-- RECORD SUPPLIER PO PAYMENT MODAL -->
+  @if (showDisburseModal() && targetPoForDisburse(); as po) {
     <div class="bz-modal-backdrop">
       <div class="bz-modal-card">
         <div class="bz-modal-head flex-between mb-3 pb-2 border-bottom">
@@ -915,11 +1110,11 @@
         </div>
         <div class="bz-modal-body mb-4">
           <p class="text-xs text-muted mb-2">
-            {{ disburseTargetPo()?.poNumber }} &middot; {{ disburseTargetPo()?.vendorName }} &middot; <strong>{{ formatMoney(disburseTargetPo()?.totalPoLkr || 0) }}</strong>
+            {{ po.poNumber }} &middot; {{ po.materialName }} ({{ po.vendorName }}) &middot; <strong>{{ formatMoney(po.totalPoLkr) }}</strong>
           </p>
           <div class="bz-field mb-2">
             <label class="bz-label">{{ 'materials.disburseModeLbl' | t }}</label>
-            <select class="bz-select" [(ngModel)]="disbursePayMode">
+            <select class="bz-select" [ngModel]="disburseMode()" (ngModelChange)="disburseMode.set($event)">
               <option value="BankTransfer">Bank Transfer</option>
               <option value="Cheque">Cheque</option>
               <option value="Cash">Cash</option>
@@ -927,11 +1122,11 @@
           </div>
           <div class="bz-field mb-2">
             <label class="bz-label">{{ 'materials.disburseRefLbl' | t }}</label>
-            <input class="bz-input" [(ngModel)]="disbursePayRef" placeholder="Vendor Invoice / Bank Slip Ref" />
+            <input class="bz-input" [ngModel]="disburseRef()" (ngModelChange)="disburseRef.set($event)" placeholder="Vendor invoice # or bank slip reference..." />
           </div>
           <div class="bz-field">
             <label class="bz-label">{{ 'materials.disburseNotesLbl' | t }}</label>
-            <input class="bz-input" [(ngModel)]="disburseNotes" placeholder="Payment settlement notes..." />
+            <input class="bz-input" [ngModel]="disburseNotes()" (ngModelChange)="disburseNotes.set($event)" placeholder="Supplier settlement notes..." />
           </div>
         </div>
         <div class="bz-modal-foot flex-between pt-2 border-top">
@@ -943,4 +1138,5 @@
       </div>
     </div>
   }
+
 </div>

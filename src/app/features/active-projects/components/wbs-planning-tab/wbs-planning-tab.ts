@@ -13,8 +13,9 @@ import { StatusBadgeComponent } from '../../../../shared/components/status-badge
 import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { CommunicationService } from '../../../../shared/services/communication.service';
+import { FileStorageService } from '../../../../shared/services/file-storage.service';
 import { ChatMessage } from '../../../../shared/models/communication.model';
-import { Milestone, ProjectTask } from '../../../../shared/models/project.model';
+import { Milestone, ProjectTask, TaskEvidenceDocument } from '../../../../shared/models/project.model';
 
 export interface VisualCheckItem {
   label: string;
@@ -65,6 +66,7 @@ export class WbsPlanningTabComponent {
   public readonly auth = inject(AuthContextService);
   private readonly staffService = inject(StaffService);
   private readonly projectsService = inject(ContractorProjectsService);
+  private readonly fileStorage = inject(FileStorageService, { optional: true });
   public readonly comms = inject(CommunicationService);
   private readonly i18n = inject(I18nService);
 
@@ -198,6 +200,7 @@ export class WbsPlanningTabComponent {
     return id ? (this.tasks().find((t) => t.id === id) ?? null) : null;
   });
   public readonly previewPhoto = signal<string | null>(null);
+  public readonly evidenceDocError = signal<string | null>(null);
   public readonly aiLoadingTaskId = signal<string | null>(null);
   public readonly aiErrorByTask = signal<Record<string, string>>({});
 
@@ -774,7 +777,9 @@ export class WbsPlanningTabComponent {
         if (!res) {
           this.aiErrorByTask.update((prev) => ({
             ...prev,
-            [taskId]: 'AI Visual Pre-Check service is unavailable right now. Please retry.',
+            [taskId]:
+              this.projectsService.visualPrecheckError() ||
+              'AI Visual Pre-Check service is unavailable right now. Please retry.',
           }));
           return;
         }
@@ -796,6 +801,7 @@ export class WbsPlanningTabComponent {
 
   public openInspectModal(task: ProjectTask): void {
     this.inspectModalTaskId.set(task.id);
+    this.evidenceDocError.set(null);
     const photos = task.evidencePhotos ?? task.photoUrls ?? [];
     this.selectedInspectPhoto.set(photos[0] ?? null);
   }
@@ -803,6 +809,63 @@ export class WbsPlanningTabComponent {
   public closeInspectModal(): void {
     this.inspectModalTaskId.set(null);
     this.selectedInspectPhoto.set(null);
+    this.evidenceDocError.set(null);
+  }
+
+  public formatEvidenceButtonLabel(task: ProjectTask): string {
+    const pCount = task.evidencePhotos?.length ?? 0;
+    const dCount = task.evidenceDocuments?.length ?? 0;
+    if (pCount > 0 && dCount > 0) {
+      return `Photos (${pCount}) & Docs (${dCount})`;
+    }
+    if (dCount > 0) {
+      return `Documents (${dCount})`;
+    }
+    return `View Photos (${pCount})`;
+  }
+
+  public getDocExtensionBadge(doc: TaskEvidenceDocument): string {
+    const ext = doc.fileName?.split('.').pop()?.trim().toUpperCase();
+    return ext && ext.length <= 5 ? ext : 'DOC';
+  }
+
+  public async openEvidenceDocument(doc: TaskEvidenceDocument, inline: boolean): Promise<void> {
+    this.evidenceDocError.set(null);
+    let targetUrl = doc.url;
+
+    const assetId =
+      doc.fileAssetId?.trim() ||
+      (/\/v1\/files\/([^/?#]+)\/download-url/i.exec(doc.url || '')?.[1] ?? '');
+
+    if (assetId && this.fileStorage?.canUploadOverHttp()) {
+      try {
+        const res = await this.fileStorage.getDownloadUrl(decodeURIComponent(assetId), inline);
+        if (res.downloadUrl) {
+          targetUrl = res.downloadUrl;
+        }
+      } catch (err) {
+        this.evidenceDocError.set(
+          err instanceof Error ? err.message : 'Unable to resolve document download link.',
+        );
+        return;
+      }
+    }
+
+    if (!targetUrl) {
+      this.evidenceDocError.set('Document URL is unavailable.');
+      return;
+    }
+
+    if (inline) {
+      window.open(targetUrl, '_blank', 'noopener');
+    } else {
+      const a = document.createElement('a');
+      a.href = targetUrl;
+      a.download = doc.fileName || 'evidence-document';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.click();
+    }
   }
 
   public openLightbox(url: string): void {

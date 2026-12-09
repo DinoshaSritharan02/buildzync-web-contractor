@@ -144,10 +144,10 @@ describe('CommunicationService', () => {
 
       const lastMsg = service.messages()[service.messages().length - 1];
       expect(lastMsg.text).toBe(dto.text);
-      expect(lastMsg.translations?.EN).toBe(dto.text);
+      expect(lastMsg.translations).toBeUndefined();
     });
 
-    it('should detect Tamil script and populate translations', () => {
+    it('should detect Tamil script without populating fake translations', () => {
       const dto: SendMessageDto = {
         projectId: 'proj-active-001',
         channel: 'InternalTeam',
@@ -157,11 +157,10 @@ describe('CommunicationService', () => {
       const res = service.sendMessage(dto);
       expect(res.ok).toBe(true);
       expect(res.data?.originalLanguage).toBe('ta');
-      expect(res.data?.translations?.['தமிழ்']).toBe('தளத்தில் வேலை தொடங்கியது');
-      expect(res.data?.translations?.EN).toContain('தளத்தில் வேலை தொடங்கியது');
+      expect(res.data?.translations).toBeUndefined();
     });
 
-    it('should detect Sinhala script and populate translations', () => {
+    it('should detect Sinhala script without populating fake translations', () => {
       const dto: SendMessageDto = {
         projectId: 'proj-active-001',
         channel: 'InternalTeam',
@@ -171,8 +170,7 @@ describe('CommunicationService', () => {
       const res = service.sendMessage(dto);
       expect(res.ok).toBe(true);
       expect(res.data?.originalLanguage).toBe('si');
-      expect(res.data?.translations?.['සිංහල']).toBe('වැඩ ආරම්භ කර ඇත');
-      expect(res.data?.translations?.EN).toContain('වැඩ ආරම්භ කර ඇත');
+      expect(res.data?.translations).toBeUndefined();
     });
   });
 

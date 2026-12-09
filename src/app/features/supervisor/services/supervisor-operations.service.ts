@@ -4,6 +4,7 @@ import { AuthContextService } from '../../../core/auth/auth-context.service';
 import { UserRole } from '../../../core/auth/auth.models';
 import {
   ProjectTask,
+  TaskEvidenceDocument,
   TaskEvidenceHistoryEvent,
   TaskPmReviewStatus,
   TaskStatus,
@@ -25,6 +26,7 @@ export interface RegisterWorkerInput {
 
 export interface TaskCompletionInput {
   photos: string[];
+  documents?: TaskEvidenceDocument[];
   notes?: string;
   supervisorName: string;
   userRole?: UserRole;
@@ -1012,7 +1014,11 @@ export class SupervisorOperationsService {
     if (input.photos.length > 4) {
       throw new Error('Cannot upload more than 4 verification photos.');
     }
+    if ((input.documents?.length ?? 0) > 4) {
+      throw new Error('Cannot attach more than 4 supporting documents.');
+    }
 
+    const docs = [...(input.documents ?? [])];
     const now = new Date().toISOString();
     const isReworkResubmission = task.pmReviewStatus === 'Returned';
     const nextVersion = (task.version || 0) + 1;
@@ -1028,6 +1034,7 @@ export class SupervisorOperationsService {
       timestamp: now,
       notes: input.notes?.trim() || undefined,
       photoUrls: [...input.photos],
+      documents: docs.length > 0 ? docs : undefined,
     };
 
     const updated: ProjectTask = {
@@ -1037,6 +1044,7 @@ export class SupervisorOperationsService {
       publishedToOwner: false, // PM PUBLISHED != REPORTED COMPLETE
       evidencePhotos: [...input.photos],
       photoUrls: [...input.photos],
+      evidenceDocuments: docs,
       supervisorCompletionNotes: input.notes?.trim() || task.supervisorCompletionNotes,
       completedAt: now,
       completedByName: input.supervisorName,
@@ -1050,6 +1058,7 @@ export class SupervisorOperationsService {
     this.tasks.update((list) => list.map((t) => (t.id === taskId ? updated : t)));
     this.syncTaskAction(task.projectId, taskId, 'submit-completion', {
       photos: input.photos,
+      documents: docs,
       notes: input.notes?.trim() || undefined,
     }, prevTasks);
     return updated;

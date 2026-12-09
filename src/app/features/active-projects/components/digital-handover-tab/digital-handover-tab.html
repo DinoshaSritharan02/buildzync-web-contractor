@@ -49,6 +49,27 @@
     </div>
   </div>
 
+  @if (milestonesGate().totalCount > 0) {
+    <div
+      class="bz-banner text-xs mb-3 flex-between flex-wrap"
+      [class.bz-banner--success]="milestonesGate().milestonesCompleted"
+      [class.bz-banner--warning]="!milestonesGate().milestonesCompleted"
+    >
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon [name]="milestonesGate().milestonesCompleted ? 'check-circle' : 'lock'" [size]="15" />
+        <span>
+          @if (milestonesGate().milestonesCompleted) {
+            <strong>All {{ milestonesGate().totalCount }}/{{ milestonesGate().totalCount }} Milestones 100% Accepted:</strong>
+            Digital Handover is unlocked. Upload Warranty Certificates, As-Built Drawings, and Closeout Documents to publish to Owner.
+          } @else {
+            <strong>Handover Locked ({{ milestonesGate().completedCount }}/{{ milestonesGate().totalCount }} Milestones 100% Accepted):</strong>
+            All milestones and tasks must be completed and accepted by the Project Owner before Digital Handover can be published.
+          }
+        </span>
+      </div>
+    </div>
+  }
+
   @if (currentPackage(); as pkg) {
     <!-- Danger Alert: Owner Return Reason -->
     @if (pkg.returnReason) {
@@ -227,6 +248,16 @@
       >
         <app-bz-icon name="shield" [size]="14" />
         <span>{{ 'handover.tabWarranties' | t: { count: pkg.warranties.length } }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="sub-nav-btn"
+        [class.active]="activeSection() === 'documents'"
+        (click)="setSection('documents')"
+      >
+        <app-bz-icon name="upload" [size]="14" />
+        <span>Closeout Docs &amp; Manuals ({{ (pkg.documents?.length ?? 0) }})</span>
       </button>
 
       <button
@@ -555,6 +586,88 @@
       </div>
     }
 
+    <!-- SECTION 3B: GENERAL CLOSEOUT DOCUMENTS & MANUALS -->
+    @if (activeSection() === 'documents') {
+      <div class="section-container">
+        <div class="flex-between mb-3">
+          <div>
+            <h4 class="section-title">Closeout Documents, Completion Certificates &amp; Manuals</h4>
+            <p class="section-subtitle text-xs text-muted">
+              Upload COC, Practical Completion Certificate, O&amp;M Manuals, Warranty files, or any supporting handover document for the Project Owner.
+            </p>
+          </div>
+
+          @if (canEdit()) {
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              (click)="openAddDocModal()"
+            >
+              <app-bz-icon name="upload" [size]="14" />
+              <span>Attach Handover Document</span>
+            </button>
+          }
+        </div>
+
+        <div class="table-responsive">
+          <table class="bz-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Category</th>
+                <th>File</th>
+                <th>Uploaded</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (doc of (pkg.documents ?? []); track doc.id) {
+                <tr>
+                  <td>
+                    <strong>{{ doc.title }}</strong>
+                    @if (doc.notes) {
+                      <div class="text-xs text-muted">{{ doc.notes }}</div>
+                    }
+                  </td>
+                  <td><span class="category-tag">{{ doc.category }}</span></td>
+                  <td class="text-xs text-muted">{{ doc.fileName }}</td>
+                  <td class="text-xs">{{ doc.uploadedAt }}</td>
+                  <td style="text-align: right;">
+                    <div class="flex-row" style="gap: 4px; justify-content: flex-end;">
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-ghost bz-btn-xs"
+                        (click)="previewDocument({ title: doc.title, type: doc.category, fileName: doc.fileName, url: doc.documentUrl })"
+                        title="Preview Document"
+                      >
+                        <app-bz-icon name="eye" [size]="14" />
+                      </button>
+                      @if (canEdit()) {
+                        <button
+                          type="button"
+                          class="bz-btn bz-btn-ghost bz-btn-xs text-danger"
+                          (click)="removeHandoverDoc(doc.id)"
+                          title="Remove Document"
+                        >
+                          <app-bz-icon name="trash" [size]="14" />
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted text-xs">
+                    No additional closeout documents attached yet. Click "Attach Handover Document" to upload certificates, warranties, or manuals.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
     <!-- SECTION 4: COMPLETION EVIDENCE -->
     @if (activeSection() === 'evidence') {
       <div class="section-container">
@@ -670,6 +783,16 @@
       <div class="text-xs text-muted mt-1" style="max-width: 480px; margin: 0 auto;">
         {{ 'handover.emptyStagedSub' | t }}
       </div>
+      @if (isPm() && milestonesGate().milestonesCompleted) {
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm mt-3"
+          (click)="initializeDraftPackage()"
+        >
+          <app-bz-icon name="plus" [size]="14" />
+          <span>Initialize Handover Dossier (v1.0)</span>
+        </button>
+      }
     </div>
   }
 </div>
@@ -820,13 +943,25 @@
 
         <div class="form-group mb-2">
           <label class="form-label text-xs">{{ 'handover.pdfFileNameLbl' | t }}</label>
-          <input
-            type="text"
-            class="bz-input"
-            [ngModel]="warrantyForm().fileName"
-            (ngModelChange)="warrantyForm.set({ ...warrantyForm(), fileName: $event })"
-            [placeholder]="'handover.pdfWarrantyPlaceholder' | t"
-          />
+          <div class="flex-row" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input
+              type="text"
+              class="bz-input flex-1"
+              [ngModel]="warrantyForm().fileName"
+              (ngModelChange)="warrantyForm.set({ ...warrantyForm(), fileName: $event })"
+              [placeholder]="'handover.pdfWarrantyPlaceholder' | t"
+            />
+            <label class="bz-btn bz-btn-secondary bz-btn-sm" style="cursor: pointer;">
+              <app-bz-icon name="upload" [size]="14" />
+              <span>{{ uploadingModalFile() ? 'Uploading...' : 'Upload File' }}</span>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
+                hidden
+                (change)="onModalFilePicked('warranty', $event)"
+              />
+            </label>
+          </div>
         </div>
       </div>
 
@@ -900,13 +1035,25 @@
 
         <div class="form-group mb-2">
           <label class="form-label text-xs">{{ 'handover.pdfFileNameLbl' | t }}</label>
-          <input
-            type="text"
-            class="bz-input"
-            [ngModel]="drawingForm().fileName"
-            (ngModelChange)="drawingForm.set({ ...drawingForm(), fileName: $event })"
-            [placeholder]="'handover.pdfDrawingPlaceholder' | t"
-          />
+          <div class="flex-row" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input
+              type="text"
+              class="bz-input flex-1"
+              [ngModel]="drawingForm().fileName"
+              (ngModelChange)="drawingForm.set({ ...drawingForm(), fileName: $event })"
+              [placeholder]="'handover.pdfDrawingPlaceholder' | t"
+            />
+            <label class="bz-btn bz-btn-secondary bz-btn-sm" style="cursor: pointer;">
+              <app-bz-icon name="upload" [size]="14" />
+              <span>{{ uploadingModalFile() ? 'Uploading...' : 'Upload File' }}</span>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.dwg,.dxf"
+                hidden
+                (change)="onModalFilePicked('drawing', $event)"
+              />
+            </label>
+          </div>
         </div>
       </div>
 
@@ -916,6 +1063,90 @@
         </button>
         <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="saveDrawing()">
           {{ 'handover.attachDrawingModalBtn' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 3B. ATTACH GENERAL HANDOVER DOCUMENT MODAL -->
+@if (showAddDocModal()) {
+  <div class="bz-modal-backdrop" (click)="closeAddDocModal()">
+    <div class="bz-modal" (click)="$event.stopPropagation()">
+      <div class="bz-modal-header flex-between">
+        <h4 class="bz-modal-title">Attach Handover Closeout Document</h4>
+        <button type="button" class="bz-btn-close" (click)="closeAddDocModal()">✕</button>
+      </div>
+
+      <div class="bz-modal-body">
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">Document Category *</label>
+          <select
+            class="bz-select"
+            [ngModel]="docForm().category"
+            (ngModelChange)="docForm.set({ ...docForm(), category: $event })"
+          >
+            <option value="CompletionCertificate">Practical Completion Certificate</option>
+            <option value="Warranty">Warranty / Product Guarantee</option>
+            <option value="StatutoryCOC">Certificate of Conformity (COC)</option>
+            <option value="Manual">Operation &amp; Maintenance Manual</option>
+            <option value="TestReport">Quality / Material Test Report</option>
+            <option value="Other">Other Handover Document</option>
+          </select>
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">Document Title *</label>
+          <input
+            type="text"
+            class="bz-input"
+            [ngModel]="docForm().title"
+            (ngModelChange)="docForm.set({ ...docForm(), title: $event })"
+            placeholder="e.g. Municipal COC & Terrace Warranty Pack"
+          />
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">Upload Document File (PDF, Image, DOCX)</label>
+          <div class="flex-row" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input
+              type="text"
+              class="bz-input flex-1"
+              [ngModel]="docForm().fileName"
+              (ngModelChange)="docForm.set({ ...docForm(), fileName: $event })"
+              placeholder="Choose or type file name..."
+            />
+            <label class="bz-btn bz-btn-secondary bz-btn-sm" style="cursor: pointer;">
+              <app-bz-icon name="upload" [size]="14" />
+              <span>{{ uploadingModalFile() ? 'Uploading...' : 'Choose File' }}</span>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
+                hidden
+                (change)="onModalFilePicked('document', $event)"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">Handover Notes (Optional)</label>
+          <textarea
+            class="bz-input"
+            rows="2"
+            [ngModel]="docForm().notes"
+            (ngModelChange)="docForm.set({ ...docForm(), notes: $event })"
+            placeholder="Optional scope / warranty coverage details visible to Owner..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="bz-modal-footer flex-row" style="gap: 8px; justify-content: flex-end;">
+        <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="closeAddDocModal()">
+          {{ 'handover.cancel' | t }}
+        </button>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="saveHandoverDoc()">
+          Attach Document
         </button>
       </div>
     </div>

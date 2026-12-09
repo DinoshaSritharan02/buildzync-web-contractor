@@ -173,8 +173,15 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #F1F5F9 0%, #E2E8F0 100%);
-    color: #94A3B8;
+    background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%);
+    color: #64748B;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: inherit;
+  }
+
+  img.bz-img-fallback {
+    object-fit: cover !important;
+    background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%);
   }
 
   /* ---------- Unified Button System (works standalone or with .bz-btn) ---------- */

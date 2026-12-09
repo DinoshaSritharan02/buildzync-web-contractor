@@ -401,12 +401,11 @@
               <button
                 type="button"
                 class="bz-btn bz-btn-sm evidence-popup-btn"
-                *ngIf="task.evidencePhotos && task.evidencePhotos.length > 0"
+                *ngIf="(task.evidencePhotos && task.evidencePhotos.length > 0) || (task.evidenceDocuments && task.evidenceDocuments.length > 0)"
                 (click)="openInspectModal(task)"
               >
                 <app-bz-icon name="camera" [size]="14" />
-                <span>Photos ({{ task.evidencePhotos.length }}) &amp; AI Check</span>
-                <span class="ai-mini-badge tabular-nums" *ngIf="aiAssessments()[task.id] as ai">{{ ai.readinessScore }}%</span>
+                <span>{{ formatEvidenceButtonLabel(task) }}</span>
               </button>
 
               <button
@@ -422,7 +421,7 @@
               <button
                 type="button"
                 class="bz-btn bz-btn-secondary bz-btn-sm"
-                *ngIf="task.publishedToOwner || task.status === 'ReportedComplete' || (task.evidencePhotos && task.evidencePhotos.length > 0)"
+                *ngIf="task.publishedToOwner || task.status === 'ReportedComplete' || (task.evidencePhotos && task.evidencePhotos.length > 0) || (task.evidenceDocuments && task.evidenceDocuments.length > 0)"
                 (click)="openReturnModal(task)"
               >
                 {{ 'wbs.returnRevisionBtn' | t }}
@@ -430,16 +429,16 @@
 
               <span
                 class="awaiting-evidence-tag"
-                *ngIf="!task.publishedToOwner && (!task.evidencePhotos || task.evidencePhotos.length === 0) && task.reportedPercentage < 100"
+                *ngIf="!task.publishedToOwner && (!task.evidencePhotos || task.evidencePhotos.length === 0) && (!task.evidenceDocuments || task.evidenceDocuments.length === 0) && task.reportedPercentage < 100"
               >
-                Awaiting Supervisor Photos
+                Awaiting Supervisor Evidence
               </span>
 
               <button
                 type="button"
                 class="bz-btn bz-btn-primary bz-btn-sm"
                 *ngIf="!task.publishedToOwner || task.publishedPercentage < task.reportedPercentage"
-                [disabled]="!task.publishedToOwner && (!task.evidencePhotos || task.evidencePhotos.length === 0) && task.reportedPercentage < 100"
+                [disabled]="!task.publishedToOwner && (!task.evidencePhotos || task.evidencePhotos.length === 0) && (!task.evidenceDocuments || task.evidenceDocuments.length === 0) && task.reportedPercentage < 100"
                 (click)="publishTaskToOwner(task.id)"
               >
                 <app-bz-icon name="check" [size]="14" />
@@ -601,7 +600,7 @@
             <app-status-badge [status]="iTask.status" />
           </div>
           <p class="text-xs text-muted m-0" *ngIf="selectedMilestone() as ms">
-            {{ ms.title }} &middot; {{ iTask.evidencePhotos?.length || 0 }} Evidence Photo(s)
+            {{ ms.title }} &middot; {{ iTask.evidencePhotos?.length || 0 }} Photo(s)@if (iTask.evidenceDocuments && iTask.evidenceDocuments.length > 0) { &middot; {{ iTask.evidenceDocuments.length }} Document(s) }
           </p>
         </div>
         <button type="button" class="bz-btn-icon-close" (click)="closeInspectModal()" aria-label="Close inspection popup">
@@ -630,83 +629,46 @@
               <img [src]="photo" [alt]="'wbs.evidencePhotoAlt' | t" loading="lazy" />
             </div>
           </div>
-
-          <div class="field-notes-box mt-2" *ngIf="iTask.supervisorCompletionNotes">
-            <div class="callout-label callout-label--amber">
-              <app-bz-icon name="hardhat" [size]="12" />
-              <span>{{ 'wbs.supAttestationLbl' | t }}</span>
-            </div>
-            <p class="callout-text">{{ iTask.supervisorCompletionNotes }}</p>
-          </div>
         </div>
 
-        <!-- AI Visual Pre-Check Panel -->
-        <div class="ai-precheck-section">
-          <div class="ai-header flex-between">
-            <div class="flex-row gap-2">
-              <span class="ai-kicker"><app-bz-icon name="spark" [size]="13" /> {{ 'wbs.aiPreCheckTitle' | t }}</span>
-              <span class="ai-score-pill tabular-nums" *ngIf="aiAssessments()[iTask.id] as ai">
-                {{ 'wbs.aiReadiness' | t: { score: ai.readinessScore } }}
-              </span>
-            </div>
-            <button
-              type="button"
-              class="bz-btn bz-btn-sm ai-btn"
-              *ngIf="!aiAssessments()[iTask.id]"
-              [disabled]="aiLoadingTaskId() === iTask.id"
-              (click)="runAiVisualCheck(iTask.id)"
-            >
-              <app-bz-icon name="spark" [size]="13" />
-              <span>{{ aiLoadingTaskId() === iTask.id ? 'Analyzing...' : ('wbs.aiRunBtn' | t) }}</span>
-            </button>
-            <span class="ai-locked-pill" *ngIf="aiAssessments()[iTask.id]">
-              <app-bz-icon name="check" [size]="12" />
-              <span>{{ 'wbs.aiSavedBadge' | t }}</span>
+        <div class="field-notes-box" *ngIf="iTask.supervisorCompletionNotes">
+          <div class="callout-label callout-label--amber">
+            <app-bz-icon name="hardhat" [size]="12" />
+            <span>{{ 'wbs.supAttestationLbl' | t }}</span>
+          </div>
+          <p class="callout-text">{{ iTask.supervisorCompletionNotes }}</p>
+        </div>
+
+        <!-- Attached Supporting Documents -->
+        <div class="inspect-docs-section" *ngIf="iTask.evidenceDocuments && iTask.evidenceDocuments.length > 0">
+          <div class="inspect-docs-head">
+            <span class="inspect-docs-title">
+              <app-bz-icon name="document" [size]="14" />
+              Supporting Documents ({{ iTask.evidenceDocuments.length }})
             </span>
           </div>
-
-          <div class="text-xs text-rose-700 mt-2" *ngIf="aiErrorByTask()[iTask.id] as aiErr">{{ aiErr }}</div>
-
-          <div class="ai-results-card" *ngIf="aiAssessments()[iTask.id] as assessment; else aiPromptTpl">
-            <div class="ai-results-top">
-              <div class="ai-stage-match">
-                <span class="ai-stage-lbl">{{ 'wbs.aiStageMatchLbl' | t }}</span>
-                <strong>{{ assessment.stageMatch }}</strong>
-              </div>
-              <div class="ai-meter-wrap">
-                <div class="ai-meter-track">
-                  <div class="ai-meter-fill" [style.width.%]="assessment.readinessScore"></div>
+          <div class="text-xs text-rose-700 mb-2" *ngIf="evidenceDocError() as docErr">{{ docErr }}</div>
+          <div class="inspect-docs-list">
+            <div class="inspect-doc-row" *ngFor="let doc of iTask.evidenceDocuments">
+              <div class="inspect-doc-info">
+                <span class="inspect-doc-badge">{{ getDocExtensionBadge(doc) }}</span>
+                <div class="inspect-doc-meta">
+                  <span class="inspect-doc-name">{{ doc.fileName }}</span>
+                  <span class="inspect-doc-mime">{{ doc.mimeType }}</span>
                 </div>
-                <span class="ai-meter-pct tabular-nums">{{ assessment.readinessScore }}%</span>
+              </div>
+              <div class="inspect-doc-actions">
+                <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="openEvidenceDocument(doc, true)">
+                  <app-bz-icon name="eye" [size]="13" />
+                  <span>View</span>
+                </button>
+                <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="openEvidenceDocument(doc, false)">
+                  <app-bz-icon name="download" [size]="13" />
+                  <span>Download</span>
+                </button>
               </div>
             </div>
-
-            <div class="ai-checks-grid">
-              <div
-                class="ai-check-row"
-                *ngFor="let check of assessment.checks"
-                [class.pass]="check.pass"
-                [class.flag]="!check.pass"
-              >
-                <span class="check-status-tag" [class.is-pass]="check.pass" [class.is-flag]="!check.pass">
-                  {{ check.pass ? ('wbs.aiPassTag' | t) : ('wbs.aiFlagTag' | t) }}
-                </span>
-                <span class="check-label">{{ check.label }}</span>
-                <span class="check-detail">{{ check.detail }}</span>
-              </div>
-            </div>
-
-            <div class="ai-suggested-note text-xs" *ngIf="assessment.suggestedNote">
-              <strong>{{ 'wbs.aiRecLbl' | t }}</strong> {{ assessment.suggestedNote }}
-            </div>
-            <div class="ai-disclaimer text-muted">{{ assessment.disclaimer }}</div>
           </div>
-
-          <ng-template #aiPromptTpl>
-            <p class="text-xs text-muted m-0 mt-2">
-              Click <strong>{{ 'wbs.aiRunBtn' | t }}</strong> to review photographic readiness and milestone stage checklist before publishing to the Owner.
-            </p>
-          </ng-template>
         </div>
       </div>
 

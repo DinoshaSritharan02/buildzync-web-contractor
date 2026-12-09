@@ -689,11 +689,11 @@
                   </div>
 
                   <div class="flex-row flex-wrap" style="gap: 6px;">
-                    @if (rem.slipFileName) {
+                    @if (rem.slipFileName || rem.slipUrl || rem.slipFileAssetId) {
                       <button
                         type="button"
                         class="bz-btn bz-btn-secondary bz-btn-sm"
-                        (click)="previewSlip(i18n.t('finance.proofModalTitle', { ref: rem.referenceNumber }), rem.slipFileName, rem.slipUrl)"
+                        (click)="previewSlip(i18n.t('finance.proofModalTitle', { ref: rem.referenceNumber }), rem.receiptFileName || rem.slipFileName, rem.slipUrl, rem.slipFileAssetId, rem.receiptMimeType)"
                       >
                         <app-bz-icon name="eye" [size]="13" /> {{ 'finance.viewBankSlipBtn' | t }}
                       </button>
@@ -832,11 +832,11 @@
                   }
                 </td>
                 <td>
-                  @if (row.payment.slipFileName) {
+                  @if (row.payment.slipFileName || row.payment.slipUrl || row.payment.slipFileAssetId) {
                     <button
                       type="button"
                       class="bz-btn bz-btn-secondary bz-btn-sm"
-                      (click)="previewSlip(i18n.t('finance.receiptProofModalTitle', { ref: row.payment.referenceNumber }), row.payment.slipFileName, row.payment.slipUrl)"
+                      (click)="previewSlip(i18n.t('finance.receiptProofModalTitle', { ref: row.payment.referenceNumber }), row.payment.receiptFileName || row.payment.slipFileName, row.payment.slipUrl, row.payment.slipFileAssetId, row.payment.receiptMimeType)"
                     >
                       {{ 'finance.viewBtn' | t }}
                     </button>
@@ -1115,6 +1115,9 @@
     <app-document-preview-modal
       [title]="previewItem()!.title"
       [fileName]="previewItem()!.file"
+      [downloadUrl]="previewItem()!.url || ''"
+      [fileAssetId]="previewItem()!.fileAssetId || ''"
+      [mimeType]="previewItem()!.mimeType || ''"
       (close)="closePreview()"
     />
   }

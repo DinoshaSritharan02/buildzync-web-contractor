@@ -15,18 +15,21 @@
           <img src="/assets/brand/buildzync_logo.png" [alt]="i18n.t('shell.brandLogoAlt')" class="brand-logo" />
         </span>
         <div class="bz-brand-copy">
-          <div class="brand-text">BuildZync</div>
+          <div class="brand-text">Build<span class="brand-text-accent">Zync</span></div>
           <div class="bz-brand-firm">{{ organisationDisplayName() }}</div>
         </div>
       </a>
     </div>
 
     <div class="bz-nav-section-label">
-      {{ authContext.isSupervisor() ? i18n.t('shell.navSectionSiteOps') : i18n.t('shell.navSectionWorkspace') }}
+      <span>{{ authContext.isSupervisor() ? i18n.t('shell.navSectionSiteOps') : i18n.t('shell.navSectionWorkspace') }}</span>
     </div>
 
     <nav class="bz-nav" [attr.aria-label]="i18n.t('shell.navAriaLabel')">
       @for (item of navItems(); track item.route) {
+        @if (item.dividerBefore) {
+          <div class="bz-nav-divider" aria-hidden="true"></div>
+        }
         <a
           [routerLink]="item.route"
           routerLinkActive="is-active active"
@@ -52,8 +55,13 @@
           class="bz-sidebar-signout-btn"
           (click)="signOut()"
         >
-          <app-bz-icon name="logout" [size]="16" />
-          <span>{{ i18n.t('shell.menuSignOut') }}</span>
+          <span class="bz-signout-icon">
+            <app-bz-icon name="logout" [size]="15" />
+          </span>
+          <span class="bz-signout-label">{{ i18n.t('shell.menuSignOut') }}</span>
+          <span class="bz-signout-arrow" aria-hidden="true">
+            <app-bz-icon name="chevron-right" [size]="14" />
+          </span>
         </button>
       </div>
     }
@@ -72,8 +80,14 @@
         >
           <app-bz-icon name="menu" [size]="18" />
         </button>
-        <div>
-          <div class="bz-topbar-title">{{ organisationDisplayName() }}</div>
+        <div class="bz-topbar-heading">
+          <div class="bz-topbar-title-row">
+            <span class="bz-topbar-title">{{ organisationDisplayName() }}</span>
+            <span class="bz-topbar-role-badge">
+              <span class="bz-role-dot" aria-hidden="true"></span>
+              {{ roleBadgeLabel() }}
+            </span>
+          </div>
           <div class="bz-topbar-subtitle">{{ portalSubtitle() }}</div>
         </div>
       </div>
@@ -83,6 +97,7 @@
         <button
           type="button"
           class="bz-icon-notif-btn"
+          [class.has-unread]="unreadNotificationsCount() > 0"
           (click)="notifOpen.set(!notifOpen())"
           [attr.aria-label]="i18n.t('shell.notificationsAria')"
           [title]="i18n.t('shell.notificationsTitle')"
@@ -92,23 +107,6 @@
             <span class="bz-notif-count">{{ unreadNotificationsCount() }}</span>
           }
         </button>
-
-        <span class="bz-topbar-divider" aria-hidden="true"></span>
-
-        <!-- Profile Pill (display + hover only) -->
-        <div
-          class="bz-icon-profile-btn"
-          [title]="authContext.currentUser()?.fullName || i18n.t('shell.profileTitle')"
-        >
-          <span class="bz-avatar-chip orange bz-avatar-chip--sm">
-            @if (authContext.currentUser()?.avatarUrl) {
-              <img [src]="authContext.currentUser()!.avatarUrl!" [alt]="authContext.currentUser()?.fullName || 'User'" class="bz-avatar-img" />
-            } @else {
-              {{ userInitials() }}
-            }
-          </span>
-          <span class="bz-profile-name">{{ authContext.currentUser()?.fullName || i18n.t('shell.guestFallback') }}</span>
-        </div>
       </div>
     </header>
 

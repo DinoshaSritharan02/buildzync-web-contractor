@@ -36,6 +36,7 @@ export class CommunicationService {
   public readonly messages = signal<ChatMessage[]>([]);
   public readonly activeChannel = signal<ChatChannel>('OwnerContractor');
   public readonly activeReadLang = signal<ChatReadLang>('Original');
+  public readonly lastChatError = signal<string | null>(null);
 
   // --- Notifications State Signals ---
   public readonly notifications = signal<AppNotification[]>([]);
@@ -69,10 +70,15 @@ export class CommunicationService {
       .subscribe({
         next: (res) => {
           const items = res?.items ?? res?.messages;
-          if (Array.isArray(items)) this.messages.set(items);
+          if (Array.isArray(items)) {
+            this.messages.update((prev) => [
+              ...prev.filter((m) => m.projectId !== projectId),
+              ...items,
+            ]);
+          }
         },
         error: () => {
-          /* keep existing empty/loaded state */
+          /* keep existing state */
         },
       });
   }
@@ -175,23 +181,7 @@ export class CommunicationService {
       origLang = 'si';
     }
 
-    // Generate trilingual translation map
-    const translations: Record<ChatReadLang, string> = {
-      Original: trimmed,
-      EN:
-        origLang === 'en'
-          ? trimmed
-          : `[EN Translation] ${trimmed}`,
-      'தமிழ்':
-        origLang === 'ta'
-          ? trimmed
-          : `[தமிழ்] ${trimmed} (தளப் பணி விபரங்களுக்கு ஏற்ப பதிவு செய்யப்பட்டது)`,
-      'සිංහල':
-        origLang === 'si'
-          ? trimmed
-          : `[සිංහල] ${trimmed} (අනුමත වැඩ පිළිවෙල අනුව සටහන් කරන ලදී)`,
-    };
-
+    this.lastChatError.set(null);
     const user = this.auth.currentUser();
     const role = this.currentRole();
     let senderRole: ChatSenderRole = 'ContractorPM';
@@ -204,19 +194,18 @@ export class CommunicationService {
       projectId: dto.projectId,
       channel: dto.channel,
       senderId: user?.id || 'usr-current',
-      senderName: user?.fullName || (senderRole === 'ContractorPM' ? 'Kasun Perera' : 'Sunil Silva'),
+      senderName: user?.fullName || (senderRole === 'ContractorPM' ? 'Contractor PM' : 'Site Supervisor'),
       senderRole,
       text: trimmed,
       originalLanguage: origLang,
       timestamp: new Date().toISOString(),
-      translations,
       isFormalized: false,
     };
 
     // Append-only chronological insertion
     this.messages.update((list) => [...list, newMsg]);
 
-    if (!this.useFixturesOnly && this.http) {
+    if (!this.useFixturesOnly && this.http && (this.auth?.isAuthenticated?.() ?? false)) {
       this.http
         .post<{ message?: ChatMessage; data?: ChatMessage } | ChatMessage>(
           `/v1/contractor/projects/${encodeURIComponent(dto.projectId)}/chat/messages`,
@@ -232,8 +221,15 @@ export class CommunicationService {
               );
             }
           },
-          error: () => {
-            // Keep optimistic local message in offline tests
+          error: (err) => {
+            this.messages.update((list) => list.filter((m) => m.id !== newMsg.id));
+            const detail =
+              err?.error?.detail ||
+              err?.error?.message ||
+              err?.error?.error ||
+              err?.message ||
+              'Failed to send message to server.';
+            this.lastChatError.set(detail);
           },
         });
     }

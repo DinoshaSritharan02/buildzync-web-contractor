@@ -8,8 +8,12 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { ImageUploadDropzoneComponent } from '../../../../shared/components/image-upload-dropzone/image-upload-dropzone';
-import { ProjectTask } from '../../../../shared/models/project.model';
+import { ProjectTask, TaskEvidenceDocument } from '../../../../shared/models/project.model';
+import { FileStorageService } from '../../../../shared/services/file-storage.service';
 import { SupervisorOperationsService } from '../../services/supervisor-operations.service';
+
+const ALLOWED_DOC_EXTENSIONS = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv', '.txt'];
+const MAX_DOC_BYTES = 10 * 1024 * 1024; // 10 MB
 
 @Component({
   selector: 'app-task-evidence-modal',
@@ -27,6 +31,7 @@ import { SupervisorOperationsService } from '../../services/supervisor-operation
 export class TaskEvidenceModalComponent {
   public readonly auth = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
+  private readonly fileStorage = inject(FileStorageService, { optional: true });
   readonly i18n = inject(I18nService);
 
   public readonly task = input<ProjectTask | null>(null);
@@ -38,6 +43,8 @@ export class TaskEvidenceModalComponent {
 
   // Form State
   public readonly stagedPhotos = signal<string[]>([]);
+  public readonly stagedDocuments = signal<TaskEvidenceDocument[]>([]);
+  public readonly isUploadingDoc = signal<boolean>(false);
   public readonly completionNotes = signal<string>('');
   public readonly errorMessage = signal<string | null>(null);
   public readonly successMessage = signal<string | null>(null);
@@ -74,6 +81,7 @@ export class TaskEvidenceModalComponent {
         this.completionNotes.set(currentTask.supervisorCompletionNotes || '');
         const photos = currentTask.evidencePhotos ?? currentTask.photoUrls ?? [];
         this.stagedPhotos.set([...photos]);
+        this.stagedDocuments.set([...(currentTask.evidenceDocuments ?? [])]);
       }
     });
   }
@@ -85,6 +93,100 @@ export class TaskEvidenceModalComponent {
 
   public onUploadError(errorMsg: string): void {
     this.errorMessage.set(errorMsg);
+  }
+
+  public async onDocumentsSelected(ev: Event): Promise<void> {
+    if (this.isSubmitting() || this.isSiteEngineer()) return;
+    const inputEl = ev.target as HTMLInputElement;
+    if (!inputEl.files || inputEl.files.length === 0) return;
+
+    const files = Array.from(inputEl.files);
+    inputEl.value = '';
+    this.errorMessage.set(null);
+
+    if (this.stagedDocuments().length + files.length > 4) {
+      this.errorMessage.set('Maximum 4 supporting documents can be attached per task.');
+      return;
+    }
+
+    for (const file of files) {
+      const lower = file.name.toLowerCase();
+      const hasValidExt = ALLOWED_DOC_EXTENSIONS.some((ext) => lower.endsWith(ext));
+      if (!hasValidExt) {
+        this.errorMessage.set(`Unsupported document format "${file.name}". Allowed: PDF, Word, Excel, CSV, TXT.`);
+        return;
+      }
+      if (file.size > MAX_DOC_BYTES) {
+        this.errorMessage.set(`Document "${file.name}" exceeds the 10 MB limit.`);
+        return;
+      }
+    }
+
+    this.isUploadingDoc.set(true);
+    try {
+      const uploadedDocs: TaskEvidenceDocument[] = [];
+      for (const file of files) {
+        if (this.fileStorage?.canUploadOverHttp()) {
+          const completed = await this.fileStorage.uploadFile(file, {
+            category: 'TaskEvidence',
+            projectId: this.task()?.projectId ?? null,
+            accessClass: 'OwnerShared',
+          });
+          uploadedDocs.push({
+            url: completed.downloadUrlEndpoint,
+            fileName: file.name,
+            mimeType: completed.mimeType || file.type || 'application/pdf',
+            fileAssetId: completed.fileAssetId,
+          });
+        } else {
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.onerror = () => reject(new Error(`Unable to read "${file.name}".`));
+            reader.readAsDataURL(file);
+          });
+          if (dataUrl) {
+            uploadedDocs.push({
+              url: dataUrl,
+              fileName: file.name,
+              mimeType: file.type || 'application/pdf',
+              fileAssetId: null,
+            });
+          }
+        }
+      }
+      if (uploadedDocs.length > 0) {
+        this.stagedDocuments.update((prev) => [...prev, ...uploadedDocs]);
+      }
+    } catch (err) {
+      this.errorMessage.set(err instanceof Error ? err.message : 'Failed to upload supporting document.');
+    } finally {
+      this.isUploadingDoc.set(false);
+    }
+  }
+
+  public removeDocument(index: number): void {
+    if (this.isSubmitting() || this.isSiteEngineer()) return;
+    this.stagedDocuments.update((list) => list.filter((_, i) => i !== index));
+    this.errorMessage.set(null);
+  }
+
+  public async openDocument(doc: TaskEvidenceDocument): Promise<void> {
+    if (doc.fileAssetId && this.fileStorage?.canUploadOverHttp()) {
+      try {
+        const res = await this.fileStorage.getDownloadUrl(doc.fileAssetId, true);
+        if (res.downloadUrl) {
+          window.open(res.downloadUrl, '_blank', 'noopener');
+          return;
+        }
+      } catch (err) {
+        this.errorMessage.set(err instanceof Error ? err.message : 'Unable to open document.');
+        return;
+      }
+    }
+    if (doc.url) {
+      window.open(doc.url, '_blank', 'noopener');
+    }
   }
 
   public handleClose(): void {
@@ -120,6 +222,12 @@ export class TaskEvidenceModalComponent {
       return;
     }
 
+    const documents = this.stagedDocuments();
+    if (documents.length > 4) {
+      this.errorMessage.set('Cannot attach more than 4 supporting documents.');
+      return;
+    }
+
     const supervisorName =
       this.currentUser()?.fullName || 'Sunil Silva (Site Supervisor)';
 
@@ -127,6 +235,7 @@ export class TaskEvidenceModalComponent {
     try {
       const updated = this.opsService.submitTaskCompletion(taskData.id, {
         photos,
+        documents,
         notes: this.completionNotes().trim() || undefined,
         supervisorName,
         userRole: this.currentUser()?.role,

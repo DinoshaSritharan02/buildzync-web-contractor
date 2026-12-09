@@ -1,4 +1,5 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { BzIconComponent } from '../bz-icon/bz-icon';
 import { FileStorageService } from '../../services/file-storage.service';
@@ -12,11 +13,13 @@ import { FileStorageService } from '../../services/file-storage.service';
 })
 export class DocumentPreviewModalComponent {
   private readonly fileStorage = inject(FileStorageService, { optional: true });
+  private readonly sanitizer = inject(DomSanitizer);
   readonly i18n = inject(I18nService);
 
   readonly title = input.required<string>();
   readonly subtitle = input<string>('');
   readonly fileName = input<string>('buildzync-document.pdf');
+  readonly mimeType = input<string>('');
   readonly previewImageUrl = input<string>('');
   readonly fileAssetId = input<string>('');
   readonly downloadUrl = input<string>('');
@@ -26,6 +29,23 @@ export class DocumentPreviewModalComponent {
   readonly zoomed = signal(false);
   readonly busyAction = signal(false);
   readonly actionError = signal<string | null>(null);
+  readonly resolvedLiveUrl = signal<string>('');
+
+  constructor() {
+    effect(() => {
+      const assetId = this.effectiveFileAssetId();
+      const direct = this.downloadUrl().trim();
+      if (!this.previewImageUrl()) {
+        if (assetId && this.fileStorage?.canUploadOverHttp()) {
+          void this.resolvePresignedUrl(true).then((url) => {
+            if (url) this.resolvedLiveUrl.set(url);
+          });
+        } else if (/^https?:\/\//i.test(direct) || direct.startsWith('data:')) {
+          this.resolvedLiveUrl.set(direct);
+        }
+      }
+    });
+  }
 
   readonly effectiveFileAssetId = computed(() => {
     const direct = this.fileAssetId().trim();
@@ -34,11 +54,45 @@ export class DocumentPreviewModalComponent {
     return match?.[1] ? decodeURIComponent(match[1]) : '';
   });
 
+  readonly isImagePreview = computed(() => {
+    if (this.previewImageUrl()) return true;
+    const mime = this.mimeType().toLowerCase();
+    if (mime.startsWith('image/')) return true;
+    const url = (this.resolvedLiveUrl() || this.downloadUrl()).toLowerCase();
+    const name = this.fileName().toLowerCase();
+    return (
+      url.startsWith('data:image/') ||
+      /\.(png|jpe?g|webp|gif)(\?|$)/i.test(name) ||
+      /\.(png|jpe?g|webp|gif)(\?|$)/i.test(url)
+    );
+  });
+
+  readonly isPdfPreview = computed(() => {
+    if (this.isImagePreview()) return false;
+    const mime = this.mimeType().toLowerCase();
+    if (mime.includes('pdf')) return true;
+    const name = this.fileName().toLowerCase();
+    const url = (this.resolvedLiveUrl() || this.downloadUrl()).toLowerCase();
+    return name.endsWith('.pdf') || /\.pdf(\?|$)/i.test(url);
+  });
+
+  readonly activeImageSrc = computed(() => this.previewImageUrl() || (this.isImagePreview() ? this.resolvedLiveUrl() : ''));
+
+  readonly safePdfResourceUrl = computed<SafeResourceUrl | null>(() => {
+    if (!this.isPdfPreview()) return null;
+    const url = this.resolvedLiveUrl();
+    if (!url) return null;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  });
+
   readonly hasLiveObjectStorage = computed(
     () => !!this.effectiveFileAssetId() || /^https?:\/\//i.test(this.downloadUrl()),
   );
 
   readonly resolvedDisclaimer = computed(() => {
+    if (this.resolvedLiveUrl() || this.previewImageUrl() || this.hasLiveObjectStorage()) {
+      return '';
+    }
     const raw = this.disclaimer();
     if (raw === '') return '';
     return raw ?? this.i18n.t('shared.documentPreviewDisclaimer');

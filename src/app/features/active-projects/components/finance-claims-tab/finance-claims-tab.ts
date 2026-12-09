@@ -21,6 +21,7 @@ import {
 } from '../../../../shared/models/finance.model';
 import { Milestone } from '../../../../shared/models/project.model';
 import { FinanceService } from '../../../../shared/services/finance.service';
+import { ProcurementService } from '../../../../shared/services/procurement.service';
 
 export type { AccruedPoolShift } from '../../../../shared/models/finance.model';
 
@@ -56,6 +57,7 @@ export class FinanceClaimsTabComponent implements OnInit {
   readonly projectId = input.required<string>();
 
   private readonly financeService = inject(FinanceService);
+  private readonly procurementService = inject(ProcurementService, { optional: true });
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly auth = inject(AuthContextService);
   readonly i18n = inject(I18nService);
@@ -125,7 +127,13 @@ export class FinanceClaimsTabComponent implements OnInit {
   readonly disputeNotesInput = signal<string>('');
 
   // Preview Modal
-  readonly previewItem = signal<{ title: string; file: string; url?: string } | null>(null);
+  readonly previewItem = signal<{
+    title: string;
+    file: string;
+    url?: string;
+    fileAssetId?: string;
+    mimeType?: string;
+  } | null>(null);
 
   // Machinery Rental Logger
   readonly rentalDesc = signal<string>('');
@@ -296,11 +304,21 @@ export class FinanceClaimsTabComponent implements OnInit {
     this.financeService.getTotalActualSpent(this.projectId()),
   );
 
-  readonly openPosCommitmentTotal = computed(
-    () =>
-      this.financeService.serverOpenPosCommitmentLkr() ??
-      (this.financeService.isLiveContext() ? 0 : 1450000),
-  );
+  readonly openPosCommitmentTotal = computed(() => {
+    const serverTotal = this.financeService.serverOpenPosCommitmentLkr();
+    if (serverTotal !== null) {
+      return serverTotal;
+    }
+    if (this.financeService.isLiveContext() && this.procurementService) {
+      const liveOpenPos = this.procurementService
+        .getPurchaseOrdersByProject(this.projectId())
+        .filter((p) => p.status !== 'Closed' && p.paymentStatus !== 'PaidDisbursed');
+      if (liveOpenPos.length > 0) {
+        return liveOpenPos.reduce((sum, p) => sum + p.totalPoLkr, 0);
+      }
+    }
+    return this.financeService.isLiveContext() ? 0 : 1450000;
+  });
 
   readonly totalVerifiedReceived = computed(() =>
     this.financeService.getTotalVerifiedReceived(this.projectId()),
@@ -336,9 +354,7 @@ export class FinanceClaimsTabComponent implements OnInit {
   readonly totalActualAndAccruedCost = computed(() => {
     const directExpenses = this.financeService.getTotalActualSpent(this.projectId());
     const accruedSalaries = this.totalSalaryPoolAccrued();
-    const openPos =
-      this.financeService.serverOpenPosCommitmentLkr() ??
-      (this.financeService.isLiveContext() ? 0 : 1450000);
+    const openPos = this.openPosCommitmentTotal();
     return directExpenses + accruedSalaries + openPos;
   });
 
@@ -363,13 +379,27 @@ export class FinanceClaimsTabComponent implements OnInit {
     const expenses = this.expenses();
     const shifts = this.salaryPoolShifts();
     const isFixtureMilestones = msList.some((m) => m.id === 'ms-001' || m.id === 'ms-002');
-    const openPosTotal =
-      this.financeService.serverOpenPosCommitmentLkr() ??
-      (this.financeService.isLiveContext() ? 0 : 1450000);
+    const openPosTotal = this.openPosCommitmentTotal();
     const activePoTargetId =
       (isFixtureMilestones ? 'ms-002' : null) ??
       msList.find((m) => m.status === 'InProgress')?.id ??
       msList[0]?.id;
+    const serverByMs = this.financeService.serverOpenPosByMilestone();
+    const hasServerByMs = Object.keys(serverByMs).length > 0;
+    const liveOpenPos =
+      !hasServerByMs && this.financeService.isLiveContext() && this.procurementService
+        ? this.procurementService
+            .getPurchaseOrdersByProject(this.projectId())
+            .filter((p) => p.status !== 'Closed' && p.paymentStatus !== 'PaidDisbursed')
+        : [];
+    const openPosByMs: Record<string, number> = { ...serverByMs };
+    if (liveOpenPos.length > 0) {
+      for (const po of liveOpenPos) {
+        const key = po.milestoneId || activePoTargetId || '';
+        openPosByMs[key] = (openPosByMs[key] ?? 0) + po.totalPoLkr;
+      }
+    }
+    const useMappedPos = hasServerByMs || liveOpenPos.length > 0;
     const msCount = msList.length;
 
     return msList.map((ms, idx) => {
@@ -388,7 +418,14 @@ export class FinanceClaimsTabComponent implements OnInit {
       const materialsDisbursedLkr = msExpenses
         .filter((e) => e.category === 'Materials' || e.category === 'VendorInvoice')
         .reduce((sum, e) => sum + e.amountLkr, 0);
-      const materialsCommittedPoLkr = ms.id === activePoTargetId ? openPosTotal : 0;
+      const materialsCommittedPoLkr = useMappedPos
+        ? (openPosByMs[ms.id] ?? 0) +
+          (ms.id === activePoTargetId
+            ? (openPosByMs[''] ?? 0) + (openPosByMs['unassigned'] ?? 0)
+            : 0)
+        : ms.id === activePoTargetId
+          ? openPosTotal
+          : 0;
       const materialsTotalLkr = materialsDisbursedLkr + materialsCommittedPoLkr;
       const salariesPaidLkr = msExpenses
         .filter((e) => e.category === 'Labor')
@@ -599,11 +636,19 @@ export class FinanceClaimsTabComponent implements OnInit {
     this.actionSuccess.set(this.i18n.t('finance.msgRemittanceDisputed', { ref: rem.referenceNumber }));
   }
 
-  previewSlip(title: string, fileName?: string, url?: string): void {
+  previewSlip(
+    title: string,
+    fileName?: string,
+    url?: string,
+    fileAssetId?: string,
+    mimeType?: string,
+  ): void {
     this.previewItem.set({
       title,
-      file: fileName || 'bank-transfer-slip.pdf',
-      url: url || '/assets/documents/bank-slips/sample-slip.pdf',
+      file: fileName || 'bank-transfer-receipt.pdf',
+      url: url || '',
+      fileAssetId: fileAssetId || '',
+      mimeType: mimeType || '',
     });
   }
 

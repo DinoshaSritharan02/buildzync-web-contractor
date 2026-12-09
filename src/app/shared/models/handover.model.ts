@@ -70,6 +70,25 @@ export interface HandoverAsBuiltDrawing {
   status: 'APPROVED_FOR_CONSTRUCTION' | 'AS_BUILT_FINAL';
 }
 
+export type HandoverDocumentCategory =
+  | 'Warranty'
+  | 'CompletionCertificate'
+  | 'StatutoryCOC'
+  | 'Manual'
+  | 'TestReport'
+  | 'Other';
+
+export interface HandoverDocumentItem {
+  id: string;
+  title: string;
+  category: HandoverDocumentCategory;
+  fileName: string;
+  documentUrl?: string;
+  fileAssetId?: string;
+  uploadedAt: string;
+  notes?: string;
+}
+
 export interface HandoverCompletionEvidence {
   id: string;
   milestoneId: string;
@@ -98,6 +117,7 @@ export interface HandoverPackage {
   checklistItems: HandoverChecklistItem[];
   warranties: HandoverWarrantyItem[];
   asBuiltDrawings: HandoverAsBuiltDrawing[];
+  documents?: HandoverDocumentItem[];
   manualDocuments: string[];
   completionEvidences: HandoverCompletionEvidence[];
   outstandingIssues: string[];

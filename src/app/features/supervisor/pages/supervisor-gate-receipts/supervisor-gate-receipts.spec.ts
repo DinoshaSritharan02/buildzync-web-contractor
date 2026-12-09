@@ -179,6 +179,31 @@ describe('SupervisorGateReceiptsComponent (CON-SCR-030 / M6-03)', () => {
     expect(component.successMsg()).toContain('sent to Contractor PM');
   });
 
+  it('highlights rejected requisitions with rejection reason on the supervisor Requisition Tracker', () => {
+    procurementService.hydrateForTesting(
+      [
+        {
+          ...MOCK_MATERIAL_REQUESTS[3],
+          id: 'req-owner-rejected',
+          materialName: 'Imported Floor Tiles',
+          status: 'Rejected',
+          pmDecisionNotes: 'Rejected by Owner: Exceeds finish allowance budget',
+        },
+      ],
+      MOCK_PURCHASE_ORDERS,
+      MOCK_MATERIAL_RECEIPTS,
+      MOCK_EXTERNAL_VENDORS,
+    );
+    component.activeSubTab.set('requests');
+    fixture.detectChanges();
+
+    const rejectedCard = fixture.nativeElement.querySelector('.req-item.is-rejected') as HTMLElement;
+    expect(rejectedCard).toBeTruthy();
+    expect(rejectedCard.textContent).toContain('Rejected');
+    expect(rejectedCard.textContent).toContain('Rejected Reason: Rejected by Owner: Exceeds finish allowance budget');
+    expect(rejectedCard.querySelector('.pm-note--rejected')).toBeTruthy();
+  });
+
   it('forbids Site Engineer from attesting gate delivery receipts', () => {
     authContext.setUser(mockEngineerUser);
     fixture.detectChanges();
