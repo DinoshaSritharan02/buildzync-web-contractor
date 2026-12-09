@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
@@ -52,6 +52,15 @@ export class SupervisorGateReceiptsComponent implements OnInit {
   private readonly auth = inject(AuthContextService);
   private readonly route = inject(ActivatedRoute);
   private readonly i18n = inject(I18nService);
+
+  constructor() {
+    effect(() => {
+      const err = this.procurementService.lastError();
+      if (err) {
+        this.errorMsg.set(err);
+      }
+    });
+  }
 
   readonly activeSubTab = signal<'deliveries' | 'requests'>('deliveries');
   readonly siteFilter = signal<string>('ALL');

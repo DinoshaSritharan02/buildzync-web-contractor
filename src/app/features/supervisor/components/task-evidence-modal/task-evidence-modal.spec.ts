@@ -116,6 +116,28 @@ describe('TaskEvidenceModalComponent (M5-08)', () => {
     expect(emittedTask?.supervisorCompletionNotes).toContain('Rebar fabrication inspected');
   });
 
+  it('should attach supporting documents alongside photos on completion submission', () => {
+    let emittedTask: ProjectTask | undefined;
+    component.submitted.subscribe((t) => {
+      emittedTask = t;
+    });
+
+    component.stagedPhotos.set(['slab_pour_01.webp']);
+    component.stagedDocuments.set([
+      {
+        url: '/v1/files/ast_cube_01/download-url',
+        fileName: 'cube-test-report.pdf',
+        mimeType: 'application/pdf',
+        fileAssetId: 'ast_cube_01',
+      },
+    ]);
+    component.submitCompletion();
+
+    expect(emittedTask?.evidencePhotos).toEqual(['slab_pour_01.webp']);
+    expect(emittedTask?.evidenceDocuments?.length).toBe(1);
+    expect(emittedTask?.evidenceDocuments?.[0].fileName).toBe('cube-test-report.pdf');
+  });
+
   it('should handle rework resubmission with incremented version', () => {
     const reworkTask: ProjectTask = {
       ...testTask,

@@ -18,7 +18,8 @@ describe('CompanyAiVaultComponent (CON-SCR-031)', () => {
       imports: [CompanyAiVaultComponent],
       providers: [
         provideRouter([]),
-        AuthContextService,        MockCompanyAiVaultRepository,
+        AuthContextService,
+        MockCompanyAiVaultRepository,
         {
           provide: COMPANY_AI_VAULT_REPOSITORY,
           useExisting: MockCompanyAiVaultRepository,
@@ -57,10 +58,10 @@ describe('CompanyAiVaultComponent (CON-SCR-031)', () => {
     expect(el.textContent).toContain('Tenant Isolated');
   });
 
-  it('should display the Competitive Confidentiality Guarantee banner', () => {
+  it('should not display the Competitive Confidentiality Guarantee banner', () => {
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Competitive Confidentiality Guarantee');
-    expect(el.textContent).toContain('never share or see your pricing logic');
+    expect(el.querySelector('.vault-guarantee-bar')).toBeNull();
+    expect(el.textContent).not.toContain('Competitive Confidentiality Guarantee');
   });
 
   it('should render 4 KPI cards with live calibration metrics', () => {
@@ -224,7 +225,8 @@ describe('CompanyAiVaultComponent (CON-SCR-031)', () => {
       imports: [CompanyAiVaultComponent],
       providers: [
         provideRouter([]),
-        AuthContextService,        MockCompanyAiVaultRepository,
+        AuthContextService,
+        MockCompanyAiVaultRepository,
         {
           provide: COMPANY_AI_VAULT_REPOSITORY,
           useExisting: MockCompanyAiVaultRepository,

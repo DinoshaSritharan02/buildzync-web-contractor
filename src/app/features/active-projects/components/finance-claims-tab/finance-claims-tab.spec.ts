@@ -323,4 +323,29 @@ describe('FinanceClaimsTabComponent (M6-10)', () => {
       expect(component.actionSuccess()).toContain('Equipment rental "Mobile Boom Placer Hire"');
     });
   });
+
+  describe('Per-Milestone Open PO Commitment Attribution', () => {
+    it('attributes serverOpenPosByMilestone per stage rather than dumping all onto InProgress stage', () => {
+      financeService.serverOpenPosCommitmentLkr.set(850000);
+      financeService.serverOpenPosByMilestone.set({
+        'ms-001': 350000,
+        'ms-002': 500000,
+      });
+      fixture.detectChanges();
+
+      expect(component.openPosCommitmentTotal()).toBe(850000);
+      const summaries = component.stageSummaries();
+      const ms1 = summaries.find((s) => s.milestoneId === 'ms-001')!;
+      const ms2 = summaries.find((s) => s.milestoneId === 'ms-002')!;
+      expect(ms1.materialsCommittedPoLkr).toBe(350000);
+      expect(ms2.materialsCommittedPoLkr).toBe(500000);
+
+      // Syncing a disbursement delta updates both aggregate and milestone commitment cleanly
+      financeService.syncPoCommitmentDelta('proj-active-001', 'ms-001', -350000);
+      fixture.detectChanges();
+
+      expect(component.openPosCommitmentTotal()).toBe(500000);
+      expect(component.stageSummaries().find((s) => s.milestoneId === 'ms-001')?.materialsCommittedPoLkr).toBe(0);
+    });
+  });
 });

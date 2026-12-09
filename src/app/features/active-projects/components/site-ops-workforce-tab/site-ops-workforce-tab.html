@@ -78,19 +78,19 @@
 
   <!-- 6 Operational KPI Cards (CON-SCR-019) -->
   <div class="bz-kpi-grid mb-4" [class.is-pm]="isPm()">
-    <div class="bz-kpi-card">
+    <div class="bz-kpi-card kpi-crew">
       <div class="bz-kpi-top flex-between mb-1">
         <span class="bz-kpi-label">{{ 'siteOps.kpiRegisteredCrew' | t }}</span>
-        <app-bz-icon name="users" [size]="14" style="color: #64748B;"></app-bz-icon>
+        <span class="bz-kpi-icon-badge icon-slate"><app-bz-icon name="users" [size]="15"></app-bz-icon></span>
       </div>
       <div class="bz-kpi-val">{{ workers().length }}</div>
       <div class="bz-kpi-foot">{{ 'siteOps.kpiTotalWorkersFoot' | t }}</div>
     </div>
 
-    <div class="bz-kpi-card">
+    <div class="bz-kpi-card kpi-present">
       <div class="bz-kpi-top flex-between mb-1">
         <span class="bz-kpi-label">{{ 'siteOps.kpiPresent8h' | t }}</span>
-        <app-bz-icon name="user-check" [size]="14" style="color: #16A34A;"></app-bz-icon>
+        <span class="bz-kpi-icon-badge icon-emerald"><app-bz-icon name="user-check" [size]="15"></app-bz-icon></span>
       </div>
       <div class="bz-kpi-val text-success">{{ presentWorkersCount() }} <small>/ {{ workers().length }}</small></div>
       <div class="bz-kpi-foot">
@@ -102,38 +102,38 @@
       </div>
     </div>
 
-    <div class="bz-kpi-card">
+    <div class="bz-kpi-card kpi-half">
       <div class="bz-kpi-top flex-between mb-1">
         <span class="bz-kpi-label">{{ 'siteOps.kpiHalfDay4h' | t }}</span>
-        <app-bz-icon name="clock" [size]="14" style="color: #D97706;"></app-bz-icon>
+        <span class="bz-kpi-icon-badge icon-amber"><app-bz-icon name="clock" [size]="15"></app-bz-icon></span>
       </div>
       <div class="bz-kpi-val text-warning">{{ halfDayCount() }}</div>
       <div class="bz-kpi-foot">{{ 'siteOps.kpiHeadcountFoot' | t }}</div>
     </div>
 
-    <div class="bz-kpi-card">
+    <div class="bz-kpi-card kpi-absent">
       <div class="bz-kpi-top flex-between mb-1">
         <span class="bz-kpi-label">{{ 'siteOps.kpiAbsentLbl' | t }}</span>
-        <app-bz-icon name="user-x" [size]="14" style="color: #DC2626;"></app-bz-icon>
+        <span class="bz-kpi-icon-badge icon-rose"><app-bz-icon name="user-x" [size]="15"></app-bz-icon></span>
       </div>
       <div class="bz-kpi-val" [class.text-danger]="absentCount() > 0">{{ absentCount() }}</div>
       <div class="bz-kpi-foot">{{ 'siteOps.kpiAutoPurgeFoot' | t }}</div>
     </div>
 
-    <div class="bz-kpi-card">
+    <div class="bz-kpi-card kpi-hours">
       <div class="bz-kpi-top flex-between mb-1">
         <span class="bz-kpi-label">{{ 'siteOps.kpiManHoursLbl' | t }}</span>
-        <app-bz-icon name="clipboard" [size]="14" style="color: #64748B;"></app-bz-icon>
+        <span class="bz-kpi-icon-badge icon-sky"><app-bz-icon name="clipboard" [size]="15"></app-bz-icon></span>
       </div>
       <div class="bz-kpi-val">{{ totalManHours() }}h</div>
       <div class="bz-kpi-foot">{{ 'siteOps.totalLogsRecorded' | t: { count: allReports().length } }}</div>
     </div>
 
     @if (isPm()) {
-      <div class="bz-kpi-card bz-kpi-commercial">
+      <div class="bz-kpi-card bz-kpi-commercial kpi-wages">
         <div class="bz-kpi-top flex-between mb-1">
           <span class="bz-kpi-label">{{ 'siteOps.kpiDayWages' | t }}</span>
-          <app-bz-icon name="wallet" [size]="14" style="color: #2563EB;"></app-bz-icon>
+          <span class="bz-kpi-icon-badge icon-blue"><app-bz-icon name="wallet" [size]="15"></app-bz-icon></span>
         </div>
         <div class="bz-kpi-val text-primary">{{ formatMoney(estDayWagesLkr()) }}</div>
         <div class="bz-kpi-foot">{{ 'siteOps.accruedPayrollFoot' | t }}</div>
@@ -146,9 +146,12 @@
     <!-- LEFT COLUMN: Project Registered Workers Roster (PM Managed) -->
     <section class="bz-card bz-workforce-col" aria-labelledby="muster-roll-heading">
       <div class="bz-col-header mb-2">
-        <div>
-          <h3 id="muster-roll-heading" class="bz-col-title">{{ 'siteOps.rosterHeading' | t: { count: workers().length } }}</h3>
-          <p class="bz-col-sub">{{ 'siteOps.rosterSub' | t }}</p>
+        <div class="bz-col-title-wrap">
+          <span class="bz-panel-icon bz-panel-icon--navy"><app-bz-icon name="users" [size]="16"></app-bz-icon></span>
+          <div>
+            <h3 id="muster-roll-heading" class="bz-col-title">{{ 'siteOps.rosterHeading' | t: { count: workers().length } }}</h3>
+            <p class="bz-col-sub">{{ 'siteOps.rosterSub' | t }}</p>
+          </div>
         </div>
         @if (isPm()) {
           <div class="bz-col-actions">
@@ -237,9 +240,10 @@
 
       @if (workers().length > 0) {
         <div class="bz-roster-search mb-1">
+          <span class="bz-search-icon"><app-bz-icon name="search" [size]="14"></app-bz-icon></span>
           <input
             type="search"
-            class="bz-input bz-input-sm"
+            class="bz-input bz-input-sm bz-search-input"
             [placeholder]="'siteOps.rosterSearchPlaceholder' | t"
             [ngModel]="rosterSearchQuery()"
             (ngModelChange)="rosterSearchQuery.set($event)"
@@ -326,12 +330,15 @@
       <!-- PANEL 1: Task-Wise Crew Execution & Attendance for Selected Date -->
       <section class="bz-card bz-reports-review-col" aria-labelledby="task-attendance-heading">
         <div class="bz-col-header">
-          <div>
-            <div class="bz-badge-row mb-1">
-              <span class="bz-tag-pill">{{ 'siteOps.taskAttendancePill' | t }}</span>
+          <div class="bz-col-title-wrap">
+            <span class="bz-panel-icon bz-panel-icon--emerald"><app-bz-icon name="clipboard" [size]="16"></app-bz-icon></span>
+            <div>
+              <div class="bz-badge-row mb-1">
+                <span class="bz-tag-pill">{{ 'siteOps.taskAttendancePill' | t }}</span>
+              </div>
+              <h3 id="task-attendance-heading" class="bz-col-title">{{ 'siteOps.taskAttendanceHeading' | t: { date: selectedDate() } }}</h3>
+              <p class="bz-col-sub">{{ 'siteOps.taskAttendanceSub' | t: { date: selectedDate() } }}</p>
             </div>
-            <h3 id="task-attendance-heading" class="bz-col-title">{{ 'siteOps.taskAttendanceHeading' | t: { date: selectedDate() } }}</h3>
-            <p class="bz-col-sub">{{ 'siteOps.taskAttendanceSub' | t: { date: selectedDate() } }}</p>
           </div>
           <div class="bz-col-actions">
             <button
@@ -348,33 +355,42 @@
         </div>
 
         <!-- Task & Stage Attribution Bar -->
-        <div class="bz-task-filter-bar">
-          @if (projectMilestones().length > 0) {
-            <select
-              class="bz-select bz-select-sm"
-              [ngModel]="selectedStageId()"
-              (ngModelChange)="selectedStageId.set($event)"
-              aria-label="Attendance work stage"
-            >
-              <option value="auto">{{ 'supAtt.stageAuto' | t }}</option>
-              @for (ms of projectMilestones(); track ms.id) {
-                <option [value]="ms.id">{{ ms.title }}</option>
-              }
-            </select>
-          }
-
-          <select
-            id="siteops-task-select"
-            class="bz-select bz-select-sm"
-            [ngModel]="selectedTaskId()"
-            (ngModelChange)="selectedTaskId.set($event)"
-            [attr.aria-label]="'siteOps.selectTaskLbl' | t"
-          >
-            <option value="">{{ 'siteOps.allTasksOpt' | t }}</option>
-            @for (t of projectTasks(); track t.id) {
-              <option [value]="t.id">{{ t.title }}{{ t.assigneeName ? ' — ' + t.assigneeName : '' }}</option>
+        <div class="bz-attribution-toolbar">
+          <div class="bz-task-filter-bar">
+            @if (projectMilestones().length > 0) {
+              <div class="bz-filter-field">
+                <label class="bz-filter-field-lbl" for="siteops-stage-select">Work Stage</label>
+                <select
+                  id="siteops-stage-select"
+                  class="bz-select bz-select-sm"
+                  [ngModel]="selectedStageId()"
+                  (ngModelChange)="selectedStageId.set($event)"
+                  aria-label="Attendance work stage"
+                >
+                  <option value="auto">{{ 'supAtt.stageAuto' | t }}</option>
+                  @for (ms of projectMilestones(); track ms.id) {
+                    <option [value]="ms.id">{{ ms.title }}</option>
+                  }
+                </select>
+              </div>
             }
-          </select>
+
+            <div class="bz-filter-field">
+              <label class="bz-filter-field-lbl" for="siteops-task-select">Work Package / Task</label>
+              <select
+                id="siteops-task-select"
+                class="bz-select bz-select-sm"
+                [ngModel]="selectedTaskId()"
+                (ngModelChange)="selectedTaskId.set($event)"
+                [attr.aria-label]="'siteOps.selectTaskLbl' | t"
+              >
+                <option value="">{{ 'siteOps.allTasksOpt' | t }}</option>
+                @for (t of projectTasks(); track t.id) {
+                  <option [value]="t.id">{{ t.title }}{{ t.assigneeName ? ' — ' + t.assigneeName : '' }}</option>
+                }
+              </select>
+            </div>
+          </div>
         </div>
 
         @if (selectedTask(); as activeTask) {
@@ -553,7 +569,7 @@
                           <div class="btn-group-segmented">
                             <button
                               type="button"
-                              class="seg-btn"
+                              class="seg-btn seg-present"
                               [class.active]="rec.status === 'Present'"
                               [disabled]="isDayLocked() || !!rec.isPayrollSettled"
                               (click)="markAttendance(rec.workerId, 'Present')"
@@ -562,7 +578,7 @@
                             </button>
                             <button
                               type="button"
-                              class="seg-btn"
+                              class="seg-btn seg-half"
                               [class.active]="rec.status === 'HalfDay'"
                               [disabled]="isDayLocked() || !!rec.isPayrollSettled"
                               (click)="markAttendance(rec.workerId, 'HalfDay')"
@@ -571,7 +587,7 @@
                             </button>
                             <button
                               type="button"
-                              class="seg-btn"
+                              class="seg-btn seg-absent"
                               [class.active]="rec.status === 'Absent'"
                               [disabled]="isDayLocked() || !!rec.isPayrollSettled"
                               (click)="markAttendance(rec.workerId, 'Absent')"
@@ -640,9 +656,9 @@
                     </div>
                     <div class="worker-actions">
                       <div class="btn-group-segmented">
-                        <button type="button" class="seg-btn" (click)="markAttendance(uw.id, 'Present')">{{ 'siteOps.present8h' | t }}</button>
-                        <button type="button" class="seg-btn" (click)="markAttendance(uw.id, 'HalfDay')">{{ 'siteOps.halfDay4h' | t }}</button>
-                        <button type="button" class="seg-btn" (click)="markAttendance(uw.id, 'Absent')">{{ 'siteOps.absent' | t }}</button>
+                        <button type="button" class="seg-btn seg-present" (click)="markAttendance(uw.id, 'Present')">{{ 'siteOps.present8h' | t }}</button>
+                        <button type="button" class="seg-btn seg-half" (click)="markAttendance(uw.id, 'HalfDay')">{{ 'siteOps.halfDay4h' | t }}</button>
+                        <button type="button" class="seg-btn seg-absent" (click)="markAttendance(uw.id, 'Absent')">{{ 'siteOps.absent' | t }}</button>
                       </div>
                     </div>
                   </div>

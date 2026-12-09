@@ -36,6 +36,13 @@ export type TaskStatus =
   | 'FlaggedIssue'
   | 'ReinspectionRequired';
 
+export interface TaskEvidenceDocument {
+  url: string;
+  fileName: string;
+  mimeType: string;
+  fileAssetId?: string | null;
+}
+
 export interface TaskEvidenceHistoryEvent {
   id: string;
   taskId: string;
@@ -46,6 +53,7 @@ export interface TaskEvidenceHistoryEvent {
   timestamp: string;
   notes?: string;
   photoUrls: string[];
+  documents?: TaskEvidenceDocument[];
 }
 
 export type TaskPmReviewStatus =
@@ -76,6 +84,7 @@ export interface ProjectTask {
   dueDate: string;
   evidencePhotos?: string[];
   photoUrls?: string[];
+  evidenceDocuments?: TaskEvidenceDocument[];
   instructionText?: string;
   supervisorCompletionNotes?: string;
   ownerIssueNote?: string;

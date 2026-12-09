@@ -56,6 +56,9 @@ export interface ClaimRemittance {
   dateSent: string;
   slipUrl?: string;
   slipFileName?: string;
+  slipFileAssetId?: string;
+  receiptFileName?: string;
+  receiptMimeType?: string;
   contractorAcknowledged: boolean;
   amountAcknowledgedLkr: number | null;
   acknowledgedAt: string | null;

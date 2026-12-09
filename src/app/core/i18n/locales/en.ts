@@ -127,10 +127,10 @@ export const EN_TRANSLATIONS = {
     openFullNotifications: 'Open Full Notifications Center →',
   },
   settings: {
-    bannerKicker: 'Workspace Preferences & Compliance',
-    bannerTitle: 'Account Settings, Language & Policies',
+    bannerKicker: 'Workspace Preferences & Security',
+    bannerTitle: 'Account Settings & Language',
     bannerSubtitle:
-      'Configure interface language, inspect session security credentials, and review platform governance policies.',
+      'Configure interface language, manage account credentials, and review session security.',
     accountSummaryHeading: 'Account Summary',
     activeStaffBadge: 'Active Staff',
     roleContractorPm: 'Contractor Project Manager',

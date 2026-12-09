@@ -4,7 +4,7 @@
  */
 
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, OnDestroy, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateTime } from '../../../../core/formatters';
@@ -14,7 +14,6 @@ import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import {
   ChatChannel,
   ChatMessage,
-  ChatReadLang,
 } from '../../../../shared/models/communication.model';
 import { CommunicationService } from '../../../../shared/services/communication.service';
 
@@ -25,10 +24,11 @@ import { CommunicationService } from '../../../../shared/services/communication.
   templateUrl: './project-chat-drawer.html',
   styleUrls: ['./project-chat-drawer.scss'],
 })
-export class ProjectChatDrawerComponent {
+export class ProjectChatDrawerComponent implements OnDestroy {
   public readonly comms = inject(CommunicationService);
   public readonly auth = inject(AuthContextService);
   private readonly i18n = inject(I18nService);
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
 
   // Inputs
   public readonly projectId = input.required<string>();
@@ -41,13 +41,38 @@ export class ProjectChatDrawerComponent {
 
   // State Signals
   public readonly selectedChannel = signal<ChatChannel>('OwnerContractor');
-  public readonly readLang = signal<ChatReadLang>('Original');
   public readonly draftText = signal<string>('');
   public readonly errorMessage = signal<string>('');
-  public readonly isRecordingVoice = signal<boolean>(false);
   public readonly isSending = signal<boolean>(false);
+  public readonly activeError = computed(
+    () => this.errorMessage() || this.comms.lastChatError?.() || '',
+  );
 
-  public readonly readLangs: ChatReadLang[] = ['Original', 'EN', 'தமிழ்', 'සිංහල'];
+  constructor() {
+    effect(() => {
+      const open = this.isOpen();
+      const pid = this.projectId();
+      this.clearPollTimer();
+      if (open && pid) {
+        this.comms.loadProjectChat?.(pid);
+        this.pollTimer = setInterval(() => {
+          if (typeof document !== 'undefined' && document.hidden) return;
+          this.comms.loadProjectChat?.(pid);
+        }, 5000);
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.clearPollTimer();
+  }
+
+  private clearPollTimer(): void {
+    if (this.pollTimer !== null) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  }
 
   // Role computed
   public readonly isPm = computed(() => this.auth.isPM());
@@ -74,53 +99,17 @@ export class ProjectChatDrawerComponent {
       return;
     }
     this.selectedChannel.set(channel);
-    this.errorMessage.set('');
-  }
-
-  public setReadLang(lang: ChatReadLang): void {
-    this.readLang.set(lang);
-    if (lang === 'Original') return;
-    const pid = this.projectId();
-    for (const msg of this.messages()) {
-      this.comms.translateMessageWithAi?.(pid, msg, lang);
-    }
+    this.dismissError();
   }
 
   public onClose(): void {
-    this.errorMessage.set('');
+    this.dismissError();
     this.closeDrawer.emit();
   }
 
-  public toggleVoice(): void {
-    const nextState = !this.isRecordingVoice();
-    this.isRecordingVoice.set(nextState);
-
-    if (!nextState) {
-      // Stopped voice recording - populate sample transcription if empty
-      if (!this.draftText().trim()) {
-        const sampleVoice =
-          this.activeChannel() === 'OwnerContractor'
-            ? 'Ground floor columns reinforcement inspection passed by structural consultant.'
-            : 'Muster completed with 18 workers. Ready-mix truck arrives at 14:00.';
-        this.draftText.set(sampleVoice);
-      }
-    }
-  }
-
-  public formalizeDraft(): void {
-    const text = this.draftText().trim();
-    if (!text) {
-      this.errorMessage.set(this.i18n.t('workspace.errFormalizeEmpty'));
-      return;
-    }
-
+  public dismissError(): void {
     this.errorMessage.set('');
-    const formalized = this.comms.formalizeDraft(text, this.activeChannel());
-    // Invariant: Human review required; does NOT auto-send
-    this.draftText.set(formalized);
-    this.comms.formalizeDraftWithAi?.(this.projectId(), text, this.activeChannel(), (aiFormalized) => {
-      this.draftText.set(aiFormalized);
-    });
+    this.comms.lastChatError?.set(null);
   }
 
   public onKeydown(event: KeyboardEvent): void {
@@ -153,10 +142,6 @@ export class ProjectChatDrawerComponent {
     } else {
       this.errorMessage.set(result.error || this.i18n.t('workspace.errSendFailed'));
     }
-  }
-
-  public getTranslation(msg: ChatMessage): string {
-    return this.comms.translateMessage(msg, this.readLang());
   }
 
   public formatTime(iso: string): string {

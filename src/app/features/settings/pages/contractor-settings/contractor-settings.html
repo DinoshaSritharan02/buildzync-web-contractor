@@ -63,24 +63,11 @@
           </select>
           <span class="bz-hint">{{ i18n.t('settings.preferredLanguageHint') }}</span>
         </div>
-
-        <!-- Session Security Notice -->
-        <div class="session-security-card">
-          <div class="security-header">
-            <div class="security-icon">
-              <app-bz-icon name="lock" [size]="16" />
-            </div>
-            <div>
-              <strong class="security-title">{{ i18n.t('settings.sessionSecurityTitle') }}</strong>
-              <div class="text-xs text-muted">{{ i18n.t('settings.tokenVersionLabel') }} <strong>v{{ tokenVersion() }}</strong></div>
-            </div>
-          </div>
-          <p class="security-note text-xs">
-            {{ i18n.t('settings.sessionSecurityNote') }}
-          </p>
-        </div>
       </section>
+    </div>
 
+    <!-- Right Column: Security & Account Management -->
+    <div class="settings-col">
       <!-- Account Security: Change Password -->
       <section class="bz-card mb-4" aria-labelledby="security-credentials-heading">
         <h2 id="security-credentials-heading" class="bz-card-title mb-3">
@@ -209,38 +196,6 @@
             </button>
           </div>
         }
-      </section>
-    </div>
-
-    <!-- Right Column: Governance Policies -->
-    <div class="settings-col">
-      <section class="bz-card" aria-labelledby="platform-policies-heading">
-        <h2 id="platform-policies-heading" class="bz-card-title mb-3">
-          <app-bz-icon name="shield" [size]="18" />
-          {{ i18n.t('settings.platformPoliciesHeading') }}
-        </h2>
-
-        <div class="policies-list">
-          @for (policy of policies(); track policy.id) {
-            <article class="policy-card">
-              <div class="policy-header flex-between mb-2">
-                <div class="policy-title-box">
-                  <strong class="policy-title">{{ policy.title }}</strong>
-                  <div class="policy-meta text-xs text-muted">
-                    {{ policy.docType }} &middot; {{ policy.version }} &middot; {{ i18n.t('settings.effectivePrefix') }} {{ policy.effectiveDate }}
-                  </div>
-                </div>
-                <span class="bz-badge bz-badge--info">{{ policy.version }}</span>
-              </div>
-              <p class="policy-summary text-xs mb-2">{{ policy.summary }}</p>
-              <ul class="policy-points text-xs">
-                @for (point of policy.keyPoints; track $index) {
-                  <li>{{ point }}</li>
-                }
-              </ul>
-            </article>
-          }
-        </div>
       </section>
     </div>
   </div>

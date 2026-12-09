@@ -47,17 +47,6 @@
   border-radius: 10px;
 }
 
-.vault-guarantee-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 18px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #f5f7ff 0%, #eef2ff 100%);
-  border: 1px solid #c7d2fe;
-  color: #1e1b4b;
-}
-
 .vault-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

@@ -14,6 +14,9 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
   let fixture: ComponentFixture<SupervisorProjectWorkspaceComponent>;
   let mockAuthService: {
     isSupervisor: ReturnType<typeof vi.fn>;
+    isPM: ReturnType<typeof vi.fn>;
+    isAuthenticated: ReturnType<typeof vi.fn>;
+    currentRole: ReturnType<typeof vi.fn>;
     hasProjectAccess: ReturnType<typeof vi.fn>;
     currentUser: ReturnType<typeof vi.fn>;
   };
@@ -21,6 +24,9 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
   const setupTestBed = async (projectId: string, hasAccess: boolean) => {
     mockAuthService = {
       isSupervisor: vi.fn().mockReturnValue(true),
+      isPM: vi.fn().mockReturnValue(false),
+      isAuthenticated: vi.fn().mockReturnValue(true),
+      currentRole: vi.fn().mockReturnValue(UserRole.SiteSupervisor),
       hasProjectAccess: vi.fn().mockImplementation((id: string) => hasAccess && id === projectId),
       currentUser: vi.fn().mockReturnValue({
         id: 'usr-sup-01',
@@ -122,7 +128,7 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       fixture.detectChanges();
       expect(component.showDirectivesDrawer()).toBe(true);
       expect(fixture.nativeElement.querySelector('.wbs-side-chat-drawer')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('.bz-voice-bridge-card')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('.bz-voice-bridge-card')).toBeNull();
       component.closeDirectivesDrawer();
       fixture.detectChanges();
       expect(component.showDirectivesDrawer()).toBe(false);
@@ -239,17 +245,19 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       expect(component.activeTab()).toBe('attendance');
     });
 
-    it('should support voice-to-chat conversion inside Site-to-PM Directives', () => {
+    it('should post a direct Site-to-PM message without AI voice bridge card', () => {
       component.setTab('chat');
       fixture.detectChanges();
 
-      component.voiceLang.set('EN');
-      component.voiceSpokenText.set('Columns C1-C4 poured cleanly, 10 crew active.');
-      component.applyTrilingualVoiceToChat();
+      const compiled = fixture.nativeElement as HTMLElement;
+      expect(compiled.querySelector('.bz-voice-bridge-card')).toBeNull();
+
+      component.newDirectiveText.set('Columns C1-C4 poured cleanly, 10 crew active.');
+      component.postDirectiveMessage();
       fixture.detectChanges();
 
-      expect(component.newDirectiveText()).toContain('Columns C1-C4 poured cleanly');
-      expect(component.lastParsedVoice()?.workSummary).toContain('Columns C1-C4');
+      expect(component.newDirectiveText()).toBe('');
+      expect(component.directives().some((m) => m.message.includes('Columns C1-C4'))).toBe(true);
     });
 
     it('should handle evidence submission and display feedback banner', () => {

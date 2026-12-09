@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -34,6 +34,15 @@ export class MaterialsPurchasingTabComponent implements OnInit {
   private readonly auth = inject(AuthContextService);
   private readonly i18n = inject(I18nService);
 
+  constructor() {
+    effect(() => {
+      const err = this.procurementService.lastError();
+      if (err) {
+        this.actionError.set(err);
+      }
+    });
+  }
+
   ngOnInit(): void {
     this.procurementService.loadProjectProcurement(this.projectId());
   }
@@ -49,22 +58,34 @@ export class MaterialsPurchasingTabComponent implements OnInit {
   readonly selectedReceiptForDispute = signal<MaterialReceipt | null>(null);
   readonly disputeResolutionText = signal<string>('');
   readonly targetReqForAction = signal<MaterialRequest | null>(null);
+  readonly targetPoForDisburse = signal<ExternalPurchaseOrder | null>(null);
   readonly rejectReqReason = signal<string>('');
 
   // Curate Owner Brand Options Modal State
   readonly brandTitle = signal<string>('');
+  readonly brandCategory = signal<string>('Finishes');
   readonly brandDesc = signal<string>('');
   readonly brandDueDate = signal<string>('');
   readonly brandOptions = signal<CreateBrandDecisionOptionDto[]>([]);
+  readonly brandCategoryOptions = [
+    'Tiles',
+    'Sanitaryware',
+    'Paint & Coatings',
+    'Hardware & Fittings',
+    'Electrical & Lighting',
+    'Doors & Windows',
+    'Flooring & Timber',
+    'Finishes',
+    'MaterialSpec',
+  ];
 
-  // Request Material Advance Modal State
-  readonly advanceAmountLkr = signal<number>(50000);
+  // Request Full Material Payment Modal State
+  readonly advanceAmountLkr = signal<number>(0);
   readonly advanceNotes = signal<string>('');
 
-  // Disburse PO Modal State
-  readonly disburseTargetPo = signal<ExternalPurchaseOrder | null>(null);
-  readonly disbursePayMode = signal<string>('BankTransfer');
-  readonly disbursePayRef = signal<string>('');
+  // Disburse Supplier PO Modal State
+  readonly disburseMode = signal<'BankTransfer' | 'Cheque' | 'Cash'>('BankTransfer');
+  readonly disburseRef = signal<string>('');
   readonly disburseNotes = signal<string>('');
 
   readonly actionError = signal<string | null>(null);
@@ -78,6 +99,7 @@ export class MaterialsPurchasingTabComponent implements OnInit {
   readonly poUnit = signal<string>('Units');
   readonly poQty = signal<number>(100);
   readonly poVendorId = signal<string>('ven-001');
+  readonly poCustomVendorName = signal<string>('');
   readonly poUnitPrice = signal<number>(2500);
   readonly poDeliveryDate = signal<string>(new Date().toISOString().slice(0, 10));
 
@@ -132,9 +154,21 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     this.purchaseOrders().reduce((sum, p) => sum + p.totalPoLkr, 0),
   );
 
-  readonly selectedVendor = computed(() =>
-    this.vendors().find((v) => v.id === this.poVendorId()),
-  );
+  readonly selectedVendor = computed(() => {
+    const vendorId = this.poVendorId();
+    if (vendorId === '__custom__') {
+      const customName = this.poCustomVendorName().trim();
+      if (!customName) return undefined;
+      return (
+        this.vendors().find((v) => v.name.trim().toLowerCase() === customName.toLowerCase()) ?? {
+          id: '__custom__',
+          name: customName,
+          specialty: 'Materials',
+        }
+      );
+    }
+    return this.vendors().find((v) => v.id === vendorId);
+  });
 
   readonly livePoTotalLkr = computed(() => {
     const q = Number(this.poQty()) || 0;
@@ -148,9 +182,47 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     this.actionSuccess.set(null);
   }
 
-  canIssuePoForReq(req: MaterialRequest): boolean {
-    if (!req.requiresOwnerSelection) return true;
+  isSelectionConfirmed(req: MaterialRequest): boolean {
     return req.selectionStatus === 'OwnerSelected' || req.selectionStatus === 'OwnerConfirmed';
+  }
+
+  isPaymentAcknowledged(req: MaterialRequest): boolean {
+    return req.advanceClaimStatus === 'PaidAcknowledged' || req.advanceClaimStatus === 'Paid';
+  }
+
+  canIssuePoForReq(req: MaterialRequest): boolean {
+    if (!req.requiresOwnerSelection) {
+      return Boolean(req.linkedClaimId) && this.isPaymentAcknowledged(req);
+    }
+    return this.isSelectionConfirmed(req) && (!req.linkedClaimId || this.isPaymentAcknowledged(req));
+  }
+
+  getPoBlockHintKey(
+    req: MaterialRequest,
+  ):
+    | 'materials.awaitingPaymentRequestLbl'
+    | 'materials.awaitingOwnerPayAndAckLbl'
+    | 'materials.awaitingOwnerBrandLbl'
+    | null {
+    if (!req.requiresOwnerSelection) {
+      if (!req.linkedClaimId) return 'materials.awaitingPaymentRequestLbl';
+      if (!this.isPaymentAcknowledged(req)) return 'materials.awaitingOwnerPayAndAckLbl';
+      return null;
+    }
+    if (req.linkedDecisionId && !this.isSelectionConfirmed(req)) {
+      return 'materials.awaitingOwnerBrandLbl';
+    }
+    if (req.linkedClaimId && !this.isPaymentAcknowledged(req)) {
+      return 'materials.awaitingOwnerPayAndAckLbl';
+    }
+    return null;
+  }
+
+  poHasUnresolvedDispute(po: ExternalPurchaseOrder): boolean {
+    return (
+      Boolean(po.hasUnresolvedDispute) ||
+      this.receipts().some((r) => r.poId === po.id && Boolean(r.pmDisputed))
+    );
   }
 
   openPoDrawer(req?: MaterialRequest): void {
@@ -158,7 +230,8 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     this.actionSuccess.set(null);
     if (req) {
       if (!this.canIssuePoForReq(req)) {
-        this.actionError.set(this.i18n.t('materials.errOwnerSelectionPending'));
+        const hintKey = this.getPoBlockHintKey(req) ?? 'materials.errOwnerSelectionPending';
+        this.actionError.set(this.i18n.t(hintKey));
         return;
       }
       this.poTargetReqId.set(req.id);
@@ -179,12 +252,27 @@ export class MaterialsPurchasingTabComponent implements OnInit {
       this.poUnit.set('Units');
       this.poQty.set(50);
     }
+    this.poCustomVendorName.set('');
     const defaultVendor = this.vendors()[0];
     if (defaultVendor) {
       this.poVendorId.set(defaultVendor.id);
+    } else {
+      this.poVendorId.set('__custom__');
     }
     this.poDeliveryDate.set(new Date().toISOString().slice(0, 10));
     this.showPoDrawer.set(true);
+  }
+
+  useCustomVendorMode(): void {
+    this.poVendorId.set('__custom__');
+  }
+
+  useSavedVendorMode(): void {
+    const first = this.vendors()[0];
+    if (first) {
+      this.poVendorId.set(first.id);
+      this.poCustomVendorName.set('');
+    }
   }
 
   closePoDrawer(): void {
@@ -275,23 +363,26 @@ export class MaterialsPurchasingTabComponent implements OnInit {
   closeRejectReq(): void {
     this.showRejectReqModal.set(false);
     this.targetReqForAction.set(null);
+    this.actionError.set(null);
   }
 
   confirmRejectReq(): void {
     const req = this.targetReqForAction();
     if (!req) return;
-    const res = this.procurementService.reviewMaterialRequest(
+    this.actionError.set(null);
+    this.procurementService.reviewMaterialRequest(
       this.projectId(),
       req.id,
       'Reject',
       this.rejectReqReason(),
+      () => {
+        this.actionSuccess.set(this.i18n.t('materials.msgReqRejected', { name: req.materialName }));
+        this.closeRejectReq();
+      },
+      (errMsg) => {
+        this.actionError.set(errMsg || this.i18n.t('materials.errReqReject'));
+      },
     );
-    if (res.ok) {
-      this.actionSuccess.set(this.i18n.t('materials.msgReqRejected', { name: req.materialName }));
-      this.closeRejectReq();
-    } else {
-      this.actionError.set(res.error || this.i18n.t('materials.errReqReject'));
-    }
   }
 
   // --- Curate Owner Brand Options ---
@@ -299,6 +390,7 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     this.actionError.set(null);
     this.targetReqForAction.set(req);
     this.brandTitle.set(`${req.materialName} (${req.requestedQty} ${req.unit})`);
+    this.brandCategory.set(req.selectionCategory?.trim() || 'Finishes');
     this.brandDesc.set(
       req.specification ||
         'Select your preferred brand & specification. Any cost difference above contract baseline is tracked separately as an approved milestone variation.',
@@ -308,15 +400,19 @@ export class MaterialsPurchasingTabComponent implements OnInit {
       {
         optionName: 'Standard Contract Spec',
         brand: 'Standard Brand',
+        supplierName: '',
         unitCostImpactLkr: 0,
         description: 'Included in agreed milestone baseline budget',
+        imageUrl: '',
         isRecommended: true,
       },
       {
         optionName: 'Premium Upgrade Brand',
         brand: 'Premium Brand',
+        supplierName: '',
         unitCostImpactLkr: 15000,
         description: 'Upgraded finish / brand — adds transparent variation cost',
+        imageUrl: '',
         isRecommended: false,
       },
     ]);
@@ -332,7 +428,15 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     if (this.brandOptions().length >= 4) return;
     this.brandOptions.update((list) => [
       ...list,
-      { optionName: '', brand: '', unitCostImpactLkr: 0, description: '', isRecommended: false },
+      {
+        optionName: '',
+        brand: '',
+        supplierName: '',
+        unitCostImpactLkr: 0,
+        description: '',
+        imageUrl: '',
+        isRecommended: false,
+      },
     ]);
   }
 
@@ -347,7 +451,56 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     );
   }
 
+  toggleRecommendedOption(index: number): void {
+    this.brandOptions.update((list) =>
+      list.map((opt, i) => ({
+        ...opt,
+        isRecommended: i === index ? !opt.isRecommended : false,
+      })),
+    );
+  }
+
+  onBrandOptionPhotoSelected(index: number, ev: Event): void {
+    const inputEl = ev.target as HTMLInputElement;
+    const file = inputEl.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      this.actionError.set('Please select a PNG, JPG, or WEBP sample photo.');
+      inputEl.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.actionError.set('Sample photo must be smaller than 5 MB.');
+      inputEl.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      if (dataUrl) {
+        this.updateBrandOption(index, { imageUrl: dataUrl });
+      }
+    };
+    reader.readAsDataURL(file);
+    inputEl.value = '';
+  }
+
+  removeBrandOptionPhoto(index: number): void {
+    this.updateBrandOption(index, { imageUrl: '' });
+  }
+
+  isBrandPublishValid(): boolean {
+    if (!this.brandTitle().trim()) return false;
+    const opts = this.brandOptions();
+    if (opts.length < 2) return false;
+    return opts.every((o) => Boolean(o.brand.trim()) && Boolean(o.optionName.trim()));
+  }
+
   confirmPublishBrandDecision(): void {
+    if (!this.isBrandPublishValid()) {
+      this.actionError.set('Enter Selection Title, Brand Name, and Spec / Option Name for every option.');
+      return;
+    }
     const req = this.targetReqForAction();
     this.procurementService.createOwnerBrandDecision(
       {
@@ -356,7 +509,7 @@ export class MaterialsPurchasingTabComponent implements OnInit {
         milestoneId: req?.milestoneId,
         title: this.brandTitle(),
         description: this.brandDesc(),
-        category: 'MaterialSpec',
+        category: this.brandCategory() || 'Finishes',
         dueDate: this.brandDueDate(),
         options: this.brandOptions(),
       },
@@ -373,8 +526,18 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     );
   }
 
+  linkedReqForDecision(decision: OwnerBrandDecision): MaterialRequest | undefined {
+    return this.matRequests().find((r) => r.linkedDecisionId === decision.id);
+  }
+
+  openFullPaymentFromDecision(decision: OwnerBrandDecision): void {
+    const linkedReq = this.linkedReqForDecision(decision);
+    if (!linkedReq) return;
+    this.openAdvanceModal(linkedReq);
+  }
+
   issuePoFromDecision(decision: OwnerBrandDecision): void {
-    const linkedReq = this.matRequests().find((r) => r.linkedDecisionId === decision.id);
+    const linkedReq = this.linkedReqForDecision(decision);
     this.activeFilter.set('pos');
     if (linkedReq) {
       this.openPoDrawer(linkedReq);
@@ -386,11 +549,12 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     }
   }
 
-  // --- Request Material Advance ---
+  // --- Request Full Material Payment ---
   openAdvanceModal(req: MaterialRequest): void {
     this.actionError.set(null);
     this.targetReqForAction.set(req);
-    this.advanceAmountLkr.set(50000);
+    const linkedPo = this.purchaseOrders().find((p) => p.materialRequestId === req.id);
+    this.advanceAmountLkr.set(linkedPo && linkedPo.totalPoLkr > 0 ? linkedPo.totalPoLkr : 0);
     this.advanceNotes.set('');
     this.showAdvanceModal.set(true);
   }
@@ -407,7 +571,7 @@ export class MaterialsPurchasingTabComponent implements OnInit {
       this.projectId(),
       req.id,
       this.advanceAmountLkr(),
-      `Material Advance: ${req.materialName}`,
+      `Material Full Payment: ${req.materialName}`,
       this.advanceNotes(),
       () => {
         this.actionSuccess.set(
@@ -424,45 +588,48 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     );
   }
 
-  // --- Vendor PO Disbursement ---
+  // --- Record Supplier PO Payment (Disburse & Post Expense) ---
   openDisburseModal(po: ExternalPurchaseOrder): void {
     this.actionError.set(null);
-    this.disburseTargetPo.set(po);
-    this.disbursePayMode.set('BankTransfer');
-    this.disbursePayRef.set(po.poNumber);
+    this.targetPoForDisburse.set(po);
+    this.disburseMode.set('BankTransfer');
+    this.disburseRef.set('');
     this.disburseNotes.set('');
     this.showDisburseModal.set(true);
   }
 
   closeDisburseModal(): void {
     this.showDisburseModal.set(false);
-    this.disburseTargetPo.set(null);
+    this.targetPoForDisburse.set(null);
   }
 
   confirmDisbursePo(): void {
-    const po = this.disburseTargetPo();
+    const po = this.targetPoForDisburse();
     if (!po) return;
-    this.procurementService.disbursePurchaseOrder(
+    const res = this.procurementService.disbursePurchaseOrder(
       this.projectId(),
       po.id,
       {
-        paymentMode: this.disbursePayMode(),
-        paymentRef: this.disbursePayRef(),
-        notes: this.disburseNotes(),
+        paymentMode: this.disburseMode(),
+        paymentRef: this.disburseRef().trim() || undefined,
+        notes: this.disburseNotes().trim() || undefined,
       },
-      (exp) => {
+      () => {
         this.actionSuccess.set(
           this.i18n.t('materials.msgPoDisbursed', {
             po: po.poNumber,
-            amount: this.formatMoney(exp.amountLkr),
+            amount: this.formatMoney(po.totalPoLkr),
           }),
         );
         this.closeDisburseModal();
       },
-      (err) => {
+      (err: string) => {
         this.actionError.set(err);
       },
     );
+    if (!res.ok && res.error) {
+      this.actionError.set(res.error);
+    }
   }
 
   formatMoney(amount: number): string {

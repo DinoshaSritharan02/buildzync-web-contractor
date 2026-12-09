@@ -152,69 +152,33 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
     expect(component.showRectificationModal()).toBe(false);
   });
 
-  it('should run AI visual pre-check once, hide re-run button, and preserve saved assessment', () => {
-    const task = component.tasks().find((t) => t.id === 'task-002') ?? component.tasks()[0];
-    const taskId = task.id;
-    expect(component.aiAssessments()[taskId]).toBeUndefined();
-
-    component.openInspectModal(task);
-    fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.ai-precheck-section .ai-btn')).toBeTruthy();
-
-    component.runAiVisualCheck(taskId);
-    fixture.detectChanges();
-
-    const assessment = component.aiAssessments()[taskId];
-    expect(assessment).toBeDefined();
-    expect(assessment.readinessScore).toBe(88);
-    expect(assessment.checks.length).toBe(4);
-    expect(assessment.disclaimer).toContain('Advisory AI Visual Pre-Check');
-    expect(el.querySelector('.ai-precheck-section .ai-btn')).toBeNull();
-    expect(el.querySelector('.ai-precheck-section .ai-locked-pill')?.textContent).toContain('Analysis Saved');
-
-    // Re-running again is a no-op and does not mutate or trigger another call
-    const projectsService = TestBed.inject(ContractorProjectsService);
-    const spy = vi.spyOn(projectsService, 'runMilestoneVisualPrecheck');
-    component.runAiVisualCheck(taskId);
-    expect(spy).not.toHaveBeenCalled();
-
-    // Closing and reopening modal preserves the exact saved assessment without re-run button
-    component.closeInspectModal();
-    fixture.detectChanges();
-    component.openInspectModal(task);
-    fixture.detectChanges();
-    expect(el.querySelector('.ai-precheck-section .ai-results-card')).toBeTruthy();
-    expect(el.querySelector('.ai-precheck-section .ai-btn')).toBeNull();
-  });
-
-  it('should hydrate persisted task aiVisualCheck from backend on load and lock re-analysis', () => {
-    const persistedTask = {
+  it('should render evidence photos and supporting documents in inspect modal without AI visual analyzer section', () => {
+    const docTask = {
       ...component.currentMilestoneTasks()[0],
-      id: 'task-persisted-ai',
-      aiVisualCheck: {
-        jobId: 'job_saved',
-        outputId: 'out_saved',
-        readinessScore: 75,
-        summary: 'Saved photographic pre-check',
-        stageContextAlignment: 'Roof Full Work — Column Rebur',
-        checkItems: [
-          { category: 'Column / Beam Reinforcement Tying', observation: 'Bars bound tightly', passed: true },
-        ],
-        disclaimer: 'Visual photo aid only.',
-      },
+      id: 'task-with-docs',
+      evidencePhotos: ['https://cdn.buildzync.test/site-photo.jpg'],
+      evidenceDocuments: [
+        {
+          url: '/v1/files/ast_doc_001/download-url',
+          fileName: 'concrete-cube-test.pdf',
+          mimeType: 'application/pdf',
+          fileAssetId: 'ast_doc_001',
+        },
+      ],
     };
-    TestBed.inject(ContractorProjectsService).tasks.update((list) => [...list, persistedTask]);
+    TestBed.inject(ContractorProjectsService).tasks.update((list) => [...list, docTask]);
     fixture.detectChanges();
 
-    expect(component.aiAssessments()['task-persisted-ai']?.readinessScore).toBe(75);
-    component.openInspectModal(persistedTask);
+    expect(component.formatEvidenceButtonLabel(docTask)).toBe('Photos (1) & Docs (1)');
+    expect(component.getDocExtensionBadge(docTask.evidenceDocuments![0])).toBe('PDF');
+
+    component.openInspectModal(docTask);
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.ai-precheck-section .ai-btn')).toBeNull();
-    expect(el.querySelector('.ai-precheck-section .ai-locked-pill')).toBeTruthy();
-    expect(el.querySelector('.ai-precheck-section')?.textContent).toContain('75% Readiness');
+    expect(el.querySelector('.ai-precheck-section')).toBeNull();
+    expect(el.querySelector('.inspect-docs-section')?.textContent).toContain('concrete-cube-test.pdf');
+    expect(el.querySelector('.inspect-hero-img')?.getAttribute('src')).toBe('https://cdn.buildzync.test/site-photo.jpg');
   });
 
   it('should open and close the photo lightbox modal', () => {
@@ -332,7 +296,7 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
     expect(component.currentMilestoneTasks().length).toBe(allCount);
   });
 
-  it('should render evidence photos and AI Visual Pre-Check inside the dedicated popup modal instead of inline on task cards', () => {
+  it('should render evidence photos inside the dedicated popup modal without inline photos or AI pre-check', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.task-review-card .ai-precheck-section')).toBeNull();
     expect(el.querySelector('.task-review-card .photos-grid')).toBeNull();
@@ -344,7 +308,7 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
     fixture.detectChanges();
 
     expect(component.activeInspectTask()?.id).toBe(taskWithPhotos!.id);
-    expect(el.querySelector('.bz-modal-card--wide .ai-precheck-section')).toBeTruthy();
+    expect(el.querySelector('.bz-modal-card--wide .ai-precheck-section')).toBeNull();
     expect(el.querySelector('.inspect-photo-stage')).toBeTruthy();
 
     component.closeInspectModal();

@@ -59,7 +59,7 @@ describe('ContractorSettingsComponent', () => {
   it('should create ContractorSettingsComponent and render banner title', () => {
     expect(component).toBeTruthy();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Account Settings, Language & Policies');
+    expect(el.textContent).toContain('Account Settings & Language');
   });
 
   it('should display account summary for ContractorPM', () => {
@@ -100,23 +100,23 @@ describe('ContractorSettingsComponent', () => {
     expect(component.localeSaveSuccess()).toContain('Sinhala');
   });
 
-  it('should display active security token version without exposing raw secrets', () => {
+  it('should not display Session Security Protected card or raw secrets', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Active Security Token Version: v1');
-    expect(el.textContent).toContain('Session Security Protected');
+    expect(el.textContent).not.toContain('Active Security Token Version');
+    expect(el.textContent).not.toContain('Session Security Protected');
     expect(el.textContent).not.toContain('eyJhbGciOi'); // No JWT secret
     expect(el.textContent).not.toContain('refreshToken:');
   });
 
-  it('should render the three approved governance policy sections', () => {
+  it('should not render Platform Policies & Governance Terms section', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(el.textContent).toContain('Data Retention & Audit Policy');
-    expect(el.textContent).toContain('Multi-Role Commercial Redaction Policy');
-    expect(el.textContent).toContain('Dual-Confirmation Commercial Rule');
-    expect(el.textContent).toContain('v2.4');
+    expect(el.textContent).not.toContain('Platform Policies & Governance Terms');
+    expect(el.textContent).not.toContain('Data Retention & Audit Policy');
+    expect(el.textContent).not.toContain('Multi-Role Commercial Redaction Policy');
+    expect(el.textContent).not.toContain('Dual-Confirmation Commercial Rule');
   });
 
   it('validates and submits password change and manual account deactivation', async () => {

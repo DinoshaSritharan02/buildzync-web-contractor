@@ -37,6 +37,7 @@ export class FinanceService {
   readonly serverBaselineContractLkr = signal<number | null>(null);
   readonly serverApprovedAddonsLkr = signal<number | null>(null);
   readonly serverOpenPosCommitmentLkr = signal<number | null>(null);
+  readonly serverOpenPosByMilestone = signal<Record<string, number>>({});
   readonly serverRetentionPct = signal<number | null>(null);
   readonly serverRetentionOutstandingLkr = signal<number | null>(null);
 
@@ -57,6 +58,7 @@ export class FinanceService {
       this.serverBaselineContractLkr.set(null);
       this.serverApprovedAddonsLkr.set(null);
       this.serverOpenPosCommitmentLkr.set(null);
+      this.serverOpenPosByMilestone.set({});
       this.serverRetentionPct.set(null);
       this.serverRetentionOutstandingLkr.set(null);
     }
@@ -68,6 +70,7 @@ export class FinanceService {
         baselineContractLkr?: number;
         approvedVariationsLkr?: number;
         openPosCommitmentLkr?: number;
+        openPosByMilestone?: Record<string, number>;
         retentionPct?: number;
         retentionOutstandingLkr?: number;
       }>(
@@ -90,6 +93,9 @@ export class FinanceService {
           }
           if (typeof res?.openPosCommitmentLkr === 'number') {
             this.serverOpenPosCommitmentLkr.set(res.openPosCommitmentLkr);
+          }
+          if (res?.openPosByMilestone && typeof res.openPosByMilestone === 'object') {
+            this.serverOpenPosByMilestone.set(res.openPosByMilestone);
           }
           if (typeof res?.retentionPct === 'number') {
             this.serverRetentionPct.set(res.retentionPct);
@@ -222,6 +228,27 @@ export class FinanceService {
 
   getTotalActualSpent(projectId: string): number {
     return this.getExpensesByProject(projectId).reduce((sum, e) => sum + e.amountLkr, 0);
+  }
+
+  /**
+   * Adjusts cached open PO commitment totals immediately when a PO is issued or disbursed
+   * so Finance KPIs and Stage cards stay synchronized without double-counting.
+   */
+  syncPoCommitmentDelta(projectId: string, milestoneId: string | undefined, deltaLkr: number): void {
+    if (!Number.isFinite(deltaLkr) || deltaLkr === 0) return;
+    if (this.loadedProjectId !== null && this.loadedProjectId !== projectId) return;
+
+    const currentTotal = this.serverOpenPosCommitmentLkr();
+    if (currentTotal !== null) {
+      this.serverOpenPosCommitmentLkr.set(Math.max(0, Math.round((currentTotal + deltaLkr) * 100) / 100));
+    }
+
+    if (milestoneId) {
+      this.serverOpenPosByMilestone.update((prev) => {
+        const nextVal = Math.max(0, Math.round(((prev[milestoneId] ?? 0) + deltaLkr) * 100) / 100);
+        return { ...prev, [milestoneId]: nextVal };
+      });
+    }
   }
 
   /**
@@ -673,9 +700,9 @@ export class FinanceService {
   formatClaimCategory(cat?: ClaimCategory): string {
     switch (cat) {
       case 'LabourDraw':
-        return 'Labour Draw';
+        return 'Labour Salary Claim';
       case 'MaterialAdvance':
-        return 'Material Advance';
+        return 'Material Full Payment';
       case 'MachineryExtra':
         return 'Machinery Extra';
       default:

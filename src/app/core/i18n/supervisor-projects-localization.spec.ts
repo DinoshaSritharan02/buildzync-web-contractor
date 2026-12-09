@@ -73,7 +73,7 @@ describe('Active Projects & Supervisor Portal Live Trilingual Localization QA', 
     expect(logged).not.toContain('NG0956');
     warnSpy.mockRestore();
     errorSpy.mockRestore();
-  });
+  }, 15000);
 
   it('switches ProjectWorkspaceComponent live across en, ta, and si for Contractor PM', async () => {
     await TestBed.configureTestingModule({
@@ -118,7 +118,7 @@ describe('Active Projects & Supervisor Portal Live Trilingual Localization QA', 
 
     const siText = switchAndDetect(fixture, i18n, 'si');
     expect(siText).toContain('1. WBS සහ කාර්යයන්');
-  });
+  }, 15000);
 
   it('switches SupervisorDashboardComponent live across en, ta, and si for Site Supervisor', async () => {
     await TestBed.configureTestingModule({

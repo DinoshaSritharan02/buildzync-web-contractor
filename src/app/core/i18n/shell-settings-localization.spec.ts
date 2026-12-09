@@ -40,17 +40,17 @@ describe('Settings & Shell Live Localization (en / ta / si)', () => {
     auth.setUser(TEST_CONTRACTOR_PM_USER);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Account Settings, Language & Policies');
+    expect(fixture.nativeElement.textContent).toContain('Account Settings & Language');
 
     fixture.componentInstance.changeLocale('ta');
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('கணக்கு அமைப்புகள், மொழி & கொள்கைகள்');
-    expect(fixture.nativeElement.textContent).toContain('தரவு தக்கவைப்பு & தணிக்கைக் கொள்கை');
+    expect(fixture.nativeElement.textContent).toContain('கணக்கு அமைப்புகள் & மொழி');
+    expect(fixture.nativeElement.textContent).toContain('கணக்கு சுருக்கம்');
 
     fixture.componentInstance.changeLocale('si');
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('ගිණුම් සැකසුම්, භාෂාව සහ ප්‍රතිපත්ති');
-    expect(fixture.nativeElement.textContent).toContain('දත්ත රඳවා ගැනීමේ සහ විගණන ප්‍රතිපත්තිය');
+    expect(fixture.nativeElement.textContent).toContain('ගිණුම් සැකසුම් සහ භාෂාව');
+    expect(fixture.nativeElement.textContent).toContain('ගිණුම් සාරාංශය');
   });
 
   it('switches ContractorShell live for both ContractorPM and SiteSupervisor roles', async () => {

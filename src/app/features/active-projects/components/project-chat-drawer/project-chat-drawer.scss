@@ -315,7 +315,7 @@
   .composer-actions-bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     margin-top: 8px;
     gap: 8px;
     flex-wrap: wrap;
