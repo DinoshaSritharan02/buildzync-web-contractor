@@ -14,6 +14,7 @@ export interface AuthUser {
   organisationId: string;
   organisationName?: string;
   assignedProjectIds: string[];
+  avatarUrl?: string | null;
 }
 
 export interface AuthSession {

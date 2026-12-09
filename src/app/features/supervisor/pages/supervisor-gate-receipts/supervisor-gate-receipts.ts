@@ -44,6 +44,7 @@ export interface GateDeliveryFormState {
 })
 export class SupervisorGateReceiptsComponent implements OnInit {
   readonly lockedProjectId = input<string | null>(null);
+  readonly lockedTaskId = input<string | null>(null);
 
   private readonly procurementService = inject(ProcurementService);
   private readonly projectsService = inject(ContractorProjectsService);
@@ -84,6 +85,7 @@ export class SupervisorGateReceiptsComponent implements OnInit {
   reqUnit = signal<string>('Bags');
   reqNeedByDate = signal<string>(new Date().toISOString().slice(0, 10));
   reqNotes = signal<string>('');
+  reqRequiresOwnerSelection = signal<boolean>(false);
 
   readonly currentUser = computed(() => this.auth.currentUser());
 
@@ -122,13 +124,20 @@ export class SupervisorGateReceiptsComponent implements OnInit {
 
   readonly matReqs = computed<MaterialRequest[]>(() => {
     const sf = this.effectiveSiteFilter();
+    const tid = this.lockedTaskId();
     const user = this.currentUser();
     const assignedIds = new Set(user?.assignedProjectIds || []);
 
     return this.procurementService
       .materialRequests()
       .filter((m) => assignedIds.has(m.projectId))
-      .filter((m) => sf === 'ALL' || m.projectId === sf);
+      .filter((m) => sf === 'ALL' || m.projectId === sf)
+      .filter((m) => !tid || !m.taskId || m.taskId === tid);
+  });
+
+  readonly activeLockedTask = computed<ProjectTask | null>(() => {
+    const tid = this.lockedTaskId();
+    return tid ? this.opsService.tasks().find((t) => t.id === tid) ?? null : null;
   });
 
   readonly tasksForReqProj = computed<ProjectTask[]>(() => {
@@ -159,11 +168,27 @@ export class SupervisorGateReceiptsComponent implements OnInit {
       if (pid && !this.lockedProjectId() && !siteQuery) {
         this.reqProjId.set(pid);
       }
-      if (pid) {
-        this.procurementService.loadProjectProcurement(pid);
-        this.opsService.loadProjectOperations(pid);
+      if (this.lockedProjectId() || (siteQuery && siteQuery !== 'ALL')) {
+        if (pid) {
+          this.procurementService.loadProjectProcurement(pid);
+          this.opsService.loadProjectOperations(pid);
+        }
+      } else {
+        for (const p of accessible) {
+          this.procurementService.loadProjectProcurement(p.id);
+          this.opsService.loadProjectOperations(p.id);
+        }
       }
     });
+  }
+
+  milestoneTitleForTask(projectId: string, milestoneId?: string): string {
+    if (!milestoneId) return '';
+    return (
+      this.projectsService
+        .getMilestonesForProject(projectId)
+        .find((m) => m.id === milestoneId)?.title || ''
+    );
   }
 
   projectTitle(projectId: string): string {
@@ -263,12 +288,13 @@ export class SupervisorGateReceiptsComponent implements OnInit {
 
     const res = this.procurementService.createMaterialRequest({
       projectId: projId,
-      taskId: this.reqTaskId() || undefined,
+      taskId: this.lockedTaskId() || this.reqTaskId() || undefined,
       materialName: this.reqMatName().trim(),
       specification: this.reqNotes().trim() || 'SLS Standard Construction Grade',
       unit: this.reqUnit().trim() || 'Units',
       requestedQty: Number(this.reqQty()),
       needByDate: this.reqNeedByDate(),
+      requiresOwnerSelection: this.reqRequiresOwnerSelection(),
     });
 
     if (res.ok && res.data) {
@@ -281,6 +307,7 @@ export class SupervisorGateReceiptsComponent implements OnInit {
       );
       this.reqMatName.set('');
       this.reqNotes.set('');
+      this.reqRequiresOwnerSelection.set(false);
     } else {
       this.errorMsg.set(res.error || this.i18n.t('supReceipts.errReqFailed'));
     }

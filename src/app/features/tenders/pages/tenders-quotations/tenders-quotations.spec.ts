@@ -543,5 +543,41 @@ describe('TendersQuotationsComponent (CON-SCR-012 / M2-09 & M2-10)', () => {
       const dangerBanner = compiled.querySelector('.bz-banner--danger');
       expect(dangerBanner?.textContent).toContain('Tender Closed — Not Selected');
     });
+    it('should automatically remove Accepted draft tender once submission deadline passes', () => {
+      const base = component.tendersService.allInvitations()[0];
+      const expiredDraftTender: ContractorTenderPackage = {
+        ...base,
+        id: 'inv_accepted_expired',
+        status: 'Accepted',
+        expiresAt: '2026-10-01T18:00:00Z',
+        awardClosesAt: '2026-10-15T18:00:00Z',
+      };
+      tendersService.hydrateForTesting([expiredDraftTender], 'inv_accepted_expired');
+      const purgedIds = tendersService.purgeExpiredTenders();
+      fixture.detectChanges();
+
+      expect(purgedIds).toContain('inv_accepted_expired');
+      expect(tendersService.allInvitations().some((t) => t.id === 'inv_accepted_expired')).toBe(false);
+      expect(component.displayedInvitations().some((t) => t.id === 'inv_accepted_expired')).toBe(false);
+      expect(component.selectedTender()).toBeNull();
+    });
+
+    it('should automatically remove QuoteSubmitted tender once award window lapses without agreement', () => {
+      const base = component.tendersService.allInvitations()[0];
+      const lapsedQuoteTender: ContractorTenderPackage = {
+        ...base,
+        id: 'inv_quote_lapsed',
+        status: 'QuoteSubmitted',
+        expiresAt: '2026-10-01T18:00:00Z',
+        awardClosesAt: '2026-10-15T18:00:00Z',
+      };
+      tendersService.hydrateForTesting([lapsedQuoteTender], 'inv_quote_lapsed');
+      const purgedIds = tendersService.purgeExpiredTenders();
+      fixture.detectChanges();
+
+      expect(purgedIds).toContain('inv_quote_lapsed');
+      expect(tendersService.allInvitations().some((t) => t.id === 'inv_quote_lapsed')).toBe(false);
+      expect(component.selectedTender()).toBeNull();
+    });
   });
 });

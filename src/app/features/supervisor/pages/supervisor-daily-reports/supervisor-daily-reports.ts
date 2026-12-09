@@ -53,12 +53,20 @@ export class SupervisorDailyReportsComponent implements OnInit {
   private readonly http = inject(HttpClient, { optional: true });
 
   public readonly lockedProjectId = input<string | null>(null);
+  public readonly lockedTaskId = input<string | null>(null);
+  public readonly hideMilestoneDetails = input<boolean>(false);
   public readonly isTranscribingVoice = signal<boolean>(false);
 
   // Form Model
   public readonly selectedProjId = signal<string>('');
   public readonly reportDate = signal<string>(new Date().toISOString().split('T')[0]);
   public readonly selectedTaskId = signal<string>('');
+  public readonly effectiveTaskId = computed<string>(() => this.lockedTaskId() || this.selectedTaskId() || '');
+  public readonly hideMilestones = computed<boolean>(() => this.hideMilestoneDetails() || !!this.lockedTaskId());
+  public readonly activeTaskObj = computed<ProjectTask | null>(() => {
+    const tid = this.effectiveTaskId();
+    return tid ? this.projectTasks().find((t) => t.id === tid) ?? null : null;
+  });
   public readonly constructionStage = signal<string>('Ground Floor Structure');
   public readonly workSummary = signal<string>('');
   public readonly quantitiesCompleted = signal<string>('');
@@ -284,7 +292,7 @@ export class SupervisorDailyReportsComponent implements OnInit {
     this.opsService.saveReportDraft(this.effectiveProjId(), this.reportDate(), {
       projectId: this.effectiveProjId(),
       reportDate: this.reportDate(),
-      taskId: this.selectedTaskId() || undefined,
+      taskId: this.effectiveTaskId() || undefined,
       constructionStage: this.constructionStage(),
       workSummary: this.workSummary(),
       quantitiesCompleted: this.quantitiesCompleted(),
@@ -314,12 +322,13 @@ export class SupervisorDailyReportsComponent implements OnInit {
     try {
       const supervisorName =
         this.authService.currentUser()?.fullName || 'Sunil Perera (Site Supervisor)';
-      const selectedTask = this.projectTasks().find((t) => t.id === this.selectedTaskId());
+      const taskId = this.effectiveTaskId();
+      const selectedTask = this.projectTasks().find((t) => t.id === taskId);
 
       this.opsService.submitDailyReport(this.effectiveProjId(), {
         projectId: this.effectiveProjId(),
         reportDate: this.reportDate(),
-        taskId: this.selectedTaskId() || undefined,
+        taskId: taskId || undefined,
         taskTitle: selectedTask?.title,
         constructionStage: this.constructionStage(),
         weather: this.weather(),

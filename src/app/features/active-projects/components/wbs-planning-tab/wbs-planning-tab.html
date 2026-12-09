@@ -1,45 +1,61 @@
 <div class="wbs-planning-container">
-  <!-- WBS Tab Subheader & Action Bar -->
-  <div class="wbs-top-bar flex-between mb-4">
-    <div>
-      <h2 class="wbs-title">{{ 'wbs.title' | t }}</h2>
-      <p class="wbs-subtitle text-sm text-muted">
-        {{ 'wbs.subtitle' | t }}
-      </p>
+  <!-- Clean Executive Top Bar -->
+  <header class="wbs-header-card wbs-top-bar">
+    <div class="wbs-header-main">
+      <div class="wbs-hero-icon" aria-hidden="true">
+        <app-bz-icon name="clipboard" [size]="18" />
+      </div>
+      <div>
+        <h2 class="wbs-title">{{ 'wbs.title' | t }}</h2>
+        <p class="wbs-subtitle">{{ 'wbs.subtitle' | t }}</p>
+      </div>
     </div>
 
-    <div class="top-actions flex-row" *ngIf="isPm()">
+    <div class="wbs-header-right">
+      <div class="wbs-overview-pills">
+        <span class="wbs-stat-pill"><strong>{{ milestones().length }}</strong> Milestones</span>
+        <span class="wbs-stat-pill"><strong>{{ totalTasksCount() }}</strong> Tasks</span>
+        <span class="wbs-stat-pill wbs-stat-pill--emerald" *ngIf="publishedTasksCount() > 0">
+          <strong>{{ publishedTasksCount() }}</strong> Published
+        </span>
+        <span class="wbs-stat-pill wbs-stat-pill--amber" *ngIf="pendingReviewCount() > 0">
+          <strong>{{ pendingReviewCount() }}</strong> Review
+        </span>
+      </div>
+
       <button
+        *ngIf="isPm()"
         type="button"
         class="bz-btn bz-btn-primary bz-btn-sm"
         (click)="showAddMilestone.set(!showAddMilestone())"
       >
-        <app-bz-icon name="clipboard" [size]="14" />
+        <app-bz-icon [name]="showAddMilestone() ? 'x' : 'plus'" [size]="14" />
         {{ showAddMilestone() ? ('wbs.cancel' | t) : ('wbs.addMilestoneBtn' | t) }}
       </button>
     </div>
+  </header>
+
+  <!-- Server Error Banner -->
+  <div class="bz-banner bz-banner--danger" *ngIf="projectsError() as wbsErr">
+    <app-bz-icon name="alert" [size]="16" />
+    <span class="text-xs">{{ wbsErr }}</span>
   </div>
 
-  <!-- Inline Milestone Creation Drawer / Form (PM Only) -->
-  <div class="inline-form-card mb-4" *ngIf="showAddMilestone()">
+  <!-- Create Milestone Inline Drawer -->
+  <section class="inline-form-card" *ngIf="showAddMilestone()">
     <div class="form-header flex-between mb-3">
       <strong class="form-title">{{ 'wbs.createMsHeading' | t }}</strong>
-      <button type="button" class="bz-btn-icon-close" (click)="showAddMilestone.set(false)">
+      <button type="button" class="bz-btn-icon-close" (click)="showAddMilestone.set(false)" aria-label="Close">
         <app-bz-icon name="x" [size]="16" />
       </button>
     </div>
-    <div class="form-grid bz-grid bz-grid-3 mb-3">
+    <div class="bz-grid bz-grid-3 mb-3">
       <div class="form-group">
-        <label class="form-label text-xs font-bold text-muted">{{ 'wbs.msTitleLbl' | t }}</label>
-        <input
-          type="text"
-          class="form-input"
-          [placeholder]="'wbs.msTitlePlaceholder' | t"
-          [(ngModel)]="newMsTitle"
-        />
+        <label class="form-label">{{ 'wbs.msTitleLbl' | t }}</label>
+        <input type="text" class="form-input" [placeholder]="'wbs.msTitlePlaceholder' | t" [(ngModel)]="newMsTitle" />
       </div>
       <div class="form-group">
-        <label class="form-label text-xs font-bold text-muted">{{ 'wbs.msPhaseLbl' | t }}</label>
+        <label class="form-label">{{ 'wbs.msPhaseLbl' | t }}</label>
         <select class="form-select" [(ngModel)]="newMsPhase">
           <option value="Substructure">{{ 'wbs.phaseSubstructure' | t }}</option>
           <option value="Superstructure">{{ 'wbs.phaseSuperstructure' | t }}</option>
@@ -49,147 +65,152 @@
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label text-xs font-bold text-muted">{{ 'wbs.targetDateLbl' | t }}</label>
+        <label class="form-label">{{ 'wbs.targetDateLbl' | t }}</label>
         <input type="date" class="form-input" [(ngModel)]="newMsDate" />
       </div>
     </div>
     <div class="flex-row gap-2 justify-end">
-      <button
-        type="button"
-        class="bz-btn bz-btn-primary bz-btn-sm"
-        [disabled]="!newMsTitle.trim()"
-        (click)="createMilestone()"
-      >
+      <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="showAddMilestone.set(false)">
+        {{ 'wbs.cancel' | t }}
+      </button>
+      <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" [disabled]="!newMsTitle.trim()" (click)="createMilestone()">
         {{ 'wbs.saveMilestoneBtn' | t }}
       </button>
     </div>
-  </div>
+  </section>
 
-  <!-- 2-Column Responsive Layout -->
+  <!-- Two-Column WBS Workspace -->
   <div class="wbs-workspace-layout">
-    <!-- Left Column: Milestone Baseline Timeline Explorer -->
+    <!-- Left Rail: Connected Vertical Milestone Timeline -->
     <aside class="milestones-sidebar">
       <div class="sidebar-header flex-between mb-3">
-        <span class="sidebar-title text-xs font-bold text-muted">{{ 'wbs.sidebarTitle' | t: { count: milestones().length } }}</span>
+        <span class="sidebar-title">{{ 'wbs.sidebarTitle' | t: { count: milestones().length } }}</span>
       </div>
 
       <div class="milestones-nav-stack">
-        <div
+        <button
+          type="button"
           class="milestone-nav-card"
           *ngFor="let ms of milestones()"
           [class.active]="ms.id === selectedMilestoneId()"
+          [class.is-done]="ms.status === 'QualityAccepted' || ms.status === 'Completed'"
           (click)="selectMilestone(ms.id)"
         >
-          <div class="ms-card-top flex-between mb-2">
-            <span class="ms-phase-tag">{{ 'wbs.phaseTag' | t: { idx: ms.orderIndex, phase: ms.phaseName || '' } }}</span>
-            <app-status-badge [status]="ms.status" />
+          <span class="timeline-node" aria-hidden="true">{{ ms.orderIndex }}</span>
+          <div class="ms-node-body">
+            <div class="ms-card-top flex-between">
+              <span class="ms-phase-tag">{{ 'wbs.phaseTag' | t: { idx: ms.orderIndex, phase: ms.phaseName || '' } }}</span>
+              <app-status-badge [status]="ms.status" />
+            </div>
+            <h4 class="ms-card-title">{{ ms.title }}</h4>
+            <div class="ms-progress-track">
+              <div class="ms-progress-fill" [style.width.%]="ms.percentComplete ?? 0"></div>
+            </div>
+            <div class="ms-card-meta flex-between">
+              <span>{{ 'wbs.targetShort' | t: { date: formatDate(ms.targetCompletionDate) } }}</span>
+              <span class="tasks-pill">{{ ms.percentComplete ?? 0 }}% &middot; {{ 'wbs.tasksCount' | t: { count: ms.tasks.length || 0 } }}</span>
+            </div>
           </div>
-
-          <h4 class="ms-card-title mb-2">{{ ms.title }}</h4>
-
-          <div class="ms-progress-bar-wrap mb-2">
-            <app-dual-progress-bar
-              [reported]="ms.percentComplete ?? 0"
-              [accepted]="getMilestoneAcceptedPct(ms)"
-            />
-          </div>
-
-          <div class="ms-card-meta flex-between text-xs text-muted">
-            <span>{{ 'wbs.targetShort' | t: { date: formatDate(ms.targetCompletionDate) } }}</span>
-            <span class="tasks-pill">{{ 'wbs.tasksCount' | t: { count: ms.tasks.length || 0 } }}</span>
-          </div>
-        </div>
+        </button>
       </div>
     </aside>
 
-    <!-- Right Column: Selected Milestone Task Management & Verification Grid -->
+    <!-- Right Canvas: Active Milestone Details & Work Packages -->
     <main class="milestone-tasks-content">
-      <!-- Active Milestone Summary Banner -->
-      <div class="active-ms-banner mb-4" *ngIf="selectedMilestone() as currentMs">
-        <div class="banner-top flex-between mb-2">
-          <div>
-            <span class="text-xs font-bold text-muted uppercase">{{ 'wbs.selectedPhaseLabel' | t: { idx: currentMs.orderIndex } }}</span>
+      <!-- Active Milestone Card -->
+      <section class="active-ms-banner" *ngIf="selectedMilestone() as currentMs">
+        <div class="banner-top">
+          <div class="banner-heading">
+            <div class="flex-row gap-2 mb-1">
+              <span class="ms-stage-eyebrow">{{ 'wbs.selectedPhaseLabel' | t: { idx: currentMs.orderIndex } }}</span>
+              <app-status-badge [status]="currentMs.status" />
+            </div>
             <h3 class="banner-title">{{ currentMs.title }}</h3>
+            <div class="banner-meta">
+              <span><strong>{{ 'wbs.metaPhase' | t }}</strong> {{ currentMs.phaseName }}</span>
+              <span class="dot-sep">&middot;</span>
+              <span><strong>{{ 'wbs.metaTargetDue' | t }}</strong> {{ formatDate(currentMs.targetCompletionDate) }}</span>
+              <span class="dot-sep">&middot;</span>
+              <span><strong>{{ 'wbs.metaOverallProgress' | t }}</strong> {{ currentMs.percentComplete ?? 0 }}%</span>
+            </div>
           </div>
-          <div class="banner-actions flex-row gap-2">
-            <app-status-badge [status]="currentMs.status" />
+
+          <div class="banner-actions">
             <button
               type="button"
-              class="wbs-chat-toggle-btn"
+              class="bz-btn bz-btn-secondary bz-btn-sm wbs-chat-toggle-btn"
               [class.is-open]="openMilestoneChat()"
               *ngIf="isPm()"
               (click)="toggleMilestoneChat()"
             >
               <app-bz-icon name="chat" [size]="14" />
-              <span>Milestone Chat ({{ getMilestoneChatMessages(currentMs).length }})</span>
+              <span>Milestone Chat</span>
+              @if (getMilestoneChatMessages(currentMs).length > 0) {
+                <span class="wbs-chat-count">{{ getMilestoneChatMessages(currentMs).length }}</span>
+              }
             </button>
             <button
               type="button"
               class="bz-btn bz-btn-secondary bz-btn-sm"
+              *ngIf="canEditMilestone(currentMs)"
+              (click)="editingMilestoneId() === currentMs.id ? cancelEditMilestone() : openEditMilestone(currentMs)"
+            >
+              <app-bz-icon name="edit" [size]="14" />
+              {{ editingMilestoneId() === currentMs.id ? ('wbs.cancel' | t) : 'Edit Milestone' }}
+            </button>
+            <button
+              type="button"
+              class="bz-btn bz-btn-navy bz-btn-sm"
               *ngIf="isPm()"
               (click)="showAddTask.set(!showAddTask())"
             >
-              <app-bz-icon name="clipboard" [size]="14" />
+              <app-bz-icon [name]="showAddTask() ? 'x' : 'plus'" [size]="14" />
               {{ showAddTask() ? ('wbs.cancel' | t) : ('wbs.addTaskBtn' | t) }}
             </button>
           </div>
         </div>
 
-        <div class="banner-meta flex-row gap-4 text-xs text-muted pt-2 border-top">
-          <span><strong>{{ 'wbs.metaPhase' | t }}</strong> {{ currentMs.phaseName }}</span>
-          <span><strong>{{ 'wbs.metaTargetDue' | t }}</strong> {{ formatDate(currentMs.targetCompletionDate) }}</span>
-          <span><strong>{{ 'wbs.metaOverallProgress' | t }}</strong> {{ currentMs.percentComplete ?? 0 }}%</span>
-        </div>
-
-        <!-- Inline Milestone Client Chat Box (PM Only - Synced with Owner Mobile App) -->
-        <div class="wbs-inline-chat mt-3" *ngIf="isPm() && openMilestoneChat()">
-          <div class="wbs-inline-chat__head">
-            <span class="flex-row gap-2 font-bold text-xs text-navy">
-              <app-bz-icon name="chat" [size]="14" />
-              Milestone Client Communication ({{ currentMs.title }})
-            </span>
-            <span class="text-xs text-muted">{{ getMilestoneChatMessages(currentMs).length }} message(s)</span>
+        <!-- Inline Edit Pending Milestone -->
+        <div class="inline-form-card mt-3" *ngIf="editingMilestoneId() === currentMs.id && canEditMilestone(currentMs)">
+          <div class="form-header flex-between mb-3">
+            <strong class="form-title">Edit Pending Milestone</strong>
+            <button type="button" class="bz-btn-icon-close" (click)="cancelEditMilestone()">
+              <app-bz-icon name="x" [size]="16" />
+            </button>
           </div>
-
-          <div class="wbs-inline-chat__feed" *ngIf="getMilestoneChatMessages(currentMs).length > 0">
-            <div
-              class="wbs-chat-msg"
-              *ngFor="let msg of getMilestoneChatMessages(currentMs)"
-              [class.is-owner]="msg.senderRole === 'ProjectOwner'"
-            >
-              <div class="flex-between text-xs mb-1" style="gap: 10px;">
-                <strong class="text-navy">{{ msg.senderName }} ({{ msg.senderRole }})</strong>
-                <span class="text-muted">{{ formatChatTime(msg.timestamp) }}</span>
-              </div>
-              <div class="text-xs">{{ msg.text }}</div>
+          <div class="bz-grid bz-grid-3 mb-3">
+            <div class="form-group">
+              <label class="form-label">{{ 'wbs.msTitleLbl' | t }}</label>
+              <input type="text" class="form-input" [(ngModel)]="editMsTitle" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">{{ 'wbs.msPhaseLbl' | t }}</label>
+              <select class="form-select" [(ngModel)]="editMsPhase">
+                <option value="Substructure">{{ 'wbs.phaseSubstructure' | t }}</option>
+                <option value="Superstructure">{{ 'wbs.phaseSuperstructure' | t }}</option>
+                <option value="Roofing">{{ 'wbs.phaseRoofing' | t }}</option>
+                <option value="Finishes">{{ 'wbs.phaseFinishes' | t }}</option>
+                <option value="External Works">{{ 'wbs.phaseExternal' | t }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">{{ 'wbs.targetDateLbl' | t }}</label>
+              <input type="date" class="form-input" [(ngModel)]="editMsDate" />
             </div>
           </div>
-          <div class="text-xs text-muted py-2" *ngIf="getMilestoneChatMessages(currentMs).length === 0">
-            No milestone messages yet. Send an update or clarification directly to the Project Owner.
-          </div>
-
-          <div class="wbs-inline-chat__compose">
-            <input
-              type="text"
-              class="form-input wbs-chat-input"
-              placeholder="Message Project Owner about this milestone..."
-              [(ngModel)]="milestoneChatDraft"
-              (keydown.enter)="sendMilestoneChatMessage(currentMs)"
-            />
-            <button
-              type="button"
-              class="bz-btn bz-btn-primary bz-btn-sm"
-              [disabled]="!milestoneChatDraft.trim()"
-              (click)="sendMilestoneChatMessage(currentMs)"
-            >
-              Send
+          <div class="flex-row gap-2 justify-end">
+            <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="cancelEditMilestone()">
+              {{ 'wbs.cancel' | t }}
+            </button>
+            <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" [disabled]="!editMsTitle.trim()" (click)="saveMilestoneEdit(currentMs)">
+              Save Milestone
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Inline Task Creation Drawer (PM Only) -->
-      <div class="inline-form-card mb-4" *ngIf="showAddTask()">
+      <!-- Assign Child Field Task Form -->
+      <section class="inline-form-card" *ngIf="showAddTask()">
         <div class="form-header flex-between mb-3">
           <strong class="form-title">{{ 'wbs.assignFieldTaskHeading' | t }}</strong>
           <button type="button" class="bz-btn-icon-close" (click)="showAddTask.set(false)">
@@ -197,183 +218,144 @@
           </button>
         </div>
 
-        <div class="form-grid bz-grid bz-grid-2 mb-3">
+        <div class="bz-grid bz-grid-2 mb-3">
           <div class="form-group">
-            <label class="form-label text-xs font-bold text-muted">{{ 'wbs.taskTitleLbl' | t }}</label>
-            <input
-              type="text"
-              class="form-input"
-              [placeholder]="'wbs.taskTitlePlaceholder' | t"
-              [(ngModel)]="newTaskTitle"
-            />
+            <label class="form-label">{{ 'wbs.taskTitleLbl' | t }}</label>
+            <input type="text" class="form-input" [placeholder]="'wbs.taskTitlePlaceholder' | t" [(ngModel)]="newTaskTitle" />
           </div>
           <div class="form-group">
-            <label class="form-label text-xs font-bold text-muted flex-row gap-1">
+            <label class="form-label flex-row gap-1">
               <app-bz-icon name="user" [size]="13" />
               <span>{{ 'wbs.assigneeLbl' | t }}</span>
             </label>
-            <div class="select-wrapper">
-              <select class="form-select bz-supervisor-select" [(ngModel)]="newTaskAssignee">
-                @for (sup of availableSupervisors(); track sup.id) {
-                  <option [value]="sup.id">{{ sup.name }}</option>
-                }
-              </select>
+            <select class="form-select bz-supervisor-select" [(ngModel)]="newTaskAssignee">
+              @for (sup of availableSupervisors(); track sup.id) {
+                <option [value]="sup.id">{{ sup.name }}</option>
+              }
+            </select>
+            <div class="text-xs text-muted mt-1" *ngIf="!hasInvitedSupervisors()">
+              No Site Supervisors invited yet.
+              <a routerLink="/contractor/staff" class="invite-link">Invite Site Supervisor &rarr;</a>
             </div>
-            @if (!hasInvitedSupervisors()) {
-              <div class="text-xs text-muted mt-1" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <span>No Site Supervisors invited yet.</span>
-                <a routerLink="/contractor/staff" style="color: var(--bz-orange, #EA580C); font-weight: 600; text-decoration: none;">
-                  Invite Site Supervisor &rarr;
-                </a>
-              </div>
-            }
           </div>
           <div class="form-group">
-            <label class="form-label text-xs font-bold text-muted">{{ 'wbs.scopeDescLbl' | t }}</label>
-            <input
-              type="text"
-              class="form-input"
-              [placeholder]="'wbs.scopeDescPlaceholder' | t"
-              [(ngModel)]="newTaskDesc"
-            />
+            <label class="form-label">{{ 'wbs.scopeDescLbl' | t }}</label>
+            <input type="text" class="form-input" [placeholder]="'wbs.scopeDescPlaceholder' | t" [(ngModel)]="newTaskDesc" />
           </div>
           <div class="form-group">
-            <label class="form-label text-xs font-bold text-muted">{{ 'wbs.taskDueDateLbl' | t }}</label>
+            <label class="form-label">{{ 'wbs.taskDueDateLbl' | t }}</label>
             <input type="date" class="form-input" [(ngModel)]="newTaskDueDate" />
           </div>
           <div class="form-group form-col-full">
-            <label class="form-label text-xs font-bold text-muted">{{ 'wbs.directiveNotesLbl' | t }}</label>
-            <textarea
-              class="form-textarea"
-              rows="2"
-              [placeholder]="'wbs.directiveNotesPlaceholder' | t"
-              [(ngModel)]="newTaskInstruction"
-            ></textarea>
+            <label class="form-label">{{ 'wbs.directiveNotesLbl' | t }}</label>
+            <textarea class="form-textarea" rows="2" [placeholder]="'wbs.directiveNotesPlaceholder' | t" [(ngModel)]="newTaskInstruction"></textarea>
           </div>
         </div>
 
         <div class="flex-row gap-2 justify-end">
-          <button
-            type="button"
-            class="bz-btn bz-btn-primary bz-btn-sm"
-            [disabled]="!newTaskTitle.trim()"
-            (click)="createChildTask()"
-          >
+          <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="showAddTask.set(false)">
+            {{ 'wbs.cancel' | t }}
+          </button>
+          <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" [disabled]="!newTaskTitle.trim()" (click)="createChildTask()">
             {{ 'wbs.assignTaskBtn' | t }}
+          </button>
+        </div>
+      </section>
+
+      <!-- Clean Work Packages Toolbar -->
+      <div class="wbs-task-filter-bar" *ngIf="selectedMilestone()">
+        <span class="filter-bar-label">Work Packages ({{ currentMilestoneTasks().length }})</span>
+        <div class="filter-pills-group">
+          <button type="button" class="wbs-filter-pill" [class.active]="taskFilter() === 'ALL'" (click)="taskFilter.set('ALL')">
+            All
+          </button>
+          <button type="button" class="wbs-filter-pill" [class.active]="taskFilter() === 'NEEDS_REVIEW'" (click)="taskFilter.set('NEEDS_REVIEW')">
+            Needs Review
+          </button>
+          <button type="button" class="wbs-filter-pill" [class.active]="taskFilter() === 'PUBLISHED'" (click)="taskFilter.set('PUBLISHED')">
+            Published
+          </button>
+          <button type="button" class="wbs-filter-pill" [class.active]="taskFilter() === 'ISSUES'" (click)="taskFilter.set('ISSUES')">
+            Issues
           </button>
         </div>
       </div>
 
-      <!-- Tasks List for Current Milestone -->
+      <!-- Work Package Cards -->
       <div class="tasks-feed-stack" *ngIf="currentMilestoneTasks().length > 0; else noTasksTpl">
-        <div
-          class="task-review-card mb-4"
+        <article
+          class="task-review-card"
           *ngFor="let task of currentMilestoneTasks()"
           [class.has-issue]="!!task.ownerIssueNote"
           [class.is-rectification]="task.isRectificationTask"
+          [class.is-published]="task.publishedToOwner && !task.ownerIssueNote"
         >
-          <!-- Task Header -->
-          <div class="task-card-header flex-between mb-3">
+          <!-- ZONE A: Header & Progress -->
+          <div class="task-card-header">
             <div class="task-title-group">
-              <div class="flex-row gap-2 mb-1">
+              <div class="task-badges-row">
                 <span class="badge-rectification" *ngIf="task.isRectificationTask">
-                  <app-bz-icon name="shield" [size]="12" /> {{ 'wbs.badgeRectification' | t }}
+                  <app-bz-icon name="shield" [size]="11" /> {{ 'wbs.badgeRectification' | t }}
                 </span>
                 <span class="badge-published" *ngIf="task.publishedToOwner">
-                  <app-bz-icon name="check" [size]="12" /> {{ 'wbs.badgePublishedOwner' | t }}
+                  <app-bz-icon name="check" [size]="11" /> {{ 'wbs.badgePublishedOwner' | t }}
                 </span>
                 <span class="badge-internal" *ngIf="!task.publishedToOwner">
                   {{ 'wbs.badgeInternalOnly' | t }}
                 </span>
               </div>
               <h4 class="task-name">{{ task.title }}</h4>
-              <p class="task-desc text-xs text-muted" *ngIf="task.description">
+              <p class="task-desc" *ngIf="task.description && task.description.trim() !== task.title.trim()">
                 {{ task.description }}
               </p>
             </div>
-
-            <div class="task-badge-group">
-              <app-status-badge [status]="task.status" />
-            </div>
+            <app-status-badge [status]="task.status" />
           </div>
 
-          <!-- 5-Stage End-to-End Task Lifecycle Pipeline -->
-          <div class="task-flow-stepper mb-3" *ngIf="getWorkflowStageIndex(task) as stage">
-            <div class="flow-step" [class.done]="stage >= 1">1. Assigned</div>
-            <div class="flow-step" [class.done]="stage >= 3" [class.active]="stage === 2">2. Site Photos</div>
-            <div class="flow-step" [class.done]="stage >= 4" [class.active]="stage === 3">3. PM + AI Check</div>
-            <div class="flow-step" [class.done]="stage >= 5" [class.active]="stage === 4" [class.flagged]="task.status === 'Flagged' || task.status === 'FlaggedIssue' || !!task.ownerIssueNote">
-              {{ task.ownerIssueNote ? '4. Issue Flagged' : '4. Owner Review' }}
+          <!-- Connected 5-Stage Lifecycle Track -->
+          <div class="task-flow-stepper" *ngIf="getWorkflowStageIndex(task) as stage">
+            <div class="flow-step" [class.done]="stage >= 1"><span class="step-dot">1</span> Assigned</div>
+            <div class="flow-step" [class.done]="stage >= 3" [class.active]="stage === 2"><span class="step-dot">2</span> Site Photos</div>
+            <div class="flow-step" [class.done]="stage >= 4" [class.active]="stage === 3"><span class="step-dot">3</span> PM + AI Check</div>
+            <div
+              class="flow-step"
+              [class.done]="stage >= 5"
+              [class.active]="stage === 4"
+              [class.flagged]="task.status === 'Flagged' || task.status === 'FlaggedIssue' || !!task.ownerIssueNote"
+            >
+              <span class="step-dot">4</span> {{ task.ownerIssueNote ? 'Issue Flagged' : 'Owner Review' }}
             </div>
-            <div class="flow-step" [class.done]="stage >= 5">5. Complete</div>
+            <div class="flow-step" [class.done]="stage >= 5"><span class="step-dot">5</span> Complete</div>
           </div>
 
-          <!-- Progress Comparison Matrix -->
-          <div class="progress-matrix-bar bz-grid bz-grid-3 mb-3">
-            <div class="matrix-cell">
-              <span class="cell-label text-xs text-muted">{{ 'wbs.supReportedLbl' | t }}</span>
-              <strong class="cell-value tabular-nums">{{ task.reportedPercentage }}%</strong>
-            </div>
-            <div class="matrix-cell">
-              <span class="cell-label text-xs text-muted">{{ 'wbs.pubOwnerLbl' | t }}</span>
-              <strong class="cell-value tabular-nums">{{ task.publishedPercentage }}%</strong>
-            </div>
-            <div class="matrix-cell">
-              <span class="cell-label text-xs text-muted">{{ 'wbs.ownerAcceptedLbl' | t }}</span>
-              <strong class="cell-value tabular-nums">{{ task.acceptedPercentage }}%</strong>
-            </div>
+          <!-- Slim Dual Progress Bar -->
+          <div class="progress-summary-panel">
+            <app-dual-progress-bar [reported]="task.reportedPercentage" [accepted]="task.acceptedPercentage" />
           </div>
 
-          <div class="task-dual-bar mb-3">
-            <app-dual-progress-bar
-              [reported]="task.reportedPercentage"
-              [accepted]="task.acceptedPercentage"
-            />
-          </div>
-
-          <!-- Directive Banner if present -->
-          <div class="instruction-box mb-3" *ngIf="task.instructionText">
-            <div class="instruction-label flex-row gap-1 text-xs font-bold">
-              <app-bz-icon name="clipboard" [size]="13" />
-              <span>{{ 'wbs.supDirectiveLbl' | t }}</span>
-            </div>
-            <p class="instruction-text text-xs mb-0">{{ task.instructionText }}</p>
-          </div>
-
-          <!-- Field Notes if present -->
-          <div class="field-notes-box mb-3" *ngIf="task.supervisorCompletionNotes">
-            <div class="notes-label flex-row gap-1 text-xs font-bold">
-              <app-bz-icon name="hardhat" [size]="13" />
-              <span>{{ 'wbs.supAttestationLbl' | t }}</span>
-            </div>
-            <p class="notes-text text-xs mb-0">{{ task.supervisorCompletionNotes }}</p>
-          </div>
-
-          <!-- Supervisor Evidence Photos -->
-          <div class="evidence-photos-wrap mb-3" *ngIf="task.evidencePhotos && task.evidencePhotos.length > 0">
-            <span class="evidence-title text-xs font-bold text-muted mb-2 d-block">
-              {{ 'wbs.evidencePhotosLabel' | t: { count: task.evidencePhotos.length } }}
-            </span>
-            <div class="photos-grid">
-              <div
-                class="photo-thumb-card"
-                *ngFor="let photo of task.evidencePhotos"
-                (click)="openLightbox(photo)"
-              >
-                <img [src]="photo" [alt]="'wbs.evidencePhotoAlt' | t" loading="lazy" />
-                <div class="photo-overlay">
-                  <app-bz-icon name="spark" [size]="14" />
-                </div>
+          <!-- ZONE B: PM Directive & Field Notes (Only rendered when populated) -->
+          <div class="task-notes-grid" *ngIf="task.instructionText || task.supervisorCompletionNotes">
+            <div class="instruction-box" *ngIf="task.instructionText">
+              <div class="callout-label callout-label--blue">
+                <app-bz-icon name="clipboard" [size]="12" />
+                <span>{{ 'wbs.supDirectiveLbl' | t }}</span>
               </div>
+              <p class="callout-text">{{ task.instructionText }}</p>
+            </div>
+
+            <div class="field-notes-box" *ngIf="task.supervisorCompletionNotes">
+              <div class="callout-label callout-label--amber">
+                <app-bz-icon name="hardhat" [size]="12" />
+                <span>{{ 'wbs.supAttestationLbl' | t }}</span>
+              </div>
+              <p class="callout-text">{{ task.supervisorCompletionNotes }}</p>
             </div>
           </div>
 
           <!-- Owner Defect / Issue Banner -->
-          <div class="defect-alert-box mb-3" *ngIf="task.ownerIssueNote">
-            <div class="defect-header flex-between mb-1">
-              <span class="defect-title text-xs font-bold">
-                {{ 'wbs.clientFlaggedIssue' | t }}
-              </span>
+          <div class="defect-alert-box" *ngIf="task.ownerIssueNote">
+            <div class="flex-between mb-1">
+              <span class="defect-title text-xs font-bold">{{ 'wbs.clientFlaggedIssue' | t }}</span>
               <button
                 type="button"
                 class="bz-btn bz-btn-sm bz-btn-navy"
@@ -384,85 +366,50 @@
               </button>
             </div>
             <p class="defect-note text-xs mb-0">{{ task.ownerIssueNote }}</p>
-            <div
-              class="rect-linked-pill text-xs mt-2"
-              *ngIf="getLinkedRectificationTask(task.id) as rect"
-            >
+            <div class="rect-linked-pill text-xs mt-2" *ngIf="getLinkedRectificationTask(task.id) as rect">
               <strong>Rectification Dispatched:</strong> {{ rect.title }} ({{ rect.status }})
             </div>
           </div>
 
-          <!-- AI Visual Pre-Check Box (shown when evidence photos exist) -->
-          <div class="ai-precheck-section mb-3" *ngIf="task.evidencePhotos && task.evidencePhotos.length > 0">
-            <div class="ai-header flex-between mb-2">
-              <div class="flex-row gap-2">
-                <span class="ai-kicker text-xs font-bold">
-                  <app-bz-icon name="spark" [size]="14" />
-                  {{ 'wbs.aiPreCheckTitle' | t }}
-                </span>
-                <span
-                  class="ai-score-pill font-bold tabular-nums"
-                  *ngIf="aiAssessments()[task.id] as ai"
-                >
-                  {{ 'wbs.aiReadiness' | t: { score: ai.readinessScore } }}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                class="bz-btn bz-btn-sm ai-btn"
-                [disabled]="aiLoadingTaskId() === task.id"
-                (click)="runAiVisualCheck(task.id)"
-              >
-                <app-bz-icon name="spark" [size]="13" />
-                <span>
-                  {{ aiLoadingTaskId() === task.id ? 'Analyzing...' : (aiAssessments()[task.id] ? ('wbs.aiRerunBtn' | t) : ('wbs.aiRunBtn' | t)) }}
-                </span>
+          <!-- ZONE C: Unified PM Quality Gate & Client Chat Bar -->
+          <footer class="task-gate-bar" *ngIf="isPm()">
+            <div class="assignee-meta">
+              <span class="assignee-chip">
+                <app-bz-icon name="user" [size]="12" />
+                <strong>{{ task.assigneeName }}</strong>
+              </span>
+              <span class="assignee-chip">
+                <app-bz-icon name="calendar" [size]="12" />
+                {{ 'wbs.dueLbl' | t }} <strong>{{ formatDate(task.dueDate) }}</strong>
+              </span>
+              <button type="button" class="wbs-task-chat-link" (click)="toggleTaskChat(task.id)">
+                <app-bz-icon name="chat" [size]="13" />
+                <span>Client Chat ({{ getTaskChatMessages(task).length }})</span>
               </button>
             </div>
 
-            <div class="text-xs text-rose-700 mb-2" *ngIf="aiErrorByTask()[task.id] as aiErr">
-              {{ aiErr }}
-            </div>
+            <div class="gate-actions">
+              <button
+                type="button"
+                class="bz-btn bz-btn-sm evidence-popup-btn"
+                *ngIf="task.evidencePhotos && task.evidencePhotos.length > 0"
+                (click)="openInspectModal(task)"
+              >
+                <app-bz-icon name="camera" [size]="14" />
+                <span>Photos ({{ task.evidencePhotos.length }}) &amp; AI Check</span>
+                <span class="ai-mini-badge tabular-nums" *ngIf="aiAssessments()[task.id] as ai">{{ ai.readinessScore }}%</span>
+              </button>
 
-            <!-- AI Assessment Results Card -->
-            <div class="ai-results-card" *ngIf="aiAssessments()[task.id] as assessment">
-              <div class="ai-match-line text-xs mb-2">
-                <strong>{{ 'wbs.aiStageMatchLbl' | t }}</strong> {{ assessment.stageMatch }}
-              </div>
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                *ngIf="canEditTask(task)"
+                (click)="editingTaskId() === task.id ? cancelEditTask() : openEditTask(task)"
+              >
+                <app-bz-icon name="edit" [size]="13" />
+                {{ editingTaskId() === task.id ? ('wbs.cancel' | t) : 'Edit Task' }}
+              </button>
 
-              <div class="ai-checks-grid mb-2">
-                <div
-                  class="ai-check-row flex-row gap-2 text-xs"
-                  *ngFor="let check of assessment.checks"
-                  [class.pass]="check.pass"
-                  [class.flag]="!check.pass"
-                >
-                  <span class="check-status-tag">{{ check.pass ? ('wbs.aiPassTag' | t) : ('wbs.aiFlagTag' | t) }}</span>
-                  <span class="check-label font-bold">{{ check.label }}:</span>
-                  <span class="check-detail text-muted">{{ check.detail }}</span>
-                </div>
-              </div>
-
-              <div class="ai-suggested-note text-xs mb-2" *ngIf="assessment.suggestedNote">
-                <strong>{{ 'wbs.aiRecLbl' | t }}</strong> {{ assessment.suggestedNote }}
-              </div>
-
-              <div class="ai-disclaimer text-xs text-muted">
-                {{ assessment.disclaimer }}
-              </div>
-            </div>
-          </div>
-
-          <!-- PM Quality Gate Control Bar -->
-          <div class="task-gate-bar flex-between pt-2 border-top" *ngIf="isPm()">
-            <div class="assignee-meta text-xs text-muted" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <span>{{ 'wbs.assignedToLbl' | t }} <strong>{{ task.assigneeName }}</strong></span>
-              <span aria-hidden="true">&middot;</span>
-              <span>{{ 'wbs.dueLbl' | t }} <strong>{{ formatDate(task.dueDate) }}</strong></span>
-            </div>
-
-            <div class="gate-actions flex-row gap-2">
               <button
                 type="button"
                 class="bz-btn bz-btn-secondary bz-btn-sm"
@@ -473,7 +420,7 @@
               </button>
 
               <span
-                class="awaiting-evidence-tag text-xs"
+                class="awaiting-evidence-tag"
                 *ngIf="!task.publishedToOwner && (!task.evidencePhotos || task.evidencePhotos.length === 0) && task.reportedPercentage < 100"
               >
                 Awaiting Supervisor Photos
@@ -490,78 +437,67 @@
                 {{ task.status === 'Flagged' || task.status === 'FlaggedIssue' || task.ownerIssueNote ? 'Republish Fixed Work' : ('wbs.approvePublishBtn' | t) }}
               </button>
 
-              <span class="synced-tag text-xs font-bold" *ngIf="task.publishedToOwner && task.publishedPercentage >= task.reportedPercentage && !task.ownerIssueNote">
+              <span
+                class="synced-tag"
+                *ngIf="task.publishedToOwner && task.publishedPercentage >= task.reportedPercentage && !task.ownerIssueNote"
+              >
+                <app-bz-icon name="check-circle" [size]="13" />
                 {{ 'wbs.syncedToOwner' | t }}
               </span>
             </div>
+          </footer>
+
+          <div class="owner-visibility-note" *ngIf="isPm() && task.publishedToOwner">
+            Visible to Owner on Mobile App
           </div>
 
-          <!-- Per-Task Inline Client Chat (Prototype CON-SCR-018) -->
-          <div class="wbs-inline-chat mt-3" *ngIf="isPm() && openChatTaskId() === task.id">
-            <div class="wbs-inline-chat__head">
-              <span class="flex-row gap-2 font-bold text-xs text-navy">
-                <app-bz-icon name="chat" [size]="14" />
-                Task Client Communication &amp; Clarification Chat
-              </span>
-              <span class="text-xs text-muted">{{ getTaskChatMessages(task).length }} message(s)</span>
+          <!-- Inline Edit Pending Task Form -->
+          <div class="inline-form-card mt-3" *ngIf="editingTaskId() === task.id && canEditTask(task)">
+            <div class="form-header flex-between mb-3">
+              <strong class="form-title">Edit Pending Task</strong>
+              <button type="button" class="bz-btn-icon-close" (click)="cancelEditTask()">
+                <app-bz-icon name="x" [size]="16" />
+              </button>
             </div>
-
-            <div class="wbs-inline-chat__feed" *ngIf="getTaskChatMessages(task).length > 0">
-              <div
-                class="wbs-chat-msg"
-                *ngFor="let msg of getTaskChatMessages(task)"
-                [class.is-owner]="msg.senderRole === 'ProjectOwner'"
-              >
-                <div class="flex-between text-xs mb-1" style="gap: 10px;">
-                  <strong class="text-navy">{{ msg.senderName }} ({{ msg.senderRole }})</strong>
-                  <span class="text-muted">{{ formatChatTime(msg.timestamp) }}</span>
-                </div>
-                <div class="text-xs">{{ msg.text }}</div>
+            <div class="bz-grid bz-grid-2 mb-3">
+              <div class="form-group">
+                <label class="form-label">{{ 'wbs.taskTitleLbl' | t }}</label>
+                <input type="text" class="form-input" [(ngModel)]="editTaskTitle" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">{{ 'wbs.assigneeLbl' | t }}</label>
+                <select class="form-select bz-supervisor-select" [(ngModel)]="editTaskAssignee">
+                  @for (sup of availableSupervisors(); track sup.id) {
+                    <option [value]="sup.id">{{ sup.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">{{ 'wbs.scopeDescLbl' | t }}</label>
+                <input type="text" class="form-input" [(ngModel)]="editTaskDesc" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">{{ 'wbs.taskDueDateLbl' | t }}</label>
+                <input type="date" class="form-input" [(ngModel)]="editTaskDueDate" />
               </div>
             </div>
-
-            <div class="wbs-inline-chat__compose">
-              <input
-                type="text"
-                class="form-input wbs-chat-input"
-                placeholder="Type clarification message to Project Owner..."
-                [(ngModel)]="taskChatDraft"
-                (keydown.enter)="sendTaskChatMessage(task, selectedMilestone())"
-              />
-              <button
-                type="button"
-                class="bz-btn bz-btn-primary bz-btn-sm"
-                [disabled]="!taskChatDraft.trim()"
-                (click)="sendTaskChatMessage(task, selectedMilestone())"
-              >
-                Send
+            <div class="flex-row gap-2 justify-end">
+              <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="cancelEditTask()">
+                {{ 'wbs.cancel' | t }}
+              </button>
+              <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" [disabled]="!editTaskTitle.trim()" (click)="saveTaskEdit(task)">
+                Save Task
               </button>
             </div>
           </div>
-
-          <div class="task-chat-footer flex-between pt-2 mt-2 border-top" *ngIf="isPm()">
-            <button
-              type="button"
-              class="wbs-task-chat-link"
-              (click)="toggleTaskChat(task.id)"
-            >
-              <app-bz-icon name="chat" [size]="13" />
-              <span>Client Chat ({{ getTaskChatMessages(task).length }})</span>
-            </button>
-            <span class="text-xs text-muted" *ngIf="task.publishedToOwner">
-              Visible to Owner on Mobile App
-            </span>
-          </div>
-        </div>
+        </article>
       </div>
 
       <ng-template #noTasksTpl>
-        <div class="empty-state-box text-center p-4">
+        <div class="empty-state-box text-center p-5">
           <app-bz-icon name="clipboard" [size]="32" />
           <h4 class="mt-2 mb-1">{{ 'wbs.emptyTasksTitle' | t }}</h4>
-          <p class="text-xs text-muted mb-3">
-            {{ 'wbs.emptyTasksSub' | t }}
-          </p>
+          <p class="text-xs text-muted mb-0">{{ 'wbs.emptyTasksSub' | t }}</p>
         </div>
       </ng-template>
     </main>
@@ -584,36 +520,25 @@
         <div class="parent-context-box mb-3">
           <span class="text-xs font-bold text-muted">{{ 'wbs.flaggedParentTask' | t }}</span>
           <p class="font-bold mb-1">{{ activeRectificationTask()?.title }}</p>
-          <div class="issue-quoted text-xs text-muted">
-            "{{ activeRectificationTask()?.ownerIssueNote }}"
-          </div>
+          <div class="issue-quoted text-xs text-muted">"{{ activeRectificationTask()?.ownerIssueNote }}"</div>
         </div>
 
         <div class="form-group mb-3">
-          <label class="form-label text-xs font-bold text-muted">{{ 'wbs.rectTitleLbl' | t }}</label>
+          <label class="form-label">{{ 'wbs.rectTitleLbl' | t }}</label>
           <input type="text" class="form-input" [(ngModel)]="rectTaskTitle" />
         </div>
 
         <div class="form-group mb-2">
-          <label class="form-label text-xs font-bold text-muted">{{ 'wbs.rectInstructionsLbl' | t }}</label>
+          <label class="form-label">{{ 'wbs.rectInstructionsLbl' | t }}</label>
           <textarea class="form-textarea" rows="3" [(ngModel)]="rectTaskInstruction"></textarea>
         </div>
       </div>
 
       <div class="modal-footer flex-row gap-2 justify-end">
-        <button
-          type="button"
-          class="bz-btn bz-btn-ghost bz-btn-sm"
-          (click)="showRectificationModal.set(false)"
-        >
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="showRectificationModal.set(false)">
           {{ 'wbs.cancel' | t }}
         </button>
-        <button
-          type="button"
-          class="bz-btn bz-btn-primary bz-btn-sm"
-          [disabled]="!rectTaskTitle.trim()"
-          (click)="submitRectificationTask()"
-        >
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" [disabled]="!rectTaskTitle.trim()" (click)="submitRectificationTask()">
           {{ 'wbs.dispatchRectBtn' | t }}
         </button>
       </div>
@@ -634,10 +559,10 @@
       </div>
       <div class="modal-body mb-4">
         <p class="text-xs text-muted mb-2">
-          Task: <strong>{{ rTask.title }}</strong> — Specify what site rework or clearer photo evidence is needed.
+          Task: <strong>{{ rTask.title }}</strong> &mdash; Specify what site rework or clearer photo evidence is needed.
         </p>
         <div class="form-group">
-          <label class="form-label text-xs font-bold text-muted">Correction Directive</label>
+          <label class="form-label">Correction Directive</label>
           <textarea
             class="form-textarea"
             rows="3"
@@ -650,17 +575,281 @@
         <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="returnModalTask.set(null)">
           {{ 'wbs.cancel' | t }}
         </button>
-        <button
-          type="button"
-          class="bz-btn bz-btn-primary bz-btn-sm"
-          [disabled]="!returnReasonDraft.trim()"
-          (click)="confirmReturnForCorrection()"
-        >
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" [disabled]="!returnReasonDraft.trim()" (click)="confirmReturnForCorrection()">
           Send Back to Supervisor
         </button>
       </div>
     </div>
   </div>
+
+  <!-- Evidence Photos & AI Visual Inspection Pop-up Modal -->
+  <div class="bz-modal-overlay" *ngIf="activeInspectTask() as iTask" (click)="closeInspectModal()">
+    <div class="bz-modal-card bz-modal-card--wide" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="modal-header flex-between mb-3">
+        <div>
+          <div class="flex-row gap-2 mb-1">
+            <h3 class="modal-title m-0">{{ iTask.title }}</h3>
+            <app-status-badge [status]="iTask.status" />
+          </div>
+          <p class="text-xs text-muted m-0" *ngIf="selectedMilestone() as ms">
+            {{ ms.title }} &middot; {{ iTask.evidencePhotos?.length || 0 }} Evidence Photo(s)
+          </p>
+        </div>
+        <button type="button" class="bz-btn-icon-close" (click)="closeInspectModal()" aria-label="Close inspection popup">
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="inspect-modal-body">
+        <!-- Photo Stage + Thumbnails -->
+        <div class="inspect-gallery-panel" *ngIf="iTask.evidencePhotos && iTask.evidencePhotos.length > 0">
+          <div class="inspect-photo-stage" *ngIf="selectedInspectPhoto() || iTask.evidencePhotos[0] as activePhoto">
+            <img [src]="activePhoto" [alt]="'wbs.evidencePhotoAlt' | t" class="inspect-hero-img" (click)="openLightbox(activePhoto)" />
+            <button type="button" class="inspect-zoom-btn" (click)="openLightbox(activePhoto)">
+              <app-bz-icon name="spark" [size]="13" />
+              <span>Full Size</span>
+            </button>
+          </div>
+
+          <div class="photos-grid mt-2" *ngIf="iTask.evidencePhotos.length > 1">
+            <div
+              class="photo-thumb-card"
+              *ngFor="let photo of iTask.evidencePhotos"
+              [class.is-active]="photo === (selectedInspectPhoto() || iTask.evidencePhotos[0])"
+              (click)="selectedInspectPhoto.set(photo)"
+            >
+              <img [src]="photo" [alt]="'wbs.evidencePhotoAlt' | t" loading="lazy" />
+            </div>
+          </div>
+
+          <div class="field-notes-box mt-2" *ngIf="iTask.supervisorCompletionNotes">
+            <div class="callout-label callout-label--amber">
+              <app-bz-icon name="hardhat" [size]="12" />
+              <span>{{ 'wbs.supAttestationLbl' | t }}</span>
+            </div>
+            <p class="callout-text">{{ iTask.supervisorCompletionNotes }}</p>
+          </div>
+        </div>
+
+        <!-- AI Visual Pre-Check Panel -->
+        <div class="ai-precheck-section">
+          <div class="ai-header flex-between">
+            <div class="flex-row gap-2">
+              <span class="ai-kicker"><app-bz-icon name="spark" [size]="13" /> {{ 'wbs.aiPreCheckTitle' | t }}</span>
+              <span class="ai-score-pill tabular-nums" *ngIf="aiAssessments()[iTask.id] as ai">
+                {{ 'wbs.aiReadiness' | t: { score: ai.readinessScore } }}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="bz-btn bz-btn-sm ai-btn"
+              [disabled]="aiLoadingTaskId() === iTask.id"
+              (click)="runAiVisualCheck(iTask.id)"
+            >
+              <app-bz-icon name="spark" [size]="13" />
+              <span>{{ aiLoadingTaskId() === iTask.id ? 'Analyzing...' : (aiAssessments()[iTask.id] ? ('wbs.aiRerunBtn' | t) : ('wbs.aiRunBtn' | t)) }}</span>
+            </button>
+          </div>
+
+          <div class="text-xs text-rose-700 mt-2" *ngIf="aiErrorByTask()[iTask.id] as aiErr">{{ aiErr }}</div>
+
+          <div class="ai-results-card" *ngIf="aiAssessments()[iTask.id] as assessment; else aiPromptTpl">
+            <div class="ai-results-top">
+              <div class="ai-stage-match">
+                <span class="ai-stage-lbl">{{ 'wbs.aiStageMatchLbl' | t }}</span>
+                <strong>{{ assessment.stageMatch }}</strong>
+              </div>
+              <div class="ai-meter-wrap">
+                <div class="ai-meter-track">
+                  <div class="ai-meter-fill" [style.width.%]="assessment.readinessScore"></div>
+                </div>
+                <span class="ai-meter-pct tabular-nums">{{ assessment.readinessScore }}%</span>
+              </div>
+            </div>
+
+            <div class="ai-checks-grid">
+              <div
+                class="ai-check-row"
+                *ngFor="let check of assessment.checks"
+                [class.pass]="check.pass"
+                [class.flag]="!check.pass"
+              >
+                <span class="check-status-tag" [class.is-pass]="check.pass" [class.is-flag]="!check.pass">
+                  {{ check.pass ? ('wbs.aiPassTag' | t) : ('wbs.aiFlagTag' | t) }}
+                </span>
+                <span class="check-label">{{ check.label }}</span>
+                <span class="check-detail">{{ check.detail }}</span>
+              </div>
+            </div>
+
+            <div class="ai-suggested-note text-xs" *ngIf="assessment.suggestedNote">
+              <strong>{{ 'wbs.aiRecLbl' | t }}</strong> {{ assessment.suggestedNote }}
+            </div>
+            <div class="ai-disclaimer text-muted">{{ assessment.disclaimer }}</div>
+          </div>
+
+          <ng-template #aiPromptTpl>
+            <p class="text-xs text-muted m-0 mt-2">
+              Click <strong>{{ 'wbs.aiRunBtn' | t }}</strong> to review photographic readiness and milestone stage checklist before publishing to the Owner.
+            </p>
+          </ng-template>
+        </div>
+      </div>
+
+      <div class="modal-footer flex-between mt-4 pt-3 border-top">
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="closeInspectModal()">
+          Close
+        </button>
+        <div class="flex-row gap-2" *ngIf="isPm()">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            (click)="openReturnModal(iTask); closeInspectModal()"
+          >
+            {{ 'wbs.returnRevisionBtn' | t }}
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm"
+            *ngIf="!iTask.publishedToOwner || iTask.publishedPercentage < iTask.reportedPercentage"
+            (click)="publishTaskToOwner(iTask.id); closeInspectModal()"
+          >
+            <app-bz-icon name="check" [size]="14" />
+            {{ iTask.status === 'Flagged' || iTask.status === 'FlaggedIssue' || iTask.ownerIssueNote ? 'Republish Fixed Work' : ('wbs.approvePublishBtn' | t) }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Over Right Drawer: Milestone / Task Client Chat -->
+  @if (isPm() && openMilestoneChat() && selectedMilestone(); as currentMs) {
+    <div class="wbs-side-chat-backdrop" (click)="closeMilestoneChat()">
+      <aside class="wbs-side-chat-drawer" (click)="$event.stopPropagation()" role="dialog" aria-label="Milestone Chat">
+        <header class="wbs-side-chat-header">
+          <div class="header-identity">
+            <div class="header-icon-box">
+              <app-bz-icon name="chat" [size]="18" />
+            </div>
+            <div class="header-titles">
+              <h2 class="drawer-title">Milestone Chat</h2>
+              <div class="drawer-subtitle">{{ currentMs.title }} · {{ getMilestoneChatMessages(currentMs).length }} message(s)</div>
+            </div>
+          </div>
+          <button type="button" class="bz-drawer-close-btn" (click)="closeMilestoneChat()" [attr.aria-label]="'shared.close' | t">
+            <app-bz-icon name="x" [size]="18" />
+          </button>
+        </header>
+
+        <div class="wbs-side-chat-stream">
+          @if (getMilestoneChatMessages(currentMs).length > 0) {
+            @for (msg of getMilestoneChatMessages(currentMs); track msg.id) {
+              <div class="chat-message-card" [ngClass]="'role-' + msg.senderRole">
+                <div class="message-meta-header flex-between">
+                  <div class="sender-info flex-row">
+                    <strong class="sender-name">{{ msg.senderName }}</strong>
+                    <span class="sender-role-badge" [ngClass]="msg.senderRole">{{ msg.senderRole }}</span>
+                  </div>
+                  <span class="message-time">{{ formatChatTime(msg.timestamp) }}</span>
+                </div>
+                <div class="message-body-text">{{ msg.text }}</div>
+              </div>
+            }
+          } @else {
+            <div class="chat-empty-state">
+              <div class="empty-icon"><app-bz-icon name="chat" [size]="28" /></div>
+              <div class="empty-title">No milestone messages yet</div>
+              <p class="empty-sub">Send an update or clarification directly to the Project Owner.</p>
+            </div>
+          }
+        </div>
+
+        <footer class="wbs-side-chat-footer">
+          <div class="wbs-side-compose-row">
+            <input
+              type="text"
+              class="form-input wbs-chat-input"
+              placeholder="Message Project Owner about this milestone..."
+              [(ngModel)]="milestoneChatDraft"
+              (keydown.enter)="sendMilestoneChatMessage(currentMs)"
+            />
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              [disabled]="!milestoneChatDraft.trim()"
+              (click)="sendMilestoneChatMessage(currentMs)"
+            >
+              Send
+            </button>
+          </div>
+        </footer>
+      </aside>
+    </div>
+  }
+
+  @if (isPm() && activeChatTask(); as cTask) {
+    <div class="wbs-side-chat-backdrop" (click)="closeTaskChat()">
+      <aside class="wbs-side-chat-drawer" (click)="$event.stopPropagation()" role="dialog" aria-label="Task Client Chat">
+        <header class="wbs-side-chat-header">
+          <div class="header-identity">
+            <div class="header-icon-box">
+              <app-bz-icon name="chat" [size]="18" />
+            </div>
+            <div class="header-titles">
+              <h2 class="drawer-title">Task Client Chat</h2>
+              <div class="drawer-subtitle">{{ cTask.title }} · {{ getTaskChatMessages(cTask).length }} message(s)</div>
+            </div>
+          </div>
+          <button type="button" class="bz-drawer-close-btn" (click)="closeTaskChat()" [attr.aria-label]="'shared.close' | t">
+            <app-bz-icon name="x" [size]="18" />
+          </button>
+        </header>
+
+        <div class="wbs-side-chat-stream">
+          @if (getTaskChatMessages(cTask).length > 0) {
+            @for (msg of getTaskChatMessages(cTask); track msg.id) {
+              <div class="chat-message-card" [ngClass]="'role-' + msg.senderRole">
+                <div class="message-meta-header flex-between">
+                  <div class="sender-info flex-row">
+                    <strong class="sender-name">{{ msg.senderName }}</strong>
+                    <span class="sender-role-badge" [ngClass]="msg.senderRole">{{ msg.senderRole }}</span>
+                  </div>
+                  <span class="message-time">{{ formatChatTime(msg.timestamp) }}</span>
+                </div>
+                <div class="message-body-text">{{ msg.text }}</div>
+              </div>
+            }
+          } @else {
+            <div class="chat-empty-state">
+              <div class="empty-icon"><app-bz-icon name="chat" [size]="28" /></div>
+              <div class="empty-title">No task messages yet</div>
+              <p class="empty-sub">Start a clarification thread with the Project Owner for this work package.</p>
+            </div>
+          }
+        </div>
+
+        <footer class="wbs-side-chat-footer">
+          <div class="wbs-side-compose-row">
+            <input
+              type="text"
+              class="form-input wbs-chat-input"
+              placeholder="Type clarification message to Project Owner..."
+              [(ngModel)]="taskChatDraft"
+              (keydown.enter)="sendTaskChatMessage(cTask, selectedMilestone())"
+            />
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              [disabled]="!taskChatDraft.trim()"
+              (click)="sendTaskChatMessage(cTask, selectedMilestone())"
+            >
+              Send
+            </button>
+          </div>
+        </footer>
+      </aside>
+    </div>
+  }
 
   <!-- Evidence Photo Lightbox Modal -->
   <div class="bz-lightbox-overlay" *ngIf="previewPhoto() as photoUrl" (click)="closeLightbox()">

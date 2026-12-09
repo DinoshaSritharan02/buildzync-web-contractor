@@ -41,6 +41,7 @@ interface ApiSupervisorDto {
   assignedProjectIds?: string[];
   assignedProjectNames?: string[];
   userId?: string | null;
+  avatarUrl?: string | null;
 }
 
 interface ApiStaffAssignmentDto {
@@ -162,14 +163,10 @@ export class StaffService {
       return { ok: false, error: `A staff account or invitation already exists for email: ${email}` };
     }
 
-    // 3. Project selection validation (Minimum 1 project required)
-    if (!dto.assignedProjectIds || dto.assignedProjectIds.length === 0) {
-      return { ok: false, error: 'At least one construction project must be selected for assignment.' };
-    }
-
-    // Validate that project IDs exist in organisation's assignable projects
+    // 3. Validate that any selected project IDs exist in organisation's assignable projects (0 projects allowed)
+    const assignedProjectIds = dto.assignedProjectIds ?? [];
     const availableIds = this.assignableProjects().map((p) => p.id);
-    const invalidIds = dto.assignedProjectIds.filter((id) => !availableIds.includes(id));
+    const invalidIds = assignedProjectIds.filter((id) => !availableIds.includes(id));
     if (invalidIds.length > 0) {
       return { ok: false, error: `Invalid project selection: ${invalidIds.join(', ')}` };
     }
@@ -192,17 +189,18 @@ export class StaffService {
       phone: dto.phone?.trim() || '+94 77 000 0000',
       role: UserRole.SiteSupervisor,
       accountStatus: 'InvitationPending',
-      assignedProjectIds: [...dto.assignedProjectIds],
+      assignedProjectIds: [...assignedProjectIds],
       mustChangePassword: true,
       lastLoginAt: null,
       invitedAt: now,
       invitedByPmName: pmName,
       invitationToken: token,
       invitationDeliveryStatus: 'Delivered',
+      avatarUrl: dto.avatarUrl,
     };
 
     // Create StaffAssignment records
-    const newAssignments: StaffAssignment[] = dto.assignedProjectIds.map((projId, index) => {
+    const newAssignments: StaffAssignment[] = assignedProjectIds.map((projId, index) => {
       const proj = this.assignableProjects().find((p) => p.id === projId);
       return {
         id: `asgn-${Date.now()}-${index + 1}`,
@@ -397,8 +395,23 @@ export class StaffService {
       );
 
       if (resp?.ok) {
-        const supervisors = (resp.supervisors ?? []).map((item) => this.mapApiSupervisor(item));
-        const supLookup = new Map(supervisors.map((s) => [s.userId ?? s.id, s]));
+        const rawSupervisors = (resp.supervisors ?? []).map((item) => this.mapApiSupervisor(item));
+        const byEmail = new Map<string, SupervisorAccount>();
+        const rankStatus = (st: StaffAccountStatus) =>
+          st === 'Active' ? 3 : st === 'InvitationPending' ? 2 : 1;
+        for (const sup of rawSupervisors) {
+          const key = (sup.email || sup.id).trim().toLowerCase();
+          const prev = byEmail.get(key);
+          if (!prev || rankStatus(sup.accountStatus) > rankStatus(prev.accountStatus)) {
+            byEmail.set(key, sup);
+          }
+        }
+        const supervisors = Array.from(byEmail.values());
+        const supLookup = new Map<string, SupervisorAccount>();
+        for (const s of supervisors) {
+          supLookup.set(s.id, s);
+          if (s.userId) supLookup.set(s.userId, s);
+        }
         const projectLookup = new Map(this.assignableProjects().map((p) => [p.id, p]));
 
         if ((resp.assignableProjects ?? []).length > 0) {
@@ -476,9 +489,7 @@ export class StaffService {
       return { ok: false, error: 'A valid work email address is required.' };
     }
 
-    if (!dto.assignedProjectIds || dto.assignedProjectIds.length === 0) {
-      return { ok: false, error: 'At least one construction project must be selected for assignment.' };
-    }
+    const assignedProjectIds = dto.assignedProjectIds ?? [];
 
     try {
       const resp = await firstValueFrom(
@@ -489,8 +500,9 @@ export class StaffService {
             email,
             phoneNumber: dto.phone?.trim() || undefined,
             role: UserRole.SiteSupervisor,
-            assignedProjectIds: dto.assignedProjectIds,
+            assignedProjectIds,
             scopePreset: dto.operationalScope,
+            avatarUrl: dto.avatarUrl?.trim() || undefined,
           },
           {
             headers: this.authHeaders(),
@@ -504,7 +516,11 @@ export class StaffService {
       }
 
       const mapped = this.mapApiSupervisor(resp.supervisor);
-      this.supervisors.update((list) => [mapped, ...list.filter((s) => s.id !== mapped.id)]);
+      const emailKey = mapped.email.trim().toLowerCase();
+      this.supervisors.update((list) => [
+        mapped,
+        ...list.filter((s) => s.id !== mapped.id && s.email.trim().toLowerCase() !== emailKey),
+      ]);
 
       return {
         ok: true,
@@ -568,6 +584,40 @@ export class StaffService {
       return {
         ok: false,
         error: this.extractHttpError(err, 'Failed to resend invitation.'),
+      };
+    }
+  }
+
+  /**
+   * Cancel / revoke a pending or expired supervisor invitation (removes unaccepted or typo'd invite).
+   */
+  async cancelInvitationAsync(invitationId: string): Promise<StaffOpResult<void>> {
+    if (!this.isPm()) {
+      return { ok: false, error: 'Unauthorized: Only Contractor PM can cancel invitations.' };
+    }
+
+    if (!this.http || this.useFixturesOnly) {
+      this.supervisors.update((list) => list.filter((s) => s.id !== invitationId));
+      return { ok: true };
+    }
+
+    try {
+      await firstValueFrom(
+        this.http.post<{ ok: boolean }>(
+          `${this.apiBaseUrl()}/contractor/supervisors/${encodeURIComponent(invitationId)}/revoke`,
+          { reason: 'Cancelled pending invitation by Contractor PM.' },
+          {
+            headers: this.authHeaders(),
+            withCredentials: true,
+          },
+        ),
+      );
+      this.supervisors.update((list) => list.filter((s) => s.id !== invitationId));
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error: this.extractHttpError(err, 'Could not cancel pending invitation.'),
       };
     }
   }
@@ -690,6 +740,7 @@ export class StaffService {
           : dto.invitationDeliveryStatus === 'Pending'
             ? 'Pending'
             : 'Delivered',
+      avatarUrl: dto.avatarUrl ?? undefined,
     };
   }
 

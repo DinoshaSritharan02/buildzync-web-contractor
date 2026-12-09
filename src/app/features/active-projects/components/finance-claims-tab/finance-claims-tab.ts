@@ -10,6 +10,7 @@ import { DocumentPreviewModalComponent } from '../../../../shared/components/doc
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import {
+  AccruedPoolShift,
   ClaimCategory,
   ClaimRemittance,
   ContractorExpense,
@@ -21,15 +22,7 @@ import {
 import { Milestone } from '../../../../shared/models/project.model';
 import { FinanceService } from '../../../../shared/services/finance.service';
 
-export interface AccruedPoolShift {
-  id: string;
-  date: string;
-  workerName: string;
-  trade: string;
-  milestoneId: string;
-  shiftHours: number;
-  calculatedWageLkr: number;
-}
+export type { AccruedPoolShift } from '../../../../shared/models/finance.model';
 
 @Component({
   selector: 'app-finance-claims-tab',
@@ -63,10 +56,6 @@ export class FinanceClaimsTabComponent implements OnInit {
         }
         if (!ids.has(this.rentalStageId())) {
           this.rentalStageId.set(msList[0].id);
-        }
-        if (!ids.has(this.selectedLabourDrawMsId())) {
-          const readyMs = msList.find((m) => m.status === 'InProgress' || (m.percentComplete ?? 0) > 0) ?? msList[0];
-          this.selectedLabourDrawMsId.set(readyMs.id);
         }
       }
       const syncErr = this.financeService.lastSyncError();
@@ -132,32 +121,19 @@ export class FinanceClaimsTabComponent implements OnInit {
   readonly rentalDailyRateLkr = signal<number>(35000);
   readonly rentalPaymentRef = signal<string>('HIRE-2026-05');
 
-  // Accrued Salary Pool State (populated from attendance/finance backend endpoints)
-  readonly salaryPoolShifts = signal<AccruedPoolShift[]>([]);
+  // Accrued Salary Pool & Internal Crew Payroll State (hydrated live from FinanceService)
+  readonly salaryPoolShifts = this.financeService.salaryPoolShifts;
   readonly selectedPoolShiftIds = signal<string[]>([]);
-  readonly selectedLabourDrawMsId = signal<string>('ms-002');
+  readonly payrollPaymentMode = signal<string>('Cash');
+  readonly payrollNotes = signal<string>('');
+  readonly payrollSettling = signal<boolean>(false);
 
-  readonly labourDrawGateStatus = computed(() => {
-    const msId = this.selectedLabourDrawMsId();
-    const allTasks = this.projectsService.getTasksForProject(this.projectId());
-    const msTasks = allTasks.filter((t) => t.milestoneId === msId);
-    if (msTasks.length === 0) {
-      return { eligible: true, completedCount: 0, totalCount: 0 };
-    }
-    const progressedCount = msTasks.filter(
-      (t) =>
-        t.reportedPercentage > 0 ||
-        t.publishedToOwner ||
-        t.status === 'ReportedComplete' ||
-        t.status === 'Accepted' ||
-        t.status === 'Completed',
-    ).length;
-    return {
-      eligible: progressedCount > 0,
-      completedCount: progressedCount,
-      totalCount: msTasks.length,
-    };
-  });
+  readonly verifiedPoolShifts = computed(() =>
+    this.salaryPoolShifts().filter((s) => s.isMusterVerified !== false),
+  );
+  readonly unverifiedPoolCount = computed(
+    () => this.salaryPoolShifts().filter((s) => s.isMusterVerified === false).length,
+  );
 
   // Permissions
   readonly isPm = computed(() => this.auth.isPM());
@@ -316,11 +292,10 @@ export class FinanceClaimsTabComponent implements OnInit {
         idx === 0
           ? shifts.filter((s) => !msList.some((m) => m.id === s.milestoneId))
           : [];
-      const salariesAccruedLkr = isFixtureMilestones
-        ? ms.id === 'ms-002'
-          ? this.totalSalaryPoolAccrued()
-          : 0
-        : [...matchedShifts, ...unmatchedShifts].reduce((sum, s) => sum + s.calculatedWageLkr, 0);
+      const salariesAccruedLkr = [...matchedShifts, ...unmatchedShifts].reduce(
+        (sum, s) => sum + s.calculatedWageLkr,
+        0,
+      );
       const salariesTotalLkr = salariesPaidLkr + salariesAccruedLkr;
       const machineryLkr = msExpenses
         .filter((e) => e.category === 'Equipment')
@@ -563,59 +538,84 @@ export class FinanceClaimsTabComponent implements OnInit {
     this.rentalVendor.set('');
   }
 
-  // Salary Pool Selection
+  // Salary Pool Selection & Crew Payroll Settlement
+  isShiftVerified(shift: AccruedPoolShift): boolean {
+    return shift.isMusterVerified !== false;
+  }
+
+  shiftStageLabel(shift: AccruedPoolShift): string {
+    return (
+      shift.milestoneTitle ||
+      this.milestones().find((m) => m.id === shift.milestoneId)?.title ||
+      this.i18n.t('finance.defaultStagePill')
+    );
+  }
+
   toggleShiftSelection(shiftId: string): void {
+    const shift = this.salaryPoolShifts().find((s) => s.id === shiftId);
+    if (shift && !this.isShiftVerified(shift)) {
+      this.poolError.set(this.i18n.t('finance.errPayrollUnverified'));
+      return;
+    }
+    this.poolError.set(null);
     this.selectedPoolShiftIds.update((ids) =>
       ids.includes(shiftId) ? ids.filter((id) => id !== shiftId) : [...ids, shiftId],
     );
   }
 
   selectAllShifts(): void {
-    this.selectedPoolShiftIds.set(this.salaryPoolShifts().map((s) => s.id));
+    this.poolError.set(null);
+    this.selectedPoolShiftIds.set(this.verifiedPoolShifts().map((s) => s.id));
   }
 
-  requestLabourDrawFromPool(): void {
+  settleSelectedCrewPayroll(): void {
     this.poolError.set(null);
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+
+    const selectedIds = this.selectedPoolShiftIds();
     const total = this.selectedSalaryPoolTotal();
-    if (total <= 0) {
+    if (selectedIds.length === 0 || total <= 0) {
       this.poolError.set(this.i18n.t('finance.errSelectShiftPool'));
       return;
     }
 
-    const gate = this.labourDrawGateStatus();
-    if (!gate.eligible) {
-      this.poolError.set(
-        'Selected milestone has no Supervisor-reported or verified task progress yet. Complete at least one task before requesting a Labour Salary Draw.',
-      );
+    const selectedShifts = this.salaryPoolShifts().filter((s) => selectedIds.includes(s.id));
+    if (selectedShifts.some((s) => s.isMusterVerified === false)) {
+      this.poolError.set(this.i18n.t('finance.errPayrollUnverified'));
       return;
     }
 
-    const count = this.selectedPoolShiftIds().length;
-    const targetMsId =
-      this.selectedLabourDrawMsId() ||
-      this.milestones().find((m) => m.id === 'ms-002' || m.status === 'InProgress')?.id ||
-      this.milestones()[0]?.id ||
-      'ms-002';
-    const res = this.financeService.createClaim({
-      projectId: this.projectId(),
-      milestoneId: targetMsId,
-      claimCategory: 'LabourDraw',
-      title: this.i18n.t('finance.labourDrawClaimTitle', { count }),
-      supportingEvidenceTitle: this.i18n.t('finance.labourDrawEvidenceTitle'),
-      plannedBaseCostLkr: total,
-    });
+    this.payrollSettling.set(true);
+    const res = this.financeService.settleCrewPayroll(
+      {
+        projectId: this.projectId(),
+        shiftIds: selectedIds,
+        paymentMode: this.payrollPaymentMode(),
+        notes: this.payrollNotes().trim() || undefined,
+      },
+      (settled) => {
+        this.payrollSettling.set(false);
+        this.selectedPoolShiftIds.set([]);
+        this.payrollNotes.set('');
+        const settledCount = settled?.settledShiftIds?.length ?? selectedIds.length;
+        const paidAmount = settled?.totalPaidLkr ?? total;
+        this.actionSuccess.set(
+          this.i18n.t('finance.msgPayrollSettled', {
+            amount: this.formatMoney(paidAmount),
+            count: settledCount,
+          }),
+        );
+      },
+      (errMsg) => {
+        this.payrollSettling.set(false);
+        this.poolError.set(errMsg || this.i18n.t('finance.errPayrollSettleFailed'));
+      },
+    );
 
     if (!res.ok) {
-      this.poolError.set(res.error || this.i18n.t('finance.errLabourDrawFailed'));
-      return;
+      this.payrollSettling.set(false);
+      this.poolError.set(res.error || this.i18n.t('finance.errPayrollSettleFailed'));
     }
-
-    // Remove claimed shifts from pending pool
-    const claimed = new Set(this.selectedPoolShiftIds());
-    this.salaryPoolShifts.update((list) => list.filter((s) => !claimed.has(s.id)));
-    this.selectedPoolShiftIds.set([]);
-    this.actionSuccess.set(
-      this.i18n.t('finance.msgLabourDrawSubmitted', { amount: this.formatMoney(total) }),
-    );
   }
 }

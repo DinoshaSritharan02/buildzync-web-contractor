@@ -183,14 +183,19 @@ export class SupervisorOperationsService {
     recordedByName: string,
     auditNote?: string,
     syncServer = true,
+    options?: { milestoneId?: string; milestoneTitle?: string; taskId?: string; taskTitle?: string; overtimeHours?: number },
   ): WorkerAttendanceRecord {
     const hoursWorked = status === 'Present' ? 8 : status === 'HalfDay' ? 4 : 0;
+    const overtimeHours = hoursWorked > 0 ? Math.max(0, Math.min(8, Number(options?.overtimeHours ?? 0) || 0)) : 0;
     const existingIndex = this.attendance().findIndex(
       (a) => a.projectId === projectId && a.date === date && a.workerId === workerId,
     );
 
     if (existingIndex >= 0) {
       const existing = this.attendance()[existingIndex];
+      if (existing.isPayrollSettled) {
+        throw new Error('This attendance shift has already been settled in payroll and cannot be modified.');
+      }
       if (existing.status !== status && (!auditNote || !auditNote.trim())) {
         throw new Error('Audit note is required for attendance corrections.');
       }
@@ -199,11 +204,17 @@ export class SupervisorOperationsService {
         ...existing,
         status,
         hoursWorked,
+        overtimeHours,
+        milestoneId: options?.milestoneId ?? existing.milestoneId,
+        milestoneTitle: options?.milestoneTitle ?? existing.milestoneTitle,
+        taskId: options?.taskId !== undefined ? options.taskId : existing.taskId,
+        taskTitle: options?.taskTitle !== undefined ? options.taskTitle : existing.taskTitle,
         recordedByName,
         recordedAt: new Date().toISOString(),
         auditNote: auditNote?.trim() || existing.auditNote,
       };
 
+      const prevSnapshot = this.attendance();
       this.attendance.update((list) => {
         const copy = [...list];
         copy[existingIndex] = updatedRecord;
@@ -211,7 +222,16 @@ export class SupervisorOperationsService {
       });
 
       if (syncServer) {
-        this.syncAttendanceRecord(projectId, updatedRecord.id, workerId, date, status, auditNote);
+        this.syncAttendanceRecord(
+          projectId,
+          updatedRecord.id,
+          workerId,
+          date,
+          status,
+          auditNote,
+          options,
+          prevSnapshot,
+        );
       }
 
       return updatedRecord;
@@ -226,22 +246,48 @@ export class SupervisorOperationsService {
       date,
       status,
       hoursWorked,
+      overtimeHours,
+      milestoneId: options?.milestoneId,
+      milestoneTitle: options?.milestoneTitle,
+      taskId: options?.taskId,
+      taskTitle: options?.taskTitle,
       recordedByName,
       recordedAt: new Date().toISOString(),
       auditNote: auditNote?.trim() || undefined,
     };
 
+    const prevSnapshot = this.attendance();
     this.attendance.update((list) => [...list, newRecord]);
     if (syncServer) {
-      this.syncAttendanceRecord(projectId, newRecord.id, workerId, date, status, auditNote);
+      this.syncAttendanceRecord(
+        projectId,
+        newRecord.id,
+        workerId,
+        date,
+        status,
+        auditNote,
+        options,
+        prevSnapshot,
+      );
     }
     return newRecord;
   }
 
-  markAllPresent(projectId: string, date: string, recordedByName: string, auditNote?: string): void {
+  markAllPresent(
+    projectId: string,
+    date: string,
+    recordedByName: string,
+    auditNote?: string,
+    options?: { milestoneId?: string; milestoneTitle?: string; taskId?: string; taskTitle?: string; overtimeHours?: number },
+  ): void {
     const projectWorkers = this.getWorkers(projectId);
     const note = auditNote?.trim() || 'Mark all present by supervisor';
+    const prevSnapshot = this.attendance();
     for (const worker of projectWorkers) {
+      const existing = this.attendance().find(
+        (a) => a.projectId === projectId && a.date === date && a.workerId === worker.id,
+      );
+      if (existing?.isPayrollSettled) continue;
       this.markAttendance(
         projectId,
         date,
@@ -252,13 +298,21 @@ export class SupervisorOperationsService {
         recordedByName,
         note,
         false,
+        options,
       );
     }
     if (this.canSyncWithServer()) {
+      this.lastError.set(null);
       this.http!
         .post<{ items?: WorkerAttendanceRecord[] }>(
           `/v1/supervisor/projects/${encodeURIComponent(projectId)}/attendance/mark-all`,
-          { date, auditNote: note },
+          {
+            date,
+            auditNote: note,
+            milestoneId: options?.milestoneId,
+            taskId: options?.taskId,
+            overtimeHours: options?.overtimeHours ?? 0,
+          },
           { withCredentials: true },
         )
         .subscribe({
@@ -272,8 +326,12 @@ export class SupervisorOperationsService {
               this.loadProjectOperations(projectId);
             }
           },
-          error: () => {
-            /* keep local records */
+          error: (err) => {
+            const msg = err?.error?.error || err?.message;
+            if (msg) {
+              this.lastError.set(msg);
+              this.attendance.set(prevSnapshot);
+            }
           },
         });
     }
@@ -286,8 +344,11 @@ export class SupervisorOperationsService {
     date: string,
     status: AttendanceStatus,
     auditNote?: string,
+    options?: { milestoneId?: string; taskId?: string; overtimeHours?: number },
+    prevSnapshot?: WorkerAttendanceRecord[],
   ): void {
     if (!this.canSyncWithServer()) return;
+    this.lastError.set(null);
     this.http!
       .post<WorkerAttendanceRecord>(
         `/v1/supervisor/projects/${encodeURIComponent(projectId)}/attendance`,
@@ -296,6 +357,9 @@ export class SupervisorOperationsService {
           date,
           status,
           auditNote: auditNote?.trim() || undefined,
+          milestoneId: options?.milestoneId,
+          taskId: options?.taskId,
+          overtimeHours: options?.overtimeHours ?? 0,
         },
         { withCredentials: true },
       )
@@ -305,8 +369,12 @@ export class SupervisorOperationsService {
             this.attendance.update((list) => list.map((a) => (a.id === localId ? saved : a)));
           }
         },
-        error: () => {
-          /* keep local attendance record */
+        error: (err) => {
+          const msg = err?.error?.error || err?.message;
+          if (msg && prevSnapshot) {
+            this.lastError.set(msg);
+            this.attendance.set(prevSnapshot);
+          }
         },
       });
   }

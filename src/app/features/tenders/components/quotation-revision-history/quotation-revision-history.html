@@ -92,18 +92,20 @@
       </div>
 
       <!-- Action to create a new revision from this submitted version -->
-      <div class="flex-between flex-wrap gap-2 pt-2 border-top-dashed">
-        <span class="text-xs text-muted">
-          {{ 'tenders.revNeedUpdateHint' | t }}
-        </span>
-        <button
-          type="button"
-          class="bz-btn bz-btn-primary bz-btn-sm"
-          (click)="createRevision.emit(rev.version)"
-        >
-          <app-bz-icon name="plus" [size]="14" /> {{ 'tenders.revCreateBtn' | t: { nextVer: rev.version + 1 } }}
-        </button>
-      </div>
+      @if (canCreateRevision) {
+        <div class="flex-between flex-wrap gap-2 pt-2 border-top-dashed">
+          <span class="text-xs text-muted">
+            {{ 'tenders.revNeedUpdateHint' | t }}
+          </span>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm"
+            (click)="createRevision.emit(rev.version)"
+          >
+            <app-bz-icon name="plus" [size]="14" /> {{ 'tenders.revCreateBtn' | t: { nextVer: rev.version + 1 } }}
+          </button>
+        </div>
+      }
     </div>
   }
 </div>

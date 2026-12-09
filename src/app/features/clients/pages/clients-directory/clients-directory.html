@@ -79,20 +79,27 @@
 </div>
 
 @if (loading()) {
-  <div class="bz-card" style="text-align: center; padding: 40px;">
-    <div class="text-sm font-bold" style="color: var(--bz-navy);">{{ i18n.t('clients.loadingTitle') }}</div>
-    <div class="text-xs text-muted mt-1">{{ i18n.t('clients.loadingSub') }}</div>
+  <div class="bz-grid" style="gap: 12px;">
+    @for (slot of [1, 2, 3]; track slot) {
+      <div class="bz-skeleton-row" aria-busy="true">
+        <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+        <div class="bz-skeleton bz-skeleton-pill"></div>
+      </div>
+    }
   </div>
 } @else if (error()) {
-  <div class="bz-card" style="border-left: 4px solid var(--bz-danger);">
-    <div class="text-sm font-bold" style="color: var(--bz-danger);">{{ i18n.t('clients.errorTitle') }}</div>
-    <div class="text-xs text-muted mt-1">{{ error() }}</div>
-    <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm mt-3" (click)="loadData()">
-      {{ i18n.t('clients.retry') }}
-    </button>
+  <div class="bz-banner bz-banner--danger mb-3">
+    <app-bz-icon name="alert" [size]="18" />
+    <div>
+      <div class="font-bold">{{ i18n.t('clients.errorTitle') }}</div>
+      <div class="text-xs mt-1">{{ error() }}</div>
+      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm mt-2" (click)="loadData()">
+        {{ i18n.t('clients.retry') }}
+      </button>
+    </div>
   </div>
 } @else if (filteredClients().length === 0) {
-  <div class="bz-card">
+  <div class="bz-card text-center py-4">
     <div class="text-sm text-muted">
       {{ i18n.t('clients.emptyMessage') }}
     </div>
@@ -229,7 +236,7 @@
                 @if (p.coverImageUrl) {
                   <img [src]="p.coverImageUrl" [alt]="p.title" />
                 } @else {
-                  <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#F1F5F9;color:#94A3B8;">
+                  <div class="bz-empty-thumb">
                     <app-bz-icon name="building" [size]="24" />
                   </div>
                 }

@@ -69,7 +69,7 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       expect(compiled.querySelector('.bz-access-denied-card')).toBeTruthy();
       expect(compiled.textContent).toContain('403 · Access Denied');
       expect(compiled.textContent).toContain('strictly restricted to your assigned construction sites');
-    });
+    }, 15000);
 
     it('should grant access and render workspace when supervisor is assigned to the project', async () => {
       await setupTestBed('proj-active-001', true);
@@ -79,7 +79,7 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       expect(compiled.querySelector('.bz-access-denied-card')).toBeNull();
       expect(compiled.querySelector('.bz-workspace-hero')).toBeTruthy();
       expect(compiled.textContent).toContain('ZERO COMMERCIAL DATA');
-    });
+    }, 15000);
   });
 
   describe('Commercial Data Privacy Guarantee', () => {
@@ -112,27 +112,45 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       const attendanceEl = fixture.nativeElement.querySelector('app-supervisor-attendance');
       expect(attendanceEl).toBeTruthy();
 
-      component.setTab('reports');
-      fixture.detectChanges();
-      expect(component.activeTab()).toBe('reports');
-      const reportsEl = fixture.nativeElement.querySelector('app-supervisor-daily-reports');
-      expect(reportsEl).toBeTruthy();
-
       component.setTab('receipts');
       fixture.detectChanges();
       expect(component.activeTab()).toBe('receipts');
+      const receiptsEl = fixture.nativeElement.querySelector('app-supervisor-gate-receipts');
+      expect(receiptsEl).toBeTruthy();
+
+      component.setTab('chat');
+      fixture.detectChanges();
+      expect(component.activeTab()).toBe('chat');
+      expect(fixture.nativeElement.querySelector('.bz-voice-bridge-card')).toBeTruthy();
     }, 15000);
 
-    it('should display 6 permitted operational tabs', () => {
+    it('should display 3 project-level tabs initially and show attendance & gate receipts inside right execution pane without daily field report', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      const tabs = compiled.querySelectorAll('.bz-tab-btn');
-      expect(tabs.length).toBe(6);
+      const projectTabs = compiled.querySelectorAll('.bz-tab-btn');
+      expect(projectTabs.length).toBe(3);
       expect(compiled.textContent).toContain('Work Tasks');
-      expect(compiled.textContent).toContain('Crew & Attendance');
-      expect(compiled.textContent).toContain('Daily Site Diary');
-      expect(compiled.textContent).toContain('Material Gate Receipts');
       expect(compiled.textContent).toContain('Approved Drawings');
       expect(compiled.textContent).toContain('Site-to-PM Directives');
+      expect(compiled.querySelector('.bz-tasks-split-layout')).toBeTruthy();
+
+      const task = component.projectTasks()[0];
+      expect(task).toBeDefined();
+      component.selectTask(task.id);
+      fixture.detectChanges();
+
+      const subTabs = compiled.querySelectorAll('.bz-subtab-btn');
+      expect(subTabs.length).toBe(2);
+      expect(compiled.querySelector('.bz-task-focus-bar')?.textContent).toContain(task.title);
+      expect(compiled.textContent).toContain('Crew & Attendance');
+      expect(compiled.textContent).not.toContain('Daily Site Diary');
+      expect(compiled.querySelector('app-supervisor-daily-reports')).toBeNull();
+      expect(compiled.textContent).toContain('Material Gate Receipts');
+      expect(compiled.querySelector('#work-stage')).toBeNull();
+      expect(compiled.querySelector('.bz-split-header-right')).toBeNull();
+      expect(compiled.querySelector('.bz-tasks-pane .bz-task-card-actions')).toBeNull();
+      expect(compiled.querySelector('.bz-tasks-pane .bz-version-pill')).toBeNull();
+      expect(compiled.querySelector('.bz-tasks-pane')?.textContent).not.toContain('Target:');
+      expect(compiled.querySelector('.bz-summary-bar')).toBeNull();
     });
 
     it('should allow acknowledging an assigned task and stamp acknowledgedAt', () => {
@@ -183,15 +201,49 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
       expect(updated?.blockerReason).toBeUndefined();
     });
 
-    it('should open task evidence modal when completeTask is triggered', () => {
+    it('should open task evidence modal when completeTask is triggered and close it via modal close event', () => {
       const task = component.projectTasks()[0];
       component.completeTask(task.id);
+      fixture.detectChanges();
       expect(component.evidenceModalOpen()).toBe(true);
       expect(component.activeEvidenceTask()?.id).toBe(task.id);
 
-      component.closeEvidenceModal();
+      const closeBtn = fixture.nativeElement.querySelector('app-task-evidence-modal .bz-modal-head button');
+      expect(closeBtn).toBeTruthy();
+      (closeBtn as HTMLButtonElement).click();
+      fixture.detectChanges();
+
       expect(component.evidenceModalOpen()).toBe(false);
       expect(component.activeEvidenceTask()).toBeNull();
+    });
+
+    it('should keep top action cards and right execution subtabs synchronized', () => {
+      const compiled = fixture.nativeElement as HTMLElement;
+      const subTabs = compiled.querySelectorAll('.bz-subtab-btn');
+      expect(subTabs.length).toBe(2);
+
+      (subTabs[1] as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(component.activeTaskSubTab()).toBe('receipts');
+      expect(component.activeTab()).toBe('receipts');
+
+      (subTabs[0] as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(component.activeTaskSubTab()).toBe('attendance');
+      expect(component.activeTab()).toBe('attendance');
+    });
+
+    it('should support voice-to-chat conversion inside Site-to-PM Directives', () => {
+      component.setTab('chat');
+      fixture.detectChanges();
+
+      component.voiceLang.set('EN');
+      component.voiceSpokenText.set('Columns C1-C4 poured cleanly, 10 crew active.');
+      component.applyTrilingualVoiceToChat();
+      fixture.detectChanges();
+
+      expect(component.newDirectiveText()).toContain('Columns C1-C4 poured cleanly');
+      expect(component.lastParsedVoice()?.workSummary).toContain('Columns C1-C4');
     });
 
     it('should handle evidence submission and display feedback banner', () => {

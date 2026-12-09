@@ -4,12 +4,12 @@
 }
 
 .bz-sidebar {
-  width: 268px;
+  width: 260px;
   flex-shrink: 0;
   color: #E2E8F0;
-  background: linear-gradient(180deg, #0B1120 0%, var(--bz-navy-dark) 52%, #172030 100%);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 6px 0 32px rgba(15, 23, 42, 0.16);
+  background: linear-gradient(180deg, #0B1120 0%, #0F172A 60%, #152033 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.14);
   display: flex;
   flex-direction: column;
   position: fixed;
@@ -18,6 +18,10 @@
   bottom: 0;
   height: 100vh;
   z-index: 40;
+}
+
+.bz-brand-copy {
+  min-width: 0;
 }
 
 .bz-sidebar-brand {
@@ -74,7 +78,7 @@
 
 .bz-nav-section-label {
   padding: 16px 16px 6px;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -104,6 +108,7 @@
   transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
 
   .bz-nav-label {
+    flex: 1;
     min-width: 0;
     line-height: 1.35;
     overflow-wrap: anywhere;
@@ -112,7 +117,6 @@
   &:hover {
     background: rgba(255, 255, 255, 0.07);
     color: var(--bz-text-inverse);
-    transform: translateX(2px);
 
     .bz-nav-icon-wrap {
       background: rgba(255, 255, 255, 0.10);
@@ -122,9 +126,9 @@
 
   &.is-active,
   &.active {
-    background: linear-gradient(135deg, var(--bz-orange) 0%, #FF962E 100%);
+    background: linear-gradient(135deg, var(--bz-orange) 0%, #F97316 100%);
     color: var(--bz-text-inverse);
-    box-shadow: 0 6px 18px rgba(255, 122, 0, 0.35);
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.28);
 
     .bz-nav-icon-wrap {
       background: rgba(255, 255, 255, 0.22);
@@ -149,7 +153,7 @@
 .bz-nav-pill {
   background: rgba(255, 255, 255, 0.22);
   color: var(--bz-text-inverse);
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   padding: 1px 8px;
   border-radius: var(--bz-radius-full);
@@ -186,12 +190,85 @@
 }
 
 .bz-main-wrap {
-  margin-left: 268px;
+  margin-left: 260px;
   flex: 1;
   min-width: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+.bz-topbar-left {
+  gap: 12px;
+}
+
+.bz-topbar-right {
+  gap: 10px;
+  position: relative;
+}
+
+.bz-avatar-chip--sm {
+  width: 30px;
+  height: 30px;
+  font-size: 11.5px;
+}
+
+.bz-notif-drawer {
+  width: min(440px, 100vw);
+}
+
+.bz-notif-card {
+  cursor: pointer;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: var(--bz-surface);
+  border: 1px solid var(--bz-border);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+
+  &.is-unread {
+    border-left: 4px solid var(--bz-orange);
+    background: #FFFBF7;
+  }
+
+  &:hover {
+    border-color: var(--bz-border-strong);
+    box-shadow: var(--bz-shadow-sm);
+    transform: translateY(-1px);
+  }
+}
+
+.bz-notif-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bz-navy);
+  margin-top: 4px;
+}
+
+.bz-notif-card-link {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--bz-orange-hover);
+  text-align: right;
+  margin-top: 6px;
+}
+
+.bz-notif-empty {
+  text-align: center;
+  padding: 28px 12px;
+}
+
+.bz-notif-footer {
+  border-top: 1px solid var(--bz-border);
+  padding-top: 12px;
+  margin-top: 12px;
+  text-align: center;
+}
+
+.bz-notif-all-link {
+  font-size: 12px;
+  color: var(--bz-orange);
+  text-decoration: none;
 }
 
 .bz-workspace-bg {
@@ -262,7 +339,7 @@
   right: -4px;
   background: var(--bz-orange);
   color: var(--bz-text-inverse);
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
   min-width: 16px;
   height: 16px;
@@ -308,15 +385,23 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--bz-text-inverse);
 
   &.orange {
     background: linear-gradient(135deg, var(--bz-orange) 0%, #FF962E 100%);
+  }
+
+  .bz-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
 }
 

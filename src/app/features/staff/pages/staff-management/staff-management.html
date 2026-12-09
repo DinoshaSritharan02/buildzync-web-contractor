@@ -144,7 +144,6 @@
           <tr>
             <th>{{ 'staff.colSupervisor' | t }}</th>
             <th>{{ 'staff.colRole' | t }}</th>
-            <th>{{ 'staff.colAssignedProjects' | t }}</th>
             <th>{{ 'staff.colLoginStatus' | t }}</th>
             <th>{{ 'staff.colLastLogin' | t }}</th>
             <th style="text-align: right;">{{ 'staff.colCredentialAction' | t }}</th>
@@ -157,7 +156,11 @@
               <td>
                 <div class="flex-row" style="gap: 10px; align-items: center;">
                   <span class="bz-avatar-chip orange">
-                    {{ sup.fullName.slice(0, 2).toUpperCase() }}
+                    @if (sup.avatarUrl) {
+                      <img [src]="sup.avatarUrl" [alt]="sup.fullName" class="bz-avatar-img" />
+                    } @else {
+                      {{ sup.fullName.slice(0, 2).toUpperCase() }}
+                    }
                   </span>
                   <div>
                     <strong class="text-sm font-bold">{{ sup.fullName }}</strong>
@@ -169,19 +172,6 @@
               <!-- Role Badge -->
               <td>
                 <span class="badge-role-supervisor">{{ 'staff.roleSupervisorBadge' | t }}</span>
-              </td>
-
-              <!-- Assigned Construction Projects (Styled Pills) -->
-              <td>
-                <div class="project-pills-wrap">
-                  @for (pId of sup.assignedProjectIds; track pId) {
-                    <span class="project-pill">
-                      {{ getProjectTitle(pId) }}
-                    </span>
-                  } @empty {
-                    <span class="text-xs text-muted italic">{{ 'staff.noActiveProjectsAssigned' | t }}</span>
-                  }
-                </div>
               </td>
 
               <!-- Login & Activation Status -->
@@ -207,14 +197,24 @@
               <!-- Actions -->
               <td style="text-align: right;">
                 @if (sup.accountStatus === 'InvitationPending' || sup.accountStatus === 'Expired') {
-                  <button
-                    type="button"
-                    class="bz-btn bz-btn-secondary bz-btn-xs"
-                    (click)="resendInvitation(sup.id, sup.fullName, sup.email)"
-                    [title]="'staff.resendInviteTitle' | t"
-                  >
-                    {{ 'staff.resendInviteBtn' | t }}
-                  </button>
+                  <div class="flex-row" style="gap: 6px; justify-content: flex-end;">
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-secondary bz-btn-xs"
+                      (click)="resendInvitation(sup.id, sup.fullName, sup.email)"
+                      [title]="'staff.resendInviteTitle' | t"
+                    >
+                      {{ 'staff.resendInviteBtn' | t }}
+                    </button>
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-danger-outline bz-btn-xs"
+                      (click)="cancelPendingInvite(sup.id, sup.email)"
+                      title="Cancel and remove this pending invitation"
+                    >
+                      Cancel
+                    </button>
+                  </div>
                 } @else if (sup.accountStatus === 'Active') {
                   @if (unassignedProjectsFor(sup).length > 0) {
                     <button
@@ -242,7 +242,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="text-xs text-muted text-center py-4">
+              <td colspan="5" class="text-xs text-muted text-center py-4">
                 {{ 'staff.emptySupervisors' | t }}
               </td>
             </tr>
@@ -411,26 +411,37 @@
           </div>
         </div>
 
-        <!-- Assign to Construction Projects Checkboxes -->
+        <!-- Profile Photo (Optional) -->
         <div class="form-group mb-3">
-          <label class="form-label text-xs">
-            {{ 'staff.assignProjectsLabel' | t }} <span class="req">*</span> {{ 'staff.atLeastOneRequired' | t }}
-          </label>
-          <div class="project-checkbox-list">
-            @for (p of assignableProjects(); track p.id) {
-              <label class="project-checkbox-item flex-row">
-                <input
-                  type="checkbox"
-                  class="bz-checkbox mr-2"
-                  [checked]="selectedProjectIds().includes(p.id)"
-                  (change)="toggleProjectSelection(p.id)"
-                />
-                <div class="project-checkbox-text">
-                  <strong>{{ p.name }}</strong>
-                  <span class="text-xs text-muted ml-1">&middot; {{ p.district }}</span>
-                </div>
-              </label>
+          <div class="sup-photo-header">
+            <div>
+              <label class="form-label text-xs mb-0">{{ 'staff.profilePhotoLabel' | t }}</label>
+              <div class="text-xs text-muted">{{ 'staff.profilePhotoHint' | t }}</div>
+            </div>
+            @if (supAvatarPhotos().length > 0) {
+              <div class="sup-avatar-preview-wrap">
+                <img [src]="supAvatarPhotos()[0]" alt="Supervisor profile preview" class="sup-avatar-preview" />
+                <button
+                  type="button"
+                  class="btn-link text-xs"
+                  (click)="clearAvatarPhoto()"
+                >
+                  {{ 'staff.profilePhotoRemove' | t }}
+                </button>
+              </div>
             }
+          </div>
+          <div class="mt-2">
+            <app-image-upload-dropzone
+              [label]="'staff.profilePhotoLabel' | t"
+              [multiple]="false"
+              [maxPhotos]="1"
+              [photos]="supAvatarPhotos()"
+              [disabled]="isSubmitting()"
+              (photosChange)="onAvatarPhotosChange($event)"
+              (filesSelected)="onAvatarFilesSelected($event)"
+              (uploadError)="onAvatarUploadError($event)"
+            />
           </div>
         </div>
 

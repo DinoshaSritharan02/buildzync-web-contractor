@@ -88,7 +88,7 @@
 }
 
 .badge-pwd-note {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 600;
   background: #fef3c7;
   color: #92400e;
@@ -108,14 +108,44 @@
   font-weight: 700;
   color: #ffffff;
   background: #ea580c;
+  overflow: hidden;
+  flex-shrink: 0;
 
   &.orange {
     background: #f97316;
   }
+
+  .bz-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+}
+
+.sup-photo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sup-avatar-preview-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sup-avatar-preview {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fed7aa;
 }
 
 .badge-role-supervisor {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 600;
   background: #ffedd5;
   color: #c2410c;
@@ -131,7 +161,7 @@
 }
 
 .project-pill {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 500;
   background: #f1f5f9;
   color: #334155;
@@ -141,7 +171,7 @@
 }
 
 .badge-gate-access {
-  font-size: 0.6875rem;
+  font-size: 11.5px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 4px;
@@ -288,6 +318,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .form-label {
@@ -311,8 +345,8 @@
 
   &:focus {
     outline: none;
-    border-color: #2563eb;
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    border-color: var(--bz-orange, #ea580c);
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
   }
 }
 

@@ -365,5 +365,30 @@ describe('SiteOpsWorkforceTabComponent (CON-SCR-019 / M5-07)', () => {
       expect(component.recordFor(worker.id)?.status).toBe('HalfDay');
       expect(component.actionError()).toContain('locked');
     });
+
+    it('should group attendance by WBS task on selected date and hide task wage subtotals from supervisors', () => {
+      const task = component.projectTasks()[0];
+      const worker = component.workers()[0];
+      expect(task).toBeDefined();
+      expect(worker).toBeDefined();
+
+      component.selectedTaskId.set(task.id);
+      component.markAttendance(worker.id, 'Present');
+      fixture.detectChanges();
+
+      const rec = component.recordFor(worker.id);
+      expect(rec?.taskId).toBe(task.id);
+      expect(rec?.taskTitle).toBe(task.title);
+
+      const group = component.attendanceTaskGroups().find((g) => g.taskId === task.id);
+      expect(group).toBeDefined();
+      expect(group?.presentCount).toBeGreaterThanOrEqual(1);
+      expect(group?.totalWageLkr).toBeGreaterThan(0);
+
+      authService.setUser(TEST_SUPERVISOR_USER);
+      fixture.detectChanges();
+      const supGroup = component.attendanceTaskGroups().find((g) => g.taskId === task.id);
+      expect(supGroup?.totalWageLkr).toBe(0);
+    });
   });
 });

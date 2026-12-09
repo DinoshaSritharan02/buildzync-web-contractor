@@ -8,9 +8,11 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
-import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import {
   AttendanceStatus,
+  AttendanceTaskGroup,
+  buildAttendanceTaskGroups,
+  computeWorkerShiftWageLkr,
   MorningMusterRecord,
   SiteWorker,
   WorkerAttendanceRecord,
@@ -33,7 +35,6 @@ export type ReportFilterTab = 'ALL' | 'Submitted' | 'InReview' | 'Returned' | 'P
     CommonModule,
     FormsModule,
     BzIconComponent,
-    StatusBadgeComponent,
     StateFeedbackComponent,
     TranslatePipe,
   ],
@@ -72,12 +73,18 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
   public readonly showFlagInput = signal<boolean>(false);
   public readonly flagReasonText = signal<string>('');
 
-  // Worker Registration Drawer
+  // Worker Registration Drawer & Roster Search
   public readonly showAddWorkerDrawer = signal<boolean>(false);
+  public readonly rosterSearchQuery = signal<string>('');
   public readonly newWorkerName = signal<string>('');
   public readonly newWorkerTrade = signal<string>('Mason & Bricklayer');
   public readonly newWorkerRate = signal<number>(4800);
   public readonly newWorkerPhone = signal<string>('');
+
+  // Task & Stage Allocation & Overtime for Attendance
+  public readonly selectedStageId = signal<string>('auto');
+  public readonly selectedTaskId = signal<string>('');
+  public readonly overtimeHoursByWorker = signal<Record<string, number>>({});
 
   // Attendance Audit Note Controls (matching CON-SCR-019 prototype)
   public readonly expandedCorrections = signal<Record<string, boolean>>({});
@@ -94,8 +101,51 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     return this.opsService.getWorkers(this.projectId());
   });
 
+  public readonly filteredRosterWorkers = computed<SiteWorker[]>(() => {
+    const q = this.rosterSearchQuery().trim().toLowerCase();
+    const list = this.workers();
+    if (!q) return list;
+    return list.filter(
+      (w) =>
+        w.fullName.toLowerCase().includes(q) ||
+        w.trade.toLowerCase().includes(q) ||
+        (w.phone || '').toLowerCase().includes(q),
+    );
+  });
+
+  public readonly projectMilestones = computed(() => {
+    return this.projectsService.getMilestonesForProject(this.projectId());
+  });
+
+  public readonly projectTasks = computed<ProjectTask[]>(() => {
+    const fromProjects = this.projectsService.getTasksForProject(this.projectId());
+    if (fromProjects.length > 0) return fromProjects;
+    return this.opsService.tasks().filter((t) => t.projectId === this.projectId());
+  });
+
+  public readonly selectedTask = computed<ProjectTask | null>(() => {
+    const tid = this.selectedTaskId();
+    if (!tid) return null;
+    return this.projectTasks().find((t) => t.id === tid) ?? null;
+  });
+
   public readonly attendanceRecords = computed<WorkerAttendanceRecord[]>(() => {
     return this.opsService.getAttendance(this.projectId(), this.selectedDate());
+  });
+
+  public readonly attendanceTaskGroups = computed<AttendanceTaskGroup[]>(() => {
+    return buildAttendanceTaskGroups(
+      this.attendanceRecords(),
+      this.projectTasks(),
+      this.workers(),
+      this.isPm(),
+      this.i18n.t('siteOps.generalTaskGroupTitle'),
+    );
+  });
+
+  public readonly unmarkedWorkers = computed<SiteWorker[]>(() => {
+    const markedWorkerIds = new Set(this.attendanceRecords().map((r) => r.workerId));
+    return this.workers().filter((w) => !markedWorkerIds.has(w.id));
   });
 
   public readonly dayMuster = computed<MorningMusterRecord | undefined>(() => {
@@ -206,8 +256,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     let total = 0;
     for (const record of this.attendanceRecords()) {
       const rate = workerMap.get(record.workerId) || 4800;
-      if (record.status === 'Present') total += rate;
-      else if (record.status === 'HalfDay') total += Math.round(rate / 2);
+      total += this.computeWorkerShiftWage(rate, record.status, record.overtimeHours || 0);
     }
     return total;
   });
@@ -253,10 +302,53 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     if (!this.isPm()) return 0;
     const rec = this.recordFor(worker.id);
     if (!rec) return 0;
-    const rate = worker.dailyRateLkr || 4800;
-    if (rec.status === 'Present') return rate;
-    if (rec.status === 'HalfDay') return Math.round(rate / 2);
-    return 0;
+    return this.computeWorkerShiftWage(worker.dailyRateLkr || 4800, rec.status, rec.overtimeHours || 0);
+  }
+
+  private computeWorkerShiftWage(rate: number, status: AttendanceStatus, overtimeHours: number): number {
+    return computeWorkerShiftWageLkr(rate, status, overtimeHours);
+  }
+
+  workerOvertimeHours(workerId: string): number {
+    return this.overtimeHoursByWorker()[workerId] ?? this.recordFor(workerId)?.overtimeHours ?? 0;
+  }
+
+  setWorkerOvertime(workerId: string, hours: number): void {
+    const clamped = Math.max(0, Math.min(8, Number(hours) || 0));
+    this.overtimeHoursByWorker.update((curr) => ({ ...curr, [workerId]: clamped }));
+  }
+
+  private resolveAttendanceTarget(workerId?: string): {
+    milestoneId?: string;
+    milestoneTitle?: string;
+    taskId?: string;
+    taskTitle?: string;
+    overtimeHours: number;
+  } {
+    const msList = this.projectMilestones();
+    const task = this.selectedTask();
+    const chosenId = this.selectedStageId();
+    const fallback = msList.find((m) => m.status === 'InProgress') ?? msList[0];
+    const resolved =
+      (task ? msList.find((m) => m.id === task.milestoneId) : undefined) ??
+      (chosenId && chosenId !== 'auto' ? msList.find((m) => m.id === chosenId) : undefined) ??
+      fallback;
+    return {
+      milestoneId: resolved?.id ?? task?.milestoneId,
+      milestoneTitle: resolved?.title,
+      taskId: task?.id,
+      taskTitle: task?.title,
+      overtimeHours: workerId ? (this.overtimeHoursByWorker()[workerId] ?? 0) : 0,
+    };
+  }
+
+  workerById(workerId: string): SiteWorker | undefined {
+    return this.workers().find((w) => w.id === workerId);
+  }
+
+  workerEarnedWageById(workerId: string): number {
+    const worker = this.workerById(workerId);
+    return worker ? this.workerEarnedWageLkr(worker) : 0;
   }
 
   toggleCorrection(workerId: string): void {
@@ -309,6 +401,8 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
         status,
         pmName,
         note,
+        true,
+        this.resolveAttendanceTarget(worker.id),
       );
       if (this.correctionReasons()[workerId]?.trim()) {
         const nextReasons = { ...this.correctionReasons() };
@@ -334,6 +428,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
         this.selectedDate(),
         pmName,
         'Full shift marked present by Contractor PM',
+        this.resolveAttendanceTarget(),
       );
       this.actionMessage.set(
         this.i18n.t('siteOps.msgMarkedAllPresent', {

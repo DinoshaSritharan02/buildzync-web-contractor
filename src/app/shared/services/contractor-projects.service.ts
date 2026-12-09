@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { AuthContextService } from '../../core/auth/auth-context.service';
+import { UserRole } from '../../core/auth/auth.models';
 import { Milestone, Project, ProjectTask } from '../models/project.model';
 
 interface ProjectsListResponse {
@@ -45,6 +46,21 @@ export class ContractorProjectsService {
       map((res) => (res?.items ?? []).map((p) => this.normalizeProject(p))),
       tap((items) => {
         this.projects.set(items);
+        if (!this.useFixturesOnly && this.auth) {
+          const user = this.auth.currentUser();
+          if (
+            user &&
+            (user.role === UserRole.SiteSupervisor || user.role === UserRole.SiteEngineer)
+          ) {
+            const nextIds = items.map((p) => p.id);
+            const currentSet = new Set(user.assignedProjectIds ?? []);
+            const changed =
+              nextIds.length !== currentSet.size || nextIds.some((id) => !currentSet.has(id));
+            if (changed) {
+              this.auth.setUser({ ...user, assignedProjectIds: nextIds });
+            }
+          }
+        }
         this.isLoading.set(false);
       }),
       catchError(() => {
@@ -75,6 +91,19 @@ export class ContractorProjectsService {
                 ? list.map((p) => (p.id === normalized.id ? normalized : p))
                 : [normalized, ...list];
             });
+            if (!this.useFixturesOnly && this.auth) {
+              const user = this.auth.currentUser();
+              if (
+                user &&
+                (user.role === UserRole.SiteSupervisor || user.role === UserRole.SiteEngineer) &&
+                !(user.assignedProjectIds ?? []).includes(normalized.id)
+              ) {
+                this.auth.setUser({
+                  ...user,
+                  assignedProjectIds: [...(user.assignedProjectIds ?? []), normalized.id],
+                });
+              }
+            }
           }
           if (res?.milestones) {
             this.milestones.set(res.milestones);
@@ -147,6 +176,115 @@ export class ContractorProjectsService {
         });
     }
     return newMs;
+  }
+
+  updateMilestone(
+    projectId: string,
+    milestoneId: string,
+    patch: { title: string; phaseName?: string; targetCompletionDate?: string },
+  ): void {
+    const prev = this.milestones();
+    this.error.set(null);
+    const trimmedTitle = patch.title.trim();
+    if (!trimmedTitle) return;
+
+    this.milestones.update((list) =>
+      list.map((m) =>
+        m.id === milestoneId
+          ? {
+              ...m,
+              title: trimmedTitle,
+              phaseName: patch.phaseName?.trim() || m.phaseName,
+              targetCompletionDate: patch.targetCompletionDate || m.targetCompletionDate,
+            }
+          : m,
+      ),
+    );
+
+    if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
+      this.http
+        .patch<Milestone>(
+          `/v1/contractor/projects/${encodeURIComponent(projectId)}/milestones/${encodeURIComponent(milestoneId)}`,
+          {
+            title: trimmedTitle,
+            phaseName: patch.phaseName?.trim(),
+            targetCompletionDate: patch.targetCompletionDate,
+          },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.milestones.update((list) =>
+                list.map((m) => (m.id === milestoneId ? { ...m, ...persisted } : m)),
+              );
+            }
+          },
+          error: (err) => {
+            this.milestones.set(prev);
+            this.error.set(this.extractHttpError(err, 'Unable to edit milestone.'));
+          },
+        });
+    }
+  }
+
+  updateChildTask(
+    projectId: string,
+    taskId: string,
+    patch: {
+      title: string;
+      description?: string;
+      assignedSupervisorId?: string;
+      assigneeName?: string;
+      dueDate?: string;
+    },
+  ): void {
+    const prev = this.tasks();
+    this.error.set(null);
+    const trimmedTitle = patch.title.trim();
+    if (!trimmedTitle) return;
+
+    this.tasks.update((list) =>
+      list.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              title: trimmedTitle,
+              description: patch.description !== undefined ? patch.description.trim() : t.description,
+              assignedSupervisorId: patch.assignedSupervisorId ?? t.assignedSupervisorId,
+              assigneeName: patch.assigneeName ?? t.assigneeName,
+              dueDate: patch.dueDate || t.dueDate,
+            }
+          : t,
+      ),
+    );
+
+    if (!this.useFixturesOnly && this.http && this.auth?.isAuthenticated()) {
+      this.http
+        .patch<ProjectTask>(
+          `/v1/contractor/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
+          {
+            title: trimmedTitle,
+            description: patch.description?.trim(),
+            assignedSupervisorId: patch.assignedSupervisorId,
+            dueDate: patch.dueDate,
+          },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.tasks.update((list) =>
+                list.map((t) => (t.id === taskId ? { ...t, ...persisted } : t)),
+              );
+            }
+          },
+          error: (err) => {
+            this.tasks.set(prev);
+            this.error.set(this.extractHttpError(err, 'Unable to edit task.'));
+          },
+        });
+    }
   }
 
   createChildTask(projectId: string, newTask: ProjectTask): ProjectTask {

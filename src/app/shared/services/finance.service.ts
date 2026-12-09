@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { UserRole } from '../../core/auth/auth.models';
 import {
+  AccruedPoolShift,
   ClaimCategory,
   ClaimRemittance,
   ContractorExpense,
@@ -11,6 +12,8 @@ import {
   FinanceOpResult,
   MilestoneClaim,
   RecordPaymentDisputeDto,
+  SettlePayrollDto,
+  SettlePayrollResponse,
   VerifyBankCreditDto,
 } from '../models/finance.model';
 
@@ -23,6 +26,7 @@ export class FinanceService {
 
   readonly claims = signal<MilestoneClaim[]>([]);
   readonly expenses = signal<ContractorExpense[]>([]);
+  readonly salaryPoolShifts = signal<AccruedPoolShift[]>([]);
 
   private receiptCounter = 3;
   private useFixturesOnly = false;
@@ -49,6 +53,7 @@ export class FinanceService {
     this.hasLiveProjectContext.set(true);
     if (this.loadedProjectId !== projectId) {
       this.loadedProjectId = projectId;
+      this.salaryPoolShifts.set([]);
       this.serverBaselineContractLkr.set(null);
       this.serverApprovedAddonsLkr.set(null);
       this.serverOpenPosCommitmentLkr.set(null);
@@ -59,6 +64,7 @@ export class FinanceService {
       .get<{
         claims: MilestoneClaim[];
         expenses: ContractorExpense[];
+        salaryPoolShifts?: AccruedPoolShift[];
         baselineContractLkr?: number;
         approvedVariationsLkr?: number;
         openPosCommitmentLkr?: number;
@@ -73,6 +79,9 @@ export class FinanceService {
           this.lastSyncError.set(null);
           if (res?.claims) this.claims.set(res.claims);
           if (res?.expenses) this.expenses.set(res.expenses);
+          if (Array.isArray(res?.salaryPoolShifts)) {
+            this.salaryPoolShifts.set(res.salaryPoolShifts);
+          }
           if (typeof res?.baselineContractLkr === 'number' && res.baselineContractLkr >= 0) {
             this.serverBaselineContractLkr.set(res.baselineContractLkr);
           }
@@ -95,10 +104,15 @@ export class FinanceService {
       });
   }
 
-  hydrateForTesting(claims: MilestoneClaim[], expenses: ContractorExpense[] = []): void {
+  hydrateForTesting(
+    claims: MilestoneClaim[],
+    expenses: ContractorExpense[] = [],
+    salaryPoolShifts: AccruedPoolShift[] = [],
+  ): void {
     this.useFixturesOnly = true;
     this.claims.set([...claims]);
     this.expenses.set([...expenses]);
+    this.salaryPoolShifts.set([...salaryPoolShifts]);
     this.receiptCounter = 3;
   }
 
@@ -551,6 +565,109 @@ export class FinanceService {
   }
 
   /**
+   * Settle Verified Crew Payroll Shifts into Persisted Labor Expenses (PM Only, Option B)
+   */
+  settleCrewPayroll(
+    dto: SettlePayrollDto,
+    onSettled?: (res: SettlePayrollResponse) => void,
+    onError?: (error: string) => void,
+  ): FinanceOpResult<SettlePayrollResponse | null> {
+    const user = this.auth.currentUser();
+    if (!user || user.role !== UserRole.ContractorPM) {
+      const msg = 'Only Contractor PM can settle crew payroll.';
+      onError?.(msg);
+      return { ok: false, error: msg };
+    }
+
+    const uniqueIds = Array.from(new Set(dto.shiftIds.filter(Boolean)));
+    if (uniqueIds.length === 0) {
+      const msg = 'Select at least one verified attendance shift to settle payroll.';
+      onError?.(msg);
+      return { ok: false, error: msg };
+    }
+
+    const selected = this.salaryPoolShifts().filter((s) => uniqueIds.includes(s.id));
+    if (selected.some((s) => s.isMusterVerified === false)) {
+      const msg = 'All selected shifts must have PM VerifiedLocked morning muster before payroll settlement.';
+      onError?.(msg);
+      return { ok: false, error: msg };
+    }
+
+    if (this.useFixturesOnly || !this.http || !this.auth.isAuthenticated()) {
+      const payDate = dto.paymentDate || new Date().toISOString().split('T')[0];
+      const byMilestone = new Map<string, AccruedPoolShift[]>();
+      for (const s of selected) {
+        const key = s.milestoneId || 'ms-general';
+        byMilestone.set(key, [...(byMilestone.get(key) ?? []), s]);
+      }
+
+      const createdExpenses: ContractorExpense[] = [];
+      let totalPaidLkr = 0;
+      let idx = 0;
+      for (const [milestoneId, group] of byMilestone.entries()) {
+        const amountLkr = Math.round(group.reduce((sum, s) => sum + s.calculatedWageLkr, 0) * 100) / 100;
+        if (amountLkr <= 0) continue;
+        idx += 1;
+        const exp: ContractorExpense = {
+          id: `exp-pay-${Date.now()}-${idx}`,
+          projectId: dto.projectId,
+          milestoneId,
+          category: 'Labor',
+          description: `Crew Payroll (${group.length} shifts · ${group[0]?.milestoneTitle || milestoneId})`,
+          vendorOrRecipient: `${new Set(group.map((g) => g.workerName)).size} Site Crew`,
+          amountLkr,
+          date: payDate,
+          receiptNumber: dto.notes?.trim() || undefined,
+          isPaid: true,
+        };
+        createdExpenses.push(exp);
+        totalPaidLkr += amountLkr;
+      }
+
+      const settledSet = new Set(uniqueIds);
+      this.expenses.update((list) => [...createdExpenses, ...list]);
+      this.salaryPoolShifts.update((list) => list.filter((s) => !settledSet.has(s.id)));
+      const response: SettlePayrollResponse = {
+        settledShiftIds: uniqueIds,
+        expensesCreated: createdExpenses,
+        totalPaidLkr,
+      };
+      onSettled?.(response);
+      return { ok: true, data: response };
+    }
+
+    this.lastSyncError.set(null);
+    this.http
+      .post<SettlePayrollResponse>(
+        `/v1/contractor/projects/${encodeURIComponent(dto.projectId)}/payroll/settle`,
+        {
+          shiftIds: uniqueIds,
+          paymentMode: dto.paymentMode || 'Cash',
+          paymentDate: dto.paymentDate,
+          notes: dto.notes?.trim() || undefined,
+        },
+        { withCredentials: true },
+      )
+      .subscribe({
+        next: (res) => {
+          const settledSet = new Set(res?.settledShiftIds ?? uniqueIds);
+          this.salaryPoolShifts.update((list) => list.filter((s) => !settledSet.has(s.id)));
+          if (Array.isArray(res?.expensesCreated) && res.expensesCreated.length > 0) {
+            this.expenses.update((list) => [...res.expensesCreated, ...list]);
+          }
+          onSettled?.(res);
+        },
+        error: (err) => {
+          const msg = this.extractHttpError(err, 'Failed to settle crew payroll.');
+          this.lastSyncError.set(msg);
+          onError?.(msg);
+        },
+      });
+
+    return { ok: true, data: null };
+  }
+
+  /**
    * Format claim category labels for presentation
    */
   formatClaimCategory(cat?: ClaimCategory): string {
@@ -582,6 +699,7 @@ export class FinanceService {
   resetState(): void {
     this.claims.set([]);
     this.expenses.set([]);
+    this.salaryPoolShifts.set([]);
     this.receiptCounter = 3;
   }
 }

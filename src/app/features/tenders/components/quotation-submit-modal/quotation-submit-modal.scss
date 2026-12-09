@@ -30,32 +30,33 @@
   align-items: center;
   justify-content: space-between;
   padding: 16px 20px;
-  background: #F8FAFC;
-  border-bottom: 1px solid var(--bz-border, #E2E8F0);
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
+  color: #FFFFFF;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .bz-modal-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
-  color: var(--bz-navy, #0F172A);
+  color: #FFFFFF;
   letter-spacing: -0.01em;
 }
 
 .bz-modal-close {
-  background: transparent;
-  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   cursor: pointer;
-  color: var(--bz-text-muted, #64748B);
+  color: #FFFFFF;
   padding: 4px;
-  border-radius: 6px;
+  border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
 
   &:hover {
-    background: #E2E8F0;
-    color: var(--bz-navy, #0F172A);
+    background: rgba(255, 255, 255, 0.2);
+    color: #FFFFFF;
   }
 }
 
@@ -96,7 +97,7 @@
 }
 
 .stat-label {
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;

@@ -23,6 +23,8 @@ export interface MaterialRequest {
   projectId: string;
   taskId?: string;
   taskTitle?: string;
+  milestoneId?: string;
+  milestoneTitle?: string;
   materialName: string;
   specification: string;
   unit: string;
@@ -44,6 +46,40 @@ export interface MaterialRequest {
     | 'OwnerConfirmed'
     | 'RejectedByOwner';
   selectedOptionName?: string | null;
+  linkedClaimId?: string | null;
+  advanceClaimStatus?: string | null;
+}
+
+export interface OwnerBrandDecisionOption {
+  id: string;
+  optionName: string;
+  brand: string;
+  supplierName?: string | null;
+  unitCostImpactLkr: number;
+  imageUrl: string;
+  description?: string | null;
+  isRecommended: boolean;
+  isSelected: boolean;
+}
+
+export interface OwnerBrandDecision {
+  id: string;
+  projectId: string;
+  decisionCode: string;
+  title: string;
+  description: string;
+  category: string;
+  milestoneId?: string | null;
+  milestoneTitle?: string | null;
+  dueDate: string;
+  status: 'Pending' | 'Selected' | 'Approved' | 'Rejected' | 'PaymentSent' | 'Confirmed';
+  selectedOptionId?: string | null;
+  selectedOptionName?: string | null;
+  ownerChoiceNote?: string | null;
+  costImpactLkr: number;
+  decisionMadeAt?: string | null;
+  createdAt: string;
+  options: OwnerBrandDecisionOption[];
 }
 
 export interface ExternalVendor {
@@ -67,6 +103,8 @@ export interface ExternalPurchaseOrder {
   id: string;
   projectId: string;
   materialRequestId?: string;
+  milestoneId?: string;
+  milestoneTitle?: string;
   vendorId: string;
   vendorName: string;
   poNumber: string;
@@ -82,6 +120,7 @@ export interface ExternalPurchaseOrder {
   status: PurchaseOrderStatus;
   paymentStatus?: 'PendingDisbursement' | 'PaidDisbursed';
   paymentRef?: string | null;
+  expenseId?: string | null;
   paidAt?: string | null;
   approvedByPmName: string;
   createdAt: string;
@@ -127,6 +166,7 @@ export interface CreateMaterialRequestDto {
 export interface IssuePurchaseOrderDto {
   projectId: string;
   materialRequestId?: string;
+  milestoneId?: string;
   vendorId: string;
   vendorName: string;
   materialName: string;
@@ -135,6 +175,33 @@ export interface IssuePurchaseOrderDto {
   orderedQty: number;
   unitPriceLkr: number;
   expectedDeliveryDate: string;
+}
+
+export interface CreateBrandDecisionOptionDto {
+  optionName: string;
+  brand: string;
+  unitCostImpactLkr: number;
+  supplierName?: string;
+  imageUrl?: string;
+  description?: string;
+  isRecommended?: boolean;
+}
+
+export interface CreateOwnerDecisionDto {
+  projectId: string;
+  materialRequestId?: string;
+  milestoneId?: string;
+  title: string;
+  description?: string;
+  category?: string;
+  dueDate?: string;
+  options: CreateBrandDecisionOptionDto[];
+}
+
+export interface DisbursePoDto {
+  paymentMode: string;
+  paymentRef?: string;
+  notes?: string;
 }
 
 export interface AttestGateReceiptDto {

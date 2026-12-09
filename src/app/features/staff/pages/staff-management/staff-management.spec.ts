@@ -104,11 +104,13 @@ describe('StaffManagementComponent (CON-SCR-013)', () => {
       expect(text).toContain('Tharindu Silva');
     });
 
-    it('displays assigned projects as styled pills', () => {
-      const pills = fixture.nativeElement.querySelectorAll('.project-pill');
-      expect(pills.length).toBeGreaterThan(0);
-      const pillTexts = Array.from(pills).map((p: any) => p.textContent.trim());
-      expect(pillTexts.some((t) => t.includes('Colombo Horizon'))).toBe(true);
+    it('does not render the removed Assigned Projects column in supervisors table', () => {
+      const supervisorsTable = fixture.nativeElement.querySelector('table.bz-table') as HTMLTableElement;
+      const headers = Array.from(supervisorsTable.querySelectorAll('thead th')).map((th: any) =>
+        th.textContent.trim(),
+      );
+      expect(headers.some((h) => h.toLowerCase().includes('assigned project'))).toBe(false);
+      expect(supervisorsTable.querySelectorAll('.project-pill').length).toBe(0);
     });
 
     it('displays account status badges correctly', () => {
@@ -160,15 +162,20 @@ describe('StaffManagementComponent (CON-SCR-013)', () => {
       expect(component.formError()).toContain('valid work email');
     });
 
-    it('shows validation error when zero projects are selected', () => {
+    it('allows supervisor registration without project selection and does not render project checklist', () => {
+      const initialCount = staffService.supervisors().length;
       component.openRegisterDrawer();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.project-checkbox-list')).toBeNull();
+
       component.supName.set('Bandara Silva');
       component.supEmail.set('bandara.s@apexbuild.lk');
-      component.selectedProjectIds.set([]); // Zero projects
       component.submitRegisterSupervisor();
       fixture.detectChanges();
 
-      expect(component.formError()).toContain('At least one construction project must be selected');
+      expect(component.formError()).toBeNull();
+      expect(staffService.supervisors().length).toBe(initialCount + 1);
     });
 
     it('successfully submits valid form, closes drawer, and displays secure invitation notice', () => {
@@ -176,7 +183,6 @@ describe('StaffManagementComponent (CON-SCR-013)', () => {
       component.supName.set('Upul Dissanayake');
       component.supEmail.set('upul.d@apexbuild.lk');
       component.supPhone.set('+94 77 999 1122');
-      component.selectedProjectIds.set(['proj-active-001']);
       fixture.detectChanges();
 
       component.submitRegisterSupervisor();
@@ -189,7 +195,7 @@ describe('StaffManagementComponent (CON-SCR-013)', () => {
       expect(component.dispatchedNotice()).not.toBeNull();
       expect(component.dispatchedNotice()?.fullName).toBe('Upul Dissanayake');
       expect(component.dispatchedNotice()?.email).toBe('upul.d@apexbuild.lk');
-      expect(component.dispatchedNotice()?.assignedProjectCount).toBe(1);
+      expect(component.dispatchedNotice()?.assignedProjectCount).toBe(0);
 
       // Verify NO PLAINTEXT PASSWORD in confirmation notice
       const bannerEl = fixture.nativeElement.querySelector('.dispatched-card');

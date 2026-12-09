@@ -161,6 +161,37 @@ export interface RecordPaymentDisputeDto {
   disputeNotes: string;
 }
 
+export interface AccruedPoolShift {
+  id: string;
+  date: string;
+  workerName: string;
+  trade: string;
+  milestoneId: string;
+  milestoneTitle?: string;
+  taskId?: string | null;
+  taskTitle?: string | null;
+  shiftHours: number;
+  overtimeHours?: number;
+  overtimePayLkr?: number;
+  calculatedWageLkr: number;
+  isMusterVerified?: boolean;
+  musterStatus?: string;
+}
+
+export interface SettlePayrollDto {
+  projectId: string;
+  shiftIds: string[];
+  paymentMode: string;
+  paymentDate?: string;
+  notes?: string;
+}
+
+export interface SettlePayrollResponse {
+  settledShiftIds: string[];
+  expensesCreated: ContractorExpense[];
+  totalPaidLkr: number;
+}
+
 export interface FinanceOpResult<T = unknown> {
   ok: boolean;
   data?: T;

@@ -34,6 +34,7 @@ export interface SupervisorAccount {
   invitedByPmName: string;
   invitationToken?: string;
   invitationDeliveryStatus?: 'Pending' | 'Delivered' | 'Failed';
+  avatarUrl?: string;
 }
 
 export interface StaffAssignment {
@@ -90,6 +91,7 @@ export interface RegisterSupervisorDto {
   operationalScope: string;
   canAttestReceipt?: boolean;
   assignedProjectIds: string[];
+  avatarUrl?: string;
 }
 
 export interface RevokeAssignmentDto {

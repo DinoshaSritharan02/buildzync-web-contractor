@@ -212,7 +212,6 @@
                   <app-bz-icon name="building" [size]="12"></app-bz-icon>
                   <span>{{ getSiteName(task.projectId) }}</span>
                 </span>
-                <span class="bz-task-code">{{ task.id }}</span>
                 @if (task.isRectificationTask) {
                   <span class="bz-tag bz-tag-returned">
                     <app-bz-icon name="shield" [size]="11"></app-bz-icon>
@@ -429,10 +428,10 @@
 
               <a
                 [routerLink]="['/supervisor/sites', task.projectId]"
-                [queryParams]="{ tab: 'tasks' }"
+                [queryParams]="{ taskId: task.id }"
                 class="bz-btn-action bz-btn-workspace"
               >
-                <span>{{ 'supTasks.openWorkspaceBtn' | t }}</span>
+                <span>{{ 'supWs.openTaskWorkspaceBtn' | t }}</span>
                 <app-bz-icon name="arrow-right" [size]="13"></app-bz-icon>
               </a>
             </div>

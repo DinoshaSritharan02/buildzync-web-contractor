@@ -24,17 +24,6 @@
     </header>
   }
 
-  <!-- Offline Warning Banner -->
-  @if (!isOnline()) {
-    <div class="bz-alert bz-alert-warning" role="status">
-      <app-bz-icon name="wifi-off" class="alert-icon"></app-bz-icon>
-      <div class="alert-content">
-        <strong>{{ 'supAtt.offlineTitle' | t }}</strong>
-        <span> {{ 'supAtt.offlineBody' | t }}</span>
-      </div>
-    </div>
-  }
-
   <!-- Action Alert Banners -->
   @if (actionError()) {
     <div class="bz-alert bz-alert-danger" role="alert">
@@ -100,264 +89,360 @@
         />
       </div>
 
-      <div class="bz-field">
-        <label class="bz-label" for="work-stage">{{ 'supAtt.stageLabel' | t }}</label>
-        <select
-          id="work-stage"
-          class="bz-select"
-          [ngModel]="selectedStage()"
-          (ngModelChange)="selectedStage.set($event)"
-        >
-          <option value="Auto-detect Active Stage">{{ 'supAtt.stageAuto' | t }}</option>
-          @if (projectMilestones().length > 0) {
-            @for (ms of projectMilestones(); track ms.id) {
-              <option [value]="ms.title">{{ ms.title }}</option>
-            }
-          } @else {
-            <option value="Substructure & Foundations">{{ 'supAtt.stageSubstructure' | t }}</option>
-            <option value="Ground Floor Structure">{{ 'supAtt.stageGroundFloor' | t }}</option>
-            <option value="First Floor Slab & Columns">{{ 'supAtt.stageFirstFloor' | t }}</option>
-            <option value="Finishes & MEP Rough-in">{{ 'supAtt.stageFinishes' | t }}</option>
-          }
-        </select>
-      </div>
-    </div>
-  </div>
-
-  <!-- Summary Stats Bar -->
-  <div class="bz-summary-bar">
-    <div class="bz-stat-group">
-      <div class="bz-stat-chip">
-        <span class="stat-label">{{ 'supAtt.statTotalCrew' | t }}</span>
-        <span class="stat-value">{{ workers().length }}</span>
-      </div>
-      <div class="bz-stat-chip chip-present">
-        <span class="stat-label">{{ 'supAtt.statPresent' | t }}</span>
-        <span class="stat-value">{{ totalPresentCount() }}</span>
-      </div>
-      <div class="bz-stat-chip chip-half">
-        <span class="stat-label">{{ 'supAtt.statHalfDay' | t }}</span>
-        <span class="stat-value">{{ totalHalfDayCount() }}</span>
-      </div>
-      <div class="bz-stat-chip chip-absent">
-        <span class="stat-label">{{ 'supAtt.statAbsent' | t }}</span>
-        <span class="stat-value">{{ totalAbsentCount() }}</span>
-      </div>
-    </div>
-
-    <div class="bz-summary-actions">
-      @if (lockedProjectId()) {
-        <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="openWorkerDrawer()">
-          <app-bz-icon name="plus" [size]="14"></app-bz-icon>
-          <span>{{ 'supAtt.registerWorkerBtn' | t }}</span>
-        </button>
-      }
-      <button
-        type="button"
-        class="bz-btn bz-btn-secondary bz-btn-sm"
-        [disabled]="isDayLocked() || workers().length === 0"
-        (click)="markAllPresent()"
-      >
-        <app-bz-icon name="check" [size]="14"></app-bz-icon>
-        <span>{{ 'supAtt.markAllPresentBtn' | t }}</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- SECTION: Morning Crew Muster Proof -->
-  <section class="bz-card bz-muster-card" [class.is-locked]="isDayLocked()">
-    <div class="bz-muster-header">
-      <div>
-        <div class="bz-badge-row">
-          <span class="bz-privacy-pill">{{ 'supAtt.privacyPill' | t }}</span>
-        </div>
-        <h2 class="bz-card-title">{{ 'supAtt.musterTitle' | t: { date: selectedDate() } }}</h2>
-        <p class="bz-card-subtitle">
-          {{ 'supAtt.musterSubtitle' | t }}
-        </p>
-      </div>
-
-      <div class="bz-muster-status-badge">
-        @if (dayMuster(); as dm) {
-          <app-status-badge [status]="dm.status"></app-status-badge>
-        } @else {
-          <span class="bz-badge bz-badge-neutral">{{ 'supAtt.notSubmittedYet' | t }}</span>
-        }
-      </div>
-    </div>
-
-    @if (isDayLocked()) {
-      <div class="bz-locked-banner">
-        <app-bz-icon name="lock" class="lock-icon"></app-bz-icon>
-        <div>
-          <strong>{{ 'supAtt.lockedTitle' | t }}</strong>
-          <span> {{ 'supAtt.lockedBody' | t: { name: dayMuster()?.verifiedByPmName || 'Contractor PM', date: dayMuster()?.verifiedAt || ('supAtt.todayFallback' | t) } }}</span>
-        </div>
-      </div>
-    } @else {
-      @if (dayMuster()?.status === 'FlaggedDiscrepancy') {
-        <div class="bz-discrepancy-banner">
-          <app-bz-icon name="alert-circle" class="discrepancy-icon"></app-bz-icon>
-          <div>
-            <strong>{{ 'supAtt.discrepancyTitle' | t }}</strong>
-            <span> {{ dayMuster()?.notes || ('supAtt.discrepancyFallback' | t) }}</span>
-          </div>
-        </div>
-      }
-
-      <div class="bz-muster-upload-area">
-        <app-image-upload-dropzone
-          [label]="'supAtt.musterDropzoneLabel' | t"
-          [required]="true"
-          [multiple]="false"
-          [maxPhotos]="1"
-          [photos]="musterPhotoUrl() ? [musterPhotoUrl()] : []"
-          (photosChange)="onMusterPhotoChange($event)"
-        ></app-image-upload-dropzone>
-
-        <div class="bz-muster-notes-row">
-          <input
-            type="text"
-            class="bz-input"
-            [placeholder]="'supAtt.musterNotesPlaceholder' | t"
-            [ngModel]="musterNotes()"
-            (ngModelChange)="musterNotes.set($event)"
-          />
-          <button
-            type="button"
-            class="bz-btn bz-btn-primary"
-            (click)="submitMuster()"
-            [disabled]="!musterPhotoUrl()"
+      @if (!hideMilestones()) {
+        <div class="bz-field">
+          <label class="bz-label" for="work-stage">{{ 'supAtt.stageLabel' | t }}</label>
+          <select
+            id="work-stage"
+            class="bz-select"
+            [ngModel]="selectedStage()"
+            (ngModelChange)="selectedStage.set($event); selectedTaskId.set('')"
           >
-            <app-bz-icon name="camera" [size]="16"></app-bz-icon>
-            <span>{{ 'supAtt.submitMusterBtn' | t }}</span>
-          </button>
+            <option value="auto">{{ 'supAtt.stageAuto' | t }}</option>
+            @for (ms of projectMilestones(); track ms.id) {
+              <option [value]="ms.id">{{ ms.title }}</option>
+            }
+          </select>
+        </div>
+
+        @if (stageTasks().length > 0) {
+          <div class="bz-field">
+            <label class="bz-label" for="work-task">{{ 'supAtt.taskLabel' | t }}</label>
+            <select
+              id="work-task"
+              class="bz-select"
+              [ngModel]="selectedTaskId()"
+              (ngModelChange)="selectedTaskId.set($event)"
+            >
+              <option value="">{{ 'supAtt.taskOptionalAll' | t }}</option>
+              @for (tk of stageTasks(); track tk.id) {
+                <option [value]="tk.id">{{ tk.title }}</option>
+              }
+            </select>
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Summary Stats Bar (hidden when task-scoped inside Project Workspace) -->
+  @if (!lockedTaskId()) {
+    <div class="bz-summary-bar">
+      <div class="bz-stat-group">
+        <div class="bz-stat-chip">
+          <span class="stat-label">{{ 'supAtt.statTotalCrew' | t }}</span>
+          <span class="stat-value">{{ workers().length }}</span>
+        </div>
+        <div class="bz-stat-chip chip-present">
+          <span class="stat-label">{{ 'supAtt.statPresent' | t }}</span>
+          <span class="stat-value">{{ totalPresentCount() }}</span>
+        </div>
+        <div class="bz-stat-chip chip-half">
+          <span class="stat-label">{{ 'supAtt.statHalfDay' | t }}</span>
+          <span class="stat-value">{{ totalHalfDayCount() }}</span>
+        </div>
+        <div class="bz-stat-chip chip-absent">
+          <span class="stat-label">{{ 'supAtt.statAbsent' | t }}</span>
+          <span class="stat-value">{{ totalAbsentCount() }}</span>
         </div>
       </div>
-    }
-  </section>
 
-  <!-- SECTION: Crew Attendance Grid -->
-  <section class="bz-attendance-list-section">
-    <div class="bz-section-heading-row">
-      <h2 class="bz-section-heading">{{ 'supAtt.workforceHeading' | t: { count: workers().length } }}</h2>
-      <span class="bz-confidential-notice">
-        <app-bz-icon name="shield" [size]="13"></app-bz-icon>
-        <span>{{ 'supAtt.wageConfidentialNotice' | t }}</span>
-      </span>
-    </div>
-
-    @if (opsService.isLoading() && workers().length === 0) {
-      <div class="bz-skeleton-card" aria-busy="true">
-        <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
-        <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
-        <div class="bz-skeleton bz-skeleton-metric-box"></div>
+      <div class="bz-summary-actions">
+        @if (lockedProjectId()) {
+          <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="openWorkerDrawer()">
+            <app-bz-icon name="plus" [size]="14"></app-bz-icon>
+            <span>{{ 'supAtt.registerWorkerBtn' | t }}</span>
+          </button>
+        }
+        <button
+          type="button"
+          class="bz-btn bz-btn-secondary bz-btn-sm"
+          [disabled]="isDayLocked() || workers().length === 0"
+          (click)="markAllPresent()"
+        >
+          <app-bz-icon name="check" [size]="14"></app-bz-icon>
+          <span>{{ 'supAtt.markAllPresentBtn' | t }}</span>
+        </button>
       </div>
-    } @else if (opsService.loadError() && workers().length === 0) {
-      <app-state-feedback
-        state="error"
-        [title]="'shared.serverUnavailableTitle' | t"
-        [message]="opsService.loadError()!"
-        [retryable]="true"
-        (retry)="opsService.loadProjectOperations(effectiveProjId())"
-      />
-    } @else if (workers().length === 0) {
-      <app-state-feedback
-        state="empty"
-        emptyIcon="users"
-        [title]="'supAtt.emptyCrewTitle' | t"
-        [message]="'supAtt.emptyCrewMsg' | t"
-      ></app-state-feedback>
-    } @else {
-      <div class="bz-worker-grid">
-        @for (worker of workers(); track worker.id) {
-          <div class="bz-card bz-worker-card" [class.is-marked]="!!recordFor(worker.id)">
-            <div class="bz-worker-info">
-              <div class="bz-worker-avatar">
-                <span>{{ worker.fullName.charAt(0) }}</span>
-              </div>
-              <div class="bz-worker-details">
-                <span class="bz-worker-name">{{ worker.fullName }}</span>
-                <div class="bz-worker-meta">
-                  <span class="bz-trade-pill">{{ worker.trade }}</span>
-                  @if (worker.phone) {
-                    <span class="bz-phone-text">{{ worker.phone }}</span>
-                  }
+    </div>
+  }
+
+  <!-- Two-Column Responsive Layout: Left = Project Registered Crew, Right = Task Execution & Morning Muster -->
+  <div class="bz-sup-split-grid">
+    <!-- LEFT COLUMN: Project Crew Roster & Attendance Marking -->
+    <section class="bz-card bz-sup-roster-col">
+      <div class="bz-section-heading-row">
+        <div>
+          <h2 class="bz-section-heading">{{ 'supAtt.workforceHeading' | t: { count: workers().length } }}</h2>
+          <p class="bz-card-subtitle">{{ 'supAtt.rosterSubNotice' | t: { date: selectedDate() } }}</p>
+        </div>
+        <span class="bz-confidential-notice">
+          <app-bz-icon name="shield" [size]="13"></app-bz-icon>
+          <span>{{ 'supAtt.wageConfidentialNotice' | t }}</span>
+        </span>
+      </div>
+
+      @if (selectedTask(); as activeTask) {
+        <div class="bz-active-task-pill-row">
+          <span class="text-xs text-muted">{{ 'supAtt.activeTaskBannerLbl' | t }}</span>
+          <span class="bz-trade-pill"><strong>{{ activeTask.title }}</strong></span>
+        </div>
+      }
+
+      @if (opsService.isLoading() && workers().length === 0) {
+        <div class="bz-skeleton-card" aria-busy="true">
+          <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+          <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+          <div class="bz-skeleton bz-skeleton-metric-box"></div>
+        </div>
+      } @else if (opsService.loadError() && workers().length === 0) {
+        <app-state-feedback
+          state="error"
+          [title]="'shared.serverUnavailableTitle' | t"
+          [message]="opsService.loadError()!"
+          [retryable]="true"
+          (retry)="opsService.loadProjectOperations(effectiveProjId())"
+        />
+      } @else if (workers().length === 0) {
+        <app-state-feedback
+          state="empty"
+          emptyIcon="users"
+          [title]="'supAtt.emptyCrewTitle' | t"
+          [message]="'supAtt.emptyCrewMsg' | t"
+        ></app-state-feedback>
+      } @else {
+        <div class="bz-worker-grid">
+          @for (worker of workers(); track worker.id) {
+            <div class="bz-card bz-worker-card" [class.is-marked]="!!recordFor(worker.id)">
+              <div class="bz-worker-info">
+                <div class="bz-worker-avatar">
+                  <span>{{ worker.fullName.charAt(0) }}</span>
                 </div>
-                <div class="bz-record-status-row">
-                  @if (recordFor(worker.id); as rec) {
-                    <span class="bz-status-indicator" [class]="'status-' + rec.status.toLowerCase()">
-                      <strong>{{ rec.status }}</strong> ({{ rec.hoursWorked }}h)
-                    </span>
-                    <span class="bz-logged-by">&middot; {{ 'supAtt.loggedByPrefix' | t: { name: rec.recordedByName } }}</span>
-                    @if (rec.auditNote) {
-                      <span class="bz-audit-pill" [title]="rec.auditNote">
-                        <app-bz-icon name="info" [size]="11"></app-bz-icon> {{ 'supAtt.notePrefix' | t: { note: rec.auditNote } }}
-                      </span>
+                <div class="bz-worker-details">
+                  <span class="bz-worker-name">{{ worker.fullName }}</span>
+                  <div class="bz-worker-meta">
+                    <span class="bz-trade-pill">{{ worker.trade }}</span>
+                    @if (worker.phone) {
+                      <span class="bz-phone-text">{{ worker.phone }}</span>
                     }
-                  } @else {
-                    <span class="bz-not-marked">{{ 'supAtt.notMarkedYet' | t: { date: selectedDate() } }}</span>
-                  }
+                  </div>
+                  <div class="bz-record-status-row">
+                    @if (recordFor(worker.id); as rec) {
+                      <span class="bz-status-indicator" [class]="'status-' + rec.status.toLowerCase()">
+                        <strong>{{ rec.status }}</strong> ({{ rec.hoursWorked }}h@if ((rec.overtimeHours || 0) > 0) { + {{ rec.overtimeHours }}h OT})
+                      </span>
+                      @if (rec.taskTitle) {
+                        <span class="bz-trade-pill">{{ rec.taskTitle }}</span>
+                      }
+                      @if (!hideMilestones() && rec.milestoneTitle) {
+                        <span class="bz-trade-pill">{{ rec.milestoneTitle }}</span>
+                      }
+                      @if (rec.isPayrollSettled) {
+                        <span class="bz-audit-pill">{{ 'supAtt.payrollSettledChip' | t }}</span>
+                      }
+                      <span class="bz-logged-by">&middot; {{ 'supAtt.loggedByPrefix' | t: { name: rec.recordedByName } }}</span>
+                      @if (rec.auditNote) {
+                        <span class="bz-audit-pill" [title]="rec.auditNote">
+                          <app-bz-icon name="info" [size]="11"></app-bz-icon> {{ 'supAtt.notePrefix' | t: { note: rec.auditNote } }}
+                        </span>
+                      }
+                    } @else {
+                      <span class="bz-not-marked">{{ 'supAtt.notMarkedYet' | t: { date: selectedDate() } }}</span>
+                    }
+                  </div>
+                </div>
+              </div>
+
+              <!-- Attendance Actions & Correction Reason -->
+              <div class="bz-worker-actions">
+                <div class="bz-ot-wrap">
+                  <label class="text-xs text-muted" [for]="'ot-' + worker.id">OT:</label>
+                  <select
+                    [id]="'ot-' + worker.id"
+                    class="bz-select bz-ot-select"
+                    [ngModel]="workerOvertimeHours(worker.id)"
+                    (ngModelChange)="setWorkerOvertime(worker.id, +$event)"
+                    [disabled]="isDayLocked() || !!recordFor(worker.id)?.isPayrollSettled"
+                  >
+                    <option [value]="0">0h OT</option>
+                    <option [value]="1">+1h OT</option>
+                    <option [value]="2">+2h OT</option>
+                    <option [value]="3">+3h OT</option>
+                    <option [value]="4">+4h OT</option>
+                  </select>
+                </div>
+                @if (recordFor(worker.id); as rec) {
+                  <div class="bz-correction-box">
+                    <input
+                      type="text"
+                      class="bz-input bz-input-sm"
+                      [placeholder]="'supAtt.correctionPlaceholder' | t"
+                      [value]="correctionReasons()[worker.id] || ''"
+                      (input)="setCorrectionReason(worker.id, $any($event.target).value)"
+                      [disabled]="isDayLocked() || !!rec.isPayrollSettled"
+                      [attr.aria-label]="'supAtt.correctionAria' | t"
+                    />
+                  </div>
+                }
+
+                <div class="bz-btn-group">
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-sm"
+                    [class.bz-btn-primary]="recordFor(worker.id)?.status === 'Present'"
+                    [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'Present'"
+                    [disabled]="isDayLocked() || !!recordFor(worker.id)?.isPayrollSettled"
+                    (click)="mark(worker.id, 'Present')"
+                  >
+                    {{ 'supAtt.presentBtn' | t }}
+                  </button>
+
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-sm"
+                    [class.bz-btn-primary]="recordFor(worker.id)?.status === 'HalfDay'"
+                    [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'HalfDay'"
+                    [disabled]="isDayLocked() || !!recordFor(worker.id)?.isPayrollSettled"
+                    (click)="mark(worker.id, 'HalfDay')"
+                  >
+                    {{ 'supAtt.halfDayBtn' | t }}
+                  </button>
+
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-sm"
+                    [class.bz-btn-danger]="recordFor(worker.id)?.status === 'Absent'"
+                    [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'Absent'"
+                    [disabled]="isDayLocked() || !!recordFor(worker.id)?.isPayrollSettled"
+                    (click)="mark(worker.id, 'Absent')"
+                  >
+                    {{ 'supAtt.absentBtn' | t }}
+                  </button>
                 </div>
               </div>
             </div>
+          }
+        </div>
+      }
+    </section>
 
-            <!-- Attendance Actions & Correction Reason -->
-            <div class="bz-worker-actions">
-              @if (recordFor(worker.id); as rec) {
-                <div class="bz-correction-box">
-                  <input
-                    type="text"
-                    class="bz-input bz-input-sm"
-                    [placeholder]="'supAtt.correctionPlaceholder' | t"
-                    [value]="correctionReasons()[worker.id] || ''"
-                    (input)="setCorrectionReason(worker.id, $any($event.target).value)"
-                    [disabled]="isDayLocked()"
-                    [attr.aria-label]="'supAtt.correctionAria' | t"
-                  />
+    <!-- RIGHT COLUMN: Task-Wise Crew Deployment Summary & Morning Muster Proof -->
+    <div class="bz-sup-right-stack">
+      <section class="bz-card bz-task-deploy-card">
+        <div class="bz-section-heading-row mb-2">
+          <div>
+            <h2 class="bz-section-heading">{{ 'supAtt.taskDeployHeading' | t: { date: selectedDate() } }}</h2>
+            <p class="bz-card-subtitle">{{ 'supAtt.taskDeploySub' | t: { date: selectedDate() } }}</p>
+          </div>
+        </div>
+
+        @if (attendanceTaskGroups().length === 0) {
+          <app-state-feedback
+            state="empty"
+            emptyIcon="clipboard"
+            [title]="'supAtt.noTaskLogsTitle' | t: { date: selectedDate() }"
+            [message]="'supAtt.noTaskLogsMsg' | t"
+          />
+        } @else {
+          <div class="bz-task-attendance-groups">
+            @for (group of attendanceTaskGroups(); track group.key) {
+              <div class="bz-task-attendance-card">
+                <div class="bz-task-attendance-head">
+                  <div>
+                    <strong class="task-group-title">{{ group.taskTitle }}</strong>
+                    @if (!hideMilestones() && group.milestoneTitle && group.milestoneTitle !== group.taskTitle) {
+                      <span class="bz-trade-pill ml-1">{{ group.milestoneTitle }}</span>
+                    }
+                  </div>
+                  <span class="text-xs text-muted">{{ group.presentCount }}P · {{ group.halfDayCount }}H · {{ group.absentCount }}A · {{ group.totalHours }}h</span>
                 </div>
-              }
-
-              <div class="bz-btn-group">
-                <button
-                  type="button"
-                  class="bz-btn bz-btn-sm"
-                  [class.bz-btn-primary]="recordFor(worker.id)?.status === 'Present'"
-                  [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'Present'"
-                  [disabled]="isDayLocked()"
-                  (click)="mark(worker.id, 'Present')"
-                >
-                  {{ 'supAtt.presentBtn' | t }}
-                </button>
-
-                <button
-                  type="button"
-                  class="bz-btn bz-btn-sm"
-                  [class.bz-btn-primary]="recordFor(worker.id)?.status === 'HalfDay'"
-                  [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'HalfDay'"
-                  [disabled]="isDayLocked()"
-                  (click)="mark(worker.id, 'HalfDay')"
-                >
-                  {{ 'supAtt.halfDayBtn' | t }}
-                </button>
-
-                <button
-                  type="button"
-                  class="bz-btn bz-btn-sm"
-                  [class.bz-btn-danger]="recordFor(worker.id)?.status === 'Absent'"
-                  [class.bz-btn-outline]="recordFor(worker.id)?.status !== 'Absent'"
-                  [disabled]="isDayLocked()"
-                  (click)="mark(worker.id, 'Absent')"
-                >
-                  {{ 'supAtt.absentBtn' | t }}
-                </button>
+                <div class="bz-task-crew-chips mt-2">
+                  @for (rec of group.records; track rec.id) {
+                    <span class="bz-crew-chip" [class]="'chip-' + rec.status.toLowerCase()">
+                      {{ rec.workerName }} ({{ rec.status === 'Present' ? '8h' : rec.status === 'HalfDay' ? '4h' : '0h' }}@if ((rec.overtimeHours || 0) > 0) { +{{ rec.overtimeHours }}h OT})
+                    </span>
+                  }
+                </div>
               </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Morning Crew Muster Proof -->
+      <section class="bz-card bz-muster-card" [class.is-locked]="isDayLocked()">
+        <div class="bz-muster-header">
+          <div>
+            <div class="bz-badge-row">
+              <span class="bz-privacy-pill">{{ 'supAtt.privacyPill' | t }}</span>
+            </div>
+            <h2 class="bz-card-title">{{ 'supAtt.musterTitle' | t: { date: selectedDate() } }}</h2>
+            <p class="bz-card-subtitle">
+              {{ 'supAtt.musterSubtitle' | t }}
+            </p>
+          </div>
+
+          <div class="bz-muster-status-badge">
+            @if (dayMuster(); as dm) {
+              <app-status-badge [status]="dm.status"></app-status-badge>
+            } @else {
+              <span class="bz-badge bz-badge-neutral">{{ 'supAtt.notSubmittedYet' | t }}</span>
+            }
+          </div>
+        </div>
+
+        @if (isDayLocked()) {
+          <div class="bz-locked-banner">
+            <app-bz-icon name="lock" class="lock-icon"></app-bz-icon>
+            <div>
+              <strong>{{ 'supAtt.lockedTitle' | t }}</strong>
+              <span> {{ 'supAtt.lockedBody' | t: { name: dayMuster()?.verifiedByPmName || 'Contractor PM', date: dayMuster()?.verifiedAt || ('supAtt.todayFallback' | t) } }}</span>
+            </div>
+          </div>
+        } @else {
+          @if (dayMuster()?.status === 'FlaggedDiscrepancy') {
+            <div class="bz-discrepancy-banner">
+              <app-bz-icon name="alert-circle" class="discrepancy-icon"></app-bz-icon>
+              <div>
+                <strong>{{ 'supAtt.discrepancyTitle' | t }}</strong>
+                <span> {{ dayMuster()?.notes || ('supAtt.discrepancyFallback' | t) }}</span>
+              </div>
+            </div>
+          }
+
+          <div class="bz-muster-upload-area">
+            <app-image-upload-dropzone
+              [label]="'supAtt.musterDropzoneLabel' | t"
+              [required]="true"
+              [multiple]="false"
+              [maxPhotos]="1"
+              [photos]="musterPhotoUrl() ? [musterPhotoUrl()] : []"
+              (photosChange)="onMusterPhotoChange($event)"
+            ></app-image-upload-dropzone>
+
+            <div class="bz-muster-notes-row">
+              <input
+                type="text"
+                class="bz-input"
+                [placeholder]="'supAtt.musterNotesPlaceholder' | t"
+                [ngModel]="musterNotes()"
+                (ngModelChange)="musterNotes.set($event)"
+              />
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary"
+                (click)="submitMuster()"
+                [disabled]="!musterPhotoUrl()"
+              >
+                <app-bz-icon name="camera" [size]="16"></app-bz-icon>
+                <span>{{ 'supAtt.submitMusterBtn' | t }}</span>
+              </button>
             </div>
           </div>
         }
-      </div>
-    }
-  </section>
+      </section>
+    </div>
+  </div>
 
   <!-- Worker Registration Drawer (Zero Login, Zero Wage) -->
   @if (isDrawerOpen()) {

@@ -332,31 +332,25 @@
         <div class="pool-action-bar">
           <div class="flex-between flex-wrap" style="gap: 10px;">
             <div class="flex-row flex-wrap" style="gap: 10px; align-items: center;">
-              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="selectAllShifts()">
-                {{ 'finance.selectAllBtn' | t: { count: salaryPoolShifts().length } }}
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                [disabled]="verifiedPoolShifts().length === 0"
+                (click)="selectAllShifts()"
+              >
+                {{ 'finance.selectAllBtn' | t: { count: verifiedPoolShifts().length } }}
               </button>
               <select
                 class="form-select"
-                style="font-size: 12px; padding: 5px 10px; max-width: 240px;"
-                [ngModel]="selectedLabourDrawMsId()"
-                (ngModelChange)="selectedLabourDrawMsId.set($event)"
-                aria-label="Target milestone for labour draw"
+                style="width: auto; min-width: 150px; height: 34px; font-size: 12.5px; padding: 0 34px 0 12px;"
+                [ngModel]="payrollPaymentMode()"
+                (ngModelChange)="payrollPaymentMode.set($event)"
+                [attr.aria-label]="'finance.payrollPayModeLbl' | t"
               >
-                @for (m of milestones(); track m.id) {
-                  <option [value]="m.id">{{ m.title }}</option>
-                }
+                <option value="Cash">Cash</option>
+                <option value="BankTransfer">Bank Transfer</option>
+                <option value="Cheque">Cheque</option>
               </select>
-              @if (labourDrawGateStatus(); as gate) {
-                @if (gate.totalCount > 0) {
-                  <span
-                    class="fin-pill-badge"
-                    [class.badge-success]="gate.eligible"
-                    [class.badge-overrun]="!gate.eligible"
-                  >
-                    {{ gate.eligible ? ('Task Progress Verified (' + gate.completedCount + '/' + gate.totalCount + ' tasks)') : ('Task Gate Locked (0/' + gate.totalCount + ' tasks done)') }}
-                  </span>
-                }
-              }
               <div class="text-xs" style="color: #334155;">
                 {{ 'finance.selectedShiftsMeta' | t }} <strong>{{ selectedPoolShiftIds().length }}</strong> {{ 'finance.shiftsLabel' | t }} &middot; {{ 'finance.wagesLabel' | t }}
                 <strong class="bz-money" style="color: #c2410c; font-size: 13px;">{{ formatMoney(selectedSalaryPoolTotal()) }}</strong>
@@ -366,11 +360,11 @@
             <button
               type="button"
               class="bz-btn bz-btn-primary bz-btn-sm"
-              [disabled]="selectedPoolShiftIds().length === 0 || !labourDrawGateStatus().eligible"
-              (click)="requestLabourDrawFromPool()"
+              [disabled]="selectedPoolShiftIds().length === 0 || payrollSettling()"
+              (click)="settleSelectedCrewPayroll()"
             >
               <app-bz-icon name="wallet" [size]="13" />
-              {{ 'finance.requestLabourDrawBtn' | t: { amount: formatMoney(selectedSalaryPoolTotal()) } }}
+              {{ 'finance.settlePayrollBtn' | t: { amount: formatMoney(selectedSalaryPoolTotal()) } }}
             </button>
           </div>
         </div>
@@ -394,6 +388,7 @@
                     <input
                       type="checkbox"
                       [checked]="selectedPoolShiftIds().includes(sh.id)"
+                      [disabled]="!isShiftVerified(sh)"
                       (change)="toggleShiftSelection(sh.id)"
                     />
                   </td>
@@ -403,9 +398,24 @@
                     <div class="text-xs text-muted">{{ sh.trade }}</div>
                   </td>
                   <td>
-                    <span class="fin-pill-badge badge-blue">{{ 'finance.defaultStagePill' | t }}</span>
+                    <div class="flex-row flex-wrap" style="gap: 4px; align-items: center;">
+                      <span class="fin-pill-badge badge-blue">{{ shiftStageLabel(sh) }}</span>
+                      @if (sh.taskTitle) {
+                        <span class="text-xs text-muted">{{ sh.taskTitle }}</span>
+                      }
+                      @if (sh.isMusterVerified === false) {
+                        <span class="fin-pill-badge badge-overrun">{{ 'finance.musterPendingBadge' | t }}</span>
+                      } @else if (sh.isMusterVerified === true) {
+                        <span class="fin-pill-badge badge-success">{{ 'finance.musterVerifiedBadge' | t }}</span>
+                      }
+                    </div>
                   </td>
-                  <td class="text-xs">{{ 'finance.shiftHoursValue' | t: { hours: sh.shiftHours } }}</td>
+                  <td class="text-xs">
+                    {{ 'finance.shiftHoursValue' | t: { hours: sh.shiftHours } }}
+                    @if ((sh.overtimeHours || 0) > 0) {
+                      <div class="text-muted">+{{ sh.overtimeHours }}h OT</div>
+                    }
+                  </td>
                   <td class="bz-money font-bold" style="color: #c2410c;">{{ formatMoney(sh.calculatedWageLkr) }}</td>
                 </tr>
               }
