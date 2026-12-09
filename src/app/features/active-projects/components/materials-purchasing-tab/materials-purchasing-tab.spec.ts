@@ -54,6 +54,8 @@ describe('MaterialsPurchasingTabComponent (CON-SCR-020 / M6-03)', () => {
     );
     const cards = compiled.querySelectorAll('.kpi-card');
     expect(cards.length).toBeGreaterThanOrEqual(4);
+    expect(compiled.querySelectorAll('.mat-hero-stat-pill').length).toBe(3);
+    expect(compiled.querySelectorAll('.kpi-step-tag').length).toBe(4);
   });
 
   it('should render 5 KPI summary cards including Damaged/Disputed if discrepancies exist', () => {

@@ -1,30 +1,46 @@
 <div class="materials-purchasing-container">
   <!-- Top Operations Header -->
   <header class="mat-header mb-4">
-    <div class="flex-row gap-3 items-center">
-      <div class="mat-icon-circle">
-        <app-bz-icon name="truck" [size]="22" />
-      </div>
-      <div>
-        <div class="flex-row gap-2 items-center flex-wrap">
-          <h3 class="mat-title">{{ 'materials.mainTitle' | t }}</h3>
-          <span class="mat-header-badge">
-            <span class="pulse-dot"></span>
-            {{ 'materials.threeWayBadge' | t }}
-          </span>
+    <div class="mat-header-main flex-between flex-wrap gap-3">
+      <div class="flex-row gap-3 items-center">
+        <div class="mat-icon-circle">
+          <app-bz-icon name="truck" [size]="22" />
         </div>
-        <p class="mat-subtitle text-xs text-muted">
-          {{ 'materials.subtitle' | t }}
-        </p>
+        <div>
+          <div class="flex-row gap-2 items-center flex-wrap">
+            <h3 class="mat-title">{{ 'materials.mainTitle' | t }}</h3>
+            <span class="mat-header-badge">
+              <span class="pulse-dot"></span>
+              {{ 'materials.threeWayBadge' | t }}
+            </span>
+          </div>
+          <p class="mat-subtitle text-xs text-muted">
+            {{ 'materials.subtitle' | t }}
+          </p>
+        </div>
+      </div>
+
+      <div class="mat-hero-stats">
+        <div class="mat-hero-stat-pill">
+          <span class="stat-kicker">Pending PM</span>
+          <strong class="tabular-nums">{{ pendingReqs() }}</strong>
+        </div>
+        <div class="mat-hero-stat-pill">
+          <span class="stat-kicker">Active POs</span>
+          <strong class="tabular-nums">{{ purchaseOrders().length }}</strong>
+        </div>
+        <div class="mat-hero-stat-pill">
+          <span class="stat-kicker">Gate GRNs</span>
+          <strong class="tabular-nums">{{ receipts().length }}</strong>
+        </div>
       </div>
     </div>
-
   </header>
 
-  <!-- KPI Summary Ribbon -->
+  <!-- KPI Summary & 4-Stage Pipeline Ribbon -->
   <section class="kpi-grid mb-4">
     <div
-      class="kpi-card"
+      class="kpi-card kpi-stage--navy"
       [class.is-active-tab]="activeFilter() === 'requests'"
       (click)="setFilter('requests')"
     >
@@ -32,6 +48,7 @@
         <app-bz-icon name="clipboard" [size]="18" />
       </div>
       <div class="kpi-content">
+        <span class="kpi-step-tag">Stage 01</span>
         <span class="kpi-label">{{ 'materials.kpiRequisitions' | t }}</span>
         <span class="kpi-value tabular-nums">
           {{ matRequests().length }}
@@ -42,7 +59,7 @@
     </div>
 
     <div
-      class="kpi-card"
+      class="kpi-card kpi-stage--orange"
       [class.is-active-tab]="activeFilter() === 'decisions'"
       (click)="setFilter('decisions')"
     >
@@ -50,6 +67,7 @@
         <app-bz-icon name="spark" [size]="18" />
       </div>
       <div class="kpi-content">
+        <span class="kpi-step-tag">Stage 02</span>
         <span class="kpi-label">{{ 'materials.kpiSelections' | t }}</span>
         <span class="kpi-value val--orange tabular-nums">
           {{ ownerDecisions().length || ownerSelectionRequests().length }}
@@ -60,7 +78,7 @@
     </div>
 
     <div
-      class="kpi-card"
+      class="kpi-card kpi-stage--sky"
       [class.is-active-tab]="activeFilter() === 'pos'"
       (click)="setFilter('pos')"
     >
@@ -68,6 +86,7 @@
         <app-bz-icon name="file" [size]="18" />
       </div>
       <div class="kpi-content">
+        <span class="kpi-step-tag">Stage 03</span>
         <span class="kpi-label">{{ 'materials.kpiPurchaseOrders' | t }}</span>
         <span class="kpi-value val--info tabular-nums">
           {{ purchaseOrders().length }}
@@ -78,7 +97,7 @@
     </div>
 
     <div
-      class="kpi-card"
+      class="kpi-card kpi-stage--emerald"
       [class.is-active-tab]="activeFilter() === 'receipts'"
       (click)="setFilter('receipts')"
     >
@@ -86,6 +105,7 @@
         <app-bz-icon name="truck" [size]="18" />
       </div>
       <div class="kpi-content">
+        <span class="kpi-step-tag">Stage 04</span>
         <span class="kpi-label">{{ 'materials.kpiAttestedReceipts' | t }}</span>
         <span class="kpi-value val--success tabular-nums">
           {{ receipts().length }}
@@ -97,7 +117,7 @@
 
     @if (disputedReceipts() > 0) {
       <div
-        class="kpi-card kpi-card--dispute"
+        class="kpi-card kpi-card--dispute kpi-stage--rose"
         (click)="setFilter('receipts')"
       >
         <div class="kpi-icon kpi-icon--danger">
@@ -159,7 +179,7 @@
 
       <div class="mat-list flex-col gap-3">
         @for (mr of matRequests(); track mr.id) {
-          <div class="mat-item-card">
+          <div class="mat-item-card" [class.is-ordered]="mr.status === 'Ordered' || mr.status === 'Fulfilled'" [class.is-pending]="mr.status === 'PendingPM'">
             <div class="flex-between items-start mb-2">
               <div>
                 <div class="flex-row gap-2 items-center flex-wrap">

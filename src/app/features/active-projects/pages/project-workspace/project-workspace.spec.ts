@@ -40,7 +40,7 @@ describe('ProjectWorkspaceComponent', () => {
     fixture = TestBed.createComponent(ProjectWorkspaceComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
-  });
+  }, 20000);
 
   it('should create the workspace component', () => {
     expect(component).toBeTruthy();

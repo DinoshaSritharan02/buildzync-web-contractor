@@ -390,5 +390,12 @@ describe('SiteOpsWorkforceTabComponent (CON-SCR-019 / M5-07)', () => {
       const supGroup = component.attendanceTaskGroups().find((g) => g.taskId === task.id);
       expect(supGroup?.totalWageLkr).toBe(0);
     });
+
+    it('should render upgraded KPI badges, attribution toolbar, and semantic segmented controls', () => {
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelectorAll('.bz-kpi-card .bz-kpi-icon-badge').length).toBe(6);
+      expect(el.querySelector('.bz-attribution-toolbar')).toBeTruthy();
+      expect(el.querySelectorAll('.bz-panel-icon').length).toBe(2);
+    });
   });
 });
