@@ -11,16 +11,6 @@ import { StatusBadgeComponent } from '../../../../shared/components/status-badge
 
 export type { LocaleCode };
 
-export interface GovernancePolicy {
-  id: string;
-  title: string;
-  version: string;
-  docType: string;
-  effectiveDate: string;
-  summary: string;
-  keyPoints: string[];
-}
-
 @Component({
   selector: 'app-contractor-settings',
   standalone: true,
@@ -54,10 +44,6 @@ export class ContractorSettingsComponent {
   readonly deactivateBusy = signal(false);
   readonly deactivateError = signal<string | null>(null);
 
-  readonly tokenVersion = computed(() => {
-    return '1';
-  });
-
   readonly userRoleLabel = computed(() => {
     const role = this.auth.currentRole();
     if (role === UserRole.ContractorPM) return this.i18n.t('settings.roleContractorPm');
@@ -65,48 +51,6 @@ export class ContractorSettingsComponent {
     if (role === UserRole.SiteEngineer) return this.i18n.t('settings.roleSiteEngineer');
     return this.i18n.t('settings.roleAuthenticatedStaff');
   });
-
-  readonly policies = computed<GovernancePolicy[]>(() => [
-    {
-      id: 'pol-data-retention',
-      title: this.i18n.t('settings.policyDataRetentionTitle'),
-      version: 'v2.4',
-      docType: this.i18n.t('settings.policyDataRetentionDocType'),
-      effectiveDate: this.i18n.t('settings.policyDataRetentionEffective'),
-      summary: this.i18n.t('settings.policyDataRetentionSummary'),
-      keyPoints: [
-        this.i18n.t('settings.policyDataRetentionPoint1'),
-        this.i18n.t('settings.policyDataRetentionPoint2'),
-        this.i18n.t('settings.policyDataRetentionPoint3'),
-      ],
-    },
-    {
-      id: 'pol-commercial-redaction',
-      title: this.i18n.t('settings.policyRedactionTitle'),
-      version: 'v2.4',
-      docType: this.i18n.t('settings.policyRedactionDocType'),
-      effectiveDate: this.i18n.t('settings.policyRedactionEffective'),
-      summary: this.i18n.t('settings.policyRedactionSummary'),
-      keyPoints: [
-        this.i18n.t('settings.policyRedactionPoint1'),
-        this.i18n.t('settings.policyRedactionPoint2'),
-        this.i18n.t('settings.policyRedactionPoint3'),
-      ],
-    },
-    {
-      id: 'pol-dual-confirmation',
-      title: this.i18n.t('settings.policyDualConfirmTitle'),
-      version: 'v2.4',
-      docType: this.i18n.t('settings.policyDualConfirmDocType'),
-      effectiveDate: this.i18n.t('settings.policyDualConfirmEffective'),
-      summary: this.i18n.t('settings.policyDualConfirmSummary'),
-      keyPoints: [
-        this.i18n.t('settings.policyDualConfirmPoint1'),
-        this.i18n.t('settings.policyDualConfirmPoint2'),
-        this.i18n.t('settings.policyDualConfirmPoint3'),
-      ],
-    },
-  ]);
 
   changeLocale(newLocale: LocaleCode): void {
     this.i18n.setLocale(newLocale);

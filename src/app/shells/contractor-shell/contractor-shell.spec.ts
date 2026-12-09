@@ -83,14 +83,11 @@ describe('ContractorShell', () => {
     expect(component.portalTitle()).toContain('Site Operations & Execution Portal');
   });
 
-  it('should display current user full name in topbar pill without opening a dropdown on click', () => {
+  it('should render only notifications bell button in topbar without profile pill', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const profilePill = compiled.querySelector('.bz-icon-profile-btn') as HTMLElement | null;
-    expect(profilePill).toBeTruthy();
-    expect(compiled.querySelector('.bz-profile-name')?.textContent).toContain('Kamal Perera (PM)');
-    profilePill?.click();
-    fixture.detectChanges();
-    expect(compiled.querySelector('.bz-profile-menu')).toBeNull();
+    expect(compiled.querySelector('.bz-icon-notif-btn')).toBeTruthy();
+    expect(compiled.querySelector('.bz-icon-profile-btn')).toBeNull();
+    expect(compiled.querySelector('.bz-topbar-divider')).toBeNull();
   });
 
   it('should render Sign Out button in the sidebar footer when authenticated', () => {
@@ -105,12 +102,6 @@ describe('ContractorShell', () => {
     expect(compiled.querySelector('.bz-topbar-title')?.textContent).toContain(
       'Lanka Crest Builders (Pvt) Ltd',
     );
-  });
-
-  it('should render notifications bell and user initials', () => {
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.bz-icon-notif-btn')).toBeTruthy();
-    expect(compiled.querySelector('.bz-avatar-chip')?.textContent?.trim()).toBe('KP');
   });
 
   it('should not render mock notifications or fallback PM identity when unauthenticated in prod mode', () => {
@@ -132,6 +123,6 @@ describe('ContractorShell', () => {
     expect(prodComponent.navItems().length).toBe(0);
     expect(compiled.querySelector('.bz-sidebar-footer')).toBeNull();
     expect(compiled.textContent).not.toContain('PrimeBuild Construction Ltd');
-    expect(compiled.querySelector('.bz-avatar-chip')?.textContent?.trim()).toBe('--');
+    expect(compiled.querySelector('.bz-icon-profile-btn')).toBeNull();
   });
 });

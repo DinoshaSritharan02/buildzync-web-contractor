@@ -2,11 +2,13 @@ import { MOCK_EXTERNAL_VENDORS, MOCK_MATERIAL_RECEIPTS, MOCK_MATERIAL_REQUESTS, 
 import { TestBed } from '@angular/core/testing';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { AuthUser, UserRole } from '../../core/auth/auth.models';
+import { FinanceService } from './finance.service';
 import { ProcurementService } from './procurement.service';
 
 describe('ProcurementService (M6-03)', () => {
   let service: ProcurementService;
   let authContext: AuthContextService;
+  let financeService: FinanceService;
 
   const mockPmUser: AuthUser = {
     id: 'usr-pm-001',
@@ -44,6 +46,8 @@ describe('ProcurementService (M6-03)', () => {
     });
     service = TestBed.inject(ProcurementService);
     authContext = TestBed.inject(AuthContextService);
+    financeService = TestBed.inject(FinanceService);
+    financeService.hydrateForTesting([], []);
     service.hydrateForTesting(MOCK_MATERIAL_REQUESTS, MOCK_PURCHASE_ORDERS, MOCK_MATERIAL_RECEIPTS, MOCK_EXTERNAL_VENDORS);
   });
 
@@ -337,6 +341,98 @@ describe('ProcurementService (M6-03)', () => {
 
       expect(res.ok).toBe(false);
       expect(res.error).toContain('Resolution audit notes are mandatory');
+    });
+  });
+
+  describe('Finance Commitment Sync & Disbursement Guards', () => {
+    it('blocks PO disbursement when a GRN discrepancy is unresolved, then allows after resolve', () => {
+      authContext.setUser(mockPmUser);
+
+      // po-002 has receivedQty: 2000 and unresolved dispute rcp-002
+      const blocked = service.disbursePurchaseOrder('proj-active-001', 'po-002', {
+        paymentMode: 'BankTransfer',
+        paymentRef: 'TXN-001',
+      });
+      expect(blocked.ok).toBe(false);
+      expect(blocked.error).toContain('Resolve active gate delivery discrepancies');
+
+      const resolved = service.resolveDiscrepancy({
+        receiptId: 'rcp-002',
+        resolutionNotes: 'Credit note issued by vendor for 150kg damaged bar.',
+      });
+      expect(resolved.ok).toBe(true);
+
+      const disbursed = service.disbursePurchaseOrder('proj-active-001', 'po-002', {
+        paymentMode: 'BankTransfer',
+        paymentRef: 'TXN-002',
+      });
+      expect(disbursed.ok).toBe(true);
+      expect(disbursed.data?.amountLkr).toBe(1120000);
+    });
+
+    it('syncs open PO commitment deltas to FinanceService on PO issue and disburse without double-counting', () => {
+      authContext.setUser(mockPmUser);
+      financeService.serverOpenPosCommitmentLkr.set(0);
+      financeService.serverOpenPosByMilestone.set({});
+
+      const issued = service.issuePurchaseOrder({
+        projectId: 'proj-active-001',
+        milestoneId: 'ms-001',
+        vendorId: 'ven-001',
+        vendorName: 'Tokyo Super Cement Ltd',
+        materialName: 'OPC Cement 50kg',
+        specification: 'Grade 42.5N',
+        unit: 'Bags',
+        orderedQty: 100,
+        unitPriceLkr: 2400,
+        expectedDeliveryDate: '2026-12-15',
+      });
+      expect(issued.ok).toBe(true);
+      expect(financeService.serverOpenPosCommitmentLkr()).toBe(240000);
+      expect(financeService.serverOpenPosByMilestone()['ms-001']).toBe(240000);
+
+      // Supervisor records delivery so PO can be disbursed
+      authContext.setUser(mockSupervisorUser);
+      const poId = issued.data!.id;
+      const grn = service.attestGateReceipt({
+        poId,
+        deliveryNoteNo: 'DN-7788',
+        acceptedQty: 100,
+        photoUrls: ['/assets/images/docket.webp'],
+      });
+      expect(grn.ok).toBe(true);
+
+      // PM disburses PO -> moves from committed open POs into Expenses cleanly (net commitment back to 0)
+      authContext.setUser(mockPmUser);
+      const disbursed = service.disbursePurchaseOrder('proj-active-001', poId, {
+        paymentMode: 'BankTransfer',
+        paymentRef: 'TXN-7788',
+      });
+      expect(disbursed.ok).toBe(true);
+      expect(financeService.serverOpenPosCommitmentLkr()).toBe(0);
+      expect(financeService.serverOpenPosByMilestone()['ms-001']).toBe(0);
+      expect(financeService.expenses().some((e) => e.id === disbursed.data!.id)).toBe(true);
+    });
+
+    it('blocks rejecting a requisition that already has a linked Owner decision or advance claim', () => {
+      authContext.setUser(mockPmUser);
+      service.hydrateForTesting(
+        [
+          {
+            ...MOCK_MATERIAL_REQUESTS[2],
+            id: 'req-linked-001',
+            linkedDecisionId: 'dec-123',
+            status: 'ApprovedForQuote',
+          },
+        ],
+        MOCK_PURCHASE_ORDERS,
+        MOCK_MATERIAL_RECEIPTS,
+        MOCK_EXTERNAL_VENDORS,
+      );
+
+      const res = service.reviewMaterialRequest('proj-active-001', 'req-linked-001', 'Reject', 'No longer needed');
+      expect(res.ok).toBe(false);
+      expect(res.error).toContain('Owner brand decision or Material Advance claim');
     });
   });
 });

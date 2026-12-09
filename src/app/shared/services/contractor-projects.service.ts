@@ -29,6 +29,7 @@ export class ContractorProjectsService {
   readonly tasks = signal<ProjectTask[]>([]);
   readonly isLoading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
+  readonly visualPrecheckError = signal<string | null>(null);
 
   private normalizeProject(p: Project): Project {
     const raw = (p?.status ?? 'ACTIVE').toString().trim().toUpperCase();
@@ -146,8 +147,12 @@ export class ContractorProjectsService {
 
   private extractHttpError(err: unknown, fallback: string): string {
     if (err && typeof err === 'object') {
-      const e = err as { error?: { error?: string; detail?: string; message?: string }; message?: string };
-      return e.error?.error || e.error?.detail || e.error?.message || e.message || fallback;
+      const e = err as {
+        detail?: string;
+        message?: string;
+        error?: { error?: string; detail?: string; message?: string };
+      };
+      return e.detail || e.error?.message || e.error?.detail || e.error?.error || e.message || fallback;
     }
     return fallback;
   }
@@ -405,6 +410,7 @@ export class ContractorProjectsService {
     if (this.useFixturesOnly || !this.http || !this.auth?.isAuthenticated()) {
       return of(null);
     }
+    this.visualPrecheckError.set(null);
     return this.http
       .post<{
         jobId?: string;
@@ -420,7 +426,14 @@ export class ContractorProjectsService {
         { stageHint, photoAssetIds, taskId },
         { withCredentials: true },
       )
-      .pipe(catchError(() => of(null)));
+      .pipe(
+        catchError((err) => {
+          this.visualPrecheckError.set(
+            this.extractHttpError(err, 'AI Visual Pre-Check service is unavailable right now. Please retry.'),
+          );
+          return of(null);
+        }),
+      );
   }
 
   recordTaskVisualPrecheck(

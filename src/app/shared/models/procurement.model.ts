@@ -117,6 +117,7 @@ export interface ExternalPurchaseOrder {
   totalPoLkr: number;   // COMMERCIAL: Redacted from Supervisor & Engineer
   expectedDeliveryDate: string;
   linkedVariationId?: string | null;
+  hasUnresolvedDispute?: boolean;
   status: PurchaseOrderStatus;
   paymentStatus?: 'PendingDisbursement' | 'PaidDisbursed';
   paymentRef?: string | null;

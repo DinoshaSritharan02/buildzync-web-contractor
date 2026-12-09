@@ -24,10 +24,10 @@ describe('ProjectChatDrawerComponent', () => {
   };
   let commsMock: {
     messages: ReturnType<typeof vi.fn>;
+    lastChatError: WritableSignal<string | null>;
+    loadProjectChat: ReturnType<typeof vi.fn>;
     getProjectMessages: ReturnType<typeof vi.fn>;
     sendMessage: ReturnType<typeof vi.fn>;
-    formalizeDraft: ReturnType<typeof vi.fn>;
-    translateMessage: ReturnType<typeof vi.fn>;
     canAccessChannel: ReturnType<typeof vi.fn>;
   };
 
@@ -84,14 +84,10 @@ describe('ProjectChatDrawerComponent', () => {
 
     commsMock = {
       messages: vi.fn().mockReturnValue(sampleMessages),
+      lastChatError: signal<string | null>(null),
+      loadProjectChat: vi.fn(),
       getProjectMessages: vi.fn().mockReturnValue(sampleMessages),
       sendMessage: vi.fn().mockReturnValue({ ok: true, data: sampleMessages[0] }),
-      formalizeDraft: vi
-        .fn()
-        .mockImplementation((text: string) => `Site Update: ${text}. Work is proceeding per approved milestone schedule.`),
-      translateMessage: vi
-        .fn()
-        .mockImplementation((msg: any, lang: string) => msg.translations?.[lang] || `[${lang}] ${msg.text}`),
       canAccessChannel: vi.fn().mockReturnValue(true),
     };
 
@@ -173,58 +169,17 @@ describe('ProjectChatDrawerComponent', () => {
     });
   });
 
-  describe('Trilingual Reading & Translation Preview', () => {
-    it('should switch reading language and show translation preview banner', () => {
-      component.setReadLang('தமிழ்');
-      fixture.detectChanges();
-
-      expect(component.readLang()).toBe('தமிழ்');
+  describe('Standard Non-AI Chat Experience', () => {
+    it('should NOT render AI translation filter bar, formalize button, or voice button', () => {
       const compiled = fixture.nativeElement as HTMLElement;
-      const previewBanner = compiled.querySelector('.translation-preview-banner');
-      expect(previewBanner).toBeTruthy();
-      expect(previewBanner?.textContent).toContain('Translated to தமிழ்');
+      expect(compiled.querySelector('.read-lang-picker')).toBeNull();
+      expect(compiled.querySelector('.translation-preview-banner')).toBeNull();
+      expect(compiled.querySelector('.left-ai-tools')).toBeNull();
+      expect(compiled.querySelector('.ai-tool-btn')).toBeNull();
     });
 
-    it('should hide translation preview banner when reading in Original', () => {
-      component.setReadLang('Original');
-      fixture.detectChanges();
-
-      const compiled = fixture.nativeElement as HTMLElement;
-      const previewBanner = compiled.querySelector('.translation-preview-banner');
-      expect(previewBanner).toBeNull();
-    });
-  });
-
-  describe('AI Formalize Draft & Human Review Safeguard', () => {
-    it('should formalize message draft without auto-sending', () => {
-      component.draftText.set('tiles ready on site');
-      component.formalizeDraft();
-
-      expect(commsMock.formalizeDraft).toHaveBeenCalledWith('tiles ready on site', 'OwnerContractor');
-      expect(component.draftText()).toContain('Site Update: tiles ready on site');
-      // Critical Invariant: sendMessage was NOT called
-      expect(commsMock.sendMessage).not.toHaveBeenCalled();
-    });
-
-    it('should show error if trying to formalize empty draft', () => {
-      component.draftText.set('');
-      component.formalizeDraft();
-      expect(component.errorMessage()).toContain('Enter draft text');
-    });
-  });
-
-  describe('Voice Recording Toggle', () => {
-    it('should toggle voice recording state and provide draft simulation on stop', () => {
-      expect(component.isRecordingVoice()).toBe(false);
-
-      // Start recording
-      component.toggleVoice();
-      expect(component.isRecordingVoice()).toBe(true);
-
-      // Stop recording
-      component.toggleVoice();
-      expect(component.isRecordingVoice()).toBe(false);
-      expect(component.draftText().length).toBeGreaterThan(0);
+    it('should refresh chat messages when drawer is open', () => {
+      expect(commsMock.loadProjectChat).toHaveBeenCalledWith('proj-active-001');
     });
   });
 

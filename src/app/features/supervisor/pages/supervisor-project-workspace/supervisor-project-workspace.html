@@ -202,7 +202,7 @@
         </div>
         <div class="bz-action-card-body">
           <div class="bz-action-stat">{{ directives().length }} Messages</div>
-          <div class="bz-action-sub">Voice notes &amp; direct PM chat</div>
+          <div class="bz-action-sub">Direct PM &amp; team chat</div>
         </div>
       </div>
     </div>
@@ -315,7 +315,7 @@
                       <p class="bz-task-desc">{{ task.description }}</p>
                     }
 
-                    @if (task.acknowledgedAt || taskPhotos(task).length > 0) {
+                    @if (task.acknowledgedAt || taskPhotos(task).length > 0 || taskDocuments(task).length > 0) {
                       <div class="bz-task-details">
                         @if (task.acknowledgedAt) {
                           <span class="bz-detail-pill bz-acknowledged-pill">
@@ -327,6 +327,12 @@
                           <span class="bz-detail-pill bz-photos-pill">
                             <app-bz-icon name="camera" [size]="12"></app-bz-icon>
                             <span>{{ 'supWs.photosAttachedCount' | t: { count: taskPhotos(task).length } }}</span>
+                          </span>
+                        }
+                        @if (taskDocuments(task).length > 0) {
+                          <span class="bz-detail-pill bz-photos-pill">
+                            <app-bz-icon name="document" [size]="12"></app-bz-icon>
+                            <span>{{ taskDocuments(task).length }} Doc(s)</span>
                           </span>
                         }
                       </div>
@@ -386,25 +392,42 @@
                       </div>
                     }
 
-                    @if (taskPhotos(task).length > 0) {
+                    @if (taskPhotos(task).length > 0 || taskDocuments(task).length > 0) {
                       <div class="bz-task-footer" (click)="$event.stopPropagation()">
-                        <div class="bz-task-photos-gallery">
-                          <div class="gallery-thumbs-row">
-                            @for (url of taskPhotos(task); track url) {
-                              <div
-                                class="task-thumb-item"
-                                (click)="openLightbox(url, task.title)"
-                                (keydown.enter)="openLightbox(url, task.title)"
-                                role="button"
-                                tabindex="0"
-                                [attr.aria-label]="'supWs.enlargePhotoAria' | t: { title: task.title }"
+                        @if (taskPhotos(task).length > 0) {
+                          <div class="bz-task-photos-gallery">
+                            <div class="gallery-thumbs-row">
+                              @for (url of taskPhotos(task); track url) {
+                                <div
+                                  class="task-thumb-item"
+                                  (click)="openLightbox(url, task.title)"
+                                  (keydown.enter)="openLightbox(url, task.title)"
+                                  role="button"
+                                  tabindex="0"
+                                  [attr.aria-label]="'supWs.enlargePhotoAria' | t: { title: task.title }"
+                                >
+                                  <img [src]="url" [alt]="task.title" />
+                                  <span class="zoom-pill">{{ 'supWs.zoomPill' | t }}</span>
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        }
+                        @if (taskDocuments(task).length > 0) {
+                          <div class="flex-row gap-1 flex-wrap mt-2">
+                            @for (doc of taskDocuments(task); track doc.url + doc.fileName) {
+                              <button
+                                type="button"
+                                class="bz-detail-pill"
+                                (click)="openEvidenceDocument(doc)"
+                                [title]="'Open ' + doc.fileName"
                               >
-                                <img [src]="url" [alt]="task.title" />
-                                <span class="zoom-pill">{{ 'supWs.zoomPill' | t }}</span>
-                              </div>
+                                <app-bz-icon name="document" [size]="12"></app-bz-icon>
+                                <span>{{ doc.fileName }}</span>
+                              </button>
                             }
                           </div>
-                        </div>
+                        }
                       </div>
                     }
                   </div>
@@ -570,72 +593,20 @@
                 <p class="bz-msg-text">{{ msg.message }}</p>
               </div>
             }
-
-            <!-- Trilingual Voice-to-Log Bridge integrated into Site-to-PM Chat -->
-            <div class="bz-voice-bridge-card mt-2">
-              <div class="bz-voice-bridge-header">
-                <div class="bz-voice-tag">
-                  <app-bz-icon name="mic" [size]="12"></app-bz-icon>
-                  <span>{{ 'supReports.voiceTag' | t }}</span>
-                </div>
-                <span class="bz-voice-sub">{{ 'supReports.voiceSub' | t }}</span>
-                <div class="bz-lang-buttons">
-                  @for (lang of voiceLanguages; track lang) {
-                    <button
-                      type="button"
-                      class="bz-lang-btn"
-                      [class.is-active]="voiceLang() === lang"
-                      (click)="voiceLang.set(lang)"
-                    >
-                      {{ lang }}
-                    </button>
-                  }
-                </div>
+            @if (directives().length === 0) {
+              <div class="bz-empty-tab">
+                <app-bz-icon name="chat" [size]="28" color="var(--bz-text-muted)"></app-bz-icon>
+                <p>No internal team messages yet. Send a site update or question to the Contractor PM below.</p>
               </div>
-
-              <input
-                type="text"
-                class="bz-form-select bz-voice-input"
-                [placeholder]="voicePlaceholder()"
-                [ngModel]="voiceSpokenText()"
-                (ngModelChange)="voiceSpokenText.set($event)"
-                [attr.aria-label]="'supReports.voiceAria' | t"
-              />
-
-              <div class="bz-voice-actions">
-                <button
-                  type="button"
-                  class="bz-btn bz-btn-sm"
-                  [class.bz-btn-danger]="isRecordingVoice()"
-                  [class.bz-btn-secondary]="!isRecordingVoice()"
-                  (click)="toggleVoiceRecording()"
-                >
-                  <app-bz-icon name="mic" [size]="14"></app-bz-icon>
-                  <span>{{ isRecordingVoice() ? ('supReports.stopCaptureVoice' | t) : ('supReports.recordVoiceNote' | t) }}</span>
-                </button>
-
-                <button
-                  type="button"
-                  class="bz-btn bz-btn-sm bz-btn-indigo"
-                  (click)="applyTrilingualVoiceToChat()"
-                  [disabled]="!voiceSpokenText().trim() || isTranscribingVoice()"
-                >
-                  <app-bz-icon name="zap" [size]="14"></app-bz-icon>
-                  <span>{{ 'supReports.convertStructuredLog' | t }}</span>
-                </button>
-              </div>
-
-              @if (lastParsedVoice(); as pv) {
-                <div class="bz-voice-extracted">
-                  <span class="extracted-badge">{{ 'supReports.extractedBadge' | t }}</span>
-                  <span class="bz-chip">{{ 'supReports.crewChipPrefix' | t }} {{ pv.crewSummary }}</span>
-                  <span class="bz-chip">{{ 'supReports.materialsChipPrefix' | t }} {{ pv.materialsMentioned }}</span>
-                </div>
-              }
-            </div>
+            }
           </div>
 
           <footer class="wbs-side-chat-footer">
+            @if (commsService.lastChatError()) {
+              <div class="bz-alert bz-alert-danger mb-2 text-xs">
+                <span>{{ commsService.lastChatError() }}</span>
+              </div>
+            }
             <div class="bz-directive-input-box">
               <textarea
                 class="bz-directive-input"

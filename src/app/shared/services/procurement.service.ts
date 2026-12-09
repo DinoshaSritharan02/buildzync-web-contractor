@@ -181,6 +181,8 @@ export class ProcurementService {
       selectionStatus: dto.requiresOwnerSelection ? 'PendingCuration' : 'NotRequired',
     };
 
+    const prevReqs = this.materialRequests();
+    this.lastError.set(null);
     this.materialRequests.update((prev) => [newRequest, ...prev]);
     if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
       this.http
@@ -199,7 +201,10 @@ export class ProcurementService {
               this.materialRequests.update((prev) => prev.map((r) => (r.id === newRequest.id ? { ...newRequest, ...persisted } : r)));
             }
           },
-          error: () => undefined,
+          error: (err) => {
+            this.materialRequests.set(prevReqs);
+            this.lastError.set(this.extractHttpError(err, 'Failed to submit material requisition.'));
+          },
         });
     }
     return { ok: true, data: newRequest };
@@ -232,9 +237,14 @@ export class ProcurementService {
       return { ok: false, error: 'Unit price in LKR must be a positive decimal amount.' };
     }
 
-    if (!dto.vendorId || !dto.vendorName.trim()) {
-      return { ok: false, error: 'An approved external vendor must be selected.' };
+    const trimmedVendorName = dto.vendorName?.trim() ?? '';
+    if (!trimmedVendorName) {
+      return { ok: false, error: 'An approved external vendor must be selected or entered.' };
     }
+    const resolvedVendorId =
+      dto.vendorId && dto.vendorId !== '__custom__'
+        ? dto.vendorId
+        : `ven-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
     const linkedReq = dto.materialRequestId
       ? this.materialRequests().find((r) => r.id === dto.materialRequestId)
@@ -254,12 +264,14 @@ export class ProcurementService {
     const poNumber = `PO-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
     const totalPoLkr = Math.round(orderedQty * unitPriceLkr * 100) / 100;
 
+    const resolvedMilestoneId = dto.milestoneId ?? linkedReq?.milestoneId;
     const newPo: ExternalPurchaseOrder = {
       id: `po-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       projectId: dto.projectId,
       materialRequestId: dto.materialRequestId,
-      vendorId: dto.vendorId,
-      vendorName: dto.vendorName.trim(),
+      milestoneId: resolvedMilestoneId,
+      vendorId: resolvedVendorId,
+      vendorName: trimmedVendorName,
       poNumber,
       materialName: dto.materialName.trim(),
       selectedSpecification: dto.specification?.trim(),
@@ -270,10 +282,14 @@ export class ProcurementService {
       totalPoLkr,
       expectedDeliveryDate: dto.expectedDeliveryDate || new Date().toISOString().slice(0, 10),
       status: 'IssuedExternal',
+      paymentStatus: 'PendingDisbursement',
       approvedByPmName: user.fullName,
       createdAt: new Date().toISOString(),
     };
 
+    const prevPos = this.purchaseOrders();
+    const prevReqs = this.materialRequests();
+    this.lastError.set(null);
     this.purchaseOrders.update((prev) => [newPo, ...prev]);
 
     // If linked to a material request, update its status
@@ -295,8 +311,8 @@ export class ProcurementService {
       this.http
         .post<ExternalPurchaseOrder>(`/v1/contractor/projects/${encodeURIComponent(dto.projectId)}/procurement/purchase-orders`, {
           materialRequestId: dto.materialRequestId ?? null,
-          milestoneId: dto.milestoneId ?? linkedReq?.milestoneId ?? null,
-          vendorId: dto.vendorId,
+          milestoneId: resolvedMilestoneId ?? null,
+          vendorId: dto.vendorId === '__custom__' ? '' : dto.vendorId,
           vendorName: newPo.vendorName,
           materialName: newPo.materialName,
           specification: newPo.selectedSpecification ?? null,
@@ -310,11 +326,34 @@ export class ProcurementService {
             if (persisted?.id) {
               this.purchaseOrders.update((prev) => prev.map((p) => (p.id === newPo.id ? { ...newPo, ...persisted } : p)));
             }
+            const persistedVendorId = persisted?.vendorId;
+            const persistedVendorName = persisted?.vendorName;
+            if (
+              persistedVendorId &&
+              persistedVendorName &&
+              !this.vendors().some((v) => v.id === persistedVendorId)
+            ) {
+              this.vendors.update((prev) => [
+                ...prev,
+                { id: persistedVendorId, orgId: user.organisationId, name: persistedVendorName, specialty: 'Materials' },
+              ]);
+            }
+            this.financeService?.syncPoCommitmentDelta(dto.projectId, persisted?.milestoneId ?? resolvedMilestoneId, totalPoLkr);
           },
           error: (err) => {
+            this.purchaseOrders.set(prevPos);
+            this.materialRequests.set(prevReqs);
             this.lastError.set(this.extractHttpError(err, 'Failed to issue Purchase Order.'));
           },
         });
+    } else {
+      if (!this.vendors().some((v) => v.id === resolvedVendorId || v.name.trim().toLowerCase() === trimmedVendorName.toLowerCase())) {
+        this.vendors.update((prev) => [
+          ...prev,
+          { id: resolvedVendorId, orgId: user.organisationId, name: trimmedVendorName, specialty: 'Materials' },
+        ]);
+      }
+      this.financeService?.syncPoCommitmentDelta(dto.projectId, resolvedMilestoneId, totalPoLkr);
     }
 
     return { ok: true, data: newPo };
@@ -402,6 +441,11 @@ export class ProcurementService {
     const newTotalAccepted = currentAccepted + acceptedQty;
     const nextStatus = newTotalAccepted >= po.orderedQty ? 'Delivered' : 'PartiallyDelivered';
 
+    const prevReceipts = this.materialReceipts();
+    const prevPos = this.purchaseOrders();
+    const prevReqs = this.materialRequests();
+    this.lastError.set(null);
+
     this.materialReceipts.update((prev) => [receipt, ...prev]);
 
     this.purchaseOrders.update((prev) =>
@@ -411,6 +455,7 @@ export class ProcurementService {
               ...p,
               receivedQty: newTotalAccepted,
               status: nextStatus,
+              hasUnresolvedDispute: Boolean(p.hasUnresolvedDispute || isDisputed),
             }
           : p,
       ),
@@ -442,7 +487,12 @@ export class ProcurementService {
               this.materialReceipts.update((prev) => prev.map((r) => (r.id === receipt.id ? { ...receipt, ...persisted } : r)));
             }
           },
-          error: () => undefined,
+          error: (err) => {
+            this.materialReceipts.set(prevReceipts);
+            this.purchaseOrders.set(prevPos);
+            this.materialRequests.set(prevReqs);
+            this.lastError.set(this.extractHttpError(err, 'Failed to attest physical gate receipt.'));
+          },
         });
     }
 
@@ -483,8 +533,18 @@ export class ProcurementService {
       resolvedByName: user.fullName,
     };
 
+    const prevReceipts = this.materialReceipts();
+    const prevPos = this.purchaseOrders();
+    this.lastError.set(null);
+
     this.materialReceipts.update((prev) =>
       prev.map((r) => (r.id === dto.receiptId ? updatedReceipt : r)),
+    );
+    const stillHasDisputeForPo = this.materialReceipts().some(
+      (r) => r.poId === receipt.poId && Boolean(r.pmDisputed),
+    );
+    this.purchaseOrders.update((prev) =>
+      prev.map((p) => (p.id === receipt.poId ? { ...p, hasUnresolvedDispute: stillHasDisputeForPo } : p)),
     );
 
     if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
@@ -500,7 +560,11 @@ export class ProcurementService {
               this.materialReceipts.update((prev) => prev.map((r) => (r.id === dto.receiptId ? { ...updatedReceipt, ...persisted } : r)));
             }
           },
-          error: () => undefined,
+          error: (err) => {
+            this.materialReceipts.set(prevReceipts);
+            this.purchaseOrders.set(prevPos);
+            this.lastError.set(this.extractHttpError(err, 'Failed to resolve delivery discrepancy.'));
+          },
         });
     }
 
@@ -527,6 +591,14 @@ export class ProcurementService {
     const req = this.materialRequests().find((r) => r.id === requestId && r.projectId === projectId);
     if (!req) {
       return { ok: false, error: 'Material requisition not found.' };
+    }
+    if (decision === 'Reject') {
+      if (req.status === 'Ordered' || req.status === 'Fulfilled') {
+        return { ok: false, error: 'Cannot reject a requisition after a Purchase Order has been issued.' };
+      }
+      if (req.linkedDecisionId || req.linkedClaimId) {
+        return { ok: false, error: 'Cannot reject a requisition after an Owner brand decision or Material Advance claim has been linked.' };
+      }
     }
 
     const updated: MaterialRequest = {
@@ -765,7 +837,7 @@ export class ProcurementService {
     dto: DisbursePoDto,
     onSuccess?: (expense: ContractorExpense) => void,
     onError?: (msg: string) => void,
-  ): ProcurementOpResult {
+  ): ProcurementOpResult<ContractorExpense> {
     const user = this.auth.currentUser();
     if (!user || user.role !== UserRole.ContractorPM) {
       const msg = 'Only Contractor PM can disburse vendor PO payments.';
@@ -773,9 +845,30 @@ export class ProcurementService {
       return { ok: false, error: msg };
     }
 
+    const po = this.purchaseOrders().find((p) => p.id === poId && p.projectId === projectId);
+    if (!po) {
+      const msg = 'Purchase Order not found.';
+      onError?.(msg);
+      return { ok: false, error: msg };
+    }
+    if (po.paymentStatus === 'PaidDisbursed') {
+      const msg = 'This Purchase Order has already been disbursed to the vendor.';
+      onError?.(msg);
+      return { ok: false, error: msg };
+    }
+    const poReceipts = this.materialReceipts().filter((r) => r.poId === poId);
+    if (po.receivedQty <= 0 && poReceipts.length === 0) {
+      const msg = 'Site Supervisor must verify and attest at least one Gate Delivery Receipt before vendor disbursement.';
+      onError?.(msg);
+      return { ok: false, error: msg };
+    }
+    if (po.hasUnresolvedDispute || poReceipts.some((r) => Boolean(r.pmDisputed))) {
+      const msg = 'Resolve active gate delivery discrepancies before disbursing vendor payment.';
+      onError?.(msg);
+      return { ok: false, error: msg };
+    }
+
     if (this.useFixturesOnly || !this.http || !this.auth.isAuthenticated()) {
-      const po = this.purchaseOrders().find((p) => p.id === poId);
-      if (!po) return { ok: false, error: 'Purchase Order not found.' };
       const exp: ContractorExpense = {
         id: `exp-po-${Date.now()}`,
         projectId,
@@ -802,6 +895,7 @@ export class ProcurementService {
         ),
       );
       this.financeService?.expenses.update((prev) => [exp, ...prev]);
+      this.financeService?.syncPoCommitmentDelta(projectId, po.milestoneId, -po.totalPoLkr);
       onSuccess?.(exp);
       return { ok: true, data: exp };
     }
@@ -834,6 +928,11 @@ export class ProcurementService {
           if (res?.expense && this.financeService) {
             this.financeService.expenses.update((prev) => [res.expense, ...prev]);
           }
+          this.financeService?.syncPoCommitmentDelta(
+            projectId,
+            res?.expense?.milestoneId ?? po.milestoneId,
+            -(res?.expense?.amountLkr ?? po.totalPoLkr),
+          );
           if (res?.expense) onSuccess?.(res.expense);
         },
         error: (err) => {

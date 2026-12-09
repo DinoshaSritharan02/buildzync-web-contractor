@@ -166,4 +166,77 @@ describe('MaterialsPurchasingTabComponent (CON-SCR-020 / M6-03)', () => {
     expect(component.showResolveModal()).toBe(false);
     expect(component.actionSuccess()).toContain('marked resolved');
   });
+
+  it('hides Reject button on requisitions linked to an Owner brand decision or Material Advance claim', () => {
+    procurementService.hydrateForTesting(
+      [
+        {
+          ...MOCK_MATERIAL_REQUESTS[2],
+          id: 'req-plain',
+          linkedDecisionId: undefined,
+          linkedClaimId: undefined,
+        },
+        {
+          ...MOCK_MATERIAL_REQUESTS[3],
+          id: 'req-linked',
+          linkedDecisionId: 'dec-001',
+        },
+      ],
+      MOCK_PURCHASE_ORDERS,
+      MOCK_MATERIAL_RECEIPTS,
+      MOCK_EXTERNAL_VENDORS,
+    );
+    component.setFilter('requests');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const rejectButtons = Array.from(compiled.querySelectorAll('button')).filter((b) =>
+      b.textContent?.includes('Reject'),
+    );
+    expect(rejectButtons.length).toBe(1);
+  });
+
+  it('shows unresolved GRN discrepancy warning pill on PO cards and omits Disburse & Post Expense button', () => {
+    component.setFilter('pos');
+    fixture.detectChanges();
+
+    const po2 = component.purchaseOrders().find((p) => p.id === 'po-002')!;
+    expect(component.poHasUnresolvedDispute(po2)).toBe(true);
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('GRN Discrepancy Unresolved');
+    expect(compiled.textContent).not.toContain('Disburse & Post Expense');
+
+    // Resolve discrepancy and verify warning pill clears
+    procurementService.resolveDiscrepancy({
+      receiptId: 'rcp-002',
+      resolutionNotes: 'Credit note confirmed by supplier.',
+    });
+    fixture.detectChanges();
+
+    expect(component.poHasUnresolvedDispute(component.purchaseOrders().find((p) => p.id === 'po-002')!)).toBe(false);
+    expect(compiled.textContent).not.toContain('GRN Discrepancy Unresolved');
+  });
+
+  it('allows typing a custom external vendor when saved vendors list is empty or in custom mode', () => {
+    procurementService.hydrateForTesting(MOCK_MATERIAL_REQUESTS, [], [], []);
+    component.setFilter('pos');
+    component.openPoDrawer();
+    fixture.detectChanges();
+
+    expect(component.poVendorId()).toBe('__custom__');
+    const input = fixture.nativeElement.querySelector('input[placeholder*="Type supplier / vendor name"]') as HTMLInputElement;
+    expect(input).toBeTruthy();
+
+    component.poMaterialName.set('Coarse Sand');
+    component.poCustomVendorName.set('Kandy Quarry Traders');
+    component.poUnitPrice.set(18000);
+    component.poQty.set(4);
+    component.confirmIssuePo();
+    fixture.detectChanges();
+
+    expect(component.showPoDrawer()).toBe(false);
+    expect(component.actionSuccess()).toContain('Kandy Quarry Traders');
+    expect(component.vendors().some((v) => v.name === 'Kandy Quarry Traders')).toBe(true);
+  });
 });

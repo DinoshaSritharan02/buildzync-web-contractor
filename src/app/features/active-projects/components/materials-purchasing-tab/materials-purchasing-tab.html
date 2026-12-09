@@ -274,13 +274,15 @@
                     <app-bz-icon name="file" [size]="12" />
                     {{ 'materials.issuePoForReqBtn' | t }}
                   </button>
-                  <button
-                    type="button"
-                    class="bz-btn bz-btn-outline-danger bz-btn-sm"
-                    (click)="openRejectReq(mr)"
-                  >
-                    {{ 'materials.rejectReqBtn' | t }}
-                  </button>
+                  @if (!mr.linkedDecisionId && !mr.linkedClaimId) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-outline-danger bz-btn-sm"
+                      (click)="openRejectReq(mr)"
+                    >
+                      {{ 'materials.rejectReqBtn' | t }}
+                    </button>
+                  }
                 }
                 @if (mr.status === 'Ordered' || mr.status === 'Fulfilled') {
                   <span class="text-xs text-emerald-700 font-semibold flex-row gap-1 items-center badge-po-issued">
@@ -382,13 +384,26 @@
               <span>{{ dec.selectedOptionName || dec.ownerChoiceNote || 'Awaiting Owner selection on Mobile App' }}</span>
             </span>
             @if (isPm() && (dec.status === 'Selected' || dec.status === 'Approved' || dec.status === 'Confirmed')) {
-              <button
-                type="button"
-                class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
-                (click)="issuePoFromDecision(dec)"
-              >
-                <app-bz-icon name="file" [size]="12" /> {{ 'materials.proceedStep3Btn' | t }}
-              </button>
+              <div class="flex-row gap-2 flex-wrap">
+                @if (linkedReqForDecision(dec); as linkedReq) {
+                  @if (!linkedReq.linkedClaimId) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-outline bz-btn-sm"
+                      (click)="openFullPaymentFromDecision(dec)"
+                    >
+                      {{ 'materials.requestAdvanceBtn' | t }}
+                    </button>
+                  }
+                }
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                  (click)="issuePoFromDecision(dec)"
+                >
+                  <app-bz-icon name="file" [size]="12" /> {{ 'materials.proceedStep3Btn' | t }}
+                </button>
+              </div>
             }
           </div>
         </div>
@@ -472,12 +487,29 @@
 
           <div class="bz-grid bz-grid-3 mb-3">
             <div class="bz-field">
-              <label class="bz-label">{{ 'materials.vendorLbl' | t }} <span class="req">*</span></label>
-              <select class="bz-select" [(ngModel)]="poVendorId">
-                @for (v of vendors(); track v.id) {
-                  <option [value]="v.id">{{ v.name }} ({{ v.specialty }})</option>
+              <div class="flex-between items-center">
+                <label class="bz-label">{{ 'materials.vendorLbl' | t }} <span class="req">*</span></label>
+                @if (vendors().length > 0 && poVendorId() !== '__custom__') {
+                  <button type="button" class="vendor-mode-link" (click)="useCustomVendorMode()">+ Type new</button>
+                } @else if (vendors().length > 0 && poVendorId() === '__custom__') {
+                  <button type="button" class="vendor-mode-link" (click)="useSavedVendorMode()">Saved list</button>
                 }
-              </select>
+              </div>
+              @if (vendors().length === 0 || poVendorId() === '__custom__') {
+                <input
+                  type="text"
+                  class="bz-input"
+                  [(ngModel)]="poCustomVendorName"
+                  placeholder="Type supplier / vendor name (e.g. Tokyo Cement Ltd)"
+                />
+              } @else {
+                <select class="bz-select" [(ngModel)]="poVendorId">
+                  @for (v of vendors(); track v.id) {
+                    <option [value]="v.id">{{ v.name }} ({{ v.specialty }})</option>
+                  }
+                  <option value="__custom__">+ Type New Vendor / Supplier...</option>
+                </select>
+              }
             </div>
             <div class="bz-field">
               <label class="bz-label">{{ 'materials.orderedQtyLbl' | t }} <span class="req">*</span></label>
@@ -596,10 +628,14 @@
               <div class="flex-row gap-2 items-center flex-wrap">
                 @if (po.paymentStatus === 'PaidDisbursed') {
                   <span class="bz-badge bz-badge--success text-2xs">✓ {{ 'materials.poPaidExpensedBadge' | t }}</span>
+                } @else if (poHasUnresolvedDispute(po)) {
+                  <span class="po-dispute-block-pill text-2xs" title="Resolve active gate delivery discrepancies in Stage 4.">
+                    ⚠ GRN Discrepancy Unresolved
+                  </span>
                 } @else if (isPm() && po.receivedQty > 0) {
                   <button
                     type="button"
-                    class="bz-btn bz-btn-secondary bz-btn-sm"
+                    class="bz-btn bz-btn-outline bz-btn-sm"
                     (click)="openDisburseModal(po)"
                   >
                     {{ 'materials.disbursePoBtn' | t }}
@@ -912,7 +948,7 @@
           </div>
           <div class="bz-field">
             <label class="bz-label">{{ 'materials.advanceNotesLbl' | t }}</label>
-            <input class="bz-input" [(ngModel)]="advanceNotes" placeholder="Vendor quote / mobilization advance details..." />
+            <input class="bz-input" [(ngModel)]="advanceNotes" placeholder="Vendor quote / invoice reference and full payment notes..." />
           </div>
         </div>
         <div class="bz-modal-foot flex-between pt-2 border-top">
@@ -925,8 +961,8 @@
     </div>
   }
 
-  <!-- DISBURSE PO TO STAGE EXPENSE MODAL -->
-  @if (showDisburseModal()) {
+  <!-- RECORD SUPPLIER PO PAYMENT MODAL -->
+  @if (showDisburseModal() && targetPoForDisburse(); as po) {
     <div class="bz-modal-backdrop">
       <div class="bz-modal-card">
         <div class="bz-modal-head flex-between mb-3 pb-2 border-bottom">
@@ -935,11 +971,11 @@
         </div>
         <div class="bz-modal-body mb-4">
           <p class="text-xs text-muted mb-2">
-            {{ disburseTargetPo()?.poNumber }} &middot; {{ disburseTargetPo()?.vendorName }} &middot; <strong>{{ formatMoney(disburseTargetPo()?.totalPoLkr || 0) }}</strong>
+            {{ po.poNumber }} &middot; {{ po.materialName }} ({{ po.vendorName }}) &middot; <strong>{{ formatMoney(po.totalPoLkr) }}</strong>
           </p>
           <div class="bz-field mb-2">
             <label class="bz-label">{{ 'materials.disburseModeLbl' | t }}</label>
-            <select class="bz-select" [(ngModel)]="disbursePayMode">
+            <select class="bz-select" [(ngModel)]="disburseMode">
               <option value="BankTransfer">Bank Transfer</option>
               <option value="Cheque">Cheque</option>
               <option value="Cash">Cash</option>
@@ -947,11 +983,11 @@
           </div>
           <div class="bz-field mb-2">
             <label class="bz-label">{{ 'materials.disburseRefLbl' | t }}</label>
-            <input class="bz-input" [(ngModel)]="disbursePayRef" placeholder="Vendor Invoice / Bank Slip Ref" />
+            <input class="bz-input" [(ngModel)]="disburseRef" placeholder="Vendor invoice # or bank slip reference..." />
           </div>
           <div class="bz-field">
             <label class="bz-label">{{ 'materials.disburseNotesLbl' | t }}</label>
-            <input class="bz-input" [(ngModel)]="disburseNotes" placeholder="Payment settlement notes..." />
+            <input class="bz-input" [(ngModel)]="disburseNotes" placeholder="Supplier settlement notes..." />
           </div>
         </div>
         <div class="bz-modal-foot flex-between pt-2 border-top">
@@ -963,4 +999,5 @@
       </div>
     </div>
   }
+
 </div>

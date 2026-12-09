@@ -1,5 +1,4 @@
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -11,8 +10,8 @@ import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
-import { Project, ProjectTask } from '../../../../shared/models/project.model';
-import { TrilingualVoiceLang } from '../../models/daily-report.model';
+import { Project, ProjectTask, TaskEvidenceDocument } from '../../../../shared/models/project.model';
+import { FileStorageService } from '../../../../shared/services/file-storage.service';
 import { TaskEvidenceModalComponent } from '../../components/task-evidence-modal/task-evidence-modal';
 import { SupervisorAttendanceComponent } from '../supervisor-attendance/supervisor-attendance';
 import { SupervisorGateReceiptsComponent } from '../supervisor-gate-receipts/supervisor-gate-receipts';
@@ -97,7 +96,7 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
   private readonly projectsService = inject(ContractorProjectsService);
   public readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly http = inject(HttpClient, { optional: true });
+  private readonly fileStorage = inject(FileStorageService, { optional: true });
   private liveSyncTimer: ReturnType<typeof setInterval> | null = null;
 
   public readonly projectId = signal<string>('proj-active-001');
@@ -214,16 +213,7 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
   });
 
   public readonly newDirectiveText = signal<string>('');
-  public readonly voiceLanguages: TrilingualVoiceLang[] = ['தமிழ்', 'සිංහල', 'EN'];
-  public readonly voiceLang = signal<TrilingualVoiceLang>('தமிழ்');
-  public readonly voiceSpokenText = signal<string>('');
-  public readonly isRecordingVoice = signal<boolean>(false);
-  public readonly isTranscribingVoice = signal<boolean>(false);
-  public readonly lastParsedVoice = signal<{
-    workSummary: string;
-    crewSummary: string;
-    materialsMentioned: string;
-  } | null>(null);
+  private chatPollTimer: ReturnType<typeof setInterval> | null = null;
 
   // Authorization and Project Scope Check
   public readonly isSupervisor = computed(() => this.auth.isSupervisor());
@@ -297,6 +287,26 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
       clearInterval(this.liveSyncTimer);
       this.liveSyncTimer = null;
     }
+    this.stopChatPollTimer();
+  }
+
+  private startChatPollTimer(): void {
+    this.stopChatPollTimer();
+    const pid = this.projectId();
+    if (!pid) return;
+    this.commsService.loadProjectChat(pid);
+    this.chatPollTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (!(this.auth.isAuthenticated?.() ?? false)) return;
+      this.commsService.loadProjectChat(pid);
+    }, 5000);
+  }
+
+  private stopChatPollTimer(): void {
+    if (this.chatPollTimer !== null) {
+      clearInterval(this.chatPollTimer);
+      this.chatPollTimer = null;
+    }
   }
 
   public retryLoad(): void {
@@ -363,16 +373,18 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
 
   public openDirectivesDrawer(): void {
     this.showDirectivesDrawer.set(true);
+    this.startChatPollTimer();
   }
 
   public closeDirectivesDrawer(): void {
     this.showDirectivesDrawer.set(false);
+    this.stopChatPollTimer();
   }
 
   public setTab(tab: SupervisorWorkspaceTab): void {
     const resolvedTab: SupervisorWorkspaceTab = tab === 'reports' ? 'chat' : tab;
     if (resolvedTab === 'chat') {
-      this.showDirectivesDrawer.set(true);
+      this.openDirectivesDrawer();
       return;
     }
     if (resolvedTab === 'attendance' || resolvedTab === 'receipts') {
@@ -405,6 +417,28 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
 
   public taskPhotos(task: ProjectTask): string[] {
     return task.evidencePhotos?.length ? task.evidencePhotos : (task.photoUrls ?? []);
+  }
+
+  public taskDocuments(task: ProjectTask): TaskEvidenceDocument[] {
+    return task.evidenceDocuments ?? [];
+  }
+
+  public async openEvidenceDocument(doc: TaskEvidenceDocument): Promise<void> {
+    if (doc.fileAssetId && this.fileStorage?.canUploadOverHttp()) {
+      try {
+        const res = await this.fileStorage.getDownloadUrl(doc.fileAssetId, true);
+        if (res.downloadUrl) {
+          window.open(res.downloadUrl, '_blank', 'noopener');
+          return;
+        }
+      } catch (err: any) {
+        this.showFeedback(err?.message || 'Unable to open supporting document.');
+        return;
+      }
+    }
+    if (doc.url) {
+      window.open(doc.url, '_blank', 'noopener');
+    }
   }
 
   public isReworkState(task: ProjectTask): boolean {
@@ -520,96 +554,6 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
     this.lightboxCaption.set('');
   }
 
-  public voicePlaceholder(): string {
-    const lang = this.voiceLang();
-    if (lang === 'தமிழ்') {
-      return 'தமிழ் voice note: இன்றைய வேலை நிலவரம் (8 தச்சர், 6 மேசன், தூண் கான்கிரீட் நிறைவு)...';
-    }
-    if (lang === 'සිංහල') {
-      return 'සිංහල voice note: අද දවසේ වැඩ (වඩු කාර්මිකයන් 8ක්, මේසන්වරු 6ක්, කොලම් කොන්ක්‍රීට්)...';
-    }
-    return 'EN voice note: Speak or type site update for Contractor PM...';
-  }
-
-  public toggleVoiceRecording(): void {
-    const next = !this.isRecordingVoice();
-    this.isRecordingVoice.set(next);
-
-    if (!next) {
-      if (!this.voiceSpokenText().trim()) {
-        const lang = this.voiceLang();
-        if (lang === 'தமிழ்') {
-          this.voiceSpokenText.set(
-            'இன்று காலை 8:00 மணிக்கு கிரவுண்ட் ஃப்ளோர் தூண்கள் C1 முதல் C8 வரை கான்கிரீட் போடப்பட்டது. 14 பேர் வேலை செய்தனர். மழை இல்லை.',
-          );
-        } else if (lang === 'සිංහල') {
-          this.voiceSpokenText.set(
-            'අද උදෑසන 8:00 ට බිම් මහලේ කොලම් C1 සිට C8 දක්වා කොන්ක්‍රීට් දැමීම අවසන් විය. කම්කරුවන් 14ක් වැඩ කළා. වර්ෂාව නැත.',
-          );
-        } else {
-          this.voiceSpokenText.set(
-            'Poured ground floor columns C1 to C8 with ready-mix concrete batch 4. 14 workers on site. Clear weather, no delays.',
-          );
-        }
-      }
-      this.applyTrilingualVoiceToChat();
-    }
-  }
-
-  public applyTrilingualVoiceToChat(): void {
-    const text = this.voiceSpokenText().trim();
-    if (!text) return;
-
-    const crewCount = this.totalAttendanceHeadcount() || this.opsService.getWorkers(this.projectId()).length;
-    const crewSummary = `${crewCount} Workers on site`;
-    const materialsMentioned = 'Ready-Mix Concrete Grade 30, T16 Rebar, Formwork Plywood';
-    this.lastParsedVoice.set({ workSummary: text, crewSummary, materialsMentioned });
-    this.newDirectiveText.set(text);
-
-    const pid = this.projectId();
-    if (this.http && pid && (this.auth.isAuthenticated?.() ?? false)) {
-      this.isTranscribingVoice.set(true);
-      this.http
-        .post<{
-          draft?: {
-            workCompletedSummary?: string;
-            quantitiesCompleted?: string;
-            weatherCondition?: string;
-            labourHeadcount?: number;
-            materialsUsed?: string;
-          };
-        }>(
-          `/v1/supervisor/projects/${encodeURIComponent(pid)}/ai/daily-log-transcribe`,
-          {
-            voiceTranscript: text,
-            inputLocale: this.voiceLang(),
-            consentRecorded: true,
-          },
-          { withCredentials: true },
-        )
-        .subscribe({
-          next: (res) => {
-            this.isTranscribingVoice.set(false);
-            const draft = res?.draft;
-            if (!draft) return;
-            const summary = draft.workCompletedSummary || text;
-            const details: string[] = [summary];
-            if (draft.quantitiesCompleted) details.push(`Quantities: ${draft.quantitiesCompleted}`);
-            if (draft.weatherCondition) details.push(`Weather: ${draft.weatherCondition}`);
-            this.newDirectiveText.set(details.join(' | '));
-            this.lastParsedVoice.set({
-              workSummary: summary,
-              crewSummary: `${draft.labourHeadcount ?? crewCount} Workers on site`,
-              materialsMentioned: draft.materialsUsed || materialsMentioned,
-            });
-          },
-          error: () => {
-            this.isTranscribingVoice.set(false);
-          },
-        });
-    }
-  }
-
   public postDirectiveMessage(): void {
     const msg = this.newDirectiveText().trim();
     if (!msg) return;
@@ -620,8 +564,6 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
       text: msg,
     });
     this.newDirectiveText.set('');
-    this.voiceSpokenText.set('');
-    this.lastParsedVoice.set(null);
   }
 
   public formatDate(iso: string): string {

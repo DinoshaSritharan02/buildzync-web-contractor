@@ -92,31 +92,62 @@
       <div class="pos-list flex-col gap-3 mb-4">
         @for (po of expectedPos(); track po.id) {
           <div class="po-gate-card">
-            <div class="flex-between items-start mb-2">
-              <div>
-                <strong class="item-title">{{ po.poNumber }} &middot; {{ po.materialName }}</strong>
-                <div class="text-xs text-muted mt-1">
-                  {{ 'supReceipts.siteLbl' | t }} <strong>{{ projectTitle(po.projectId) }}</strong> &middot;
-                  {{ 'supReceipts.vendorLbl' | t }} <strong>{{ po.vendorName }}</strong> &middot;
-                  {{ 'supReceipts.orderedLbl' | t }} <strong>{{ po.orderedQty }} {{ po.unit }}</strong> &middot;
-                  {{ 'supReceipts.receivedLbl' | t }} <strong class="text-emerald-700">{{ receivedForPo(po.id) }} {{ po.unit }}</strong> &middot;
-                  {{ 'supReceipts.remainingLbl' | t }} <strong class="text-amber-700">{{ remainingForPo(po.id, po.orderedQty) }} {{ po.unit }}</strong> &middot;
-                  {{ 'supReceipts.etaLbl' | t }} <strong>{{ formatDate(po.expectedDeliveryDate) }}</strong>
+            <div class="po-gate-header">
+              <div class="po-gate-title-group">
+                <div class="po-title-row">
+                  <span class="po-number-pill">{{ po.poNumber }}</span>
+                  <h4 class="item-title">{{ po.materialName }}</h4>
                 </div>
-                @if (po.selectedSpecification) {
-                  <div class="spec-text text-xs text-sky-800 mt-1">
-                    {{ 'supReceipts.specToVerify' | t }} <em>{{ po.selectedSpecification }}</em>
-                  </div>
-                }
+                <div class="po-meta-pills">
+                  <span class="meta-pill">
+                    {{ 'supReceipts.siteLbl' | t }} <strong>{{ projectTitle(po.projectId) }}</strong>
+                  </span>
+                  <span class="meta-pill">
+                    {{ 'supReceipts.vendorLbl' | t }} <strong>{{ po.vendorName }}</strong>
+                  </span>
+                  <span class="meta-pill">
+                    {{ 'supReceipts.etaLbl' | t }} <strong>{{ formatDate(po.expectedDeliveryDate) }}</strong>
+                  </span>
+                </div>
               </div>
               <app-status-badge [status]="po.status" />
             </div>
 
+            <div class="po-qty-panel">
+              <div class="po-qty-strip">
+                <div class="qty-stat">
+                  <span class="qty-label">{{ 'supReceipts.orderedLbl' | t }}</span>
+                  <strong class="qty-value">{{ po.orderedQty }} {{ po.unit }}</strong>
+                </div>
+                <div class="qty-stat qty-stat--received">
+                  <span class="qty-label">{{ 'supReceipts.receivedLbl' | t }}</span>
+                  <strong class="qty-value">{{ receivedForPo(po.id) }} {{ po.unit }}</strong>
+                </div>
+                <div class="qty-stat qty-stat--remaining">
+                  <span class="qty-label">{{ 'supReceipts.remainingLbl' | t }}</span>
+                  <strong class="qty-value">{{ remainingForPo(po.id, po.orderedQty) }} {{ po.unit }}</strong>
+                </div>
+              </div>
+              <div class="po-qty-track">
+                <div
+                  class="po-qty-fill"
+                  [style.width.%]="po.orderedQty > 0 ? ((receivedForPo(po.id) > po.orderedQty ? po.orderedQty : receivedForPo(po.id)) * 100) / po.orderedQty : 0"
+                ></div>
+              </div>
+            </div>
+
+            @if (po.selectedSpecification) {
+              <div class="spec-banner">
+                <span class="spec-label">{{ 'supReceipts.specToVerify' | t }}</span>
+                <span class="spec-value">{{ po.selectedSpecification }}</span>
+              </div>
+            }
+
             <!-- Inward GRN Attestation Form -->
-            <div class="grn-form-wrap pt-3 mt-2 border-top">
-              <div class="bz-grid bz-grid-4 mb-3">
+            <div class="grn-form-wrap">
+              <div class="grn-primary-grid">
                 <div class="bz-field">
-                  <label class="bz-label">{{ 'supReceipts.docketLbl' | t }} <span class="req">*</span></label>
+                  <label class="bz-label grn-label-nowrap">{{ 'supReceipts.docketLbl' | t }} <span class="req">*</span></label>
                   <input
                     class="bz-input"
                     [ngModel]="formFor(po.id, po.orderedQty).deliveryNoteNo"
@@ -125,7 +156,7 @@
                   />
                 </div>
                 <div class="bz-field">
-                  <label class="bz-label">{{ 'supReceipts.acceptedQtyLbl' | t: { unit: po.unit } }} <span class="req">*</span></label>
+                  <label class="bz-label grn-label-nowrap">{{ 'supReceipts.acceptedQtyLbl' | t: { unit: po.unit } }} <span class="req">*</span></label>
                   <input
                     type="number"
                     min="0"
@@ -135,7 +166,7 @@
                   />
                 </div>
                 <div class="bz-field">
-                  <label class="bz-label">{{ 'supReceipts.damagedQtyLbl' | t }}</label>
+                  <label class="bz-label grn-label-nowrap">{{ 'supReceipts.damagedQtyLbl' | t }}</label>
                   <input
                     type="number"
                     min="0"
@@ -144,19 +175,20 @@
                     (ngModelChange)="updateForm(po.id, po.orderedQty, { damagedQty: +$event })"
                   />
                 </div>
-                <div class="bz-field">
-                  <label class="bz-label">{{ 'supReceipts.inspectionNotesLbl' | t }}</label>
-                  <input
-                    class="bz-input"
-                    [ngModel]="formFor(po.id, po.orderedQty).notes"
-                    (ngModelChange)="updateForm(po.id, po.orderedQty, { notes: $event })"
-                    [placeholder]="'supReceipts.inspectionNotesPlaceholder' | t"
-                  />
-                </div>
+              </div>
+
+              <div class="bz-field grn-notes-row">
+                <label class="bz-label">{{ 'supReceipts.inspectionNotesLbl' | t }}</label>
+                <input
+                  class="bz-input"
+                  [ngModel]="formFor(po.id, po.orderedQty).notes"
+                  (ngModelChange)="updateForm(po.id, po.orderedQty, { notes: $event })"
+                  [placeholder]="'supReceipts.inspectionNotesPlaceholder' | t"
+                />
               </div>
 
               <!-- Mandatory Gate Delivery Photo Upload -->
-              <div class="mb-3">
+              <div class="grn-dropzone-row">
                 <app-image-upload-dropzone
                   [label]="'supReceipts.gateDropzoneLabel' | t"
                   [required]="true"
@@ -166,13 +198,13 @@
                 />
               </div>
 
-              <div class="flex-between items-center">
+              <div class="grn-form-footer">
                 <span class="text-xs text-muted">
                   {{ 'supReceipts.attestHint' | t }}
                 </span>
                 <button
                   type="button"
-                  class="bz-btn bz-btn-primary bz-btn-sm"
+                  class="bz-btn bz-btn-primary bz-btn-sm grn-confirm-btn"
                   (click)="attest(po.id, po.orderedQty)"
                 >
                   <app-bz-icon name="check-circle" [size]="14" />

@@ -129,10 +129,10 @@ export const TA_TRANSLATIONS: DeepTranslationTree<typeof EN_TRANSLATIONS> = {
     openFullNotifications: 'முழு அறிவிப்பு மையத்தைத் திறக்கவும் →',
   },
   settings: {
-    bannerKicker: 'பணியிட விருப்பங்கள் & இணக்கம்',
-    bannerTitle: 'கணக்கு அமைப்புகள், மொழி & கொள்கைகள்',
+    bannerKicker: 'பணியிட விருப்பங்கள் & பாதுகாப்பு',
+    bannerTitle: 'கணக்கு அமைப்புகள் & மொழி',
     bannerSubtitle:
-      'இடைமுக மொழியை அமைக்கவும், அமர்வு பாதுகாப்புச் சான்றுகளைப் பார்க்கவும், தள நிர்வாகக் கொள்கைகளைப் பரிசீலிக்கவும்.',
+      'இடைமுக மொழியை அமைக்கவும், கடவுச்சொல் மற்றும் அமர்வு பாதுகாப்புச் சான்றுகளை நிர்வகிக்கவும்.',
     accountSummaryHeading: 'கணக்கு சுருக்கம்',
     activeStaffBadge: 'செயலில் உள்ள பணியாளர்',
     roleContractorPm: 'ஒப்பந்ததாரர் திட்ட மேலாளர்',

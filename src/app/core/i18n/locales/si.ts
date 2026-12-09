@@ -129,10 +129,10 @@ export const SI_TRANSLATIONS: DeepTranslationTree<typeof EN_TRANSLATIONS> = {
     openFullNotifications: 'සම්පූර්ණ දැනුම්දීම් මධ්‍යස්ථානය විවෘත කරන්න →',
   },
   settings: {
-    bannerKicker: 'වැඩබිම් මනාප සහ අනුකූලතාව',
-    bannerTitle: 'ගිණුම් සැකසුම්, භාෂාව සහ ප්‍රතිපත්ති',
+    bannerKicker: 'වැඩබිම් මනාප සහ ආරක්ෂාව',
+    bannerTitle: 'ගිණුම් සැකසුම් සහ භාෂාව',
     bannerSubtitle:
-      'අතුරුමුහුණත් භාෂාව වින්‍යාස කරන්න, සැසි ආරක්ෂක අක්තපත්‍ර පරීක්ෂා කරන්න, සහ වේදිකා පාලන ප්‍රතිපත්ති සමාලෝචනය කරන්න.',
+      'අතුරුමුහුණත් භාෂාව වින්‍යාස කරන්න, මුරපදය සහ සැසි ආරක්ෂක අක්තපත්‍ර කළමනාකරණය කරන්න.',
     accountSummaryHeading: 'ගිණුම් සාරාංශය',
     activeStaffBadge: 'සක්‍රීය කාර්ය මණ්ඩලය',
     roleContractorPm: 'කොන්ත්‍රාත්කරු ව්‍යාපෘති කළමනාකරු',
