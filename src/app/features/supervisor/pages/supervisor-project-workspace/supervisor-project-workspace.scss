@@ -12,14 +12,22 @@
 .hero-back-pill{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff}
 .hero-back-pill:hover{background:rgba(255,255,255,.22)}
 .hero-district-pill{background:rgba(59,130,246,.22);border:1px solid rgba(147,197,253,.35);color:#dbeafe}
-.bz-hero-main{display:grid;grid-template-columns:1fr 310px;gap:1rem;align-items:center}
-@media(max-width:900px){.bz-hero-main{grid-template-columns:1fr}}
+.bz-hero-main{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem}
+.bz-title-block{flex:1 1 320px;min-width:0}
+.sup-hero-right{display:flex;align-items:stretch;gap:12px;flex-wrap:wrap}
+.sup-hero-chat-btn{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:190px;padding:13px 16px;border-radius:14px;background:rgba(11,19,36,.72);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px);text-align:left;color:#fff;cursor:pointer;transition:transform .15s ease,background .15s ease,border-color .15s ease}
+.sup-hero-chat-btn:hover{transform:translateY(-1px);background:rgba(15,23,42,.86);border-color:rgba(251,146,60,.45)}
+.sup-chat-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sup-chat-kicker{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#fdba74}
+.sup-chat-count-pill{background:#f97316;color:#fff;font-size:11px;font-weight:800;border-radius:9999px;padding:1px 7px;min-width:18px;text-align:center}
+.sup-chat-action-title{font-size:13.5px;font-weight:800;color:#fff}
+.sup-chat-sub{font-size:11.5px;color:#cbd5e1}
+@media(max-width:900px){.sup-hero-right{width:100%}}
 .bz-hero-title,.bz-section-title,.bz-task-name{font-weight:800;margin:0 0 4px}
 .bz-hero-title{font-size:clamp(21px,1.9vw,25px);color:#fff;letter-spacing:-.02em}
 .bz-section-title{font-size:16px}
 .bz-task-name{font-size:15px}
 .bz-meta-row{flex-wrap:wrap;color:#cbd5e1;font-size:13px}
-.bz-progress-box{background:rgba(11,19,36,.72);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:.85rem 1rem;backdrop-filter:blur(10px)}
 .bz-daily-action-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.85rem}
 @media(max-width:1024px){.bz-daily-action-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.bz-daily-action-cards{grid-template-columns:1fr}}

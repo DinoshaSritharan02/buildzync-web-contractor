@@ -10,7 +10,6 @@ import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
-import { DualProgressBarComponent } from '../../../../shared/components/svg-charts/dual-progress-bar';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { Project, ProjectTask } from '../../../../shared/models/project.model';
 import { TrilingualVoiceLang } from '../../models/daily-report.model';
@@ -78,7 +77,6 @@ export interface SiteDirectiveMessage {
     RouterLink,
     BzIconComponent,
     StatusBadgeComponent,
-    DualProgressBarComponent,
     SupervisorAttendanceComponent,
     SupervisorGateReceiptsComponent,
     SupervisorDrawingsComponent,
@@ -106,6 +104,7 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
   public readonly selectedTaskId = signal<string | null>(null);
   public readonly activeTab = signal<SupervisorWorkspaceTab>('tasks');
   public readonly activeTaskSubTab = signal<'attendance' | 'receipts'>('attendance');
+  public readonly showDirectivesDrawer = signal<boolean>(false);
   public readonly project = signal<Project | null>(null);
   public readonly tasks = computed(() => this.opsService.tasks());
   public readonly selectedTask = computed<ProjectTask | null>(() => {
@@ -248,13 +247,6 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
     return this.projectTasks().filter((t) => t.status !== 'Completed' && t.status !== 'Accepted').length;
   });
 
-  public readonly acceptedProgressPct = computed(() => {
-    const list = this.projectTasks();
-    if (list.length === 0) return 0;
-    const sum = list.reduce((acc, t) => acc + (t.status === 'Accepted' ? 100 : (t.acceptedPercentage ?? 0)), 0);
-    return Math.round(sum / list.length);
-  });
-
   public readonly blockedTasksCount = computed(() => {
     return this.projectTasks().filter((t) => t.status === 'Blocked').length;
   });
@@ -278,9 +270,14 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as SupervisorWorkspaceTab;
     if (tabParam && this.isValidTab(tabParam)) {
       const normalizedTab: SupervisorWorkspaceTab = tabParam === 'reports' ? 'chat' : tabParam;
-      this.activeTab.set(normalizedTab);
-      if (normalizedTab === 'attendance' || normalizedTab === 'receipts') {
-        this.activeTaskSubTab.set(normalizedTab);
+      if (normalizedTab === 'chat') {
+        this.activeTab.set('tasks');
+        this.showDirectivesDrawer.set(true);
+      } else {
+        this.activeTab.set(normalizedTab);
+        if (normalizedTab === 'attendance' || normalizedTab === 'receipts') {
+          this.activeTaskSubTab.set(normalizedTab);
+        }
       }
     } else if (taskParam) {
       this.activeTab.set('tasks');
@@ -364,8 +361,20 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
     });
   }
 
+  public openDirectivesDrawer(): void {
+    this.showDirectivesDrawer.set(true);
+  }
+
+  public closeDirectivesDrawer(): void {
+    this.showDirectivesDrawer.set(false);
+  }
+
   public setTab(tab: SupervisorWorkspaceTab): void {
     const resolvedTab: SupervisorWorkspaceTab = tab === 'reports' ? 'chat' : tab;
+    if (resolvedTab === 'chat') {
+      this.showDirectivesDrawer.set(true);
+      return;
+    }
     if (resolvedTab === 'attendance' || resolvedTab === 'receipts') {
       this.activeTaskSubTab.set(resolvedTab);
       const targetTaskId = this.activeExecutionTask()?.id ?? null;

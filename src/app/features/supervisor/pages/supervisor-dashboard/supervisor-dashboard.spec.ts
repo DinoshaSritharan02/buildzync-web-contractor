@@ -79,4 +79,10 @@ describe('SupervisorDashboardComponent (CON-SCR-025)', () => {
     expect(compiled.textContent).not.toContain('45,000,000');
     expect(compiled.textContent).not.toContain('78,500,000');
   });
+
+  it('should not render redundant footer links inside KPI cards', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelectorAll('.kpi-grid .bz-kpi-card').length).toBe(4);
+    expect(compiled.querySelectorAll('.kpi-grid .kpi-foot-link').length).toBe(0);
+  });
 });

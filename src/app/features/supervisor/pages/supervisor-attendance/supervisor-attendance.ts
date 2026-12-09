@@ -267,7 +267,7 @@ export class SupervisorAttendanceComponent implements OnInit {
     try {
       const supervisorName =
         this.authService.currentUser()?.fullName || 'Sunil Perera (Site Supervisor)';
-      const target = this.resolveAttendanceTarget(workerId);
+      const target = this.resolveAttendanceTarget();
       this.opsService.markAttendance(
         this.effectiveProjId(),
         this.selectedDate(),
@@ -305,7 +305,7 @@ export class SupervisorAttendanceComponent implements OnInit {
     this.overtimeHoursByWorker.update((curr) => ({ ...curr, [workerId]: clamped }));
   }
 
-  private resolveAttendanceTarget(workerId?: string): {
+  private resolveAttendanceTarget(): {
     milestoneId?: string;
     milestoneTitle?: string;
     taskId?: string;
@@ -322,13 +322,12 @@ export class SupervisorAttendanceComponent implements OnInit {
       (task ? msList.find((m) => m.id === task.milestoneId) : undefined) ??
       (selectedMsId && selectedMsId !== 'auto' ? msList.find((m) => m.id === selectedMsId) : undefined) ??
       fallbackMs;
-    const ot = workerId ? (this.overtimeHoursByWorker()[workerId] ?? 0) : 0;
     return {
       milestoneId: resolvedMs?.id ?? task?.milestoneId,
       milestoneTitle: resolvedMs?.title,
       taskId: task?.id,
       taskTitle: task?.title,
-      overtimeHours: ot,
+      overtimeHours: 0,
     };
   }
 

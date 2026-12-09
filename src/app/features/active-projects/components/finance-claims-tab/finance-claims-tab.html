@@ -292,6 +292,16 @@
                 <div class="text-xs text-muted sub-note">{{ 'finance.totalBurnPrefix' | t }} {{ formatMoney(st.totalCostLkr) }}</div>
               </div>
             </div>
+
+            @if (extraCostsByMilestone()[st.milestoneId]; as msExtra) {
+              <div class="fin-stage-extra-bar mt-2">
+                <span class="text-xs" style="color: #7c2d12;">
+                  <strong>Extra Costs (Tracked Separately from Base Plan):</strong>
+                  Variations +{{ formatMoney(msExtra.variationLkr) }} &middot; Unexpected +{{ formatMoney(msExtra.unforeseenLkr) }}
+                </span>
+                <strong class="bz-money text-xs" style="color: #c2410c;">+ {{ formatMoney(msExtra.totalLkr) }}</strong>
+              </div>
+            }
           </div>
         }
       </div>
@@ -328,18 +338,10 @@
         <div class="bz-banner bz-banner--danger mb-3">{{ poolError() }}</div>
       }
 
-      @if (salaryPoolShifts().length > 0) {
+      @if (milestoneSalaryGroups().length > 0) {
         <div class="pool-action-bar">
           <div class="flex-between flex-wrap" style="gap: 10px;">
             <div class="flex-row flex-wrap" style="gap: 10px; align-items: center;">
-              <button
-                type="button"
-                class="bz-btn bz-btn-secondary bz-btn-sm"
-                [disabled]="verifiedPoolShifts().length === 0"
-                (click)="selectAllShifts()"
-              >
-                {{ 'finance.selectAllBtn' | t: { count: verifiedPoolShifts().length } }}
-              </button>
               <select
                 class="form-select"
                 style="width: auto; min-width: 150px; height: 34px; font-size: 12.5px; padding: 0 34px 0 12px;"
@@ -352,75 +354,74 @@
                 <option value="Cheque">Cheque</option>
               </select>
               <div class="text-xs" style="color: #334155;">
-                {{ 'finance.selectedShiftsMeta' | t }} <strong>{{ selectedPoolShiftIds().length }}</strong> {{ 'finance.shiftsLabel' | t }} &middot; {{ 'finance.wagesLabel' | t }}
-                <strong class="bz-money" style="color: #c2410c; font-size: 13px;">{{ formatMoney(selectedSalaryPoolTotal()) }}</strong>
+                Verified Ready: <strong class="bz-money" style="color: #059669; font-size: 13px;">{{ formatMoney(verifiedTotalAccruedLkr()) }}</strong>
+                @if (unverifiedPoolCount() > 0) {
+                  &middot; <span style="color: #b45309;">{{ unverifiedPoolCount() }} shift(s) awaiting muster verification</span>
+                }
               </div>
             </div>
 
             <button
               type="button"
               class="bz-btn bz-btn-primary bz-btn-sm"
-              [disabled]="selectedPoolShiftIds().length === 0 || payrollSettling()"
-              (click)="settleSelectedCrewPayroll()"
+              [disabled]="verifiedPoolShifts().length === 0 || payrollSettling()"
+              (click)="selectAllShifts(); settleSelectedCrewPayroll()"
             >
               <app-bz-icon name="wallet" [size]="13" />
-              {{ 'finance.settlePayrollBtn' | t: { amount: formatMoney(selectedSalaryPoolTotal()) } }}
+              Settle All Verified ({{ formatMoney(verifiedTotalAccruedLkr()) }})
             </button>
           </div>
         </div>
 
-        <div class="bz-table-wrap pool-table-wrap">
-          <table class="bz-table" style="min-width: 620px;">
-            <thead>
-              <tr>
-                <th style="width: 38px;">{{ 'finance.colSel' | t }}</th>
-                <th>{{ 'finance.colDate' | t }}</th>
-                <th>{{ 'finance.colWorkerTrade' | t }}</th>
-                <th>{{ 'finance.colWorkStage' | t }}</th>
-                <th>{{ 'finance.colShiftHours' | t }}</th>
-                <th>{{ 'finance.colCalcWage' | t }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (sh of salaryPoolShifts(); track sh.id) {
-                <tr>
-                  <td>
-                    <input
-                      type="checkbox"
-                      [checked]="selectedPoolShiftIds().includes(sh.id)"
-                      [disabled]="!isShiftVerified(sh)"
-                      (change)="toggleShiftSelection(sh.id)"
-                    />
-                  </td>
-                  <td class="text-xs">{{ sh.date }}</td>
-                  <td>
-                    <strong style="color: var(--bz-navy, #0f172a); font-size: 13px;">{{ sh.workerName }}</strong>
-                    <div class="text-xs text-muted">{{ sh.trade }}</div>
-                  </td>
-                  <td>
-                    <div class="flex-row flex-wrap" style="gap: 4px; align-items: center;">
-                      <span class="fin-pill-badge badge-blue">{{ shiftStageLabel(sh) }}</span>
-                      @if (sh.taskTitle) {
-                        <span class="text-xs text-muted">{{ sh.taskTitle }}</span>
-                      }
-                      @if (sh.isMusterVerified === false) {
-                        <span class="fin-pill-badge badge-overrun">{{ 'finance.musterPendingBadge' | t }}</span>
-                      } @else if (sh.isMusterVerified === true) {
-                        <span class="fin-pill-badge badge-success">{{ 'finance.musterVerifiedBadge' | t }}</span>
-                      }
-                    </div>
-                  </td>
-                  <td class="text-xs">
-                    {{ 'finance.shiftHoursValue' | t: { hours: sh.shiftHours } }}
-                    @if ((sh.overtimeHours || 0) > 0) {
-                      <div class="text-muted">+{{ sh.overtimeHours }}h OT</div>
+        <div class="fin-ms-salary-grid">
+          @for (grp of milestoneSalaryGroups(); track grp.milestoneId) {
+            <div class="fin-ms-salary-card">
+              <div class="flex-between flex-wrap" style="gap: 8px; align-items: flex-start;">
+                <div>
+                  <div class="flex-row flex-wrap" style="gap: 6px; align-items: center;">
+                    <strong class="text-navy" style="font-size: 14px;">{{ grp.milestoneTitle }}</strong>
+                    <app-status-badge [status]="grp.status" />
+                  </div>
+                  <div class="flex-row flex-wrap mt-1" style="gap: 6px;">
+                    @if (grp.verifiedShiftIds.length > 0) {
+                      <span class="fin-pill-badge badge-success">{{ grp.verifiedShiftIds.length }} verified shifts ready</span>
                     }
-                  </td>
-                  <td class="bz-money font-bold" style="color: #c2410c;">{{ formatMoney(sh.calculatedWageLkr) }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+                    @if (grp.pendingShiftsCount > 0) {
+                      <span class="fin-pill-badge badge-warning">{{ grp.pendingShiftsCount }} muster pending</span>
+                    }
+                    @if (grp.totalShiftsCount === 0) {
+                      <span class="fin-pill-badge badge-neutral">All shifts settled</span>
+                    }
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-primary bz-btn-sm"
+                  [disabled]="grp.verifiedShiftIds.length === 0 || payrollSettling()"
+                  (click)="settleMilestonePayroll(grp)"
+                >
+                  <app-bz-icon name="check" [size]="13" />
+                  Settle Milestone Salary ({{ formatMoney(grp.verifiedAccruedLkr) }})
+                </button>
+              </div>
+
+              <div class="fin-ms-salary-stats mt-2">
+                <div class="fin-ms-stat">
+                  <span class="text-xs text-muted">Calculated Accrued (Unsettled)</span>
+                  <strong class="bz-money" style="color: #c2410c;">{{ formatMoney(grp.totalAccruedLkr) }}</strong>
+                </div>
+                <div class="fin-ms-stat">
+                  <span class="text-xs text-muted">Ready to Settle (Verified)</span>
+                  <strong class="bz-money" style="color: #059669;">{{ formatMoney(grp.verifiedAccruedLkr) }}</strong>
+                </div>
+                <div class="fin-ms-stat">
+                  <span class="text-xs text-muted">Settled Stage Salary (Paid)</span>
+                  <strong class="bz-money" style="color: #0f172a;">{{ formatMoney(grp.settledSalaryLkr) }}</strong>
+                </div>
+              </div>
+            </div>
+          }
         </div>
       } @else {
         <div class="text-xs text-center p-3 pool-empty-box">

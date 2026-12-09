@@ -120,17 +120,23 @@ describe('SupervisorProjectWorkspaceComponent (CON-SCR-027)', () => {
 
       component.setTab('chat');
       fixture.detectChanges();
-      expect(component.activeTab()).toBe('chat');
+      expect(component.showDirectivesDrawer()).toBe(true);
+      expect(fixture.nativeElement.querySelector('.wbs-side-chat-drawer')).toBeTruthy();
       expect(fixture.nativeElement.querySelector('.bz-voice-bridge-card')).toBeTruthy();
+      component.closeDirectivesDrawer();
+      fixture.detectChanges();
+      expect(component.showDirectivesDrawer()).toBe(false);
     }, 15000);
 
-    it('should display 3 project-level tabs initially and show attendance & gate receipts inside right execution pane without daily field report', () => {
+    it('should display 2 project-level tabs with Site-to-PM Directives in hero card and show attendance & gate receipts inside right execution pane', () => {
       const compiled = fixture.nativeElement as HTMLElement;
       const projectTabs = compiled.querySelectorAll('.bz-tab-btn');
-      expect(projectTabs.length).toBe(3);
+      expect(projectTabs.length).toBe(2);
       expect(compiled.textContent).toContain('Work Tasks');
       expect(compiled.textContent).toContain('Approved Drawings');
-      expect(compiled.textContent).toContain('Site-to-PM Directives');
+      expect(compiled.querySelector('.sup-hero-chat-btn')?.textContent).toContain('Site-to-PM Directives');
+      expect(compiled.querySelector('.bz-progress-box')).toBeNull();
+      expect(compiled.querySelector('app-dual-progress-bar')).toBeNull();
       expect(compiled.querySelector('.bz-tasks-split-layout')).toBeTruthy();
 
       const task = component.projectTasks()[0];
