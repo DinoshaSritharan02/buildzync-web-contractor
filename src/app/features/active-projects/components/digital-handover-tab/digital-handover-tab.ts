@@ -29,9 +29,12 @@ import {
   HandoverAsBuiltDrawing,
   HandoverChecklistCategory,
   HandoverChecklistItem,
+  HandoverDocumentCategory,
+  HandoverDocumentItem,
   HandoverPackage,
   HandoverWarrantyItem,
 } from '../../../../shared/models/handover.model';
+import { FileStorageService } from '../../../../shared/services/file-storage.service';
 import { HandoverService } from '../../../../shared/services/handover.service';
 
 @Component({
@@ -44,11 +47,14 @@ import { HandoverService } from '../../../../shared/services/handover.service';
 export class DigitalHandoverTabComponent implements OnInit {
   readonly projectId = input.required<string>();
   readonly handoverService = inject(HandoverService);
+  private readonly fileStorage = inject(FileStorageService);
   private readonly auth = inject(AuthContextService);
   readonly i18n = inject(I18nService);
 
   // Active section inside Digital Handover tab
-  readonly activeSection = signal<'checklist' | 'drawings' | 'warranties' | 'evidence' | 'history'>('checklist');
+  readonly activeSection = signal<'checklist' | 'drawings' | 'warranties' | 'documents' | 'evidence' | 'history'>('checklist');
+  readonly milestonesGate = computed(() => this.handoverService.milestonesGate());
+  readonly uploadingModalFile = signal<boolean>(false);
 
   // Role permissions
   readonly isPm = computed<boolean>(() => this.handoverService.isPm());
@@ -83,6 +89,8 @@ export class DigitalHandoverTabComponent implements OnInit {
     issueDate: string;
     expiryDate: string;
     fileName: string;
+    documentUrl?: string;
+    fileAssetId?: string;
   }>({
     title: '',
     provider: '',
@@ -90,6 +98,8 @@ export class DigitalHandoverTabComponent implements OnInit {
     issueDate: new Date().toISOString().slice(0, 10),
     expiryDate: new Date(Date.now() + 5 * 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
     fileName: '',
+    documentUrl: '',
+    fileAssetId: '',
   });
 
   // Add Drawing Modal
@@ -101,6 +111,8 @@ export class DigitalHandoverTabComponent implements OnInit {
     revision: string;
     publishedDate: string;
     fileName: string;
+    documentUrl?: string;
+    fileAssetId?: string;
   }>({
     drawingNumber: '',
     title: '',
@@ -108,6 +120,26 @@ export class DigitalHandoverTabComponent implements OnInit {
     revision: 'Rev A',
     publishedDate: new Date().toISOString().slice(0, 10),
     fileName: '',
+    documentUrl: '',
+    fileAssetId: '',
+  });
+
+  // Add General Handover Document / COC / Manual Modal
+  readonly showAddDocModal = signal<boolean>(false);
+  readonly docForm = signal<{
+    title: string;
+    category: HandoverDocumentCategory;
+    fileName: string;
+    documentUrl: string;
+    fileAssetId: string;
+    notes: string;
+  }>({
+    title: '',
+    category: 'CompletionCertificate',
+    fileName: '',
+    documentUrl: '',
+    fileAssetId: '',
+    notes: '',
   });
 
   // Document Preview Modal
@@ -143,8 +175,16 @@ export class DigitalHandoverTabComponent implements OnInit {
   }
 
   // --- Filter & Navigation ---
-  setSection(section: 'checklist' | 'drawings' | 'warranties' | 'evidence' | 'history'): void {
+  setSection(section: 'checklist' | 'drawings' | 'warranties' | 'documents' | 'evidence' | 'history'): void {
     this.activeSection.set(section);
+  }
+
+  initializeDraftPackage(): void {
+    this.clearAlerts();
+    const res = this.handoverService.initializeHandoverDraft(this.projectId());
+    if (!res.ok && res.error) {
+      this.publishErrorMessage.set(res.error);
+    }
   }
 
   setCategoryFilter(category: 'ALL' | HandoverChecklistCategory): void {
@@ -228,12 +268,47 @@ export class DigitalHandoverTabComponent implements OnInit {
       issueDate: new Date().toISOString().slice(0, 10),
       expiryDate: new Date(Date.now() + 5 * 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
       fileName: '',
+      documentUrl: '',
+      fileAssetId: '',
     });
     this.showAddWarrantyModal.set(true);
   }
 
   closeAddWarrantyModal(): void {
     this.showAddWarrantyModal.set(false);
+  }
+
+  async onModalFilePicked(target: 'warranty' | 'drawing' | 'document', event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input?.files?.[0];
+    if (!file) return;
+    this.uploadingModalFile.set(true);
+    this.publishErrorMessage.set(null);
+    try {
+      let fileUrl = `/v1/contractor/projects/${encodeURIComponent(this.projectId())}/handover/documents/${encodeURIComponent(file.name)}`;
+      let fileAssetId = '';
+      if (this.fileStorage.canUploadOverHttp()) {
+        const uploaded = await this.fileStorage.uploadFile(file, {
+          category: 'ProjectDocument',
+          projectId: this.projectId(),
+          accessClass: 'OwnerShared',
+        });
+        fileAssetId = uploaded.fileAssetId;
+        fileUrl = `/v1/files/${encodeURIComponent(uploaded.fileAssetId)}/download-url`;
+      }
+      if (target === 'warranty') {
+        this.warrantyForm.update((f) => ({ ...f, fileName: file.name, documentUrl: fileUrl, fileAssetId }));
+      } else if (target === 'drawing') {
+        this.drawingForm.update((f) => ({ ...f, fileName: file.name, documentUrl: fileUrl, fileAssetId }));
+      } else {
+        this.docForm.update((f) => ({ ...f, fileName: file.name, documentUrl: fileUrl, fileAssetId }));
+      }
+    } catch (err) {
+      this.publishErrorMessage.set(err instanceof Error ? err.message : 'Failed to upload handover file.');
+    } finally {
+      this.uploadingModalFile.set(false);
+      if (input) input.value = '';
+    }
   }
 
   saveWarranty(): void {
@@ -251,6 +326,9 @@ export class DigitalHandoverTabComponent implements OnInit {
     }
 
     const fileName = form.fileName.trim() || `${form.title.replace(/\s+/g, '-')}-Warranty.pdf`;
+    const documentUrl =
+      (form.documentUrl ?? '').trim() ||
+      `/v1/contractor/projects/${encodeURIComponent(pkg.projectId)}/handover/documents/${encodeURIComponent(fileName)}`;
 
     const result = this.handoverService.addWarranty(pkg.id, {
       title: form.title.trim(),
@@ -259,7 +337,8 @@ export class DigitalHandoverTabComponent implements OnInit {
       issueDate: form.issueDate,
       expiryDate: form.expiryDate,
       fileName,
-      documentUrl: `/v1/contractor/projects/${encodeURIComponent(pkg.projectId)}/handover/documents/${encodeURIComponent(fileName)}`,
+      documentUrl,
+      docId: form.fileAssetId || undefined,
     });
 
     if (result.ok) {
@@ -287,6 +366,8 @@ export class DigitalHandoverTabComponent implements OnInit {
       revision: 'Rev A',
       publishedDate: new Date().toISOString().slice(0, 10),
       fileName: '',
+      documentUrl: '',
+      fileAssetId: '',
     });
     this.showAddDrawingModal.set(true);
   }
@@ -311,6 +392,9 @@ export class DigitalHandoverTabComponent implements OnInit {
 
     const fileName =
       form.fileName.trim() || `${form.drawingNumber.replace(/\s+/g, '-')}-AsBuilt.pdf`;
+    const documentUrl =
+      (form.documentUrl ?? '').trim() ||
+      `/v1/contractor/projects/${encodeURIComponent(pkg.projectId)}/handover/documents/${encodeURIComponent(fileName)}`;
 
     const result = this.handoverService.addAsBuiltDrawing(pkg.id, {
       drawingNumber: form.drawingNumber.trim(),
@@ -320,7 +404,8 @@ export class DigitalHandoverTabComponent implements OnInit {
       publishedDate: form.publishedDate,
       fileName,
       status: 'AS_BUILT_FINAL',
-      documentUrl: `/v1/contractor/projects/${encodeURIComponent(pkg.projectId)}/handover/documents/${encodeURIComponent(fileName)}`,
+      documentUrl,
+      docId: form.fileAssetId || undefined,
     });
 
     if (result.ok) {
@@ -339,9 +424,71 @@ export class DigitalHandoverTabComponent implements OnInit {
     this.handoverService.removeAsBuiltDrawing(pkg.id, drawingId);
   }
 
+  // --- General Closeout Documents Actions ---
+  openAddDocModal(): void {
+    this.docForm.set({
+      title: '',
+      category: 'CompletionCertificate',
+      fileName: '',
+      documentUrl: '',
+      fileAssetId: '',
+      notes: '',
+    });
+    this.showAddDocModal.set(true);
+  }
+
+  closeAddDocModal(): void {
+    this.showAddDocModal.set(false);
+  }
+
+  saveHandoverDoc(): void {
+    const pkg = this.currentPackage();
+    if (!pkg) return;
+    const form = this.docForm();
+    if (!form.title.trim()) {
+      this.publishErrorMessage.set('Document title is required.');
+      return;
+    }
+    const fileName = form.fileName.trim() || `${form.title.trim().replace(/\s+/g, '-')}.pdf`;
+    const documentUrl =
+      form.documentUrl.trim() ||
+      `/v1/contractor/projects/${encodeURIComponent(pkg.projectId)}/handover/documents/${encodeURIComponent(fileName)}`;
+
+    const result = this.handoverService.addHandoverDocument(pkg.id, {
+      title: form.title.trim(),
+      category: form.category,
+      fileName,
+      documentUrl,
+      fileAssetId: form.fileAssetId || undefined,
+      notes: form.notes.trim() || undefined,
+    });
+    if (result.ok) {
+      this.showAddDocModal.set(false);
+      this.publishSuccessMessage.set(`Attached "${form.title.trim()}" to Digital Handover Dossier.`);
+    } else {
+      this.publishErrorMessage.set(result.error ?? 'Failed to attach handover document.');
+    }
+  }
+
+  removeHandoverDoc(docId: string): void {
+    const pkg = this.currentPackage();
+    if (!pkg) return;
+    this.handoverService.removeHandoverDocument(pkg.id, docId);
+  }
+
   // --- Document Preview ---
-  previewDocument(doc: { title: string; type: string; fileName?: string; url?: string }): void {
-    this.previewDoc.set(doc);
+  async previewDocument(doc: { title: string; type: string; fileName?: string; url?: string }): Promise<void> {
+    let resolvedUrl = doc.url;
+    const assetMatch = doc.url?.match(/\/v1\/files\/([^/?#]+)\/download-url/i);
+    if (assetMatch?.[1] && this.fileStorage.canUploadOverHttp()) {
+      try {
+        const res = await this.fileStorage.getDownloadUrl(decodeURIComponent(assetMatch[1]), true);
+        resolvedUrl = res.downloadUrl;
+      } catch {
+        // Fallback to raw url
+      }
+    }
+    this.previewDoc.set({ ...doc, url: resolvedUrl });
     this.showPreviewModal.set(true);
   }
 
