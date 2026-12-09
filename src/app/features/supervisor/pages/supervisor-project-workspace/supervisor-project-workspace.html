@@ -112,12 +112,25 @@
             </div>
           </div>
 
-          <div class="bz-progress-box">
-            <app-dual-progress-bar
-              [dark]="true"
-              [reported]="project()?.progressPercentage || 0"
-              [accepted]="acceptedProgressPct()"
-            ></app-dual-progress-bar>
+          <div class="sup-hero-right">
+            <button
+              type="button"
+              class="sup-hero-chat-btn"
+              (click)="openDirectivesDrawer()"
+              [title]="'supWs.tabChat' | t"
+            >
+              <div class="sup-chat-card-top">
+                <span class="sup-chat-kicker">
+                  <app-bz-icon name="chat" [size]="13"></app-bz-icon>
+                  <span>{{ 'supWs.tabChat' | t }}</span>
+                </span>
+                @if (directives().length > 0) {
+                  <span class="sup-chat-count-pill">{{ directives().length }}</span>
+                }
+              </div>
+              <div class="sup-chat-action-title">{{ 'supWs.chatHeading' | t }} →</div>
+              <div class="sup-chat-sub">Voice notes &amp; direct PM chat</div>
+            </button>
           </div>
         </div>
       </div>
@@ -178,8 +191,8 @@
 
       <div
         class="bz-action-card bz-card-indigo"
-        [class.active]="activeTab() === 'chat'"
-        (click)="setTab('chat')"
+        [class.active]="showDirectivesDrawer()"
+        (click)="openDirectivesDrawer()"
       >
         <div class="bz-action-card-header">
           <div class="bz-action-icon bz-icon-amber">
@@ -194,7 +207,7 @@
       </div>
     </div>
 
-    <!-- TOP-LEVEL WORKSPACE NAVIGATION (3 Clean Sections) -->
+    <!-- TOP-LEVEL WORKSPACE NAVIGATION (2 Clean Sections) -->
     <nav class="bz-tabs-nav" aria-label="Project Workspace Sections">
       <button
         type="button"
@@ -214,16 +227,6 @@
       >
         <app-bz-icon name="document" [size]="16"></app-bz-icon>
         <span>{{ 'supWs.tabDrawings' | t }}</span>
-      </button>
-
-      <button
-        type="button"
-        class="bz-tab-btn"
-        [class.active]="activeTab() === 'chat'"
-        (click)="setTab('chat')"
-      >
-        <app-bz-icon name="chat" [size]="16"></app-bz-icon>
-        <span>{{ 'supWs.tabChat' | t }}</span>
       </button>
     </nav>
 
@@ -537,115 +540,125 @@
       </section>
     }
 
-    <!-- TAB 6: SITE-TO-PM DIRECTIVES -->
-    @if (activeTab() === 'chat') {
-      <section class="bz-tab-section" aria-labelledby="tab-chat-heading">
-        <div class="bz-section-header">
-          <div>
-            <h2 id="tab-chat-heading" class="bz-section-title">{{ 'supWs.chatHeading' | t }}</h2>
-            <p class="bz-section-sub">
-              {{ 'supWs.chatSub' | t }}
-            </p>
-          </div>
-        </div>
-
-        <div class="bz-directives-feed">
-          @for (msg of directives(); track msg.id) {
-            <div class="bz-directive-item">
-              <div class="bz-msg-header">
-                <span class="bz-msg-sender">{{ msg.sender }}</span>
-                <span class="bz-msg-role">({{ msg.role }})</span>
-                <span class="bz-msg-time">{{ msg.time }}</span>
+    <!-- SLIDE-OVER RIGHT DRAWER: SITE-TO-PM DIRECTIVES & TRILINGUAL VOICE BRIDGE -->
+    @if (showDirectivesDrawer()) {
+      <div class="wbs-side-chat-backdrop" (click)="closeDirectivesDrawer()">
+        <aside class="wbs-side-chat-drawer" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="tab-chat-heading">
+          <header class="wbs-side-chat-header">
+            <div class="header-identity">
+              <div class="header-icon-box">
+                <app-bz-icon name="chat" [size]="18"></app-bz-icon>
               </div>
-              <p class="bz-msg-text">{{ msg.message }}</p>
-            </div>
-          }
-
-          <!-- Trilingual Voice-to-Log Bridge integrated into Site-to-PM Chat -->
-          <div class="bz-voice-bridge-card mt-2">
-            <div class="bz-voice-bridge-header">
-              <div class="bz-voice-tag">
-                <app-bz-icon name="mic" [size]="12"></app-bz-icon>
-                <span>{{ 'supReports.voiceTag' | t }}</span>
-              </div>
-              <span class="bz-voice-sub">{{ 'supReports.voiceSub' | t }}</span>
-              <div class="bz-lang-buttons">
-                @for (lang of voiceLanguages; track lang) {
-                  <button
-                    type="button"
-                    class="bz-lang-btn"
-                    [class.is-active]="voiceLang() === lang"
-                    (click)="voiceLang.set(lang)"
-                  >
-                    {{ lang }}
-                  </button>
-                }
+              <div class="header-titles">
+                <h2 id="tab-chat-heading" class="drawer-title">{{ 'supWs.chatHeading' | t }}</h2>
+                <div class="drawer-subtitle">{{ 'supWs.chatSub' | t }}</div>
               </div>
             </div>
+            <button type="button" class="bz-drawer-close-btn" (click)="closeDirectivesDrawer()" [attr.aria-label]="'shared.close' | t">
+              <app-bz-icon name="x" [size]="18"></app-bz-icon>
+            </button>
+          </header>
 
-            <input
-              type="text"
-              class="bz-form-select bz-voice-input"
-              [placeholder]="voicePlaceholder()"
-              [ngModel]="voiceSpokenText()"
-              (ngModelChange)="voiceSpokenText.set($event)"
-              [attr.aria-label]="'supReports.voiceAria' | t"
-            />
-
-            <div class="bz-voice-actions">
-              <button
-                type="button"
-                class="bz-btn bz-btn-sm"
-                [class.bz-btn-danger]="isRecordingVoice()"
-                [class.bz-btn-secondary]="!isRecordingVoice()"
-                (click)="toggleVoiceRecording()"
-              >
-                <app-bz-icon name="mic" [size]="14"></app-bz-icon>
-                <span>{{ isRecordingVoice() ? ('supReports.stopCaptureVoice' | t) : ('supReports.recordVoiceNote' | t) }}</span>
-              </button>
-
-              <button
-                type="button"
-                class="bz-btn bz-btn-sm bz-btn-indigo"
-                (click)="applyTrilingualVoiceToChat()"
-                [disabled]="!voiceSpokenText().trim() || isTranscribingVoice()"
-              >
-                <app-bz-icon name="zap" [size]="14"></app-bz-icon>
-                <span>{{ 'supReports.convertStructuredLog' | t }}</span>
-              </button>
-            </div>
-
-            @if (lastParsedVoice(); as pv) {
-              <div class="bz-voice-extracted">
-                <span class="extracted-badge">{{ 'supReports.extractedBadge' | t }}</span>
-                <span class="bz-chip">{{ 'supReports.crewChipPrefix' | t }} {{ pv.crewSummary }}</span>
-                <span class="bz-chip">{{ 'supReports.materialsChipPrefix' | t }} {{ pv.materialsMentioned }}</span>
+          <div class="wbs-side-chat-stream">
+            @for (msg of directives(); track msg.id) {
+              <div class="bz-directive-item">
+                <div class="bz-msg-header">
+                  <span class="bz-msg-sender">{{ msg.sender }}</span>
+                  <span class="bz-msg-role">({{ msg.role }})</span>
+                  <span class="bz-msg-time">{{ msg.time }}</span>
+                </div>
+                <p class="bz-msg-text">{{ msg.message }}</p>
               </div>
             }
-          </div>
 
-          <div class="bz-directive-input-box">
-            <textarea
-              class="bz-directive-input"
-              rows="3"
-              [placeholder]="'supWs.chatPlaceholder' | t"
-              [ngModel]="newDirectiveText()"
-              (ngModelChange)="newDirectiveText.set($event)"
-            ></textarea>
-            <div class="bz-directive-input-footer">
-              <button
-                type="button"
-                class="bz-btn-primary"
-                [disabled]="!newDirectiveText().trim()"
-                (click)="postDirectiveMessage()"
-              >
-                <app-bz-icon name="send" [size]="14"></app-bz-icon>
-                <span>{{ 'supWs.sendDirectiveBtn' | t }}</span>
-              </button>
+            <!-- Trilingual Voice-to-Log Bridge integrated into Site-to-PM Chat -->
+            <div class="bz-voice-bridge-card mt-2">
+              <div class="bz-voice-bridge-header">
+                <div class="bz-voice-tag">
+                  <app-bz-icon name="mic" [size]="12"></app-bz-icon>
+                  <span>{{ 'supReports.voiceTag' | t }}</span>
+                </div>
+                <span class="bz-voice-sub">{{ 'supReports.voiceSub' | t }}</span>
+                <div class="bz-lang-buttons">
+                  @for (lang of voiceLanguages; track lang) {
+                    <button
+                      type="button"
+                      class="bz-lang-btn"
+                      [class.is-active]="voiceLang() === lang"
+                      (click)="voiceLang.set(lang)"
+                    >
+                      {{ lang }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <input
+                type="text"
+                class="bz-form-select bz-voice-input"
+                [placeholder]="voicePlaceholder()"
+                [ngModel]="voiceSpokenText()"
+                (ngModelChange)="voiceSpokenText.set($event)"
+                [attr.aria-label]="'supReports.voiceAria' | t"
+              />
+
+              <div class="bz-voice-actions">
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-sm"
+                  [class.bz-btn-danger]="isRecordingVoice()"
+                  [class.bz-btn-secondary]="!isRecordingVoice()"
+                  (click)="toggleVoiceRecording()"
+                >
+                  <app-bz-icon name="mic" [size]="14"></app-bz-icon>
+                  <span>{{ isRecordingVoice() ? ('supReports.stopCaptureVoice' | t) : ('supReports.recordVoiceNote' | t) }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-sm bz-btn-indigo"
+                  (click)="applyTrilingualVoiceToChat()"
+                  [disabled]="!voiceSpokenText().trim() || isTranscribingVoice()"
+                >
+                  <app-bz-icon name="zap" [size]="14"></app-bz-icon>
+                  <span>{{ 'supReports.convertStructuredLog' | t }}</span>
+                </button>
+              </div>
+
+              @if (lastParsedVoice(); as pv) {
+                <div class="bz-voice-extracted">
+                  <span class="extracted-badge">{{ 'supReports.extractedBadge' | t }}</span>
+                  <span class="bz-chip">{{ 'supReports.crewChipPrefix' | t }} {{ pv.crewSummary }}</span>
+                  <span class="bz-chip">{{ 'supReports.materialsChipPrefix' | t }} {{ pv.materialsMentioned }}</span>
+                </div>
+              }
             </div>
           </div>
-        </div>
-      </section>
+
+          <footer class="wbs-side-chat-footer">
+            <div class="bz-directive-input-box">
+              <textarea
+                class="bz-directive-input"
+                rows="2"
+                [placeholder]="'supWs.chatPlaceholder' | t"
+                [ngModel]="newDirectiveText()"
+                (ngModelChange)="newDirectiveText.set($event)"
+              ></textarea>
+              <div class="bz-directive-input-footer">
+                <button
+                  type="button"
+                  class="bz-btn-primary"
+                  [disabled]="!newDirectiveText().trim()"
+                  (click)="postDirectiveMessage()"
+                >
+                  <app-bz-icon name="send" [size]="14"></app-bz-icon>
+                  <span>{{ 'supWs.sendDirectiveBtn' | t }}</span>
+                </button>
+              </div>
+            </div>
+          </footer>
+        </aside>
+      </div>
     }
   }
 

@@ -318,7 +318,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     this.overtimeHoursByWorker.update((curr) => ({ ...curr, [workerId]: clamped }));
   }
 
-  private resolveAttendanceTarget(workerId?: string): {
+  private resolveAttendanceTarget(): {
     milestoneId?: string;
     milestoneTitle?: string;
     taskId?: string;
@@ -338,7 +338,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
       milestoneTitle: resolved?.title,
       taskId: task?.id,
       taskTitle: task?.title,
-      overtimeHours: workerId ? (this.overtimeHoursByWorker()[workerId] ?? 0) : 0,
+      overtimeHours: 0,
     };
   }
 
@@ -402,7 +402,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
         pmName,
         note,
         true,
-        this.resolveAttendanceTarget(worker.id),
+        this.resolveAttendanceTarget(),
       );
       if (this.correctionReasons()[workerId]?.trim()) {
         const nextReasons = { ...this.correctionReasons() };

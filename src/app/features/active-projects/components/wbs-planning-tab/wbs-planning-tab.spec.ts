@@ -3,6 +3,7 @@ import { ContractorProjectsService } from '../../../../shared/services/contracto
 import { StaffService } from '../../../staff/services/staff.service';
 import { SEEDED_STAFF_ASSIGNMENTS, SEEDED_SUPERVISORS } from '../../../../../testing/fixtures/staff.fixture';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { TEST_CONTRACTOR_PM_USER, TEST_SUPERVISOR_USER } from '../../../../../testing/test-auth.fixtures';
@@ -16,7 +17,7 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [WbsPlanningTabComponent],
-      providers: [AuthContextService],
+      providers: [provideRouter([]), AuthContextService],
     }).compileComponents();
 
     TestBed.inject(ContractorProjectsService).hydrateForTesting(MOCK_PROJECTS_LIST, MOCK_MILESTONES, MOCK_TASKS);
@@ -151,17 +152,69 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
     expect(component.showRectificationModal()).toBe(false);
   });
 
-  it('should run AI visual pre-check and record assessment', () => {
-    const taskId = 'task-002';
+  it('should run AI visual pre-check once, hide re-run button, and preserve saved assessment', () => {
+    const task = component.tasks().find((t) => t.id === 'task-002') ?? component.tasks()[0];
+    const taskId = task.id;
     expect(component.aiAssessments()[taskId]).toBeUndefined();
 
+    component.openInspectModal(task);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.ai-precheck-section .ai-btn')).toBeTruthy();
+
     component.runAiVisualCheck(taskId);
+    fixture.detectChanges();
 
     const assessment = component.aiAssessments()[taskId];
     expect(assessment).toBeDefined();
     expect(assessment.readinessScore).toBe(88);
     expect(assessment.checks.length).toBe(4);
     expect(assessment.disclaimer).toContain('Advisory AI Visual Pre-Check');
+    expect(el.querySelector('.ai-precheck-section .ai-btn')).toBeNull();
+    expect(el.querySelector('.ai-precheck-section .ai-locked-pill')?.textContent).toContain('Analysis Saved');
+
+    // Re-running again is a no-op and does not mutate or trigger another call
+    const projectsService = TestBed.inject(ContractorProjectsService);
+    const spy = vi.spyOn(projectsService, 'runMilestoneVisualPrecheck');
+    component.runAiVisualCheck(taskId);
+    expect(spy).not.toHaveBeenCalled();
+
+    // Closing and reopening modal preserves the exact saved assessment without re-run button
+    component.closeInspectModal();
+    fixture.detectChanges();
+    component.openInspectModal(task);
+    fixture.detectChanges();
+    expect(el.querySelector('.ai-precheck-section .ai-results-card')).toBeTruthy();
+    expect(el.querySelector('.ai-precheck-section .ai-btn')).toBeNull();
+  });
+
+  it('should hydrate persisted task aiVisualCheck from backend on load and lock re-analysis', () => {
+    const persistedTask = {
+      ...component.currentMilestoneTasks()[0],
+      id: 'task-persisted-ai',
+      aiVisualCheck: {
+        jobId: 'job_saved',
+        outputId: 'out_saved',
+        readinessScore: 75,
+        summary: 'Saved photographic pre-check',
+        stageContextAlignment: 'Roof Full Work — Column Rebur',
+        checkItems: [
+          { category: 'Column / Beam Reinforcement Tying', observation: 'Bars bound tightly', passed: true },
+        ],
+        disclaimer: 'Visual photo aid only.',
+      },
+    };
+    TestBed.inject(ContractorProjectsService).tasks.update((list) => [...list, persistedTask]);
+    fixture.detectChanges();
+
+    expect(component.aiAssessments()['task-persisted-ai']?.readinessScore).toBe(75);
+    component.openInspectModal(persistedTask);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.ai-precheck-section .ai-btn')).toBeNull();
+    expect(el.querySelector('.ai-precheck-section .ai-locked-pill')).toBeTruthy();
+    expect(el.querySelector('.ai-precheck-section')?.textContent).toContain('75% Readiness');
   });
 
   it('should open and close the photo lightbox modal', () => {
@@ -297,5 +350,45 @@ describe('WbsPlanningTabComponent (CON-SCR-018)', () => {
     component.closeInspectModal();
     fixture.detectChanges();
     expect(component.activeInspectTask()).toBeNull();
+  });
+
+  it('should open assigned staff profile modal with profile image and details when clicking the assignee chip', () => {
+    const task = component.currentMilestoneTasks()[0];
+    expect(task).toBeDefined();
+
+    component.openStaffProfile(task);
+    fixture.detectChanges();
+
+    const profile = component.activeStaffProfile();
+    expect(profile).toBeTruthy();
+    expect(profile?.taskTitle).toBe(task.title);
+
+    const modalEl = (fixture.nativeElement as HTMLElement).querySelector('.wbs-staff-modal');
+    expect(modalEl).toBeTruthy();
+    expect(modalEl?.querySelector('.wbs-staff-avatar')).toBeTruthy();
+    expect(modalEl?.textContent).toContain(profile!.fullName);
+
+    component.closeStaffProfile();
+    fixture.detectChanges();
+    expect(component.activeStaffProfile()).toBeNull();
+  });
+
+  it('should resolve assigned staff details via project assignment fallback when task has generic Assigned Staff', () => {
+    const task = {
+      ...component.currentMilestoneTasks()[0],
+      assignedSupervisorId: undefined,
+      assigneeName: 'Assigned Staff',
+    };
+
+    const resolvedName = component.resolveAssigneeDisplayName(task);
+    expect(resolvedName).not.toBe('Assigned Staff');
+
+    component.openStaffProfile(task);
+    fixture.detectChanges();
+
+    const profile = component.activeStaffProfile();
+    expect(profile?.email).toBeTruthy();
+    expect(profile?.phone).toBeTruthy();
+    expect(profile?.fullName).toBe(resolvedName);
   });
 });

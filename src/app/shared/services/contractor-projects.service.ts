@@ -391,29 +391,45 @@ export class ContractorProjectsService {
     milestoneId: string,
     stageHint?: string,
     photoAssetIds?: string[],
+    taskId?: string,
   ): Observable<{
+    jobId?: string;
+    outputId?: string;
     readinessScore: number;
     summary: string;
     stageContextAlignment?: string;
     checkItems: { category: string; observation: string; passed: boolean }[];
     disclaimer: string;
+    createdAt?: string;
   } | null> {
     if (this.useFixturesOnly || !this.http || !this.auth?.isAuthenticated()) {
       return of(null);
     }
     return this.http
       .post<{
+        jobId?: string;
+        outputId?: string;
         readinessScore: number;
         summary: string;
         stageContextAlignment?: string;
         checkItems: { category: string; observation: string; passed: boolean }[];
         disclaimer: string;
+        createdAt?: string;
       }>(
         `/v1/contractor/projects/${encodeURIComponent(projectId)}/milestones/${encodeURIComponent(milestoneId)}/ai/visual-precheck`,
-        { stageHint, photoAssetIds },
+        { stageHint, photoAssetIds, taskId },
         { withCredentials: true },
       )
       .pipe(catchError(() => of(null)));
+  }
+
+  recordTaskVisualPrecheck(
+    taskId: string,
+    visualCheck: NonNullable<ProjectTask['aiVisualCheck']>,
+  ): void {
+    this.tasks.update((list) =>
+      list.map((t) => (t.id === taskId ? { ...t, aiVisualCheck: visualCheck } : t)),
+    );
   }
 
   dispatchRectificationTask(projectId: string, parentTaskId: string, rectTask: ProjectTask): void {

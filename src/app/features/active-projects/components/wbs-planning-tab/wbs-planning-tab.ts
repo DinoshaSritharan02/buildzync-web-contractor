@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort } from '../../../../core/formatters';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { StaffAssignment, SupervisorAccount } from '../../../staff/models/staff.model';
 import { StaffService } from '../../../staff/services/staff.service';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
@@ -27,6 +28,22 @@ export interface AiVisualAssessment {
   checks: VisualCheckItem[];
   suggestedNote?: string;
   disclaimer: string;
+}
+
+export interface StaffProfileView {
+  fullName: string;
+  roleLabel: string;
+  avatarUrl?: string;
+  email?: string;
+  phone?: string;
+  accountStatus?: string;
+  packageScope?: string;
+  canAttestReceipt?: boolean;
+  assignedSitesCount?: number;
+  lastLoginAt?: string | null;
+  invitedAt?: string;
+  taskTitle: string;
+  taskDueDate: string;
 }
 
 @Component({
@@ -58,10 +75,22 @@ export class WbsPlanningTabComponent {
   public readonly projectsError = this.projectsService.error;
   public readonly selectedMilestoneId = signal<string>('');
 
+  private directoryLoadAttempted = false;
+  public readonly staffLoading = this.staffService.loading;
+
   constructor() {
-    if (this.staffService.isHttpBacked && this.auth.isPM()) {
-      void this.staffService.loadDirectory();
-    }
+    effect(() => {
+      if (
+        !this.directoryLoadAttempted &&
+        this.staffService.isHttpBacked &&
+        this.auth.isPM() &&
+        this.staffService.supervisors().length === 0 &&
+        !this.staffService.loading()
+      ) {
+        this.directoryLoadAttempted = true;
+        void this.staffService.loadDirectory();
+      }
+    });
     effect(() => {
       const list = this.milestones();
       if (!this.selectedMilestoneId() && list.length > 0) {
@@ -96,6 +125,73 @@ export class WbsPlanningTabComponent {
   public readonly activeInspectTask = computed<ProjectTask | null>(() => {
     const id = this.inspectModalTaskId();
     return id ? (this.tasks().find((t) => t.id === id) ?? null) : null;
+  });
+  public readonly staffProfileTask = signal<ProjectTask | null>(null);
+  public readonly activeStaffProfile = computed<StaffProfileView | null>(() => {
+    const task = this.staffProfileTask();
+    if (!task) return null;
+    const sup = this.resolveSupervisorForTask(task);
+    const assignment: StaffAssignment | undefined = this.staffService.assignments().find(
+      (a) =>
+        a.projectId === this.projectId() &&
+        (a.userId === sup?.userId || a.userId === sup?.id || a.userId === task.assignedSupervisorId),
+    );
+    if (sup) {
+      return {
+        fullName: sup.fullName,
+        roleLabel: sup.role === 'SiteEngineer' ? 'Site Engineer' : 'Site Supervisor',
+        avatarUrl: sup.avatarUrl || task.assigneeAvatarUrl,
+        email: sup.email || task.assigneeEmail,
+        phone: sup.phone || task.assigneePhone,
+        accountStatus: sup.accountStatus || task.assigneeStatus,
+        packageScope: assignment?.packageScope || 'Full Site Execution',
+        canAttestReceipt: assignment?.canAttestReceipt,
+        assignedSitesCount: sup.assignedProjectIds?.length ?? 1,
+        lastLoginAt: sup.lastLoginAt ?? task.assigneeLastLoginAt,
+        invitedAt: sup.invitedAt,
+        taskTitle: task.title,
+        taskDueDate: task.dueDate,
+      };
+    }
+    if (task.assigneeEmail || task.assigneePhone || task.assigneeAvatarUrl) {
+      return {
+        fullName: this.resolveAssigneeDisplayName(task),
+        roleLabel:
+          task.assigneeRole === 'SiteEngineer'
+            ? 'Site Engineer'
+            : task.assigneeRole === 'ContractorPM' || task.assigneeRole === 'ContractorPm'
+              ? 'Contractor PM'
+              : 'Site Supervisor',
+        avatarUrl: task.assigneeAvatarUrl,
+        email: task.assigneeEmail,
+        phone: task.assigneePhone,
+        accountStatus: task.assigneeStatus || 'Active',
+        packageScope: assignment?.packageScope,
+        canAttestReceipt: assignment?.canAttestReceipt,
+        lastLoginAt: task.assigneeLastLoginAt,
+        taskTitle: task.title,
+        taskDueDate: task.dueDate,
+      };
+    }
+    const me = this.auth.currentUser();
+    if (me && task.assignedSupervisorId && task.assignedSupervisorId === me.id) {
+      return {
+        fullName: me.fullName || this.resolveAssigneeDisplayName(task),
+        roleLabel: me.role || 'Contractor PM',
+        email: me.email,
+        accountStatus: 'Active',
+        taskTitle: task.title,
+        taskDueDate: task.dueDate,
+      };
+    }
+    return {
+      fullName: this.resolveAssigneeDisplayName(task),
+      roleLabel: 'Assigned Site Staff',
+      packageScope: assignment?.packageScope,
+      canAttestReceipt: assignment?.canAttestReceipt,
+      taskTitle: task.title,
+      taskDueDate: task.dueDate,
+    };
   });
   public readonly activeChatTask = computed<ProjectTask | null>(() => {
     const id = this.openChatTaskId();
@@ -165,8 +261,32 @@ export class WbsPlanningTabComponent {
   public rectTaskTitle = '';
   public rectTaskInstruction = '';
 
-  // AI Visual Pre-Check state
+  // AI Visual Pre-Check state (hydrated once from persisted backend task assessments)
   public readonly aiAssessments = signal<Record<string, AiVisualAssessment>>({});
+
+  private readonly hydrateAiAssessmentsEffect = effect(() => {
+    const loadedTasks = this.tasks();
+    const current = untracked(() => this.aiAssessments());
+    const updates: Record<string, AiVisualAssessment> = {};
+    for (const t of loadedTasks) {
+      if (t.aiVisualCheck && !current[t.id]) {
+        updates[t.id] = {
+          readinessScore: t.aiVisualCheck.readinessScore,
+          stageMatch: t.aiVisualCheck.stageContextAlignment || t.aiVisualCheck.summary,
+          checks: (t.aiVisualCheck.checkItems ?? []).map((item) => ({
+            label: item.category,
+            pass: item.passed,
+            detail: item.observation,
+          })),
+          suggestedNote: t.aiVisualCheck.summary,
+          disclaimer: t.aiVisualCheck.disclaimer,
+        };
+      }
+    }
+    if (Object.keys(updates).length > 0) {
+      this.aiAssessments.update((prev) => ({ ...updates, ...prev }));
+    }
+  });
 
   public readonly isPm = computed(() => this.auth.isPM());
   public readonly isSupervisor = computed(() => this.auth.isSupervisor());
@@ -332,6 +452,67 @@ export class WbsPlanningTabComponent {
       this.openMilestoneChat.set(false);
     }
     this.taskChatDraft = '';
+  }
+
+  public openStaffProfile(task: ProjectTask): void {
+    this.staffProfileTask.set(task);
+    if (
+      this.staffService.isHttpBacked &&
+      this.auth.isPM() &&
+      this.staffService.supervisors().length === 0 &&
+      !this.staffService.loading()
+    ) {
+      void this.staffService.loadDirectory();
+    }
+  }
+
+  public closeStaffProfile(): void {
+    this.staffProfileTask.set(null);
+  }
+
+  public resolveSupervisorForTask(task: ProjectTask): SupervisorAccount | undefined {
+    const list = this.staffService.supervisors();
+    if (task.assignedSupervisorId) {
+      const byId = list.find(
+        (s) => s.id === task.assignedSupervisorId || s.userId === task.assignedSupervisorId,
+      );
+      if (byId) return byId;
+    }
+    const rawName = (task.assigneeName || task.completedByName || '').trim();
+    if (rawName && rawName.toLowerCase() !== 'assigned staff' && rawName.toLowerCase() !== 'unassigned') {
+      const normalized = rawName.split('(')[0].trim().toLowerCase();
+      const byName = list.find((s) => s.fullName.trim().toLowerCase() === normalized);
+      if (byName) return byName;
+    }
+
+    // Fallback: match active staff assigned to this project when task has generic "Assigned Staff" or null ID
+    const projId = this.projectId();
+    const projectAssignment = this.staffService
+      .assignments()
+      .find((a) => a.projectId === projId && a.status === 'Active');
+    if (projectAssignment) {
+      const byAssign = list.find(
+        (s) => s.userId === projectAssignment.userId || s.id === projectAssignment.userId,
+      );
+      if (byAssign) return byAssign;
+    }
+
+    const byProject =
+      list.find((s) => s.assignedProjectIds.includes(projId) && s.accountStatus === 'Active') ??
+      list.find((s) => s.assignedProjectIds.includes(projId));
+    if (byProject) return byProject;
+
+    const activeList = list.filter((s) => s.accountStatus === 'Active');
+    return activeList.length === 1 ? activeList[0] : list.length === 1 ? list[0] : undefined;
+  }
+
+  public resolveAssigneeDisplayName(task: ProjectTask): string {
+    const raw = (task.assigneeName || '').trim();
+    if (raw && raw.toLowerCase() !== 'assigned staff') {
+      return raw;
+    }
+    const sup = this.resolveSupervisorForTask(task);
+    return sup?.fullName || raw || 'Assigned Staff';
   }
 
   public closeTaskChat(): void {
@@ -540,6 +721,10 @@ export class WbsPlanningTabComponent {
 
   public runAiVisualCheck(taskId: string): void {
     const task = this.tasks().find((t) => t.id === taskId);
+    if (this.aiAssessments()[taskId] || task?.aiVisualCheck || this.aiLoadingTaskId() === taskId) {
+      return;
+    }
+
     const ms = this.selectedMilestone();
 
     if (this.projectsService.isFixturesOnlyMode() || !this.auth.isAuthenticated()) {
@@ -556,6 +741,13 @@ export class WbsPlanningTabComponent {
         disclaimer: this.i18n.t('wbs.aiDisclaimer'),
       };
       this.aiAssessments.update((current) => ({ ...current, [taskId]: assessment }));
+      this.projectsService.recordTaskVisualPrecheck(taskId, {
+        readinessScore: assessment.readinessScore,
+        summary: assessment.suggestedNote ?? '',
+        stageContextAlignment: assessment.stageMatch,
+        checkItems: assessment.checks.map((c) => ({ category: c.label, observation: c.detail, passed: c.pass })),
+        disclaimer: assessment.disclaimer,
+      });
       return;
     }
 
@@ -575,6 +767,7 @@ export class WbsPlanningTabComponent {
         milestoneId,
         `${ms?.phaseName || ms?.title || ''} — ${task?.title || ''}`,
         task?.evidencePhotos ?? task?.photoUrls,
+        taskId,
       )
       .subscribe((res) => {
         this.aiLoadingTaskId.set(null);
@@ -597,6 +790,7 @@ export class WbsPlanningTabComponent {
           disclaimer: res.disclaimer,
         };
         this.aiAssessments.update((current) => ({ ...current, [taskId]: assessment }));
+        this.projectsService.recordTaskVisualPrecheck(taskId, res);
       });
   }
 

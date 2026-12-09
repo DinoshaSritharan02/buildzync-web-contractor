@@ -25,9 +25,6 @@
         </span>
       </div>
       <div class="bz-kpi-val tabular-nums">{{ priorityTasks().length }}</div>
-      <a routerLink="/supervisor/tasks" class="kpi-foot-link kpi-link-sky">
-        {{ 'supDash.allTasksLink' | t }}
-      </a>
     </div>
 
     <!-- KPI 2: Gate Deliveries -->
@@ -39,9 +36,6 @@
         </span>
       </div>
       <div class="bz-kpi-val tabular-nums">{{ summary().gateDeliveriesPending }}</div>
-      <a routerLink="/supervisor/receipts" class="kpi-foot-link kpi-link-orange">
-        {{ 'supDash.verifyPosLink' | t }}
-      </a>
     </div>
 
     <!-- KPI 3: Today's Attendance -->
@@ -55,9 +49,6 @@
       <div class="bz-kpi-val tabular-nums">
         {{ summary().todayAttendanceCheckedIn }} <small class="text-sm font-normal">/ {{ summary().todayAttendanceTotal }}</small>
       </div>
-      <a routerLink="/supervisor/attendance" class="kpi-foot-link kpi-link-emerald">
-        {{ 'supDash.navWorkforce' | t }} &rarr;
-      </a>
     </div>
 
     <!-- KPI 4: Assigned Sites -->
@@ -69,9 +60,6 @@
         </span>
       </div>
       <div class="bz-kpi-val tabular-nums">{{ assignedSites().length }}</div>
-      <a routerLink="/supervisor/sites" class="kpi-foot-link kpi-link-indigo">
-        {{ 'supDash.viewAllSites' | t }}
-      </a>
     </div>
   </section>
 
