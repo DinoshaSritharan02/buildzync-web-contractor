@@ -6,13 +6,41 @@ export type ProjectStatus =
   | 'HANDOVER'
   | 'COMPLETED';
 
+export interface CreateContractorProjectMilestoneInput {
+  title: string;
+  plannedAmountMinorUnits: number;
+  targetDate: string;
+}
+
+export interface CreateContractorProjectInput {
+  title: string;
+  projectType: string;
+  location: string;
+  district: string;
+  startDate: string;
+  expectedCompletionDate: string;
+  approvedContractMinorUnits: number;
+  retentionPct: number;
+  defectLiabilityMonths: number;
+  paymentTermsText?: string;
+  ownerEmail?: string;
+  ownerName?: string;
+  ownerPhone?: string;
+  milestones: CreateContractorProjectMilestoneInput[];
+}
+
 export interface Project {
   id: string;
+  projectCode?: string;
   name: string;
   clientName: string;
   clientContactEmail: string;
   district: string;
   location: string;
+  originType?: 'OwnerProject' | 'ContractorOriginated';
+  privateOwnerLinkStatus?: string | null;
+  inviteCode?: string | null;
+  invitedOwnerEmail?: string | null;
   status: ProjectStatus;
   contractValueMinorUnits: string; // LKR minor units (cents)
   currency: 'LKR';

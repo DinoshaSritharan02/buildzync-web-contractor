@@ -395,15 +395,27 @@
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  class="bz-btn bz-btn-primary bz-btn-sm"
-                  [disabled]="grp.verifiedShiftIds.length === 0 || payrollSettling()"
-                  (click)="settleMilestonePayroll(grp)"
-                >
-                  <app-bz-icon name="check" [size]="13" />
-                  Settle Milestone Salary ({{ formatMoney(grp.verifiedAccruedLkr) }})
-                </button>
+                <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-primary bz-btn-sm"
+                    [disabled]="(grp.totalAccruedLkr <= 0 && grp.settledSalaryLkr <= 0)"
+                    (click)="claimMilestoneSalaryToOwner(grp)"
+                  >
+                    <app-bz-icon name="send" [size]="13" />
+                    Send Salary Claim to Owner ({{ formatMoney(grp.totalAccruedLkr > 0 ? grp.totalAccruedLkr : grp.settledSalaryLkr) }})
+                  </button>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-secondary bz-btn-sm"
+                    [disabled]="grp.verifiedShiftIds.length === 0 || payrollSettling()"
+                    (click)="settleMilestonePayroll(grp)"
+                    title="Logs internal contractor crew wage expense (does not bill Owner)"
+                  >
+                    <app-bz-icon name="check" [size]="13" />
+                    Log Internal Payroll ({{ formatMoney(grp.verifiedAccruedLkr) }})
+                  </button>
+                </div>
               </div>
 
               <div class="fin-ms-salary-stats mt-2">

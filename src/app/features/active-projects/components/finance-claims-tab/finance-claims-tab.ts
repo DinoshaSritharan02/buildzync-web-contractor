@@ -719,6 +719,42 @@ export class FinanceClaimsTabComponent implements OnInit {
     this.selectedPoolShiftIds.set(this.verifiedPoolShifts().map((s) => s.id));
   }
 
+  claimMilestoneSalaryToOwner(group: MilestoneSalaryGroup): void {
+    this.poolError.set(null);
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+
+    const amount = Math.round(
+      group.totalAccruedLkr > 0 ? group.totalAccruedLkr : group.settledSalaryLkr,
+    );
+    if (amount <= 0) {
+      this.poolError.set('No calculated or settled salary amount available to claim for this milestone.');
+      return;
+    }
+
+    const title = `Milestone Salary Claim — ${group.milestoneTitle}`;
+    const res = this.financeService.createClaim({
+      projectId: this.projectId(),
+      milestoneId: group.milestoneId,
+      claimCategory: 'LabourDraw',
+      title,
+      supportingEvidenceTitle: `Daily Workforce Salary (${group.totalShiftsCount || 1} shift(s))`,
+      plannedBaseCostLkr: amount,
+      variationExtraCostLkr: 0,
+      unforeseenExtraCostLkr: 0,
+      isDraft: false,
+    });
+
+    if (!res.ok) {
+      this.poolError.set(res.error || 'Failed to send salary claim to Owner.');
+      return;
+    }
+
+    this.actionSuccess.set(
+      `Salary Claim (${this.formatMoney(amount)}) sent to Project Owner Mobile App for "${group.milestoneTitle}".`,
+    );
+  }
+
   settleMilestonePayroll(group: MilestoneSalaryGroup): void {
     this.poolError.set(null);
     this.actionError.set(null);

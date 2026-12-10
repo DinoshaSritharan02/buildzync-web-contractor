@@ -380,3 +380,76 @@
     min-height: 360px;
   }
 }
+
+.owner-link-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #FFF7ED 0%, #FFFFFF 100%);
+  border: 1px solid #FED7AA;
+}
+
+.owner-link-banner__left {
+  flex: 1 1 320px;
+}
+
+.owner-link-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FFEDD5;
+  color: #C2410C;
+  font-size: 11.5px;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+
+.owner-link-copy {
+  margin: 0;
+  font-size: 13px;
+  color: var(--bz-text-secondary);
+}
+
+.owner-link-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.owner-invite-modal {
+  width: min(460px, 94vw);
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: var(--bz-surface);
+}
+
+.owner-invite-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--bz-navy);
+
+  input {
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--bz-border-strong);
+    font-size: 13.5px;
+  }
+}
+
+.owner-invite-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}

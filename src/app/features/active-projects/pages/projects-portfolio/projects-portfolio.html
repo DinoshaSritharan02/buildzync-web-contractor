@@ -12,12 +12,18 @@
             {{ 'portfolio.pageSub' | t }}
           </p>
         </div>
-        <div class="header-badge" *ngIf="auth.isSupervisor()">
+        <div class="header-badge" *ngIf="auth.isSupervisor(); else pmCreateAction">
           <span class="supervisor-pill">
             <app-bz-icon name="user" [size]="14" />
             {{ 'portfolio.supervisorModeBadge' | t }}
           </span>
         </div>
+        <ng-template #pmCreateAction>
+          <button type="button" class="bz-btn bz-btn-primary create-proj-btn" (click)="openCreateModal()">
+            <app-bz-icon name="plus" [size]="15" />
+            <span>Create Project &amp; Connect Owner</span>
+          </button>
+        </ng-template>
       </div>
     </div>
   </header>
@@ -175,6 +181,17 @@
           }
           <div class="cover-overlay">
             <app-status-badge [status]="p.status" />
+            @if (p.inviteCode && (p.privateOwnerLinkStatus === 'PendingOwnerLink' || p.privateOwnerLinkStatus === 'PendingClaim')) {
+              <button
+                type="button"
+                class="join-code-pill"
+                (click)="copyJoinCode($event, p.inviteCode, p.id)"
+                title="Share this Join Code with the Project Owner mobile app"
+              >
+                <app-bz-icon [name]="copiedCodeId() === p.id ? 'check' : 'key'" [size]="11" />
+                <span>{{ copiedCodeId() === p.id ? 'Copied!' : 'Code: ' + p.inviteCode }}</span>
+              </button>
+            }
           </div>
         </div>
 
@@ -241,5 +258,250 @@
         {{ 'portfolio.resetFilters' | t }}
       </button>
     </section>
+  }
+
+  <!-- Contractor-Originated Project Creation Modal -->
+  @if (showCreateModal()) {
+    <div class="bz-modal-backdrop create-modal-backdrop" (click)="closeCreateModal()">
+      <div class="bz-modal create-project-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Create Project and Connect Owner Mobile">
+        @if (createdSuccessProject(); as created) {
+          <div class="modal-header modal-header--dark">
+            <div class="modal-hero-left">
+              <div class="modal-hero-badge modal-hero-badge--success">
+                <app-bz-icon name="check-circle" [size]="20" />
+              </div>
+              <div>
+                <span class="modal-kicker">PROJECT CREATED &amp; READY</span>
+                <h2 class="modal-title">{{ created.name }}</h2>
+              </div>
+            </div>
+            <button type="button" class="modal-close" (click)="closeCreateModal()" aria-label="Close">
+              <app-bz-icon name="x" [size]="18" />
+            </button>
+          </div>
+          <div class="modal-body create-success-body">
+            <div class="success-banner">
+              <app-bz-icon name="check-circle" [size]="22" />
+              <div>
+                <strong>Workspace initialized with full WBS, Claims, Materials &amp; Handover pipeline</strong>
+                <p>Share the Project Join Code below with the Owner for their Mobile App, or if you entered their email, they can accept directly under My Projects.</p>
+              </div>
+            </div>
+            @if (created.inviteCode) {
+              <div class="invite-code-box">
+                <div>
+                  <span class="text-xs text-muted">OWNER MOBILE JOIN CODE</span>
+                  <div class="invite-code-value">{{ created.inviteCode }}</div>
+                  @if (created.invitedOwnerEmail) {
+                    <span class="text-xs text-muted">Invite sent to: <strong>{{ created.invitedOwnerEmail }}</strong></span>
+                  }
+                </div>
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-secondary"
+                  (click)="copyJoinCode($event, created.inviteCode!, created.id)"
+                >
+                  <app-bz-icon [name]="copiedCodeId() === created.id ? 'check' : 'copy'" [size]="14" />
+                  <span>{{ copiedCodeId() === created.id ? 'Copied Code' : 'Copy Code' }}</span>
+                </button>
+              </div>
+            }
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="bz-btn bz-btn-secondary" (click)="closeCreateModal()">Close</button>
+            <button type="button" class="bz-btn bz-btn-primary bz-btn-elevated" (click)="openCreatedWorkspace(created.id)">
+              <span>Open Project Workspace →</span>
+            </button>
+          </div>
+        } @else {
+          <div class="modal-header modal-header--dark">
+            <div class="modal-hero-left">
+              <div class="modal-hero-badge">
+                <app-bz-icon name="building" [size]="20" />
+              </div>
+              <div>
+                <span class="modal-kicker">UNIFIED WORKSPACE SETUP</span>
+                <h2 class="modal-title">Create Project &amp; Connect Owner Mobile</h2>
+                <p class="modal-subtitle">Configure site scope, agreement financials, milestones &amp; instant Owner Mobile link.</p>
+              </div>
+            </div>
+            <button type="button" class="modal-close" (click)="closeCreateModal()" aria-label="Close">
+              <app-bz-icon name="x" [size]="18" />
+            </button>
+          </div>
+
+          <div class="modal-body create-modal-scroll">
+            @if (createFormError() || createProjectError()) {
+              <div class="form-error-box mb-3">
+                <app-bz-icon name="alert-triangle" [size]="16" />
+                <span>{{ createFormError() || createProjectError() }}</span>
+              </div>
+            }
+
+            <div class="form-section-card mb-3">
+              <div class="form-section-head">
+                <span class="section-step-num">1</span>
+                <div>
+                  <div class="form-section-title">Project Identity &amp; Site Location</div>
+                  <div class="form-section-sub">Core project metadata synced across Web &amp; Owner Mobile App</div>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <label class="form-field form-field--full">
+                  <span>Project Title *</span>
+                  <input type="text" [(ngModel)]="newTitle" placeholder="e.g. Nawala Two-Story Villa Construction" />
+                </label>
+                <label class="form-field">
+                  <span>Project Category *</span>
+                  <select [(ngModel)]="newProjectType">
+                    <option value="Residential">Residential</option>
+                    <option value="Commercial">Commercial</option>
+                    <option value="Renovation">Renovation</option>
+                    <option value="Infrastructure">Infrastructure</option>
+                  </select>
+                </label>
+                <label class="form-field">
+                  <span>District *</span>
+                  <select [(ngModel)]="newDistrict">
+                    @for (d of sriLankaDistricts; track d) {
+                      <option [value]="d">{{ d }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="form-field form-field--full">
+                  <span>Site Location / Street Address *</span>
+                  <input type="text" [(ngModel)]="newLocation" placeholder="e.g. No. 42 School Lane, Nawala" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section-card mb-3">
+              <div class="form-section-head">
+                <span class="section-step-num">2</span>
+                <div>
+                  <div class="form-section-title">Contract Financials &amp; Agreement Terms</div>
+                  <div class="form-section-sub">Baseline value, retention policy, defect liability period &amp; timeline</div>
+                </div>
+              </div>
+              <div class="form-grid-3">
+                <label class="form-field">
+                  <span>Contract Sum (LKR) *</span>
+                  <input type="number" min="1000" [(ngModel)]="newContractLkr" />
+                </label>
+                <label class="form-field">
+                  <span>Retention %</span>
+                  <input type="number" min="0" max="25" step="0.5" [(ngModel)]="newRetentionPct" />
+                </label>
+                <label class="form-field">
+                  <span>DLP Period (Months)</span>
+                  <input type="number" min="0" max="60" [(ngModel)]="newDlpMonths" />
+                </label>
+                <label class="form-field">
+                  <span>Start Date *</span>
+                  <input type="date" [(ngModel)]="newStartDate" />
+                </label>
+                <label class="form-field">
+                  <span>Expected Completion *</span>
+                  <input type="date" [(ngModel)]="newExpectedEndDate" />
+                </label>
+                <label class="form-field">
+                  <span>Payment Terms Summary</span>
+                  <input type="text" [(ngModel)]="newPaymentTerms" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section-card form-section-card--connect mb-3">
+              <div class="form-section-head">
+                <span class="section-step-num">3</span>
+                <div>
+                  <div class="form-section-title">Owner Mobile Connection (Optional Email + Auto Join Code)</div>
+                  <div class="form-section-sub">Enter Owner's email for direct linking or share the generated 8-char Join Code</div>
+                </div>
+              </div>
+              <div class="form-grid-3">
+                <label class="form-field">
+                  <span>Owner Email (Mobile Account)</span>
+                  <input type="email" [(ngModel)]="newOwnerEmail" placeholder="owner@gmail.com" />
+                </label>
+                <label class="form-field">
+                  <span>Owner Full Name</span>
+                  <input type="text" [(ngModel)]="newOwnerName" placeholder="Mr. Kamal Perera" />
+                </label>
+                <label class="form-field">
+                  <span>Owner Phone</span>
+                  <input type="tel" [(ngModel)]="newOwnerPhone" placeholder="+94 77 123 4567" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section-card">
+              <div class="milestones-header">
+                <div class="form-section-head" style="margin: 0;">
+                  <span class="section-step-num">4</span>
+                  <div>
+                    <div class="form-section-title">Initial WBS Milestones ({{ newMilestones.length }})</div>
+                    <div class="form-section-sub">Stage-wise budget split powering claims, materials &amp; progress</div>
+                  </div>
+                </div>
+                <div class="milestones-actions">
+                  <span class="alloc-pill" [class.is-balanced]="allocatedMilestonesTotalLkr() === newContractLkr">
+                    Allocated: LKR {{ allocatedMilestonesTotalLkr() | number }} / {{ newContractLkr | number }}
+                  </span>
+                  <button type="button" class="mini-btn" (click)="splitMilestonesEqually()">Split Equally</button>
+                  <button type="button" class="mini-btn mini-btn--primary" (click)="addStarterMilestone()">+ Add Stage</button>
+                </div>
+              </div>
+              <div class="milestones-list">
+                @for (ms of newMilestones; track $index) {
+                  <div class="milestone-row">
+                    <span class="ms-index-tag">{{ $index + 1 }}</span>
+                    <input
+                      type="text"
+                      [(ngModel)]="ms.title"
+                      placeholder="Stage title (e.g. Foundation Works)"
+                      class="ms-title-input"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      [(ngModel)]="ms.plannedLkr"
+                      placeholder="Planned LKR"
+                      class="ms-amt-input"
+                    />
+                    <input type="date" [(ngModel)]="ms.targetDate" class="ms-date-input" />
+                    <button
+                      type="button"
+                      class="ms-del-btn"
+                      [disabled]="newMilestones.length <= 1"
+                      (click)="removeStarterMilestone($index)"
+                      aria-label="Remove milestone"
+                    >
+                      <app-bz-icon name="x" [size]="14" />
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <span class="footer-hint">All WBS, Finance &amp; Mobile Owner tabs initialize automatically.</span>
+            <div class="footer-actions">
+              <button type="button" class="bz-btn bz-btn-secondary" (click)="closeCreateModal()">Cancel</button>
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-elevated"
+                [disabled]="isCreatingProject()"
+                (click)="submitCreateProject()"
+              >
+                <app-bz-icon name="plus" [size]="15" />
+                <span>{{ isCreatingProject() ? 'Creating Project...' : 'Create Project &amp; Generate Join Code' }}</span>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
   }
 </div>
