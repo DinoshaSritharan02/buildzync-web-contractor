@@ -1,4 +1,4 @@
-<div class="bz-shell contractor-layout">
+<div class="bz-shell contractor-layout" [class.is-collapsed]="sidebarCollapsed()">
   @if (mobileMenuOpen()) {
     <div class="bz-mobile-backdrop" (click)="mobileMenuOpen.set(false)"></div>
   }
@@ -34,6 +34,7 @@
           [routerLink]="item.route"
           routerLinkActive="is-active active"
           class="bz-nav-link nav-item"
+          [title]="item.label"
           (click)="mobileMenuOpen.set(false)"
         >
           <span class="bz-nav-icon-wrap">
@@ -53,6 +54,7 @@
         <button
           type="button"
           class="bz-sidebar-signout-btn"
+          [title]="i18n.t('shell.menuSignOut')"
           (click)="signOut()"
         >
           <span class="bz-signout-icon">
@@ -74,9 +76,11 @@
       <div class="flex-row bz-topbar-left">
         <button
           type="button"
-          class="bz-btn bz-btn-secondary bz-btn-sm bz-mobile-menu-btn"
+          class="bz-mobile-menu-btn"
           [attr.aria-label]="i18n.t('shell.toggleMenuAria')"
-          (click)="mobileMenuOpen.set(!mobileMenuOpen())"
+          [attr.aria-expanded]="!sidebarCollapsed()"
+          [title]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+          (click)="toggleSidebar()"
         >
           <app-bz-icon name="menu" [size]="18" />
         </button>

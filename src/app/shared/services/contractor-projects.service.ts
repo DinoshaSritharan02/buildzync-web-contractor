@@ -3,7 +3,12 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { UserRole } from '../../core/auth/auth.models';
-import { Milestone, Project, ProjectTask } from '../models/project.model';
+import {
+  CreateContractorProjectInput,
+  Milestone,
+  Project,
+  ProjectTask,
+} from '../models/project.model';
 
 interface ProjectsListResponse {
   items: Project[];
@@ -30,6 +35,8 @@ export class ContractorProjectsService {
   readonly isLoading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
   readonly visualPrecheckError = signal<string | null>(null);
+  readonly isCreatingProject = signal<boolean>(false);
+  readonly createProjectError = signal<string | null>(null);
 
   private normalizeProject(p: Project): Project {
     const raw = (p?.status ?? 'ACTIVE').toString().trim().toUpperCase();
@@ -70,6 +77,101 @@ export class ContractorProjectsService {
         return of(this.projects());
       }),
     );
+  }
+
+  createProject(input: CreateContractorProjectInput): Observable<Project | null> {
+    if (!this.http || this.useFixturesOnly) {
+      const localProj: Project = {
+        id: 'prj-' + Date.now(),
+        name: input.title.trim(),
+        clientName: input.ownerName?.trim() || 'Owner Link Pending',
+        clientContactEmail: input.ownerEmail?.trim() || '',
+        district: input.district.trim(),
+        location: input.location.trim(),
+        originType: 'ContractorOriginated',
+        privateOwnerLinkStatus: input.ownerEmail?.trim() ? 'PendingOwnerLink' : 'PendingClaim',
+        inviteCode: 'BZ-LOCAL1',
+        invitedOwnerEmail: input.ownerEmail?.trim() || null,
+        status: 'ACTIVE',
+        contractValueMinorUnits: String(input.approvedContractMinorUnits),
+        currency: 'LKR',
+        startDate: input.startDate,
+        targetCompletionDate: input.expectedCompletionDate,
+        progressPercentage: 0,
+        organisationId: this.auth?.currentUser()?.organisationId ?? '',
+      };
+      this.projects.update((list) => [localProj, ...list]);
+      return of(localProj);
+    }
+
+    this.isCreatingProject.set(true);
+    this.createProjectError.set(null);
+    return this.http
+      .post<Project>('/v1/contractor/projects', input, { withCredentials: true })
+      .pipe(
+        map((res) => this.normalizeProject(res)),
+        tap((created) => {
+          this.projects.update((list) => [created, ...list]);
+          this.isCreatingProject.set(false);
+        }),
+        catchError((err) => {
+          this.isCreatingProject.set(false);
+          this.createProjectError.set(
+            this.extractHttpError(err, 'Unable to create project. Check all required fields.'),
+          );
+          return of(null);
+        }),
+      );
+  }
+
+  updateOwnerInvite(
+    projectId: string,
+    payload: {
+      ownerEmail?: string;
+      ownerName?: string;
+      ownerPhone?: string;
+      regenerateCode?: boolean;
+    },
+  ): Observable<{
+    projectId: string;
+    privateOwnerLinkStatus: string;
+    inviteCode: string;
+    invitedOwnerEmail?: string | null;
+  } | null> {
+    if (!this.http || this.useFixturesOnly) {
+      return of(null);
+    }
+    return this.http
+      .post<{
+        projectId: string;
+        privateOwnerLinkStatus: string;
+        inviteCode: string;
+        invitedOwnerEmail?: string | null;
+      }>(
+        `/v1/contractor/projects/${encodeURIComponent(projectId)}/owner-invite`,
+        payload,
+        { withCredentials: true },
+      )
+      .pipe(
+        tap((res) => {
+          if (res?.inviteCode) {
+            this.projects.update((list) =>
+              list.map((p) =>
+                p.id === projectId
+                  ? {
+                      ...p,
+                      privateOwnerLinkStatus: res.privateOwnerLinkStatus,
+                      inviteCode: res.inviteCode,
+                      invitedOwnerEmail: res.invitedOwnerEmail ?? p.invitedOwnerEmail,
+                      clientContactEmail: res.invitedOwnerEmail ?? p.clientContactEmail,
+                    }
+                  : p,
+              ),
+            );
+          }
+        }),
+        catchError(() => of(null)),
+      );
   }
 
   loadProjectWorkspace(projectId: string): Observable<ProjectWorkspaceResponse | null> {

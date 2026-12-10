@@ -430,6 +430,51 @@
             </span>
           </div>
 
+          <!-- Inline Variation Extra Cost Payment & Receipt Acknowledge -->
+          <div *ngIf="(v.status === 'Approved' || v.appliedToBaseline) && v.assessedCostImpactLkr > 0" class="var-payment-box mt-2">
+            <ng-container *ngIf="linkedClaimForVariation(v) as varClaim; else noVarClaimTpl">
+              <div class="flex-between flex-wrap gap-2 text-xs">
+                <span>
+                  <strong>Payment Claim {{ varClaim.claimNumber }}:</strong> {{ formatPlainLkr(varClaim.claimAmountLkr) }} &middot; <strong>{{ varClaim.status }}</strong>
+                </span>
+                <button type="button" class="bz-btn bz-btn-xs bz-btn-secondary" (click)="goToFinanceTab()">
+                  View in Finance Ledger &rarr;
+                </button>
+              </div>
+              <div *ngFor="let rem of varClaim.remittances" class="var-rem-strip mt-2" [class.is-verified]="rem.contractorAcknowledged && !rem.isDiscrepancy">
+                <div class="flex-between flex-wrap gap-2 text-xs">
+                  <span *ngIf="rem.contractorAcknowledged" class="text-success font-bold">
+                    ✓ Payment Acknowledged {{ rem.officialReceiptNumber ? '(' + rem.officialReceiptNumber + ')' : '' }} &middot; {{ formatPlainLkr(rem.amountAcknowledgedLkr ?? rem.amountSentLkr) }}
+                  </span>
+                  <span *ngIf="!rem.contractorAcknowledged">
+                    <strong>Owner Paid {{ formatPlainLkr(rem.amountSentLkr) }}</strong> &middot; {{ rem.bankName }} (Ref: {{ rem.referenceNumber }})
+                  </span>
+                  <div class="flex-row gap-1 items-center">
+                    <button *ngIf="rem.slipUrl || rem.slipFileAssetId || rem.slipFileName" type="button" class="bz-btn bz-btn-xs bz-btn-secondary" (click)="previewVarSlip(rem)">
+                      View Receipt
+                    </button>
+                    <button *ngIf="!rem.contractorAcknowledged && isPm()" type="button" class="bz-btn bz-btn-xs bz-btn-primary" (click)="openVarVerifyModal(varClaim, rem)">
+                      Acknowledge Payment Receipt
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div *ngIf="varClaim.remittances.length === 0" class="text-2xs text-muted mt-1">
+                Awaiting Owner payment &amp; receipt upload on Mobile App.
+              </div>
+            </ng-container>
+            <ng-template #noVarClaimTpl>
+              <div class="flex-between flex-wrap gap-2">
+                <span class="text-xs text-muted">
+                  Approved variation (+{{ formatPlainLkr(v.assessedCostImpactLkr) }}) ready to bill to Owner.
+                </span>
+                <button *ngIf="isPm()" type="button" class="bz-btn bz-btn-xs bz-btn-primary bz-btn-elevated" (click)="requestVariationPaymentClaim(v)">
+                  <app-bz-icon name="send" [size]="12" /> Request Variation Payment
+                </button>
+              </div>
+            </ng-template>
+          </div>
+
           <!-- Bottom Actions Strip -->
           <div class="vo-card-actions flex-between pt-2 border-t mt-2">
             <button
@@ -690,4 +735,44 @@
       </div>
     </div>
   </div>
+
+  <!-- MODAL 4: INLINE VARIATION PAYMENT RECEIPT ACKNOWLEDGE MODAL -->
+  <div *ngIf="showVarVerifyModal() && targetVarClaim() as vc" class="modal-overlay" (click)="closeVarVerifyModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header flex-between mb-3">
+        <h3 class="modal-title m-0">Acknowledge Owner Variation Payment</h3>
+        <button type="button" class="btn-close" (click)="closeVarVerifyModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-xs text-muted mb-2">
+          {{ vc.claimNumber }} ({{ vc.title }}) &middot; Ref: <strong>{{ targetVarRemittance()?.referenceNumber }}</strong>
+        </p>
+        <div class="bz-field mb-2">
+          <label class="bz-label text-xs">Verified Received Amount (LKR) <span class="req text-danger">*</span></label>
+          <input type="number" min="1" class="bz-input" [ngModel]="varVerifyAmountLkr()" (ngModelChange)="varVerifyAmountLkr.set(+$event || 0)" />
+        </div>
+        <div class="bz-field">
+          <label class="bz-label text-xs">Verification Note (Optional)</label>
+          <input class="bz-input" [ngModel]="varVerifyNote()" (ngModelChange)="varVerifyNote.set($event)" placeholder="Receipt verified — stored in Finance Payment History" />
+        </div>
+      </div>
+      <div class="modal-footer flex-between pt-3 border-t">
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeVarVerifyModal()">{{ 'variations.cancel' | t }}</button>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated" [disabled]="varVerifyAmountLkr() <= 0" (click)="confirmVarPaymentAcknowledge()">
+          Confirm &amp; Update Finance Ledger
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: VARIATION RECEIPT PREVIEW -->
+  <app-document-preview-modal
+    *ngIf="varSlipPreview() as slip"
+    [title]="slip.title"
+    [fileName]="slip.file"
+    [downloadUrl]="slip.url ?? ''"
+    [fileAssetId]="slip.fileAssetId ?? ''"
+    [mimeType]="slip.mimeType ?? ''"
+    (close)="closeVarSlipPreview()"
+  />
 </div>
