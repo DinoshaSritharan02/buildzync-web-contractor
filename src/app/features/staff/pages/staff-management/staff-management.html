@@ -1,0 +1,569 @@
+<!--
+  BuildZync Construction Collaboration Platform
+  Feature: Contractor Staff Management (CON-SCR-013)
+  Screen: Site Staff & Team Access (/contractor/staff)
+-->
+
+@if (!isPm()) {
+  <!-- 403 Access Denied for Non-PM Roles (Site Supervisor, Site Engineer, Client) -->
+  <div class="bz-card p-5 text-center my-4">
+    <app-bz-icon name="shield" [size]="48" class="text-danger mb-3" />
+    <h2 class="font-bold text-lg text-danger mb-2">{{ 'staff.accessDeniedTitle' | t }}</h2>
+    <p class="text-sm text-muted" style="max-width: 500px; margin: 0 auto;">
+      {{ 'staff.accessDeniedDesc' | t }}
+    </p>
+  </div>
+} @else {
+  <!-- Page Header -->
+  <header class="bz-page-head flex-between flex-wrap mb-4" style="gap: 16px;">
+    <div>
+      <h1 class="bz-page-title">{{ 'staff.pageTitle' | t }}</h1>
+      <p class="bz-page-sub">
+        {{ 'staff.pageSub' | t }}
+      </p>
+    </div>
+    <button
+      type="button"
+      class="bz-btn bz-btn-primary bz-btn-touch staff-cta-btn"
+      (click)="openRegisterDrawer()"
+    >
+      <app-bz-icon name="plus" [size]="16" />
+      <span>{{ 'staff.registerSupervisorBtn' | t }}</span>
+    </button>
+  </header>
+
+  <!-- Success & Error Alert Banners -->
+  @if (successMessage()) {
+    <div class="bz-banner bz-banner--success text-xs mb-3 flex-between">
+      <span>{{ successMessage() }}</span>
+      <button type="button" class="bz-btn-link text-xs" (click)="clearAlerts()">{{ 'staff.dismiss' | t }}</button>
+    </div>
+  }
+  @if (errorMessage()) {
+    <div class="bz-banner bz-banner--danger text-xs mb-3 flex-between">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="bz-btn-link text-xs" (click)="clearAlerts()">{{ 'staff.dismiss' | t }}</button>
+    </div>
+  }
+
+  <!-- Dispatched Email Credential Confirmation Card (Prototype Fidelity) -->
+  @if (dispatchedNotice(); as cred) {
+    <div class="bz-card mb-4 dispatched-card">
+      <div class="flex-between flex-wrap" style="gap: 12px; align-items: flex-start;">
+        <div>
+          <div class="flex-row" style="gap: 8px; align-items: center;">
+            <app-bz-icon name="check-circle" [size]="18" class="text-success" />
+            <strong class="dispatched-title">
+              {{ 'staff.invitedBannerTitle' | t: { name: cred.fullName, email: cred.email } }}
+            </strong>
+          </div>
+          <p class="text-xs mt-1 dispatched-summary mb-2">
+            {{ cred.message }}
+          </p>
+          <div class="flex-row flex-wrap dispatched-meta" style="gap: 14px; font-size: 12.5px;">
+            <span>{{ 'staff.loginEmailLabel' | t }} <strong>{{ cred.email }}</strong></span>
+            <span>{{ 'staff.assignedSitesLabel' | t }} <strong>{{ 'staff.projectCountUnit' | t: { count: cred.assignedProjectCount } }}</strong></span>
+            <span>{{ 'staff.deliveryLabel' | t }} <strong class="text-success">{{ cred.deliveryStatus }}</strong></span>
+            <span class="badge-pwd-note">
+              {{ 'staff.passwordSetupNote' | t }}
+            </span>
+          </div>
+          @if (cred.activationUrl) {
+            <div class="flex-row flex-wrap mt-2" style="gap: 8px; align-items: center;">
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+                (click)="copyActivationLink(cred.activationUrl)"
+              >
+                {{ copiedActivationLink() ? '✓ Activation Link Copied' : 'Copy Activation Link' }}
+              </button>
+              <a
+                [href]="cred.activationUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                style="text-decoration: none;"
+              >
+                Open Activation Page ↗
+              </a>
+              <span class="text-xs text-muted">Share this single-use link directly if the email lands in Spam.</span>
+            </div>
+          }
+        </div>
+        <div class="flex-row flex-wrap" style="gap: 8px;">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            (click)="dispatchedNotice.set(null)"
+          >
+            {{ 'staff.dismiss' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Table 1: Registered Site Supervisors & Credential Activation Status -->
+  @if (isLoading() && supervisors().length === 0) {
+    <div class="bz-card mb-4" aria-busy="true">
+      <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg mb-3"></div>
+      <div style="display: grid; gap: 10px;">
+        @for (slot of skeletonSlots; track slot) {
+          <div class="bz-skeleton-row">
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+            <div class="bz-skeleton bz-skeleton-pill"></div>
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (directoryError() && supervisors().length === 0) {
+    <div class="mb-4">
+      <app-state-feedback
+        state="error"
+        [title]="'shared.serverUnavailableTitle' | t"
+        [message]="directoryError()!"
+        [retryable]="true"
+        (retry)="retryDirectory()"
+      />
+    </div>
+  }
+
+  <div class="bz-card mb-4">
+    <div class="bz-card-header mb-3">
+      <div>
+        <h2 class="bz-card-title">{{ 'staff.registeredSupervisorsTitle' | t: { count: supervisors().length } }}</h2>
+        <p class="bz-card-subtitle text-xs text-muted">
+          {{ 'staff.registeredSupervisorsSub' | t }}
+        </p>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="bz-table">
+        <thead>
+          <tr>
+            <th>{{ 'staff.colSupervisor' | t }}</th>
+            <th>{{ 'staff.colRole' | t }}</th>
+            <th>{{ 'staff.colLoginStatus' | t }}</th>
+            <th>{{ 'staff.colLastLogin' | t }}</th>
+            <th style="text-align: right;">{{ 'staff.colCredentialAction' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (sup of supervisors(); track sup.id) {
+            <tr>
+              <!-- Supervisor Name & Details -->
+              <td>
+                <div class="flex-row" style="gap: 10px; align-items: center;">
+                  <span class="bz-avatar-chip orange">
+                    @if (sup.avatarUrl) {
+                      <img [src]="sup.avatarUrl" [alt]="sup.fullName" class="bz-avatar-img" />
+                    } @else {
+                      {{ sup.fullName.slice(0, 2).toUpperCase() }}
+                    }
+                  </span>
+                  <div>
+                    <strong class="text-sm font-bold">{{ sup.fullName }}</strong>
+                    <div class="text-xs text-muted">{{ sup.email }} &middot; {{ sup.phone }}</div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Role Badge -->
+              <td>
+                <span class="badge-role-supervisor">{{ 'staff.roleSupervisorBadge' | t }}</span>
+              </td>
+
+              <!-- Login & Activation Status -->
+              <td>
+                @if (sup.accountStatus === 'Active') {
+                  <span class="bz-badge bz-badge--success">{{ 'staff.statusActivePwdSet' | t }}</span>
+                } @else if (sup.accountStatus === 'InvitationPending') {
+                  <span class="bz-badge bz-badge--warning">{{ 'staff.statusPendingFirstLogin' | t }}</span>
+                } @else if (sup.accountStatus === 'Expired') {
+                  <span class="bz-badge bz-badge--danger">{{ 'staff.statusInviteExpired' | t }}</span>
+                } @else if (sup.accountStatus === 'Revoked') {
+                  <span class="bz-badge bz-badge--neutral">{{ 'staff.statusAccessRevoked' | t }}</span>
+                } @else {
+                  <span class="bz-badge bz-badge--neutral">{{ sup.accountStatus }}</span>
+                }
+              </td>
+
+              <!-- Last Login -->
+              <td class="text-xs text-muted">
+                {{ sup.lastLoginAt ? formatDt(sup.lastLoginAt) : ('staff.awaitingActivation' | t) }}
+              </td>
+
+              <!-- Actions -->
+              <td style="text-align: right;">
+                @if (sup.accountStatus === 'InvitationPending' || sup.accountStatus === 'Expired') {
+                  <div class="flex-row" style="gap: 6px; justify-content: flex-end;">
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-secondary bz-btn-xs"
+                      (click)="resendInvitation(sup.id, sup.fullName, sup.email)"
+                      [title]="'staff.resendInviteTitle' | t"
+                    >
+                      {{ 'staff.resendInviteBtn' | t }}
+                    </button>
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-danger-outline bz-btn-xs"
+                      (click)="cancelPendingInvite(sup.id, sup.email)"
+                      title="Cancel and remove this pending invitation"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                } @else if (sup.accountStatus === 'Active') {
+                  @if (unassignedProjectsFor(sup).length > 0) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-secondary bz-btn-xs"
+                      (click)="openAssignDrawer(sup)"
+                      title="Assign this active supervisor to another construction project"
+                    >
+                      + Assign Project
+                    </button>
+                  } @else {
+                    <span class="text-xs text-muted font-medium">{{ 'staff.activatedText' | t }}</span>
+                  }
+                } @else {
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-secondary bz-btn-xs"
+                    (click)="openRegisterDrawer({ fullName: sup.fullName, email: sup.email, phone: sup.phone })"
+                    title="Send a fresh invitation to restore access for this supervisor"
+                  >
+                    Re-invite
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="text-xs text-muted text-center py-4">
+                {{ 'staff.emptySupervisors' | t }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Table 2: Active Project & Gate Access Matrix (CON-SCR-013) -->
+  <div class="bz-card mb-4">
+    <div class="bz-card-header mb-3">
+      <div>
+        <h2 class="bz-card-title">{{ 'staff.matrixTitle' | t }}</h2>
+        <p class="bz-card-subtitle text-xs text-muted">
+          {{ 'staff.matrixSub' | t }}
+        </p>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="bz-table">
+        <thead>
+          <tr>
+            <th>{{ 'staff.colSupervisor' | t }}</th>
+            <th>{{ 'staff.colAssignedProject' | t }}</th>
+            <th>{{ 'staff.colPackageScope' | t }}</th>
+            <th>{{ 'staff.colGateReceiptAccess' | t }}</th>
+            <th>{{ 'staff.colStatus' | t }}</th>
+            <th style="text-align: right;">{{ 'staff.colAction' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of assignments(); track a.id) {
+            <tr>
+              <!-- Site Supervisor -->
+              <td>
+                <div class="flex-row" style="gap: 10px; align-items: center;">
+                  <span class="bz-avatar-chip orange">
+                    {{ a.userName.slice(0, 2).toUpperCase() }}
+                  </span>
+                  <div>
+                    <strong class="text-sm font-bold">{{ a.userName }}</strong>
+                    <div class="text-xs text-muted">{{ a.userEmail }}</div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- Project -->
+              <td>
+                <strong class="text-sm">{{ a.projectTitle }}</strong>
+                <div class="text-xs text-muted">{{ a.projectDistrict }}</div>
+              </td>
+
+              <!-- Scope -->
+              <td class="text-xs">{{ a.packageScope }}</td>
+
+              <!-- Gate Access -->
+              <td>
+                <span
+                  class="badge-gate-access"
+                  [class.authorized]="a.canAttestReceipt"
+                >
+                  {{ a.canAttestReceipt ? ('staff.gateAttestAuthorized' | t) : ('staff.gateReadOnly' | t) }}
+                </span>
+              </td>
+
+              <!-- Status Badge -->
+              <td>
+                <app-status-badge [status]="a.status" />
+              </td>
+
+              <!-- Action -->
+              <td style="text-align: right;">
+                @if (a.status === 'Active' || a.status === 'PendingActivation') {
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-danger-outline bz-btn-xs"
+                    (click)="openRevokeModal(a.id)"
+                    [title]="'staff.revokeAccessTitle' | t"
+                  >
+                    {{ 'staff.revokeAccessBtn' | t }}
+                  </button>
+                } @else {
+                  <span class="text-xs text-muted" [title]="a.revokedReason ?? ''">
+                    {{ a.revokedReason ? ('staff.revokedWithReason' | t: { reason: a.revokedReason }) : ('staff.revokedText' | t) }}
+                  </span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="text-xs text-muted text-center py-4">
+                {{ 'staff.emptyAssignments' | t }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<!-- ================= REGISTER SITE SUPERVISOR DRAWER ================= -->
+@if (registerDrawerOpen()) {
+  <div class="bz-drawer-overlay" (click)="closeRegisterDrawer()">
+    <div class="bz-drawer" (click)="$event.stopPropagation()">
+      <!-- Drawer Head -->
+      <div class="bz-drawer-head flex-between">
+        <strong class="drawer-title">{{ 'staff.drawerTitle' | t }}</strong>
+        <button
+          type="button"
+          class="bz-btn-close-drawer"
+          (click)="closeRegisterDrawer()"
+          [attr.aria-label]="'staff.closeDrawerAria' | t"
+        >
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <!-- Drawer Body -->
+      <div class="bz-drawer-body">
+        @if (formError()) {
+          <div class="bz-banner bz-banner--danger mb-3 text-xs">{{ formError() }}</div>
+        }
+
+        <div class="bz-banner bz-banner--info mb-3 text-xs">
+          <div style="line-height: 1.5;">
+            {{ 'staff.drawerRoleBannerPrefix' | t }} <strong>{{ 'staff.roleSupervisorBadge' | t }}</strong> &middot; {{ 'staff.drawerRoleBannerText' | t }}
+          </div>
+        </div>
+
+        <!-- Full Name -->
+        <div class="form-group mb-3">
+          <label class="form-label text-xs">{{ 'staff.fullNameLabel' | t }} <span class="req">*</span></label>
+          <input
+            type="text"
+            class="bz-input"
+            [ngModel]="supName()"
+            (ngModelChange)="supName.set($event)"
+            [placeholder]="'staff.fullNamePlaceholder' | t"
+          />
+        </div>
+
+        <!-- Email & Phone Grid -->
+        <div class="grid-2-col mb-3">
+          <div class="form-group">
+            <label class="form-label text-xs">{{ 'staff.workEmailLabel' | t }} <span class="req">*</span></label>
+            <input
+              type="email"
+              class="bz-input"
+              [ngModel]="supEmail()"
+              (ngModelChange)="supEmail.set($event)"
+              [placeholder]="'staff.workEmailPlaceholder' | t"
+            />
+          </div>
+          <div class="form-group">
+            <label class="form-label text-xs">{{ 'staff.mobileLabel' | t }}</label>
+            <input
+              type="tel"
+              class="bz-input"
+              [ngModel]="supPhone()"
+              (ngModelChange)="supPhone.set($event)"
+              [placeholder]="'staff.mobilePlaceholder' | t"
+            />
+          </div>
+        </div>
+
+        <!-- Profile Photo (Optional) -->
+        <div class="form-group mb-3">
+          <div class="sup-photo-header">
+            <div>
+              <label class="form-label text-xs mb-0">{{ 'staff.profilePhotoLabel' | t }}</label>
+              <div class="text-xs text-muted">{{ 'staff.profilePhotoHint' | t }}</div>
+            </div>
+            @if (supAvatarPhotos().length > 0) {
+              <div class="sup-avatar-preview-wrap">
+                <img [src]="supAvatarPhotos()[0]" alt="Supervisor profile preview" class="sup-avatar-preview" />
+                <button
+                  type="button"
+                  class="btn-link text-xs"
+                  (click)="clearAvatarPhoto()"
+                >
+                  {{ 'staff.profilePhotoRemove' | t }}
+                </button>
+              </div>
+            }
+          </div>
+          <div class="mt-2">
+            <app-image-upload-dropzone
+              [label]="'staff.profilePhotoLabel' | t"
+              [multiple]="false"
+              [maxPhotos]="1"
+              [photos]="supAvatarPhotos()"
+              [disabled]="isSubmitting()"
+              (photosChange)="onAvatarPhotosChange($event)"
+              (filesSelected)="onAvatarFilesSelected($event)"
+              (uploadError)="onAvatarUploadError($event)"
+            />
+          </div>
+        </div>
+
+        <!-- Security Notice -->
+        <div class="security-notice text-xs text-muted mt-2">
+          <app-bz-icon name="shield" [size]="14" class="text-primary mr-1" />
+          <span>
+            {{ 'staff.securityNotice' | t }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Drawer Foot -->
+      <div class="bz-drawer-foot flex-row" style="gap: 8px; justify-content: flex-end;">
+        <button
+          type="button"
+          class="bz-btn bz-btn-secondary bz-btn-sm"
+          (click)="closeRegisterDrawer()"
+        >
+          {{ 'staff.cancel' | t }}
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          [disabled]="isSubmitting()"
+          (click)="submitRegisterSupervisor()"
+        >
+          <app-bz-icon name="send" [size]="14" />
+          <span>{{ isSubmitting() ? ('staff.dispatching' | t) : ('staff.createAndSendInvite' | t) }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ================= ASSIGN ACTIVE SUPERVISOR TO PROJECTS DRAWER ================= -->
+@if (assignDrawerSupervisor(); as sup) {
+  <div class="bz-drawer-overlay" (click)="closeAssignDrawer()">
+    <div class="bz-drawer" (click)="$event.stopPropagation()">
+      <div class="bz-drawer-head flex-between">
+        <strong class="drawer-title">Assign {{ sup.fullName }} to Projects</strong>
+        <button
+          type="button"
+          class="bz-btn-close-drawer"
+          (click)="closeAssignDrawer()"
+          aria-label="Close assign drawer"
+        >
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="bz-drawer-body">
+        @if (assignFormError()) {
+          <div class="bz-banner bz-banner--danger mb-3 text-xs">{{ assignFormError() }}</div>
+        }
+
+        <div class="bz-banner bz-banner--info mb-3 text-xs">
+          <div style="line-height: 1.5;">
+            <strong>{{ sup.fullName }}</strong> ({{ sup.email }}) is already active in your organisation. Select additional construction sites below to grant immediate field execution access.
+          </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label text-xs">
+            Available Construction Projects <span class="req">*</span>
+          </label>
+          <div class="project-checkbox-list">
+            @for (p of unassignedProjectsFor(sup); track p.id) {
+              <label class="project-checkbox-item flex-row">
+                <input
+                  type="checkbox"
+                  class="bz-checkbox mr-2"
+                  [checked]="assignSelectedProjectIds().includes(p.id)"
+                  (change)="toggleAssignProjectSelection(p.id)"
+                />
+                <div class="project-checkbox-text">
+                  <strong>{{ p.name }}</strong>
+                  <span class="text-xs text-muted ml-1">&middot; {{ p.district }}</span>
+                </div>
+              </label>
+            } @empty {
+              <div class="text-xs text-muted py-2">
+                This supervisor is already assigned to all active projects in your organisation.
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="bz-drawer-foot flex-row" style="gap: 8px; justify-content: flex-end;">
+        <button
+          type="button"
+          class="bz-btn bz-btn-secondary bz-btn-sm"
+          (click)="closeAssignDrawer()"
+        >
+          {{ 'staff.cancel' | t }}
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          [disabled]="isAssigning() || assignSelectedProjectIds().length === 0"
+          (click)="submitAssignProjects()"
+        >
+          <span>{{ isAssigning() ? 'Assigning...' : 'Assign Selected Projects' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ================= REVOKE ACCESS CONFIRMATION MODAL ================= -->
+@if (revokeTargetAssignmentId()) {
+  <app-confirm-modal
+    [title]="'staff.revokeModalTitle' | t"
+    [message]="'staff.revokeModalMessage' | t: { user: selectedAssignmentForRevoke()?.userName ?? ('staff.thisSupervisor' | t), project: selectedAssignmentForRevoke()?.projectTitle ?? ('staff.thisProject' | t) }"
+    [confirmLabel]="'staff.revokeModalConfirm' | t"
+    tone="danger"
+    [requireReason]="true"
+    [reasonLabel]="'staff.revokeModalReasonLabel' | t"
+    [reasonPlaceholder]="'staff.revokeModalReasonPlaceholder' | t"
+    [minReasonLength]="5"
+    (confirm)="confirmRevoke($event)"
+    (cancel)="closeRevokeModal()"
+  />
+}

@@ -1,0 +1,131 @@
+.settings-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.settings-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-profile-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: #F8FAFC;
+  border-radius: 12px;
+  border: 1px solid var(--bz-border, #E2E8F0);
+  flex-wrap: wrap;
+}
+
+.account-avatar-chip {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #FFEDD5;
+  color: #C2410C;
+  border: 1px solid #FDBA74;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.account-details {
+  flex: 1;
+  min-width: 200px;
+}
+
+.account-name {
+  font-size: 15px;
+  color: var(--bz-navy, #0F172A);
+}
+
+.account-role-tag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.role-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #DBEAFE;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.org-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #F1F5F9;
+  color: #475569;
+  border: 1px solid #E2E8F0;
+  font-size: 11.5px;
+}
+
+.security-subpanel {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #F8FAFC;
+  border: 1px solid var(--bz-border, #E2E8F0);
+}
+
+.subpanel-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bz-navy, #0F172A);
+  margin: 0 0 4px;
+}
+
+.settings-alert {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.settings-alert--error {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #B91C1C;
+}
+
+.settings-alert--success {
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  color: #166534;
+}
+
+.settings-btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.danger-zone-card {
+  border-color: #FECACA;
+  background: #FFFDFD;
+}
+
+.danger-title {
+  color: #B91C1C;
+}
+
+.settings-btn-danger {
+  background: #DC2626;
+  color: #FFFFFF;
+  border: 1px solid #B91C1C;
+
+  &:hover:not(:disabled) {
+    background: #B91C1C;
+  }
+}

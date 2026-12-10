@@ -1,0 +1,1136 @@
+<div class="finance-claims-container">
+  <!-- Top Commercial Finance Command Header -->
+  <div class="fin-sector-header">
+    <div class="flex-between flex-wrap header-meta-row">
+      <div class="flex-row header-title-group">
+        <div class="fin-icon-circle">
+          <app-bz-icon name="wallet" [size]="20" style="color: #ff6b00;" />
+        </div>
+        <div>
+          <div class="flex-row" style="gap: 8px; align-items: center;">
+            <h3 class="fin-main-title">
+              {{ 'finance.mainTitle' | t }}
+            </h3>
+            <span class="fin-badge-pm">
+              <span class="pulse-dot"></span> {{ 'finance.pmAuthorizedBadge' | t }}
+            </span>
+          </div>
+          <p class="fin-subtitle">
+            {{ 'finance.subtitle' | t }}
+          </p>
+        </div>
+      </div>
+      <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
+        <span class="fin-owner-tag">{{ 'finance.internalSplitsTag' | t }}</span>
+        <span class="synced-date-tag">{{ 'finance.liveSyncTag' | t }}</span>
+      </div>
+    </div>
+
+    <!-- 4 Executive Commercial KPIs -->
+    <div class="fin-kpi-grid">
+      <!-- KPI 1: Revised Contract Value -->
+      <div class="fin-metric-chip fin-metric-chip--cyan">
+        <div class="flex-between text-xs fin-kpi-top">
+          <span class="fin-kpi-label">{{ 'finance.kpiRevisedContract' | t }}</span>
+          <span class="fin-kpi-badge fin-kpi-badge--cyan">{{ 'finance.ownerAgreedBadge' | t }}</span>
+        </div>
+        <div class="bz-money fin-kpi-val">
+          {{ formatMoney(revisedContractValue()) }}
+        </div>
+        <div class="fin-kpi-sub">
+          {{ 'finance.baseLabel' | t }} <strong>{{ formatMoney(quotationBaselineTotal()) }}</strong> &middot; {{ 'finance.addOnsLabel' | t }}
+          <strong style="color: #c4b5fd;">+{{ formatMoney(approvedAddonsTotal()) }}</strong>
+        </div>
+      </div>
+
+      <!-- KPI 2: Owner Cash Verified -->
+      <div class="fin-metric-chip fin-metric-chip--emerald">
+        <div class="flex-between text-xs fin-kpi-top">
+          <span class="fin-kpi-label">{{ 'finance.kpiCashVerified' | t }}</span>
+          @if (inTransitVerificationCount() > 0) {
+            <span class="fin-kpi-badge fin-kpi-badge--amber">
+              {{ 'finance.toVerifyBadge' | t: { count: inTransitVerificationCount() } }}
+            </span>
+          } @else {
+            <span class="fin-kpi-badge fin-kpi-badge--emerald">{{ 'finance.clearedBadge' | t }}</span>
+          }
+        </div>
+        <div class="bz-money fin-kpi-val" style="color: #34d399;">
+          {{ formatMoney(totalVerifiedReceived()) }}
+        </div>
+        <div class="fin-kpi-sub" style="color: #a7f3d0;">
+          @if (totalInTransitPayments() > 0) {
+            {{ 'finance.inTransitLabel' | t }} <strong>{{ formatMoney(totalInTransitPayments()) }}</strong> &middot;
+          }
+          {{ 'finance.balanceDueLabel' | t }} <strong>{{ formatMoney(balanceReceivable()) }}</strong>
+        </div>
+      </div>
+
+      <!-- KPI 3: Actual Cost + Accrued Burn -->
+      <div class="fin-metric-chip fin-metric-chip--amber">
+        <div class="flex-between text-xs fin-kpi-top">
+          <span class="fin-kpi-label">{{ 'finance.kpiActualAccrued' | t }}</span>
+          <span class="fin-kpi-badge fin-kpi-badge--amber">{{ 'finance.pctOfBase' | t: { pct: overallBurnPct() } }}</span>
+        </div>
+        <div class="bz-money fin-kpi-val" style="color: #fcd34d;">
+          {{ formatMoney(totalActualAndAccruedCost()) }}
+        </div>
+        <div class="fin-kpi-sub" style="color: #fde68a;">
+          {{ 'finance.spentLabel' | t }} <strong>{{ formatMoney(totalDirectExpensesSpent()) }}</strong> &middot; {{ 'finance.accruedLabel' | t }}
+          <strong>{{ formatMoney(totalSalaryPoolAccrued() + openPosCommitmentTotal()) }}</strong>
+        </div>
+      </div>
+
+      <!-- KPI 4: Projected Contractor Margin -->
+      <div
+        class="fin-metric-chip"
+        [class.fin-metric-chip--cyan]="projectedNetMargin() >= 0"
+        [class.fin-metric-chip--danger]="projectedNetMargin() < 0"
+      >
+        <div class="flex-between text-xs fin-kpi-top">
+          <span class="fin-kpi-label">{{ 'finance.kpiProjectedMargin' | t }}</span>
+          <span
+            class="fin-kpi-badge"
+            [class.fin-kpi-badge--cyan]="projectedNetMargin() >= 0"
+            [class.fin-kpi-badge--danger]="projectedNetMargin() < 0"
+          >
+            {{ projectedMarginPct() }}%
+          </span>
+        </div>
+        <div
+          class="bz-money fin-kpi-val"
+          [style.color]="projectedNetMargin() >= 0 ? '#7dd3fc' : '#fca5a5'"
+        >
+          {{ formatMoney(projectedNetMargin()) }}
+        </div>
+        <div class="fin-kpi-sub">
+          {{ 'finance.accruedPoolShifts' | t: { count: salaryPoolShifts().length } }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Payment Invariant Safeguard Banner -->
+  <div class="finance-safeguard-banner flex-between flex-wrap">
+    <div class="flex-row" style="gap: 10px; align-items: center;">
+      <div class="safeguard-icon-wrap">
+        <app-bz-icon name="shield" [size]="16" style="color: #0284c7;" />
+      </div>
+      <span class="text-xs safeguard-text">
+        <strong style="color: #0369a1;">{{ 'finance.paymentInvariantTitle' | t }}</strong> {{ 'finance.paymentInvariantBody' | t }}
+      </span>
+    </div>
+    <span class="safeguard-tag">{{ 'finance.pmVerifyAuthTag' | t }}</span>
+  </div>
+
+  <!-- 4-Section Finance Navigation Bar -->
+  <div class="fin-pipeline-nav">
+    <button
+      type="button"
+      class="fin-nav-pill"
+      [class.active]="activeSection() === 'stages'"
+      (click)="activeSection.set('stages')"
+    >
+      <app-bz-icon name="chart" [size]="14" />
+      <span>{{ 'finance.navStages' | t }}</span>
+      <span class="fin-nav-count">{{ stageSummaries().length }}</span>
+    </button>
+
+    <button
+      type="button"
+      class="fin-nav-pill"
+      [class.active]="activeSection() === 'claims'"
+      (click)="activeSection.set('claims')"
+    >
+      <app-bz-icon name="clipboard" [size]="14" />
+      <span>{{ 'finance.navClaims' | t }}</span>
+      @if (inTransitVerificationCount() > 0) {
+        <span class="fin-nav-count alert">{{ 'finance.toVerifyBadge' | t: { count: inTransitVerificationCount() } }}</span>
+      } @else {
+        <span class="fin-nav-count">{{ claims().length }}</span>
+      }
+    </button>
+
+    <button
+      type="button"
+      class="fin-nav-pill"
+      [class.active]="activeSection() === 'history'"
+      (click)="activeSection.set('history')"
+    >
+      <app-bz-icon name="shield" [size]="14" />
+      <span>{{ 'finance.navHistory' | t }}</span>
+      <span class="fin-nav-count">{{ enrichedPayments().length }}</span>
+    </button>
+
+    <button
+      type="button"
+      class="fin-nav-pill"
+      [class.active]="activeSection() === 'expenses'"
+      (click)="activeSection.set('expenses')"
+    >
+      <app-bz-icon name="truck" [size]="14" />
+      <span>{{ 'finance.navExpenses' | t }}</span>
+      <span class="fin-nav-count">{{ expenses().length }}</span>
+    </button>
+  </div>
+
+  <!-- Feedback Banners -->
+  @if (actionSuccess()) {
+    <div class="bz-banner bz-banner--success flex-between">
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon name="check" [size]="16" />
+        <span>{{ actionSuccess() }}</span>
+      </div>
+      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionSuccess.set(null)">{{ 'finance.dismiss' | t }}</button>
+    </div>
+  }
+
+  @if (actionError()) {
+    <div class="bz-banner bz-banner--danger flex-between">
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon name="alert" [size]="16" />
+        <span>{{ actionError() }}</span>
+      </div>
+      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionError.set(null)">{{ 'finance.dismiss' | t }}</button>
+    </div>
+  }
+
+  <!-- TAB 1: STAGE BUDGET & COST CONTROL -->
+  @if (activeSection() === 'stages') {
+    <div class="bz-card section-card">
+      <div class="flex-between flex-wrap section-header-bar">
+        <div>
+          <h3 class="bz-card-title">{{ 'finance.stagesHeading' | t }}</h3>
+          <p class="bz-card-subtitle">
+            {{ 'finance.stagesSub' | t }}
+          </p>
+        </div>
+        <div class="flex-row flex-wrap" style="gap: 6px;">
+          <span class="fin-pill-badge badge-healthy">{{ 'finance.legendHealthy' | t }}</span>
+          <span class="fin-pill-badge badge-warning">{{ 'finance.legendWarning' | t }}</span>
+          <span class="fin-pill-badge badge-overrun">{{ 'finance.legendOverrun' | t }}</span>
+        </div>
+      </div>
+
+      <div class="stage-cards-stack">
+        @for (st of stageSummaries(); track st.milestoneId) {
+          <div
+            class="fin-stage-card"
+            [class.fin-stage-card--healthy]="st.healthTone === 'healthy'"
+            [class.fin-stage-card--warning]="st.healthTone === 'warning'"
+            [class.fin-stage-card--overrun]="st.healthTone === 'overrun'"
+          >
+            <div class="flex-between flex-wrap" style="gap: 12px; align-items: flex-start;">
+              <div>
+                <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
+                  <strong class="stage-title">{{ st.milestoneTitle }}</strong>
+                  <app-status-badge [status]="st.status" />
+                  <span class="fin-pill-badge badge-neutral">
+                    {{ 'finance.stageWeightWork' | t: { weight: st.weightPct, pct: st.percentComplete } }}
+                  </span>
+                </div>
+                <div class="text-xs text-muted mt-1">
+                  {{ 'finance.agreedStageCap' | t }} <strong style="color: var(--bz-navy, #0f172a);">{{ formatMoney(st.agreedPriceLkr) }}</strong>
+                  &middot; {{ 'finance.ownerVerifiedPaid' | t }} <strong style="color: #059669;">{{ formatMoney(st.ownerVerifiedReceivedLkr) }}</strong>
+                  @if (st.ownerClaimedInFlightLkr > 0) {
+                    &middot; {{ 'finance.activeClaims' | t }} <strong style="color: #0284c7;">{{ formatMoney(st.ownerClaimedInFlightLkr) }}</strong>
+                  }
+                </div>
+              </div>
+
+              <div class="stage-right-stats">
+                <div class="text-xs text-muted">{{ 'finance.remainingStageMargin' | t }}</div>
+                <div
+                  class="bz-money font-bold stage-margin-val"
+                  [style.color]="st.remainingBudgetLkr >= 0 ? '#059669' : '#dc2626'"
+                >
+                  {{ formatMoney(st.remainingBudgetLkr) }}
+                </div>
+                <div
+                  class="text-xs font-bold"
+                  [style.color]="st.healthTone === 'overrun' ? '#dc2626' : st.healthTone === 'warning' ? '#d97706' : '#059669'"
+                >
+                  {{ 'finance.pctBudgetBurned' | t: { pct: st.burnPct } }}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-2">
+              <div class="fin-progress-track">
+                <div
+                  class="fin-progress-fill"
+                  [class.fin-fill-healthy]="st.healthTone === 'healthy'"
+                  [class.fin-fill-warning]="st.healthTone === 'warning'"
+                  [class.fin-fill-overrun]="st.healthTone === 'overrun'"
+                  [style.width.%]="Math.min(100, st.burnPct)"
+                ></div>
+              </div>
+            </div>
+
+            <div class="fin-cost-grid mt-3">
+              <div class="fin-cost-tile">
+                <div class="text-xs text-muted">{{ 'finance.tileMaterials' | t }}</div>
+                <div class="bz-money font-bold mt-1 tile-val" style="color: var(--bz-navy, #0f172a);">{{ formatMoney(st.materialsTotalLkr) }}</div>
+                <div class="text-xs text-muted sub-note">{{ 'finance.paidPrefix' | t }} {{ formatMoney(st.materialsDisbursedLkr) }}</div>
+              </div>
+
+              <div class="fin-cost-tile">
+                <div class="text-xs text-muted">{{ 'finance.tileSalaries' | t }}</div>
+                <div class="bz-money font-bold mt-1 tile-val" style="color: #c2410c;">{{ formatMoney(st.salariesTotalLkr) }}</div>
+                <div class="text-xs text-muted sub-note">{{ 'finance.accruedPrefix' | t }} {{ formatMoney(st.salariesAccruedLkr) }}</div>
+              </div>
+
+              <div class="fin-cost-tile">
+                <div class="text-xs text-muted">{{ 'finance.tileMachinery' | t }}</div>
+                <div class="bz-money font-bold mt-1 tile-val" style="color: #0369a1;">{{ formatMoney(st.machineryLkr) }}</div>
+                <div class="text-xs text-muted sub-note">{{ 'finance.externalEquipSub' | t }}</div>
+              </div>
+
+              <div class="fin-cost-tile">
+                <div class="text-xs text-muted">{{ 'finance.tileOverheads' | t }}</div>
+                <div class="bz-money font-bold mt-1 tile-val" style="color: #475569;">{{ formatMoney(st.overheadLkr) }}</div>
+                <div class="text-xs text-muted sub-note">{{ 'finance.totalBurnPrefix' | t }} {{ formatMoney(st.totalCostLkr) }}</div>
+              </div>
+            </div>
+
+            @if (extraCostsByMilestone()[st.milestoneId]; as msExtra) {
+              <div class="fin-stage-extra-bar mt-2">
+                <span class="text-xs" style="color: #7c2d12;">
+                  <strong>Extra Costs (Tracked Separately from Base Plan):</strong>
+                  Variations +{{ formatMoney(msExtra.variationLkr) }} &middot; Unexpected +{{ formatMoney(msExtra.unforeseenLkr) }}
+                </span>
+                <strong class="bz-money text-xs" style="color: #c2410c;">+ {{ formatMoney(msExtra.totalLkr) }}</strong>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB 2: PENDING CLAIMS & ACCRUED SALARY POOL -->
+  @if (activeSection() === 'claims') {
+    <!-- SECTION A: ACCRUED WORKFORCE SALARY POOL -->
+    <div class="fin-pool-banner">
+      <div class="flex-between flex-wrap pool-header-row">
+        <div>
+          <div class="flex-row" style="gap: 8px; align-items: center;">
+            <div class="pool-icon-wrap">
+              <app-bz-icon name="users" [size]="16" style="color: #c2410c;" />
+            </div>
+            <h3 class="bz-card-title" style="margin: 0; color: #9a3412;">
+              {{ 'finance.salaryPoolHeading' | t: { count: salaryPoolShifts().length } }}
+            </h3>
+          </div>
+          <p class="text-xs mt-1" style="color: #7c2d12; margin-bottom: 0;">
+            {{ 'finance.salaryPoolSubPrefix' | t }} <strong>{{ 'finance.salaryPoolSubStrong' | t }}</strong> {{ 'finance.salaryPoolSubSuffix' | t }}
+          </p>
+        </div>
+        <div style="text-align: right;">
+          <div class="text-xs" style="color: #9a3412;">{{ 'finance.totalPendingPoolWages' | t }}</div>
+          <div class="bz-money font-bold" style="font-size: 19px; color: #c2410c;">
+            {{ formatMoney(totalSalaryPoolAccrued()) }}
+          </div>
+        </div>
+      </div>
+
+      @if (poolError()) {
+        <div class="bz-banner bz-banner--danger mb-3">{{ poolError() }}</div>
+      }
+
+      @if (milestoneSalaryGroups().length > 0) {
+        <div class="pool-action-bar">
+          <div class="flex-between flex-wrap" style="gap: 10px;">
+            <div class="flex-row flex-wrap" style="gap: 10px; align-items: center;">
+              <select
+                class="form-select"
+                style="width: auto; min-width: 150px; height: 34px; font-size: 12.5px; padding: 0 34px 0 12px;"
+                [ngModel]="payrollPaymentMode()"
+                (ngModelChange)="payrollPaymentMode.set($event)"
+                [attr.aria-label]="'finance.payrollPayModeLbl' | t"
+              >
+                <option value="Cash">Cash</option>
+                <option value="BankTransfer">Bank Transfer</option>
+                <option value="Cheque">Cheque</option>
+              </select>
+              <div class="text-xs" style="color: #334155;">
+                Verified Ready: <strong class="bz-money" style="color: #059669; font-size: 13px;">{{ formatMoney(verifiedTotalAccruedLkr()) }}</strong>
+                @if (unverifiedPoolCount() > 0) {
+                  &middot; <span style="color: #b45309;">{{ unverifiedPoolCount() }} shift(s) awaiting muster verification</span>
+                }
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              [disabled]="verifiedPoolShifts().length === 0 || payrollSettling()"
+              (click)="selectAllShifts(); settleSelectedCrewPayroll()"
+            >
+              <app-bz-icon name="wallet" [size]="13" />
+              Settle All Verified ({{ formatMoney(verifiedTotalAccruedLkr()) }})
+            </button>
+          </div>
+        </div>
+
+        <div class="fin-ms-salary-grid">
+          @for (grp of milestoneSalaryGroups(); track grp.milestoneId) {
+            <div class="fin-ms-salary-card">
+              <div class="flex-between flex-wrap" style="gap: 8px; align-items: flex-start;">
+                <div>
+                  <div class="flex-row flex-wrap" style="gap: 6px; align-items: center;">
+                    <strong class="text-navy" style="font-size: 14px;">{{ grp.milestoneTitle }}</strong>
+                    <app-status-badge [status]="grp.status" />
+                  </div>
+                  <div class="flex-row flex-wrap mt-1" style="gap: 6px;">
+                    @if (grp.verifiedShiftIds.length > 0) {
+                      <span class="fin-pill-badge badge-success">{{ grp.verifiedShiftIds.length }} verified shifts ready</span>
+                    }
+                    @if (grp.pendingShiftsCount > 0) {
+                      <span class="fin-pill-badge badge-warning">{{ grp.pendingShiftsCount }} muster pending</span>
+                    }
+                    @if (grp.totalShiftsCount === 0) {
+                      <span class="fin-pill-badge badge-neutral">All shifts settled</span>
+                    }
+                  </div>
+                </div>
+
+                <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-primary bz-btn-sm"
+                    [disabled]="(grp.totalAccruedLkr <= 0 && grp.settledSalaryLkr <= 0)"
+                    (click)="claimMilestoneSalaryToOwner(grp)"
+                  >
+                    <app-bz-icon name="send" [size]="13" />
+                    Send Salary Claim to Owner ({{ formatMoney(grp.totalAccruedLkr > 0 ? grp.totalAccruedLkr : grp.settledSalaryLkr) }})
+                  </button>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-secondary bz-btn-sm"
+                    [disabled]="grp.verifiedShiftIds.length === 0 || payrollSettling()"
+                    (click)="settleMilestonePayroll(grp)"
+                    title="Logs internal contractor crew wage expense (does not bill Owner)"
+                  >
+                    <app-bz-icon name="check" [size]="13" />
+                    Log Internal Payroll ({{ formatMoney(grp.verifiedAccruedLkr) }})
+                  </button>
+                </div>
+              </div>
+
+              <div class="fin-ms-salary-stats mt-2">
+                <div class="fin-ms-stat">
+                  <span class="text-xs text-muted">Calculated Accrued (Unsettled)</span>
+                  <strong class="bz-money" style="color: #c2410c;">{{ formatMoney(grp.totalAccruedLkr) }}</strong>
+                </div>
+                <div class="fin-ms-stat">
+                  <span class="text-xs text-muted">Ready to Settle (Verified)</span>
+                  <strong class="bz-money" style="color: #059669;">{{ formatMoney(grp.verifiedAccruedLkr) }}</strong>
+                </div>
+                <div class="fin-ms-stat">
+                  <span class="text-xs text-muted">Settled Stage Salary (Paid)</span>
+                  <strong class="bz-money" style="color: #0f172a;">{{ formatMoney(grp.settledSalaryLkr) }}</strong>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="text-xs text-center p-3 pool-empty-box">
+          {{ 'finance.emptySalaryPool' | t }}
+        </div>
+      }
+    </div>
+
+    <!-- SECTION B: CLAIMS PIPELINE & PM BANK VERIFICATION -->
+    <div class="bz-card section-card">
+      <div class="flex-between flex-wrap section-header-bar">
+        <div>
+          <h3 class="bz-card-title">{{ 'finance.claimsPipelineTitle' | t }}</h3>
+          <p class="bz-card-subtitle">
+            {{ 'finance.claimsPipelineSub' | t }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          (click)="toggleCustomClaimForm()"
+        >
+          <app-bz-icon [name]="showCustomClaimForm() ? 'x' : 'plus'" [size]="13" />
+          {{ showCustomClaimForm() ? ('finance.hideComposerBtn' | t) : ('finance.issueNewClaimBtn' | t) }}
+        </button>
+      </div>
+
+      <!-- Claim Composer Form -->
+      @if (showCustomClaimForm()) {
+        <div class="composer-card">
+          <div class="composer-title">
+            {{ 'finance.composerHeading' | t }}
+          </div>
+
+          @if (claimError()) {
+            <div class="bz-banner bz-banner--danger mb-3">{{ claimError() }}</div>
+          }
+
+          <div class="bz-grid bz-grid-3 mb-2" style="gap: 10px;">
+            <div class="bz-field" style="margin: 0;">
+              <label class="bz-label text-xs">{{ 'finance.targetStageLbl' | t }} <span class="req text-danger">*</span></label>
+              <select class="bz-select" [ngModel]="claimMsId()" (ngModelChange)="claimMsId.set($event)">
+                @for (ms of milestones(); track ms.id) {
+                  <option [value]="ms.id">{{ ms.title }} ({{ ms.percentComplete }}%)</option>
+                }
+              </select>
+            </div>
+
+            <div class="bz-field" style="margin: 0;">
+              <label class="bz-label text-xs">{{ 'finance.claimCatLbl' | t }}</label>
+              <select class="bz-select" [ngModel]="claimCategory()" (ngModelChange)="claimCategory.set($event)">
+                <option value="MilestoneProgress">{{ 'finance.catMilestone' | t }}</option>
+                <option value="MaterialAdvance">{{ 'finance.catMaterialAdvance' | t }}</option>
+                <option value="LabourDraw">{{ 'finance.catLabourDraw' | t }}</option>
+                <option value="MachineryExtra">{{ 'finance.catMachineryExtra' | t }}</option>
+              </select>
+            </div>
+
+            <div class="bz-field" style="margin: 0;">
+              <label class="bz-label text-xs">{{ 'finance.claimTitleLbl' | t }} <span class="req text-danger">*</span></label>
+              <input
+                class="bz-input"
+                [ngModel]="claimTitle()"
+                (ngModelChange)="claimTitle.set($event)"
+                [placeholder]="'finance.claimTitlePlaceholder' | t"
+              />
+            </div>
+          </div>
+
+          <div class="bz-grid bz-grid-3 mb-2" style="gap: 10px;">
+            <div class="bz-field" style="margin: 0;">
+              <label class="bz-label text-xs">{{ 'finance.plannedBaseLbl' | t }}</label>
+              <input
+                type="number"
+                class="bz-input"
+                [ngModel]="plannedBaseCostLkr()"
+                (ngModelChange)="plannedBaseCostLkr.set($event)"
+              />
+            </div>
+
+            <div class="bz-field" style="margin: 0;">
+              <label class="bz-label text-xs">{{ 'finance.variationExtraLbl' | t }}</label>
+              <input
+                type="number"
+                class="bz-input"
+                [ngModel]="variationExtraCostLkr()"
+                (ngModelChange)="variationExtraCostLkr.set($event)"
+              />
+            </div>
+
+            <div class="bz-field" style="margin: 0;">
+              <label class="bz-label text-xs">{{ 'finance.unforeseenExtraLbl' | t }}</label>
+              <input
+                type="number"
+                class="bz-input"
+                [ngModel]="unforeseenExtraCostLkr()"
+                (ngModelChange)="unforeseenExtraCostLkr.set($event)"
+              />
+            </div>
+          </div>
+
+          @if (variationExtraCostLkr() > 0 || unforeseenExtraCostLkr() > 0) {
+            <div class="bz-field mb-2" style="margin: 0;">
+              <label class="bz-label text-xs">{{ 'finance.extraReasonLbl' | t }} <span class="req text-danger">*</span></label>
+              <input
+                class="bz-input"
+                [ngModel]="extraReason()"
+                (ngModelChange)="extraReason.set($event)"
+                [placeholder]="'finance.extraReasonPlaceholder' | t"
+              />
+            </div>
+          }
+
+          <div class="bz-field mb-3" style="margin: 0;">
+            <label class="bz-label text-xs">{{ 'finance.evidenceTitleLbl' | t }}</label>
+            <input
+              class="bz-input"
+              [ngModel]="supportingEvidenceTitle()"
+              (ngModelChange)="supportingEvidenceTitle.set($event)"
+              [placeholder]="'finance.evidenceTitlePlaceholder' | t"
+            />
+          </div>
+
+          <div class="flex-between flex-wrap" style="gap: 10px;">
+            <span class="text-xs font-bold" style="color: var(--bz-navy, #0f172a);">
+              {{ 'finance.totalClaimValue' | t }} {{ formatMoney(plannedBaseCostLkr() + variationExtraCostLkr() + unforeseenExtraCostLkr()) }}
+            </span>
+            <div class="flex-row" style="gap: 8px;">
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="submitNewClaim(true)">
+                {{ 'finance.saveDraftBtn' | t }}
+              </button>
+              <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="submitNewClaim(false)">
+                {{ 'finance.submitClaimBtn' | t }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Claim Filters Toolbar -->
+      <div class="flex-between flex-wrap claim-filters-bar">
+        <div class="flex-row flex-wrap" style="gap: 6px;">
+          <button
+            type="button"
+            class="fin-filter-btn"
+            [class.active]="claimFilter() === 'ALL'"
+            (click)="claimFilter.set('ALL')"
+          >
+            {{ 'finance.filterAll' | t: { count: claims().length } }}
+          </button>
+          <button
+            type="button"
+            class="fin-filter-btn"
+            [class.active]="claimFilter() === 'AwaitingVerification'"
+            (click)="claimFilter.set('AwaitingVerification')"
+          >
+            {{ 'finance.filterAwaitingVerif' | t: { count: inTransitVerificationCount() } }}
+          </button>
+          <button
+            type="button"
+            class="fin-filter-btn"
+            [class.active]="claimFilter() === 'PartiallyPaid'"
+            (click)="claimFilter.set('PartiallyPaid')"
+          >
+            {{ 'finance.filterPartiallyPaid' | t }}
+          </button>
+          <button
+            type="button"
+            class="fin-filter-btn"
+            [class.active]="claimFilter() === 'Disputed'"
+            (click)="claimFilter.set('Disputed')"
+          >
+            {{ 'finance.filterDisputed' | t }}
+          </button>
+          <button
+            type="button"
+            class="fin-filter-btn"
+            [class.active]="claimFilter() === 'PaidAcknowledged'"
+            (click)="claimFilter.set('PaidAcknowledged')"
+          >
+            {{ 'finance.filterCleared' | t }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Claims List -->
+      <div class="claims-list-stack">
+        @for (c of filteredClaims(); track c.id) {
+          <div class="claim-card">
+            <div class="flex-between flex-wrap" style="gap: 10px; align-items: flex-start;">
+              <div>
+                <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
+                  <span class="claim-num-badge">{{ c.claimNumber }}</span>
+                  <span class="fin-pill-badge badge-blue">
+                    {{ c.claimCategory }}
+                  </span>
+                  <strong class="claim-title">{{ c.title }}</strong>
+                </div>
+                <div class="text-xs text-muted mt-1">
+                  {{ 'finance.stageLbl' | t }} <strong>{{ c.milestoneTitle }}</strong> &middot; {{ 'finance.evidenceLbl' | t }} {{ c.supportingEvidenceTitle }}
+                </div>
+              </div>
+
+              <div class="flex-row" style="gap: 10px; align-items: center;">
+                <div class="bz-money font-bold claim-amount">
+                  {{ formatMoney(c.claimAmountLkr) }}
+                </div>
+                <app-status-badge [status]="c.status" />
+              </div>
+            </div>
+
+            <div class="text-xs text-muted mt-2">
+              {{ 'finance.baseCostPrefix' | t }} {{ formatMoney(c.plannedBaseCostLkr) }}
+              @if (c.variationExtraCostLkr > 0) {
+                &middot; {{ 'finance.variationPlus' | t }} <span class="text-purple-700 font-bold">+{{ formatMoney(c.variationExtraCostLkr) }}</span>
+              }
+              @if (c.unforeseenExtraCostLkr > 0) {
+                &middot; {{ 'finance.unforeseenPlus' | t }} <span class="text-amber-700 font-bold">+{{ formatMoney(c.unforeseenExtraCostLkr) }}</span>
+              }
+              &middot; {{ 'finance.submittedDatePrefix' | t: { date: formatDt(c.submittedAt) } }}
+            </div>
+
+            @if (c.extraCostReason) {
+              <div class="text-xs mt-1" style="color: #475569;">
+                <strong>{{ 'finance.reasonLbl' | t }}</strong> {{ c.extraCostReason }}
+              </div>
+            }
+
+            <div class="flex-between flex-wrap text-xs mt-2 pt-2 balance-strip">
+              <div>
+                {{ 'finance.verifiedReceivedLbl' | t }} <strong class="text-success font-bold">{{ formatMoney(c.verifiedAmountLkr) }}</strong>
+                &middot; {{ 'finance.remainingDueLbl' | t }} <strong class="text-navy font-bold">{{ formatMoney(c.outstandingBalanceLkr) }}</strong>
+              </div>
+            </div>
+
+            @for (rem of c.remittances; track rem.id) {
+              <div
+                class="remittance-strip mt-2"
+                [class.remittance-strip--verified]="rem.contractorAcknowledged && !rem.isDiscrepancy"
+                [class.remittance-strip--pending]="!rem.contractorAcknowledged && !rem.isDiscrepancy"
+                [class.remittance-strip--discrepancy]="rem.isDiscrepancy"
+              >
+                <div class="flex-between flex-wrap mb-2" style="gap: 8px;">
+                  <div class="flex-row flex-wrap" style="gap: 6px; align-items: center;">
+                    <app-bz-icon [name]="rem.contractorAcknowledged ? 'check' : 'clock'" [size]="14" />
+                    <strong style="font-size: 12.5px;">
+                      @if (rem.contractorAcknowledged) {
+                        {{ 'finance.pmVerifiedReceipt' | t: { num: rem.officialReceiptNumber ?? '' } }}
+                      } @else {
+                        {{ 'finance.ownerRecordedPayment' | t }}
+                      }
+                    </strong>
+                  </div>
+                  <span class="text-xs font-bold" style="color: inherit; opacity: 0.9;">
+                    {{ rem.bankName }} &middot; Ref: {{ rem.referenceNumber }} &middot; {{ rem.dateSent }}
+                  </span>
+                </div>
+
+                <div class="flex-between flex-wrap" style="gap: 8px; align-items: center;">
+                  <div class="text-xs">
+                    {{ 'finance.ownerSentLbl' | t }} <strong class="bz-money font-bold">{{ formatMoney(rem.amountSentLkr) }}</strong>
+                    @if (rem.contractorAcknowledged && rem.amountAcknowledgedLkr) {
+                      &middot; {{ 'finance.verifiedCreditLbl' | t }} <strong class="text-success font-bold">{{ formatMoney(rem.amountAcknowledgedLkr) }}</strong>
+                    }
+                  </div>
+
+                  <div class="flex-row flex-wrap" style="gap: 6px;">
+                    @if (rem.slipFileName || rem.slipUrl || rem.slipFileAssetId) {
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-secondary bz-btn-sm"
+                        (click)="previewSlip(i18n.t('finance.proofModalTitle', { ref: rem.referenceNumber }), rem.receiptFileName || rem.slipFileName, rem.slipUrl, rem.slipFileAssetId, rem.receiptMimeType)"
+                      >
+                        <app-bz-icon name="eye" [size]="13" /> {{ 'finance.viewBankSlipBtn' | t }}
+                      </button>
+                    }
+
+                    @if (!rem.contractorAcknowledged && isPm()) {
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-primary bz-btn-sm"
+                        (click)="openVerifyModal(c, rem)"
+                      >
+                        <app-bz-icon name="check" [size]="13" /> {{ 'finance.verifyBankCreditBtn' | t }}
+                      </button>
+
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-danger-outline bz-btn-sm"
+                        (click)="openDisputeModal(c, rem)"
+                      >
+                        {{ 'finance.flagDiscrepancyBtn' | t }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                @if (rem.isDiscrepancy && rem.disputeNotes) {
+                  <div class="discrepancy-note mt-2 text-xs">
+                    <strong>{{ 'finance.paymentExceptionLbl' | t }}</strong> {{ rem.disputeNotes }}
+                  </div>
+                }
+              </div>
+            }
+
+            @if (c.status === 'Submitted' && c.remittances.length === 0) {
+              <div class="text-xs text-muted mt-2">
+                {{ 'finance.awaitingTransferHint' | t }}
+              </div>
+            }
+          </div>
+        } @empty {
+          <div class="text-xs text-muted text-center p-4">
+            {{ 'finance.emptyClaims' | t }}
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB 3: OWNER PAYMENT HISTORY LEDGER -->
+  @if (activeSection() === 'history') {
+    <div class="bz-card section-card">
+      <div class="flex-between flex-wrap mb-3" style="gap: 12px;">
+        <div>
+          <h3 class="bz-card-title">{{ 'finance.historySummaryTitle' | t }}</h3>
+          <p class="bz-card-subtitle">
+            {{ 'finance.historySummarySub' | t }}
+          </p>
+        </div>
+        <div style="text-align: right;">
+          <div class="text-xs text-muted">{{ 'finance.collectionProgressLbl' | t }}</div>
+          <div class="bz-money font-bold" style="font-size: 16px; color: #059669;">
+            {{ 'finance.pctVerifiedMeta' | t: { pct: collectionProgressPct(), received: formatMoney(totalVerifiedReceived()), total: formatMoney(revisedContractValue()) } }}
+          </div>
+        </div>
+      </div>
+      <div class="fin-progress-track mb-2">
+        <div
+          class="fin-progress-fill fin-fill-healthy"
+          [style.width.%]="Math.min(100, collectionProgressPct())"
+        ></div>
+      </div>
+    </div>
+
+    <div class="bz-card section-card">
+      <div class="flex-between mb-3" style="gap: 10px;">
+        <h3 class="bz-card-title">{{ 'finance.ledgerTitle' | t: { count: enrichedPayments().length } }}</h3>
+        @if (inTransitVerificationCount() > 0) {
+          <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="activeSection.set('claims')">
+            {{ 'finance.verifyPendingTransfersBtn' | t: { count: inTransitVerificationCount() } }}
+          </button>
+        }
+      </div>
+
+      <div class="bz-table-wrap">
+        <table class="bz-table" style="min-width: 760px;">
+          <thead>
+            <tr>
+              <th>{{ 'finance.colDate' | t }}</th>
+              <th>{{ 'finance.colPurpose' | t }}</th>
+              <th>{{ 'finance.colTypeStage' | t }}</th>
+              <th>{{ 'finance.colBankRef' | t }}</th>
+              <th>{{ 'finance.colOwnerSent' | t }}</th>
+              <th>{{ 'finance.colPmVerified' | t }}</th>
+              <th>{{ 'finance.colStatus' | t }}</th>
+              <th>{{ 'finance.colAction' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of enrichedPayments(); track row.payment.id) {
+              <tr>
+                <td class="text-xs">{{ formatDt(row.payment.dateSent) }}</td>
+                <td>
+                  <strong style="font-size: 13px; color: var(--bz-navy, #0f172a);">{{ row.purposeTitle }}</strong>
+                  @if (row.payment.officialReceiptNumber) {
+                    <div class="text-xs font-bold" style="color: #059669;">{{ 'finance.receiptPrefix' | t }} {{ row.payment.officialReceiptNumber }}</div>
+                  }
+                  @if (row.payment.disputeNotes) {
+                    <div class="text-xs text-danger">{{ 'finance.disputeNotePrefix' | t }} {{ row.payment.disputeNotes }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="fin-pill-badge badge-neutral">{{ row.categoryLabel }}</span>
+                  <div class="text-xs text-muted mt-1">{{ row.stageTitle }}</div>
+                </td>
+                <td class="text-xs">
+                  <strong>{{ row.payment.bankName }}</strong>
+                  <div class="text-muted">Ref: {{ row.payment.referenceNumber }}</div>
+                </td>
+                <td class="bz-money font-bold" style="color: var(--bz-navy, #0f172a);">
+                  {{ formatMoney(row.payment.amountSentLkr) }}
+                </td>
+                <td class="bz-money font-bold" style="color: #059669;">
+                  @if (row.payment.contractorAcknowledged) {
+                    {{ formatMoney(row.payment.amountAcknowledgedLkr ?? row.payment.amountSentLkr) }}
+                  } @else {
+                    <span class="text-xs text-muted">{{ 'finance.pendingCheck' | t }}</span>
+                  }
+                </td>
+                <td>
+                  @if (row.payment.contractorAcknowledged && !row.payment.isDiscrepancy) {
+                    <span class="fin-pill-badge badge-healthy">{{ 'finance.statusVerifiedCleared' | t }}</span>
+                  } @else if (row.payment.isDiscrepancy) {
+                    <span class="fin-pill-badge badge-overrun">{{ 'finance.statusDiscrepancy' | t }}</span>
+                  } @else {
+                    <span class="fin-pill-badge badge-warning">{{ 'finance.statusAwaitingVerif' | t }}</span>
+                  }
+                </td>
+                <td>
+                  @if (row.payment.slipFileName || row.payment.slipUrl || row.payment.slipFileAssetId) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-secondary bz-btn-sm"
+                      (click)="previewSlip(i18n.t('finance.receiptProofModalTitle', { ref: row.payment.referenceNumber }), row.payment.receiptFileName || row.payment.slipFileName, row.payment.slipUrl, row.payment.slipFileAssetId, row.payment.receiptMimeType)"
+                    >
+                      {{ 'finance.viewBtn' | t }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="text-xs text-muted text-center p-4">
+                  {{ 'finance.emptyPayments' | t }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 4: MACHINERY RENTALS & DIRECT SITE EXPENSES -->
+  @if (activeSection() === 'expenses') {
+    <div class="fin-machinery-box">
+      <div class="flex-between flex-wrap mb-3 machinery-header-row">
+        <div>
+          <div class="flex-row" style="gap: 8px; align-items: center;">
+            <div class="machinery-icon-wrap">
+              <app-bz-icon name="hardhat" [size]="16" style="color: #15803d;" />
+            </div>
+            <h3 class="bz-card-title" style="margin: 0; color: #14532d;">
+              {{ 'finance.machineryTitle' | t }}
+            </h3>
+          </div>
+          <p class="text-xs mt-1" style="color: #166534; margin-bottom: 0;">
+            {{ 'finance.machinerySub' | t }}
+          </p>
+        </div>
+      </div>
+
+      <div class="bz-grid bz-grid-4 mb-2" style="gap: 10px;">
+        <div class="bz-field" style="margin: 0;">
+          <label class="bz-label text-xs">{{ 'finance.machineryNameLbl' | t }} <span class="req text-danger">*</span></label>
+          <input
+            class="bz-input"
+            [ngModel]="rentalDesc()"
+            (ngModelChange)="rentalDesc.set($event)"
+            [placeholder]="'finance.machineryPlaceholder' | t"
+          />
+        </div>
+        <div class="bz-field" style="margin: 0;">
+          <label class="bz-label text-xs">{{ 'finance.rentalVendorLbl' | t }} <span class="req text-danger">*</span></label>
+          <input
+            class="bz-input"
+            [ngModel]="rentalVendor()"
+            (ngModelChange)="rentalVendor.set($event)"
+            [placeholder]="'finance.rentalVendorPlaceholder' | t"
+          />
+        </div>
+        <div class="bz-field" style="margin: 0;">
+          <label class="bz-label text-xs">{{ 'finance.targetStageSimpleLbl' | t }}</label>
+          <select class="bz-select" [ngModel]="rentalStageId()" (ngModelChange)="rentalStageId.set($event)">
+            @for (ms of milestones(); track ms.id) {
+              <option [value]="ms.id">{{ ms.title }}</option>
+            }
+          </select>
+        </div>
+        <div class="bz-field" style="margin: 0;">
+          <label class="bz-label text-xs">{{ 'finance.dailyRateLbl' | t }}</label>
+          <input
+            type="number"
+            class="bz-input"
+            [ngModel]="rentalDailyRateLkr()"
+            (ngModelChange)="rentalDailyRateLkr.set($event)"
+          />
+        </div>
+      </div>
+
+      <div class="flex-row" style="justify-content: flex-end; gap: 8px;">
+        <button type="button" class="bz-btn bz-btn-navy bz-btn-sm" (click)="logMachineryRental()">
+          {{ 'finance.logRentalBtn' | t }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Direct Expenses Table -->
+    <div class="bz-card section-card">
+      <div class="flex-between flex-wrap mb-3" style="gap: 10px;">
+        <h3 class="bz-card-title">{{ 'finance.directExpensesTitle' | t: { count: filteredExpenses().length } }}</h3>
+        <div class="flex-row flex-wrap" style="gap: 6px;">
+          <button
+            type="button"
+            class="fin-filter-btn"
+            [class.active]="expenseFilter() === 'ALL'"
+            (click)="expenseFilter.set('ALL')"
+          >
+            {{ 'finance.filterExpAll' | t }}
+          </button>
+          <button
+            type="button"
+            class="fin-filter-btn"
+            [class.active]="expenseFilter() === 'Materials'"
+            (click)="expenseFilter.set('Materials')"
+          >
+            {{ 'finance.filterExpMaterials' | t }}
+          </button>
+          <button
+            type="button"
+            class="fin-filter-btn"
+            [class.active]="expenseFilter() === 'Labor'"
+            (click)="expenseFilter.set('Labor')"
+          >
+            {{ 'finance.filterExpLabor' | t }}
+          </button>
+          <button
+            type="button"
+            class="fin-filter-btn"
+            [class.active]="expenseFilter() === 'Equipment'"
+            (click)="expenseFilter.set('Equipment')"
+          >
+            {{ 'finance.filterExpEquipment' | t }}
+          </button>
+        </div>
+      </div>
+
+      <div class="bz-table-wrap">
+        <table class="bz-table" style="min-width: 650px;">
+          <thead>
+            <tr>
+              <th>{{ 'finance.colDate' | t }}</th>
+              <th>{{ 'finance.colCategory' | t }}</th>
+              <th>{{ 'finance.colDescription' | t }}</th>
+              <th>{{ 'finance.colVendorRecipient' | t }}</th>
+              <th>{{ 'finance.colAmountLkr' | t }}</th>
+              <th>{{ 'finance.colReceiptRef' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (exp of filteredExpenses(); track exp.id) {
+              <tr>
+                <td class="text-xs">{{ exp.date }}</td>
+                <td>
+                  <span class="fin-pill-badge badge-neutral">{{ exp.category }}</span>
+                </td>
+                <td style="font-weight: 600; font-size: 13px; color: var(--bz-navy, #0f172a);">{{ exp.description }}</td>
+                <td class="text-xs">{{ exp.vendorOrRecipient }}</td>
+                <td class="bz-money font-bold">{{ formatMoney(exp.amountLkr) }}</td>
+                <td class="text-xs font-mono">{{ exp.receiptNumber || 'N/A' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <!-- PM Bank Credit Verification Confirmation Modal -->
+  @if (showVerifyModal() && targetRemittance(); as rem) {
+    <div class="bz-modal-backdrop" (click)="cancelVerify()">
+      <div class="bz-modal-dialog" (click)="$event.stopPropagation()">
+        <div class="bz-modal-header">
+          <h3 class="bz-modal-title">{{ 'finance.verifyModalTitle' | t }}</h3>
+          <button type="button" class="bz-modal-close" (click)="cancelVerify()">&times;</button>
+        </div>
+
+        <div class="bz-modal-body">
+          <p class="text-sm">
+            {{ 'finance.verifyModalLeadStart' | t }} <strong>"{{ targetClaim()?.title }}"</strong>.
+          </p>
+
+          <div class="modal-summary-box mb-3">
+            <div class="summary-line">
+              <span class="text-muted">{{ 'finance.sendingBankLbl' | t }}</span>
+              <strong>{{ rem.bankName }}</strong>
+            </div>
+            <div class="summary-line">
+              <span class="text-muted">{{ 'finance.transferRefLbl' | t }}</span>
+              <strong>{{ rem.referenceNumber }}</strong>
+            </div>
+            <div class="summary-line">
+              <span class="text-muted">{{ 'finance.ownerReportedSentLbl' | t }}</span>
+              <strong class="bz-money text-navy">{{ formatMoney(rem.amountSentLkr) }}</strong>
+            </div>
+            <div class="summary-line">
+              <span class="text-muted">{{ 'finance.claimOutstandingDueLbl' | t }}</span>
+              <strong class="bz-money text-orange">{{ formatMoney(targetClaim()?.outstandingBalanceLkr || 0) }}</strong>
+            </div>
+          </div>
+
+          <div class="bz-field mb-2">
+            <label class="bz-label text-xs">{{ 'finance.actualCreditedLbl' | t }} <span class="req text-danger">*</span></label>
+            <input
+              type="number"
+              class="bz-input"
+              [ngModel]="verifyAmountInput()"
+              (ngModelChange)="verifyAmountInput.set($event)"
+            />
+          </div>
+
+          <div class="bz-field mb-2">
+            <label class="bz-label text-xs">{{ 'finance.bankCreditRefLbl' | t }}</label>
+            <input
+              class="bz-input"
+              [ngModel]="verifyBankRefInput()"
+              (ngModelChange)="verifyBankRefInput.set($event)"
+              [placeholder]="'finance.bankCreditPlaceholder' | t"
+            />
+          </div>
+
+          <div class="bz-field mb-3">
+            <label class="bz-label text-xs">{{ 'finance.reconNoteLbl' | t }}</label>
+            <input
+              class="bz-input"
+              [ngModel]="verifyNoteInput()"
+              (ngModelChange)="verifyNoteInput.set($event)"
+              [placeholder]="'finance.reconNotePlaceholder' | t"
+            />
+          </div>
+
+          <div class="bz-banner bz-banner--info text-xs">
+            <strong>{{ 'finance.financialInvariantTitle' | t }}</strong> {{ 'finance.financialInvariantBody' | t }}
+          </div>
+        </div>
+
+        <div class="bz-modal-footer flex-row" style="justify-content: flex-end; gap: 8px;">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="cancelVerify()">{{ 'finance.cancel' | t }}</button>
+          <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="confirmBankCreditVerification()">
+            {{ 'finance.confirmVerifyBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Payment Discrepancy Modal -->
+  @if (showDisputeModal() && targetDisputeRemittance(); as rem) {
+    <div class="bz-modal-backdrop" (click)="cancelDispute()">
+      <div class="bz-modal-dialog" (click)="$event.stopPropagation()">
+        <div class="bz-modal-header">
+          <h3 class="bz-modal-title text-danger">{{ 'finance.disputeModalTitle' | t }}</h3>
+          <button type="button" class="bz-modal-close" (click)="cancelDispute()">&times;</button>
+        </div>
+
+        <div class="bz-modal-body">
+          <p class="text-sm">
+            {{ 'finance.disputeModalLead' | t: { ref: rem.referenceNumber, amount: formatMoney(rem.amountSentLkr) } }}
+          </p>
+
+          <div class="bz-field mb-3">
+            <label class="bz-label text-xs">{{ 'finance.disputeReasonLbl' | t }} <span class="req text-danger">*</span></label>
+            <textarea
+              class="bz-input"
+              rows="3"
+              [ngModel]="disputeNotesInput()"
+              (ngModelChange)="disputeNotesInput.set($event)"
+              [placeholder]="'finance.disputeReasonPlaceholder' | t"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="bz-modal-footer flex-row" style="justify-content: flex-end; gap: 8px;">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="cancelDispute()">{{ 'finance.cancel' | t }}</button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-danger bz-btn-sm"
+            [disabled]="!disputeNotesInput().trim()"
+            (click)="confirmDispute()"
+          >
+            {{ 'finance.flagDiscrepancyBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Document / Slip Preview Modal -->
+  @if (previewItem()) {
+    <app-document-preview-modal
+      [title]="previewItem()!.title"
+      [fileName]="previewItem()!.file"
+      [downloadUrl]="previewItem()!.url || ''"
+      [fileAssetId]="previewItem()!.fileAssetId || ''"
+      [mimeType]="previewItem()!.mimeType || ''"
+      (close)="closePreview()"
+    />
+  }
+</div>

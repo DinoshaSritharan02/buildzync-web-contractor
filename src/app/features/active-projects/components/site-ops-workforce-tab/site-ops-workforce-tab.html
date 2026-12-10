@@ -1,0 +1,1027 @@
+<div class="bz-siteops-tab">
+  <!-- Alerts & Feedback -->
+
+  @if (actionError()) {
+    <div class="bz-alert bz-alert-danger mb-3" role="alert">
+      <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <strong>{{ 'siteOps.attentionTitle' | t }}</strong> <span>{{ actionError() }}</span>
+      </div>
+      <button type="button" class="bz-alert-close" (click)="actionError.set(null)" [attr.aria-label]="'siteOps.dismissAria' | t">
+        <app-bz-icon name="x" [size]="14"></app-bz-icon>
+      </button>
+    </div>
+  }
+
+  @if (actionMessage()) {
+    <div class="bz-alert bz-alert-success mb-3" role="status">
+      <app-bz-icon name="check-circle" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <span>{{ actionMessage() }}</span>
+      </div>
+      <button type="button" class="bz-alert-close" (click)="actionMessage.set(null)" [attr.aria-label]="'siteOps.dismissAria' | t">
+        <app-bz-icon name="x" [size]="14"></app-bz-icon>
+      </button>
+    </div>
+  }
+
+  <!-- Header Controls: Title & Date Selector -->
+  <div class="bz-tab-header-row mb-3">
+    <div>
+      <div class="bz-badge-row mb-1">
+        <span class="bz-tag-pill bz-tag-pm" *ngIf="isPm()">{{ 'siteOps.pmGateBadge' | t }}</span>
+      </div>
+      <h2 class="bz-tab-title">{{ 'siteOps.pageTitle' | t }}</h2>
+      <p class="bz-tab-subtitle">
+        {{ 'siteOps.pageSub' | t }}
+      </p>
+    </div>
+
+    <div class="bz-date-picker-wrap">
+      <button
+        type="button"
+        class="bz-date-nav-btn"
+        (click)="changeDate(-1)"
+        [attr.aria-label]="'siteOps.prevDayAria' | t"
+        [title]="'siteOps.prevDayAria' | t"
+      >
+        <app-bz-icon name="chevron-left" [size]="14"></app-bz-icon>
+      </button>
+      <app-bz-icon name="calendar" [size]="14" style="color: #64748B;"></app-bz-icon>
+      <label class="bz-date-label" for="ops-date">{{ 'siteOps.siteDateLbl' | t }}</label>
+      <input
+        id="ops-date"
+        type="date"
+        class="bz-input bz-date-input"
+        [ngModel]="selectedDate()"
+        (ngModelChange)="selectedDate.set($event)"
+      />
+      <button
+        type="button"
+        class="bz-date-nav-btn"
+        (click)="changeDate(1)"
+        [attr.aria-label]="'siteOps.nextDayAria' | t"
+        [title]="'siteOps.nextDayAria' | t"
+      >
+        <app-bz-icon name="chevron-right" [size]="14"></app-bz-icon>
+      </button>
+      @if (!isSelectedToday()) {
+        <button type="button" class="bz-date-today-btn" (click)="setToday()">
+          {{ 'siteOps.todayBtn' | t }}
+        </button>
+      }
+      @if (formattedSelectedDate()) {
+        <span class="bz-date-formatted-pill">{{ formattedSelectedDate() }}</span>
+      }
+    </div>
+  </div>
+
+  <!-- 6 Operational KPI Cards (CON-SCR-019) -->
+  <div class="bz-kpi-grid mb-4" [class.is-pm]="isPm()">
+    <div class="bz-kpi-card kpi-crew">
+      <div class="bz-kpi-top flex-between mb-1">
+        <span class="bz-kpi-label">{{ 'siteOps.kpiRegisteredCrew' | t }}</span>
+        <span class="bz-kpi-icon-badge icon-slate"><app-bz-icon name="users" [size]="15"></app-bz-icon></span>
+      </div>
+      <div class="bz-kpi-val">{{ workers().length }}</div>
+      <div class="bz-kpi-foot">{{ 'siteOps.kpiTotalWorkersFoot' | t }}</div>
+    </div>
+
+    <div class="bz-kpi-card kpi-present">
+      <div class="bz-kpi-top flex-between mb-1">
+        <span class="bz-kpi-label">{{ 'siteOps.kpiPresent8h' | t }}</span>
+        <span class="bz-kpi-icon-badge icon-emerald"><app-bz-icon name="user-check" [size]="15"></app-bz-icon></span>
+      </div>
+      <div class="bz-kpi-val text-success">{{ presentWorkersCount() }} <small>/ {{ workers().length }}</small></div>
+      <div class="bz-kpi-foot">
+        @if (dayMuster(); as m) {
+          {{ 'siteOps.kpiMorningMuster' | t }}: {{ m.status === 'VerifiedLocked' ? ('siteOps.musterVerified' | t) : (m.status === 'PendingVerification' ? ('siteOps.musterPendingPm' | t) : i18n.statusLabel(m.status)) }}
+        } @else {
+          {{ 'siteOps.kpiMorningMuster' | t }}: {{ 'siteOps.musterNotSubmitted' | t }}
+        }
+      </div>
+    </div>
+
+    <div class="bz-kpi-card kpi-half">
+      <div class="bz-kpi-top flex-between mb-1">
+        <span class="bz-kpi-label">{{ 'siteOps.kpiHalfDay4h' | t }}</span>
+        <span class="bz-kpi-icon-badge icon-amber"><app-bz-icon name="clock" [size]="15"></app-bz-icon></span>
+      </div>
+      <div class="bz-kpi-val text-warning">{{ halfDayCount() }}</div>
+      <div class="bz-kpi-foot">{{ 'siteOps.kpiHeadcountFoot' | t }}</div>
+    </div>
+
+    <div class="bz-kpi-card kpi-absent">
+      <div class="bz-kpi-top flex-between mb-1">
+        <span class="bz-kpi-label">{{ 'siteOps.kpiAbsentLbl' | t }}</span>
+        <span class="bz-kpi-icon-badge icon-rose"><app-bz-icon name="user-x" [size]="15"></app-bz-icon></span>
+      </div>
+      <div class="bz-kpi-val" [class.text-danger]="absentCount() > 0">{{ absentCount() }}</div>
+      <div class="bz-kpi-foot">{{ 'siteOps.kpiAutoPurgeFoot' | t }}</div>
+    </div>
+
+    <div class="bz-kpi-card kpi-hours">
+      <div class="bz-kpi-top flex-between mb-1">
+        <span class="bz-kpi-label">{{ 'siteOps.kpiManHoursLbl' | t }}</span>
+        <span class="bz-kpi-icon-badge icon-sky"><app-bz-icon name="clipboard" [size]="15"></app-bz-icon></span>
+      </div>
+      <div class="bz-kpi-val">{{ totalManHours() }}h</div>
+      <div class="bz-kpi-foot">{{ 'siteOps.totalLogsRecorded' | t: { count: allReports().length } }}</div>
+    </div>
+
+    @if (isPm()) {
+      <div class="bz-kpi-card bz-kpi-commercial kpi-wages">
+        <div class="bz-kpi-top flex-between mb-1">
+          <span class="bz-kpi-label">{{ 'siteOps.kpiDayWages' | t }}</span>
+          <span class="bz-kpi-icon-badge icon-blue"><app-bz-icon name="wallet" [size]="15"></app-bz-icon></span>
+        </div>
+        <div class="bz-kpi-val text-primary">{{ formatMoney(estDayWagesLkr()) }}</div>
+        <div class="bz-kpi-foot">{{ 'siteOps.accruedPayrollFoot' | t }}</div>
+      </div>
+    }
+  </div>
+
+  <!-- Main 2-Column Responsive Workspace Grid (CON-SCR-019) -->
+  <div class="bz-main-split-grid">
+    <!-- LEFT COLUMN: Project Registered Workers Roster (PM Managed) -->
+    <section class="bz-card bz-workforce-col" aria-labelledby="muster-roll-heading">
+      <div class="bz-col-header mb-2">
+        <div class="bz-col-title-wrap">
+          <span class="bz-panel-icon bz-panel-icon--navy"><app-bz-icon name="users" [size]="16"></app-bz-icon></span>
+          <div>
+            <h3 id="muster-roll-heading" class="bz-col-title">{{ 'siteOps.rosterHeading' | t: { count: workers().length } }}</h3>
+            <p class="bz-col-sub">{{ 'siteOps.rosterSub' | t }}</p>
+          </div>
+        </div>
+        @if (isPm()) {
+          <div class="bz-col-actions">
+            <button
+              type="button"
+              class="bz-btn bz-btn-sm bz-btn-primary"
+              (click)="showAddWorkerDrawer.set(!showAddWorkerDrawer())"
+            >
+              <app-bz-icon [name]="showAddWorkerDrawer() ? 'x' : 'plus'" [size]="13"></app-bz-icon>
+              <span>{{ showAddWorkerDrawer() ? ('siteOps.cancel' | t) : ('siteOps.registerLabourBtn' | t) }}</span>
+            </button>
+          </div>
+        }
+      </div>
+
+      <!-- Collapsible Register Labourer Drawer (PM Managed Project Roster) -->
+      @if (showAddWorkerDrawer()) {
+        <div class="bz-register-box mb-2">
+          <h4 class="register-box-title">{{ 'siteOps.registerBoxTitle' | t }}</h4>
+          <div class="register-form-grid">
+            <div class="bz-field">
+              <label class="bz-label" for="labour-name">{{ 'siteOps.fullNameLbl' | t }}</label>
+              <input
+                id="labour-name"
+                type="text"
+                class="bz-input bz-input-sm"
+                [placeholder]="'siteOps.fullNamePlaceholder' | t"
+                [ngModel]="newWorkerName()"
+                (ngModelChange)="newWorkerName.set($event)"
+              />
+            </div>
+            <div class="bz-field">
+              <label class="bz-label" for="labour-trade">{{ 'siteOps.tradeSkillLbl' | t }}</label>
+              <select
+                id="labour-trade"
+                class="bz-select bz-select-sm"
+                [ngModel]="newWorkerTrade()"
+                (ngModelChange)="newWorkerTrade.set($event)"
+              >
+                <option value="Mason & Bricklayer">Mason &amp; Bricklayer</option>
+                <option value="Bar Bender & Steel Fixer">Bar Bender &amp; Steel Fixer</option>
+                <option value="Carpenter & Formwork">Carpenter &amp; Formwork</option>
+                <option value="Electrician & Conduit">Electrician &amp; Conduit</option>
+                <option value="Plumber & Pipe Fitter">Plumber &amp; Pipe Fitter</option>
+                <option value="General Helper">General Helper</option>
+              </select>
+            </div>
+            @if (isPm()) {
+              <div class="bz-field">
+                <label class="bz-label" for="labour-rate">{{ 'siteOps.dailyRateLbl' | t }}</label>
+                <input
+                  id="labour-rate"
+                  type="number"
+                  min="500"
+                  step="100"
+                  class="bz-input bz-input-sm"
+                  [ngModel]="newWorkerRate()"
+                  (ngModelChange)="newWorkerRate.set(+$event)"
+                />
+              </div>
+            }
+            <div class="bz-field">
+              <label class="bz-label" for="labour-phone">{{ 'siteOps.phoneOptLbl' | t }}</label>
+              <input
+                id="labour-phone"
+                type="text"
+                class="bz-input bz-input-sm"
+                [placeholder]="'siteOps.phoneOptPlaceholder' | t"
+                [ngModel]="newWorkerPhone()"
+                (ngModelChange)="newWorkerPhone.set($event)"
+              />
+            </div>
+          </div>
+          <div class="register-actions mt-2">
+            <button
+              type="button"
+              class="bz-btn bz-btn-sm bz-btn-primary"
+              [disabled]="!newWorkerName().trim()"
+              (click)="addLabourer()"
+            >
+              {{ 'siteOps.addToMusterBtn' | t }}
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (workers().length > 0) {
+        <div class="bz-roster-search mb-1">
+          <span class="bz-search-icon"><app-bz-icon name="search" [size]="14"></app-bz-icon></span>
+          <input
+            type="search"
+            class="bz-input bz-input-sm bz-search-input"
+            [placeholder]="'siteOps.rosterSearchPlaceholder' | t"
+            [ngModel]="rosterSearchQuery()"
+            (ngModelChange)="rosterSearchQuery.set($event)"
+          />
+        </div>
+      }
+
+      <!-- Project Roster Cards -->
+      @if (workers().length === 0) {
+        <app-state-feedback
+          state="empty"
+          emptyIcon="users"
+          [title]="'siteOps.rosterEmptyTitle' | t"
+          [message]="'siteOps.rosterEmptyMsg' | t"
+        />
+      } @else {
+        <div class="bz-workers-stack">
+          @for (w of filteredRosterWorkers(); track w.id) {
+            <div class="bz-worker-card" [class.is-present]="recordFor(w.id)?.status === 'Present'">
+              <div class="bz-worker-row">
+                <div class="worker-left">
+                  <div class="worker-avatar">{{ w.fullName.charAt(0) }}</div>
+                  <div class="worker-meta">
+                    <strong class="worker-name">{{ w.fullName }}</strong>
+                    <div class="worker-trade-line">
+                      <span class="trade-chip">{{ w.trade }}</span>
+                      @if (w.phone) {
+                        <span class="wage-rate">{{ w.phone }}</span>
+                      }
+                      @if (isPm()) {
+                        <span class="wage-rate">{{ 'siteOps.wageRateMeta' | t: { rate: (w.dailyRateLkr || 4800).toLocaleString() } }}</span>
+                      }
+                    </div>
+                    <div class="worker-trade-line mt-1">
+                      @if (recordFor(w.id); as rec) {
+                        <span
+                          class="bz-worker-status-chip"
+                          [class.is-present]="rec.status === 'Present'"
+                          [class.is-half]="rec.status === 'HalfDay'"
+                          [class.is-absent]="rec.status === 'Absent'"
+                        >
+                          {{
+                            rec.status === 'Present'
+                              ? ('siteOps.present8h' | t)
+                              : rec.status === 'HalfDay'
+                                ? ('siteOps.halfDay4h' | t)
+                                : ('siteOps.absent' | t)
+                          }}
+                        </span>
+                        @if (rec.taskTitle || rec.milestoneTitle) {
+                          <span class="trade-chip">{{ rec.taskTitle || rec.milestoneTitle }}</span>
+                        }
+                        @if (isPm() && workerEarnedWageLkr(w) > 0) {
+                          <span class="wage-earned">{{ 'siteOps.earnedTodayMeta' | t: { amount: workerEarnedWageLkr(w).toLocaleString() } }}</span>
+                        }
+                      } @else {
+                        <span class="bz-worker-status-chip is-unmarked">{{ 'siteOps.unassignedOnDate' | t: { date: selectedDate() } }}</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                @if (!recordFor(w.id) && !isDayLocked()) {
+                  <div class="worker-actions">
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-xs bz-btn-outline"
+                      (click)="markAttendance(w.id, 'Present')"
+                    >
+                      <app-bz-icon name="plus" [size]="12"></app-bz-icon>
+                      <span>{{ 'siteOps.assignToTaskBtn' | t }}</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- RIGHT COLUMN: Date-Scoped Task Workforce Attendance & Daily Reports -->
+    <div class="bz-siteops-right-stack">
+      <!-- PANEL 1: Task-Wise Crew Execution & Attendance for Selected Date -->
+      <section class="bz-card bz-reports-review-col" aria-labelledby="task-attendance-heading">
+        <div class="bz-col-header">
+          <div class="bz-col-title-wrap">
+            <span class="bz-panel-icon bz-panel-icon--emerald"><app-bz-icon name="clipboard" [size]="16"></app-bz-icon></span>
+            <div>
+              <div class="bz-badge-row mb-1">
+                <span class="bz-tag-pill">{{ 'siteOps.taskAttendancePill' | t }}</span>
+              </div>
+              <h3 id="task-attendance-heading" class="bz-col-title">{{ 'siteOps.taskAttendanceHeading' | t: { date: selectedDate() } }}</h3>
+              <p class="bz-col-sub">{{ 'siteOps.taskAttendanceSub' | t: { date: selectedDate() } }}</p>
+            </div>
+          </div>
+          <div class="bz-col-actions">
+            <button
+              type="button"
+              class="bz-btn bz-btn-sm bz-btn-secondary"
+              [disabled]="isDayLocked() || workers().length === 0"
+              (click)="markAllRemainingPresent()"
+              [title]="'siteOps.allPresentTitle' | t"
+            >
+              <app-bz-icon name="check" [size]="13"></app-bz-icon>
+              <span>{{ 'siteOps.allPresentBtn' | t }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Task & Stage Attribution Bar -->
+        <div class="bz-attribution-toolbar">
+          <div class="bz-task-filter-bar">
+            @if (projectMilestones().length > 0) {
+              <div class="bz-filter-field">
+                <label class="bz-filter-field-lbl" for="siteops-stage-select">Work Stage</label>
+                <select
+                  id="siteops-stage-select"
+                  class="bz-select bz-select-sm"
+                  [ngModel]="selectedStageId()"
+                  (ngModelChange)="selectedStageId.set($event)"
+                  aria-label="Attendance work stage"
+                >
+                  <option value="auto">{{ 'supAtt.stageAuto' | t }}</option>
+                  @for (ms of projectMilestones(); track ms.id) {
+                    <option [value]="ms.id">{{ ms.title }}</option>
+                  }
+                </select>
+              </div>
+            }
+
+            <div class="bz-filter-field">
+              <label class="bz-filter-field-lbl" for="siteops-task-select">Work Package / Task</label>
+              <select
+                id="siteops-task-select"
+                class="bz-select bz-select-sm"
+                [ngModel]="selectedTaskId()"
+                (ngModelChange)="selectedTaskId.set($event)"
+                [attr.aria-label]="'siteOps.selectTaskLbl' | t"
+              >
+                <option value="">{{ 'siteOps.allTasksOpt' | t }}</option>
+                @for (t of projectTasks(); track t.id) {
+                  <option [value]="t.id">{{ t.title }}{{ t.assigneeName ? ' — ' + t.assigneeName : '' }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        </div>
+
+        @if (selectedTask(); as activeTask) {
+          <div class="bz-active-task-banner">
+            <div class="flex-row items-center gap-2 flex-wrap">
+              <span class="trade-chip">{{ milestoneTitleFor(activeTask.milestoneId) || activeTask.milestoneId }}</span>
+              <strong>{{ activeTask.title }}</strong>
+            </div>
+            @if (activeTask.assigneeName) {
+              <span class="text-xs text-muted">{{ 'siteOps.assignedSupLbl' | t }} <strong>{{ activeTask.assigneeName }}</strong></span>
+            }
+          </div>
+        }
+
+        <!-- PM Remote Attendance Verification & Auto-Purge Photo Gate -->
+        @if (dayMuster(); as m) {
+          @if (m.status === 'PendingVerification') {
+            <div class="bz-muster-verify-box">
+              <div class="bz-verify-header">
+                <div class="bz-verify-title">
+                  <app-bz-icon name="camera" [size]="15"></app-bz-icon>
+                  <strong>{{ 'siteOps.musterPendingTitle' | t }}</strong>
+                </div>
+                <span class="bz-badge bz-badge-warning">{{ 'siteOps.awaitingPmBadge' | t }}</span>
+              </div>
+
+              <div class="bz-verify-content mt-2">
+                @if (m.photoUrl) {
+                  <div
+                    class="bz-muster-thumb"
+                    (click)="openLightbox(m.photoUrl, i18n.t('siteOps.musterPhotoCaption', { date: selectedDate() }))"
+                    [title]="'siteOps.musterZoomTitle' | t"
+                    tabindex="0"
+                    role="button"
+                  >
+                    <img [src]="m.photoUrl" [alt]="'siteOps.musterAlt' | t" />
+                    <span class="zoom-tag">{{ 'siteOps.inspectTag' | t }}</span>
+                  </div>
+                }
+                <div class="bz-verify-desc">
+                  <span>{{ 'siteOps.verifyMusterDesc' | t }}</span>
+                  @if (isPm()) {
+                    <div class="bz-verify-actions mt-2">
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-sm bz-btn-success"
+                        (click)="verifyMuster(true)"
+                      >
+                        <app-bz-icon name="check" [size]="13"></app-bz-icon>
+                        <span>{{ 'siteOps.verifyLockBtn' | t }}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-sm bz-btn-outline-danger"
+                        (click)="showFlagInput.set(!showFlagInput())"
+                      >
+                        <span>{{ 'siteOps.flagDiscrepancyBtn' | t }}</span>
+                      </button>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              @if (showFlagInput() && isPm()) {
+                <div class="bz-flag-input-row mt-2">
+                  <input
+                    type="text"
+                    class="bz-input bz-input-sm"
+                    [placeholder]="'siteOps.flagPlaceholder' | t"
+                    [ngModel]="flagReasonText()"
+                    (ngModelChange)="flagReasonText.set($event)"
+                  />
+                  <button type="button" class="bz-btn bz-btn-sm bz-btn-danger" (click)="verifyMuster(false)">
+                    {{ 'siteOps.sendFlagBtn' | t }}
+                  </button>
+                </div>
+              }
+            </div>
+          } @else if (m.status === 'VerifiedLocked') {
+            <div class="bz-alert bz-alert-success flex-between">
+              <div class="flex-row items-center gap-2">
+                <app-bz-icon name="check-circle" class="alert-icon"></app-bz-icon>
+                <div class="alert-content">
+                  <strong>{{ 'siteOps.verifiedLockedTitle' | t }}</strong>
+                  <span> {{ 'siteOps.verifiedLockedBody' | t: { pm: m.verifiedByPmName || 'Contractor PM' } }}</span>
+                </div>
+              </div>
+              <span class="bz-badge bz-badge-success">{{ 'siteOps.payrollLockedTag' | t }}</span>
+            </div>
+          } @else if (m.status === 'FlaggedDiscrepancy') {
+            <div class="bz-alert bz-alert-danger">
+              <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
+              <div class="alert-content">
+                <strong>{{ 'siteOps.musterDiscrepancyTitle' | t }}</strong>
+                <span> "{{ m.pmNotes || ('siteOps.musterDefaultFlagNote' | t) }}"</span>
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="bz-muster-awaiting-box">
+            <app-bz-icon name="camera" [size]="18" style="color: #64748B; flex-shrink: 0;"></app-bz-icon>
+            <div class="bz-awaiting-copy">
+              <strong>{{ 'siteOps.awaitingMusterTitle' | t: { date: selectedDate() } }}</strong>
+              <p>{{ 'siteOps.awaitingMusterBody' | t: { date: selectedDate() } }}</p>
+            </div>
+          </div>
+        }
+
+        <!-- Task-Grouped Attendance List for Selected Date -->
+        @if (attendanceTaskGroups().length === 0) {
+          <app-state-feedback
+            state="empty"
+            emptyIcon="clipboard"
+            [title]="'siteOps.noTaskAttendanceTitle' | t: { date: selectedDate() }"
+            [message]="'siteOps.noTaskAttendanceMsg' | t"
+          />
+        } @else {
+          <div class="bz-task-attendance-groups">
+            @for (group of attendanceTaskGroups(); track group.key) {
+              <div class="bz-task-attendance-card">
+                <div class="bz-task-attendance-head">
+                  <div>
+                    <div class="flex-row items-center gap-2 flex-wrap">
+                      <strong class="task-group-title">{{ group.taskTitle }}</strong>
+                      @if (group.milestoneTitle && group.milestoneTitle !== group.taskTitle) {
+                        <span class="trade-chip">{{ group.milestoneTitle }}</span>
+                      }
+                    </div>
+                    <div class="text-xs text-muted mt-1">
+                      @if (group.supervisorName) {
+                        <span>{{ 'siteOps.assignedSupLbl' | t }} <strong>{{ group.supervisorName }}</strong> &middot; </span>
+                      }
+                      <span>{{ 'siteOps.taskHeadcountMeta' | t: { present: group.presentCount, half: group.halfDayCount, absent: group.absentCount, hours: group.totalHours } }}</span>
+                    </div>
+                  </div>
+                  @if (isPm() && group.totalWageLkr > 0) {
+                    <span class="wage-earned">{{ 'siteOps.taskWageSubtotal' | t: { amount: group.totalWageLkr.toLocaleString() } }}</span>
+                  }
+                </div>
+
+                <div class="bz-workers-stack mt-2">
+                  @for (rec of group.records; track rec.id) {
+                    <div class="bz-worker-card" [class.is-present]="rec.status === 'Present'">
+                      <div class="bz-worker-row">
+                        <div class="worker-left">
+                          <div class="worker-avatar">{{ rec.workerName.charAt(0) }}</div>
+                          <div class="worker-meta">
+                            <strong class="worker-name">{{ rec.workerName }}</strong>
+                            <div class="worker-trade-line">
+                              <span class="trade-chip">{{ rec.trade }}</span>
+                              <span
+                                class="bz-worker-status-chip"
+                                [class.is-present]="rec.status === 'Present'"
+                                [class.is-half]="rec.status === 'HalfDay'"
+                                [class.is-absent]="rec.status === 'Absent'"
+                              >
+                                {{
+                                  rec.status === 'Present'
+                                    ? ('siteOps.present8h' | t)
+                                    : rec.status === 'HalfDay'
+                                      ? ('siteOps.halfDay4h' | t)
+                                      : ('siteOps.absent' | t)
+                                }}
+                              </span>
+                              @if (rec.isPayrollSettled) {
+                                <span class="bz-worker-status-chip is-present">{{ 'supAtt.payrollSettledChip' | t }}</span>
+                              }
+                              @if (isPm() && workerEarnedWageById(rec.workerId) > 0) {
+                                <span class="wage-earned">{{ 'siteOps.earnedTodayMeta' | t: { amount: workerEarnedWageById(rec.workerId).toLocaleString() } }}</span>
+                              }
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="worker-actions">
+                          <div class="btn-group-segmented">
+                            <button
+                              type="button"
+                              class="seg-btn seg-present"
+                              [class.active]="rec.status === 'Present'"
+                              [disabled]="isDayLocked() || !!rec.isPayrollSettled"
+                              (click)="markAttendance(rec.workerId, 'Present')"
+                            >
+                              {{ 'siteOps.present8h' | t }}
+                            </button>
+                            <button
+                              type="button"
+                              class="seg-btn seg-half"
+                              [class.active]="rec.status === 'HalfDay'"
+                              [disabled]="isDayLocked() || !!rec.isPayrollSettled"
+                              (click)="markAttendance(rec.workerId, 'HalfDay')"
+                            >
+                              {{ 'siteOps.halfDay4h' | t }}
+                            </button>
+                            <button
+                              type="button"
+                              class="seg-btn seg-absent"
+                              [class.active]="rec.status === 'Absent'"
+                              [disabled]="isDayLocked() || !!rec.isPayrollSettled"
+                              (click)="markAttendance(rec.workerId, 'Absent')"
+                            >
+                              {{ 'siteOps.absent' | t }}
+                            </button>
+                          </div>
+                          @if (!isDayLocked() && !rec.isPayrollSettled) {
+                            <button
+                              type="button"
+                              class="bz-btn bz-btn-xs bz-btn-ghost"
+                              (click)="toggleCorrection(rec.workerId)"
+                            >
+                              <app-bz-icon name="edit-3" [size]="12"></app-bz-icon>
+                              <span>{{ 'siteOps.addAuditNoteBtn' | t }}</span>
+                            </button>
+                          }
+                        </div>
+                      </div>
+
+                      @if (rec.auditNote; as auditNote) {
+                        <div class="bz-worker-audit-trail">
+                          <app-bz-icon name="file-text" [size]="11"></app-bz-icon>
+                          <span>{{ auditNote }}</span>
+                        </div>
+                      }
+
+                      @if (expandedCorrections()[rec.workerId] && !isDayLocked()) {
+                        <div class="bz-worker-correction-row">
+                          <input
+                            type="text"
+                            class="bz-input bz-input-sm"
+                            [placeholder]="'siteOps.auditNotePlaceholder' | t"
+                            [ngModel]="correctionReasons()[rec.workerId] || ''"
+                            (ngModelChange)="setCorrectionReason(rec.workerId, $event)"
+                          />
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Unmarked Project Workers Quick-Assign Strip -->
+        @if (unmarkedWorkers().length > 0 && !isDayLocked()) {
+          <div class="bz-unmarked-box">
+            <div class="mb-2">
+              <strong class="text-xs">{{ 'siteOps.unmarkedCrewHeading' | t: { count: unmarkedWorkers().length, date: selectedDate() } }}</strong>
+              <div class="text-xs text-muted">{{ 'siteOps.unmarkedCrewHint' | t }}</div>
+            </div>
+            <div class="bz-workers-stack">
+              @for (uw of unmarkedWorkers(); track uw.id) {
+                <div class="bz-worker-card">
+                  <div class="bz-worker-row">
+                    <div class="worker-left">
+                      <div class="worker-avatar">{{ uw.fullName.charAt(0) }}</div>
+                      <div class="worker-meta">
+                        <strong class="worker-name">{{ uw.fullName }}</strong>
+                        <div class="worker-trade-line">
+                          <span class="trade-chip">{{ uw.trade }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="worker-actions">
+                      <div class="btn-group-segmented">
+                        <button type="button" class="seg-btn seg-present" (click)="markAttendance(uw.id, 'Present')">{{ 'siteOps.present8h' | t }}</button>
+                        <button type="button" class="seg-btn seg-half" (click)="markAttendance(uw.id, 'HalfDay')">{{ 'siteOps.halfDay4h' | t }}</button>
+                        <button type="button" class="seg-btn seg-absent" (click)="markAttendance(uw.id, 'Absent')">{{ 'siteOps.absent' | t }}</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    </div>
+
+    <!-- PM-ONLY: MILESTONE SALARY CLAIMS & RECEIPT ACKNOWLEDGEMENT (SYNCED TO FINANCE) -->
+    @if (isPm()) {
+      <section class="bz-panel bz-panel--salary mt-4" aria-label="Milestone salary claims and receipts">
+        <div class="bz-panel-head flex-between flex-wrap gap-2">
+          <div>
+            <div class="flex-row items-center gap-2 flex-wrap">
+              <h3 class="bz-panel-title">Daily Workforce Salary Claims &amp; Receipts</h3>
+              @if (pendingSalaryVerifyCount() > 0) {
+                <span class="bz-badge bz-badge-warning">{{ pendingSalaryVerifyCount() }} receipt(s) to acknowledge</span>
+              }
+            </div>
+            <p class="bz-panel-sub">
+              Submit Milestone salary claims after daily attendance and acknowledge Owner payments right here — all history &amp; cost totals automatically sync to Finance.
+            </p>
+          </div>
+          <div class="flex-row gap-2 items-center flex-wrap">
+            <button type="button" class="bz-btn bz-btn-sm bz-btn-secondary" (click)="goToFinanceLedger()">
+              View Salary Ledger in Finance &rarr;
+            </button>
+            @if (verifiedUnsettledShiftIds().length > 0) {
+              <button type="button" class="bz-btn bz-btn-sm bz-btn-outline" (click)="settleVerifiedWorkforcePayroll()">
+                Settle Verified Pool ({{ formatMoney(verifiedUnsettledWagesLkr()) }})
+              </button>
+            }
+            <button type="button" class="bz-btn bz-btn-sm bz-btn-primary" (click)="openSalaryClaimComposer()">
+              <app-bz-icon [name]="showSalaryClaimForm() ? 'x' : 'plus'" [size]="13"></app-bz-icon>
+              <span>{{ showSalaryClaimForm() ? 'Close Salary Form' : 'Request Salary Claim' }}</span>
+            </button>
+          </div>
+        </div>
+
+        @if (showSalaryClaimForm()) {
+          <div class="bz-salary-composer">
+            <div class="bz-salary-grid">
+              <div class="bz-field">
+                <label class="bz-label">Milestone Stage <span class="req">*</span></label>
+                <select class="bz-select bz-select-sm" [ngModel]="salaryClaimMilestoneId()" (ngModelChange)="salaryClaimMilestoneId.set($event)">
+                  @for (ms of projectMilestones(); track ms.id) {
+                    <option [value]="ms.id">{{ ms.title }}</option>
+                  }
+                </select>
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Claim Title (Optional)</label>
+                <input
+                  class="bz-input bz-input-sm"
+                  placeholder="e.g. Substructure Weekly Crew Salary"
+                  [ngModel]="salaryClaimTitle()"
+                  (ngModelChange)="salaryClaimTitle.set($event)"
+                />
+              </div>
+              <div class="bz-field">
+                <div class="flex-between">
+                  <label class="bz-label">Planned Base Salary (LKR)</label>
+                  @if (estDayWagesLkr() > 0 || verifiedUnsettledWagesLkr() > 0) {
+                    <button type="button" class="bz-link-btn" (click)="prefillDayWagesIntoSalaryClaim()">
+                      Use calculated ({{ formatMoney(verifiedUnsettledWagesLkr() > 0 ? verifiedUnsettledWagesLkr() : estDayWagesLkr()) }})
+                    </button>
+                  }
+                </div>
+                <input
+                  type="number"
+                  min="0"
+                  class="bz-input bz-input-sm"
+                  placeholder="0"
+                  [ngModel]="salaryClaimBaseLkr()"
+                  (ngModelChange)="salaryClaimBaseLkr.set($event === '' || $event === null ? null : +$event)"
+                />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Extra / Urgent Salary (LKR)</label>
+                <input
+                  type="number"
+                  min="0"
+                  class="bz-input bz-input-sm"
+                  placeholder="0"
+                  [ngModel]="salaryClaimExtraLkr()"
+                  (ngModelChange)="salaryClaimExtraLkr.set($event === '' || $event === null ? null : +$event)"
+                />
+              </div>
+            </div>
+            @if ((salaryClaimExtraLkr() ?? 0) > 0) {
+              <div class="bz-field mt-2">
+                <label class="bz-label">Extra Salary Justification <span class="req">*</span></label>
+                <input
+                  class="bz-input bz-input-sm"
+                  placeholder="Explain extra shifts, urgent concrete pour, or overtime..."
+                  [ngModel]="salaryClaimExtraReason()"
+                  (ngModelChange)="salaryClaimExtraReason.set($event)"
+                />
+              </div>
+            }
+            <div class="flex-between mt-3">
+              <span class="text-xs text-muted">Sends straight to Owner Mobile App &amp; logs in Finance Ledger.</span>
+              <button type="button" class="bz-btn bz-btn-sm bz-btn-primary" (click)="submitSalaryClaim()">
+                <app-bz-icon name="send" [size]="12"></app-bz-icon> Submit Salary Claim to Owner
+              </button>
+            </div>
+          </div>
+        }
+
+        <div class="bz-salary-claims-list mt-3">
+          @for (sc of salaryClaims(); track sc.id) {
+            <div class="bz-salary-claim-card">
+              <div class="flex-between flex-wrap gap-2">
+                <div>
+                  <div class="flex-row items-center gap-2 flex-wrap">
+                    <span class="trade-chip">{{ sc.claimNumber }}</span>
+                    <strong>{{ sc.title }}</strong>
+                    <span class="text-xs text-muted">&middot; {{ sc.milestoneTitle }}</span>
+                  </div>
+                  <div class="text-xs text-muted mt-1">
+                    Base: <strong>{{ formatMoney(sc.plannedBaseCostLkr) }}</strong>
+                    @if (sc.variationExtraCostLkr + sc.unforeseenExtraCostLkr > 0) {
+                      &middot; Extra: <strong class="text-amber-700">+{{ formatMoney(sc.variationExtraCostLkr + sc.unforeseenExtraCostLkr) }}</strong>
+                    }
+                    &middot; Total Claimed: <strong class="text-navy">{{ formatMoney(sc.claimAmountLkr) }}</strong>
+                  </div>
+                </div>
+                <app-status-badge [status]="sc.status" />
+              </div>
+
+              @for (rem of sc.remittances; track rem.id) {
+                <div class="bz-salary-rem-strip mt-2" [class.is-verified]="rem.contractorAcknowledged && !rem.isDiscrepancy">
+                  <div class="flex-between flex-wrap gap-2">
+                    <div class="text-xs">
+                      @if (rem.contractorAcknowledged) {
+                        <strong class="text-success">
+                          ✓ Salary Payment Acknowledged {{ rem.officialReceiptNumber ? '(' + rem.officialReceiptNumber + ')' : '' }}
+                        </strong>
+                        <span class="text-muted"> &middot; {{ formatMoney(rem.amountAcknowledgedLkr ?? rem.amountSentLkr) }} &middot; Saved in Finance</span>
+                      } @else {
+                        <strong>Owner Paid {{ formatMoney(rem.amountSentLkr) }}</strong>
+                        <span class="text-muted"> &middot; {{ rem.bankName }} (Ref: {{ rem.referenceNumber }})</span>
+                      }
+                    </div>
+                    <div class="flex-row gap-2 items-center flex-wrap">
+                      @if (rem.slipUrl || rem.slipFileAssetId || rem.slipFileName) {
+                        <button type="button" class="bz-btn bz-btn-xs bz-btn-secondary" (click)="previewSalarySlip(rem)">
+                          View Receipt
+                        </button>
+                      }
+                      @if (!rem.contractorAcknowledged) {
+                        <button type="button" class="bz-btn bz-btn-xs bz-btn-primary" (click)="openSalaryVerifyModal(sc, rem)">
+                          Acknowledge Payment Receipt
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              } @empty {
+                <div class="text-xs text-muted mt-2">
+                  Status: {{ sc.status }} &middot; Awaiting Owner payment &amp; receipt upload on Mobile App.
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="text-xs text-muted text-center p-3">
+              No milestone salary claims submitted yet. Click <strong>Request Salary Claim</strong> above after verifying attendance.
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <!-- MODAL 1: Return for Correction Modal -->
+  @if (returnModalOpen()) {
+    <div class="bz-overlay bz-overlay--center" (click)="closeReturnModal()">
+      <div class="bz-modal" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="return-modal-title">
+        <div class="bz-modal-head">
+          <div class="flex-row items-center gap-2">
+            <app-bz-icon name="undo" class="text-danger" [size]="18"></app-bz-icon>
+            <h3 id="return-modal-title" class="font-bold text-base m-0 text-white">{{ 'siteOps.returnModalTitle' | t }}</h3>
+          </div>
+          <button type="button" class="bz-btn-ghost text-white" (click)="closeReturnModal()" [attr.aria-label]="'shared.close' | t">
+            <app-bz-icon name="x" [size]="18"></app-bz-icon>
+          </button>
+        </div>
+
+        <div class="bz-modal-body">
+          <p class="text-sm text-muted mb-2">
+            {{ 'siteOps.returnModalDesc' | t: { nextVer: (activeReportForAction()?.version || 1) + 1 } }}
+          </p>
+
+          <div class="bz-badge mb-3">
+            <strong>{{ 'siteOps.reportDateLbl' | t }}</strong> {{ activeReportForAction()?.reportDate }} &middot;
+            <strong>{{ 'siteOps.currentRevLbl' | t }}</strong> v{{ activeReportForAction()?.version }}
+          </div>
+
+          @if (returnReasonError()) {
+            <div class="bz-alert bz-alert-danger mb-3" role="alert">
+              {{ returnReasonError() }}
+            </div>
+          }
+
+          <div class="bz-field">
+            <label class="bz-label" for="return-reason">{{ 'siteOps.returnReasonLbl' | t }}</label>
+            <textarea
+              id="return-reason"
+              class="bz-textarea"
+              rows="4"
+              [placeholder]="'siteOps.returnReasonPlaceholder' | t"
+              [ngModel]="returnReasonText()"
+              (ngModelChange)="returnReasonText.set($event)"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="bz-modal-foot">
+          <button type="button" class="bz-btn bz-btn-ghost" (click)="closeReturnModal()" [disabled]="actionInProgress()">
+            {{ 'siteOps.cancel' | t }}
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-danger"
+            (click)="submitReturnForCorrection()"
+            [disabled]="actionInProgress() || !returnReasonText().trim()"
+          >
+            {{ 'siteOps.confirmReturnBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 2: Publish to Owner Confirmation Modal -->
+  @if (publishModalOpen()) {
+    <div class="bz-overlay bz-overlay--center" (click)="closePublishModal()">
+      <div class="bz-modal" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="publish-modal-title">
+        <div class="bz-modal-head">
+          <div class="flex-row items-center gap-2">
+            <app-bz-icon name="send" class="text-success" [size]="18"></app-bz-icon>
+            <h3 id="publish-modal-title" class="font-bold text-base m-0 text-white">{{ 'siteOps.publishModalTitle' | t }}</h3>
+          </div>
+          <button type="button" class="bz-btn-ghost text-white" (click)="closePublishModal()" [attr.aria-label]="'shared.close' | t">
+            <app-bz-icon name="x" [size]="18"></app-bz-icon>
+          </button>
+        </div>
+
+        <div class="bz-modal-body">
+          <div class="bz-alert bz-alert-success mb-3">
+            <app-bz-icon name="shield"></app-bz-icon>
+            <div>
+              <strong>{{ 'siteOps.explicitPubGateTitle' | t }}</strong>
+              <span> {{ 'siteOps.explicitPubGateBody' | t }}</span>
+            </div>
+          </div>
+
+          <div class="bz-card p-3 mb-3" style="background:#f8fafc">
+            <div class="flex-between text-xs mb-1">
+              <span class="text-muted">{{ 'siteOps.reportDateLbl' | t }}</span>
+              <strong>{{ activeReportForAction()?.reportDate }}</strong>
+            </div>
+            <div class="flex-between text-xs mb-1">
+              <span class="text-muted">{{ 'siteOps.currentRevLbl' | t }}</span>
+              <strong>v{{ activeReportForAction()?.version }}</strong>
+            </div>
+            <div class="flex-between text-xs mb-1">
+              <span class="text-muted">{{ 'siteOps.quantitiesMeta' | t }}</span>
+              <strong>{{ activeReportForAction()?.quantitiesCompleted }}</strong>
+            </div>
+            <div class="flex-between text-xs">
+              <span class="text-muted">{{ 'siteOps.evidenceMeta' | t }}</span>
+              <strong>{{ 'siteOps.verifiedPhotosCount' | t: { count: activeReportForAction()?.photos?.length || 0 } }}</strong>
+            </div>
+          </div>
+
+          <p class="text-xs text-muted fst-italic m-0">
+            {{ 'siteOps.pubModalDisclaimer' | t }}
+          </p>
+        </div>
+
+        <div class="bz-modal-foot">
+          <button type="button" class="bz-btn bz-btn-ghost" (click)="closePublishModal()" [disabled]="actionInProgress()">
+            {{ 'siteOps.cancel' | t }}
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary"
+            (click)="confirmPublishToOwner()"
+            [disabled]="actionInProgress()"
+          >
+            {{ 'siteOps.confirmPublishOwnerBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 3: Full Photo Lightbox Modal -->
+  @if (lightboxImg()) {
+    <div class="bz-lightbox-backdrop" (click)="closeLightbox()">
+      <div class="bz-lightbox-dialog" (click)="$event.stopPropagation()">
+        <div class="bz-lightbox-header">
+          <div class="lightbox-title-row">
+            <app-bz-icon name="camera" [size]="16"></app-bz-icon>
+            <strong>{{ lightboxCaption() || ('siteOps.lightboxDefaultCaption' | t) }}</strong>
+          </div>
+          <button type="button" class="bz-lightbox-close" (click)="closeLightbox()" [attr.aria-label]="'shared.close' | t">
+            <app-bz-icon name="x" [size]="18"></app-bz-icon>
+          </button>
+        </div>
+        <div class="bz-lightbox-body">
+          <img [src]="lightboxImg()" class="bz-lightbox-img" alt="Enlarged photo evidence" />
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 4: Salary Payment Receipt Acknowledge Modal -->
+  @if (showSalaryVerifyModal() && salaryVerifyClaim(); as scTarget) {
+    <div class="bz-overlay bz-overlay--center" (click)="closeSalaryVerifyModal()">
+      <div class="bz-modal" (click)="$event.stopPropagation()" role="dialog">
+        <div class="bz-modal-head">
+          <h3 class="font-bold text-base m-0 text-white">Acknowledge Owner Salary Payment</h3>
+          <button type="button" class="bz-btn-ghost text-white" (click)="closeSalaryVerifyModal()">
+            <app-bz-icon name="x" [size]="18"></app-bz-icon>
+          </button>
+        </div>
+        <div class="bz-modal-body">
+          <p class="text-xs text-muted mb-2">
+            {{ scTarget.claimNumber }} ({{ scTarget.milestoneTitle }}) &middot; Ref: <strong>{{ salaryVerifyRemittance()?.referenceNumber }}</strong>
+          </p>
+          <div class="bz-field mb-2">
+            <label class="bz-label">Verified Received Amount (LKR) <span class="req">*</span></label>
+            <input type="number" min="1" class="bz-input" [ngModel]="salaryVerifyAmountLkr()" (ngModelChange)="salaryVerifyAmountLkr.set(+$event || 0)" />
+          </div>
+          <div class="bz-field">
+            <label class="bz-label">Verification Note (Optional)</label>
+            <input class="bz-input" [ngModel]="salaryVerifyNote()" (ngModelChange)="salaryVerifyNote.set($event)" placeholder="Receipt confirmed — updates Finance Payment History" />
+          </div>
+        </div>
+        <div class="bz-modal-foot">
+          <button type="button" class="bz-btn bz-btn-ghost" (click)="closeSalaryVerifyModal()">{{ 'siteOps.cancel' | t }}</button>
+          <button type="button" class="bz-btn bz-btn-primary" [disabled]="salaryVerifyAmountLkr() <= 0" (click)="confirmSalaryPaymentAcknowledge()">
+            Confirm &amp; Update Finance Ledger
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 5: Salary Slip Preview -->
+  @if (salarySlipPreview(); as slip) {
+    <app-document-preview-modal
+      [title]="slip.title"
+      [fileName]="slip.file"
+      [downloadUrl]="slip.url ?? ''"
+      [fileAssetId]="slip.fileAssetId ?? ''"
+      [mimeType]="slip.mimeType ?? ''"
+      (close)="closeSalarySlipPreview()"
+    />
+  }
+</div>

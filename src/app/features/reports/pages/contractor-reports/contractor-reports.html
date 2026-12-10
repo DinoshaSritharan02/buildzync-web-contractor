@@ -1,0 +1,184 @@
+<div class="reports-container">
+  <!-- Command Header -->
+  <header class="bz-cmd-banner mb-4">
+    <div class="bz-cmd-kicker">{{ i18n.t('reports.bannerKicker') }}</div>
+    <div class="flex-between">
+      <div>
+        <h1 class="bz-page-title">{{ i18n.t('reports.bannerTitle') }}</h1>
+        <p class="bz-page-sub">
+          {{ i18n.t('reports.bannerSubtitle') }}
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- 4 KPI Stat Strip -->
+  <section class="bz-grid bz-grid-4 mb-4" [attr.aria-label]="i18n.t('reports.metricsAria')">
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">{{ i18n.t('reports.kpiProjectsTracked') }}</span>
+        <div class="bz-kpi-icon navy">
+          <app-bz-icon name="building" [size]="18" />
+        </div>
+      </div>
+      <div class="bz-kpi-val">{{ stats().projectsTracked }}</div>
+      <div class="bz-kpi-foot">{{ i18n.t('reports.kpiProjectsFoot') }}</div>
+    </div>
+
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">{{ i18n.t('reports.kpiSignedAgreements') }}</span>
+        <div class="bz-kpi-icon navy">
+          <app-bz-icon name="check-circle" [size]="18" />
+        </div>
+      </div>
+      <div class="bz-kpi-val">{{ stats().signedAgreements }}</div>
+      <div class="bz-kpi-foot">{{ i18n.t('reports.kpiSignedFoot') }}</div>
+    </div>
+
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">{{ i18n.t('reports.kpiAuditEvents') }}</span>
+        <div class="bz-kpi-icon navy">
+          <app-bz-icon name="shield" [size]="18" />
+        </div>
+      </div>
+      <div class="bz-kpi-val">{{ stats().auditEventsCount }}</div>
+      <div class="bz-kpi-foot">{{ i18n.t('reports.kpiAuditFoot') }}</div>
+    </div>
+
+    <div class="bz-kpi-card">
+      <div class="flex-between">
+        <span class="bz-kpi-label">{{ i18n.t('reports.kpiSystemAlerts') }}</span>
+        <div class="bz-kpi-icon navy">
+          <app-bz-icon name="bell" [size]="18" />
+        </div>
+      </div>
+      <div class="bz-kpi-val">{{ stats().notificationsCount }}</div>
+      <div class="bz-kpi-foot">{{ i18n.t('reports.kpiAlertsFoot') }}</div>
+    </div>
+  </section>
+
+  <!-- Main Audit Trail Section -->
+  <section class="bz-card" aria-labelledby="audit-trail-heading">
+    <div class="audit-head flex-between mb-4">
+      <div>
+        <h2 id="audit-trail-heading" class="bz-card-title">{{ i18n.t('reports.auditHeading') }}</h2>
+        <p class="bz-card-sub">{{ i18n.t('reports.auditSub') }}</p>
+      </div>
+
+      <!-- Filter & Search Controls -->
+      <div class="audit-controls">
+        <div class="search-input-wrap">
+          <app-bz-icon name="search" [size]="15" />
+          <input
+            type="text"
+            class="bz-input search-input"
+            [placeholder]="i18n.t('reports.searchPlaceholder')"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+          @if (searchQuery()) {
+            <button type="button" class="clear-search-btn" (click)="searchQuery.set('')" [attr.aria-label]="i18n.t('reports.clearSearchAria')">
+              &times;
+            </button>
+          }
+        </div>
+
+        <select
+          class="bz-select category-select"
+          [ngModel]="selectedCategory()"
+          (ngModelChange)="selectedCategory.set($event)"
+          [attr.aria-label]="i18n.t('reports.filterCategoryAria')"
+        >
+          <option value="ALL">{{ i18n.t('reports.catAll') }}</option>
+          <option value="Contract">{{ i18n.t('reports.catContract') }}</option>
+          <option value="Finance">{{ i18n.t('reports.catFinance') }}</option>
+          <option value="Milestone">{{ i18n.t('reports.catMilestone') }}</option>
+          <option value="Security">{{ i18n.t('reports.catSecurity') }}</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Audit Events List -->
+    @if (isLoading()) {
+      <div style="display: grid; gap: 10px;" aria-busy="true">
+        @for (slot of skeletonSlots; track slot) {
+          <div class="bz-skeleton-row">
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+            <div class="bz-skeleton bz-skeleton-pill"></div>
+          </div>
+        }
+      </div>
+    } @else if (loadError()) {
+      <app-state-feedback
+        state="error"
+        [title]="i18n.t('shared.serverUnavailableTitle')"
+        [message]="loadError()!"
+        [retryable]="true"
+        (retry)="loadAuditLogs()"
+      />
+    } @else if (filteredEvents().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">
+          <app-bz-icon name="shield" [size]="32" />
+        </div>
+        <h3 class="empty-title">{{ i18n.t('reports.emptyTitle') }}</h3>
+        <p class="empty-desc text-muted text-xs">
+          @if (searchQuery() || selectedCategory() !== 'ALL') {
+            {{ i18n.t('reports.emptyFilteredDesc') }}
+          } @else {
+            {{ i18n.t('reports.emptyUnfilteredDesc') }}
+          }
+        </p>
+        @if (searchQuery() || selectedCategory() !== 'ALL') {
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm mt-2" (click)="clearSearch()">
+            {{ i18n.t('reports.clearFilters') }}
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="audit-table-wrap">
+        <table class="audit-table" [attr.aria-label]="i18n.t('reports.tableAria')">
+          <thead>
+            <tr>
+              <th scope="col">{{ i18n.t('reports.colTimestamp') }}</th>
+              <th scope="col">{{ i18n.t('reports.colEventType') }}</th>
+              <th scope="col">{{ i18n.t('reports.colActor') }}</th>
+              <th scope="col">{{ i18n.t('reports.colProjectScope') }}</th>
+              <th scope="col">{{ i18n.t('reports.colSummary') }}</th>
+              <th scope="col">{{ i18n.t('reports.colAuditStatus') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (evt of filteredEvents(); track evt.id) {
+              <tr>
+                <td class="cell-time">
+                  <span class="time-text">{{ formatDate(evt.timestamp) }}</span>
+                </td>
+                <td class="cell-event">
+                  <span class="event-pill" [class.contract]="evt.category === 'Contract'" [class.finance]="evt.category === 'Finance'" [class.milestone]="evt.category === 'Milestone'" [class.security]="evt.category === 'Security'">
+                    {{ evt.eventType }}
+                  </span>
+                </td>
+                <td class="cell-actor">
+                  <strong>{{ evt.actorName }}</strong>
+                  <div class="text-xs text-muted">{{ evt.actorRole }}</div>
+                </td>
+                <td class="cell-project">
+                  <span class="project-tag">{{ evt.projectRef }}</span>
+                </td>
+                <td class="cell-desc">
+                  <div class="desc-text">{{ evt.description }}</div>
+                </td>
+                <td class="cell-status">
+                  <app-status-badge [status]="evt.status" />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

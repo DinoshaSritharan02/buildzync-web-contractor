@@ -1,0 +1,302 @@
+<div class="bz-page-head">
+  <div>
+    <h1 class="bz-page-title">{{ i18n.t('clients.pageTitle') }}</h1>
+    <p class="bz-page-sub">
+      {{ i18n.t('clients.pageSub') }}
+    </p>
+  </div>
+</div>
+
+<!-- Top Portfolio Client KPIs -->
+<div class="bz-grid bz-grid-3 mb-4">
+  <div class="bz-kpi-card bz-kpi-card--navy">
+    <div class="flex-between" style="align-items: flex-start;">
+      <span class="bz-kpi-label">{{ i18n.t('clients.kpiVerifiedClients') }}</span>
+      <span class="bz-kpi-icon navy"><app-bz-icon name="briefcase" [size]="18" /></span>
+    </div>
+    <div class="bz-kpi-val">{{ kpis().verifiedClientsCount }}</div>
+    <div class="bz-kpi-foot">{{ i18n.t('clients.kpiVerifiedFoot') }}</div>
+  </div>
+
+  <div class="bz-kpi-card bz-kpi-card--orange">
+    <div class="flex-between" style="align-items: flex-start;">
+      <span class="bz-kpi-label">{{ i18n.t('clients.kpiActiveSites') }}</span>
+      <span class="bz-kpi-icon orange"><app-bz-icon name="building" [size]="18" /></span>
+    </div>
+    <div class="bz-kpi-val" style="color: var(--bz-orange-hover);">{{ totalActiveBuilds() }}</div>
+    <div class="bz-kpi-foot">{{ i18n.t('clients.kpiActiveFoot') }}</div>
+  </div>
+
+  <div class="bz-kpi-card bz-kpi-card--emerald">
+    <div class="flex-between" style="align-items: flex-start;">
+      <span class="bz-kpi-label">{{ i18n.t('clients.kpiCompletedHandover') }}</span>
+      <span class="bz-kpi-icon emerald"><app-bz-icon name="check" [size]="18" /></span>
+    </div>
+    <div class="bz-kpi-val" style="color: var(--bz-success);">{{ totalCompletedBuilds() }}</div>
+    <div class="bz-kpi-foot">{{ i18n.t('clients.kpiCompletedFoot') }}</div>
+  </div>
+</div>
+
+<!-- Filter Tabs & Search -->
+<div class="flex-between mb-3" style="flex-wrap: wrap; gap: 12px;">
+  <div class="bz-tabs" style="margin-bottom: 0; border-bottom: none; padding-bottom: 0;">
+    <button
+      type="button"
+      class="bz-tab"
+      [class.is-active]="filterMode() === 'ALL'"
+      (click)="onFilterChange('ALL')"
+    >
+      {{ i18n.t('clients.tabAll') }} <span class="bz-tab-count">{{ clients().length }}</span>
+    </button>
+    <button
+      type="button"
+      class="bz-tab"
+      [class.is-active]="filterMode() === 'ACTIVE'"
+      (click)="onFilterChange('ACTIVE')"
+    >
+      {{ i18n.t('clients.tabActive') }}
+    </button>
+    <button
+      type="button"
+      class="bz-tab"
+      [class.is-active]="filterMode() === 'COMPLETED'"
+      (click)="onFilterChange('COMPLETED')"
+    >
+      {{ i18n.t('clients.tabCompleted') }}
+    </button>
+  </div>
+
+  <div class="bz-search-box" style="width: min(340px, 100%);">
+    <app-bz-icon name="search" [size]="15" />
+    <input
+      class="bz-input"
+      [ngModel]="searchQuery()"
+      (ngModelChange)="onSearchChange($event)"
+      [placeholder]="i18n.t('clients.searchPlaceholder')"
+      [attr.aria-label]="i18n.t('clients.searchAria')"
+    />
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="bz-grid" style="gap: 12px;">
+    @for (slot of [1, 2, 3]; track slot) {
+      <div class="bz-skeleton-row" aria-busy="true">
+        <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+        <div class="bz-skeleton bz-skeleton-pill"></div>
+      </div>
+    }
+  </div>
+} @else if (error()) {
+  <div class="bz-banner bz-banner--danger mb-3">
+    <app-bz-icon name="alert" [size]="18" />
+    <div>
+      <div class="font-bold">{{ i18n.t('clients.errorTitle') }}</div>
+      <div class="text-xs mt-1">{{ error() }}</div>
+      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm mt-2" (click)="loadData()">
+        {{ i18n.t('clients.retry') }}
+      </button>
+    </div>
+  </div>
+} @else if (filteredClients().length === 0) {
+  <div class="bz-card text-center py-4">
+    <div class="text-sm text-muted">
+      {{ i18n.t('clients.emptyMessage') }}
+    </div>
+  </div>
+} @else {
+  <div class="bz-grid bz-grid-1-2">
+    <!-- Left Master Client List -->
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      @for (client of filteredClients(); track client.key) {
+        <div
+          class="bz-list-card"
+          [class.is-selected]="activeClient()?.key === client.key"
+          (click)="selectClient(client.key)"
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="i18n.t('clients.inspectClientAria', { name: client.fullName })"
+          (keydown.enter)="selectClient(client.key)"
+          (keydown.space)="selectClient(client.key)"
+        >
+          <div class="flex-between mb-2">
+            <div class="flex-row" style="gap: 10px; min-width: 0; flex: 1;">
+              <span
+                class="bz-avatar-chip orange"
+                style="width: 36px; height: 36px; font-size: 12px;"
+              >
+                {{ client.initials }}
+              </span>
+              <div style="min-width: 0;">
+                <div class="font-bold" style="font-size: 14.5px; color: var(--bz-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                  {{ client.fullName }}
+                </div>
+                <div class="text-xs text-muted">{{ client.primaryDistrict }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-xs text-muted mb-2">
+            {{ client.phone }} &middot; {{ client.email }}
+          </div>
+
+          <div class="flex-between text-xs pt-2" style="border-top: 1px dashed var(--bz-border);">
+            <span>
+              <strong style="color: var(--bz-navy);">{{ client.projects.length }}</strong>
+              {{ client.projects.length === 1 ? i18n.t('clients.projectSingular') : i18n.t('clients.projectPlural') }}
+              {{ i18n.t('clients.activeDoneSummary', { active: client.activeCount, completed: client.completedCount }) }}
+            </span>
+            <strong class="bz-money" style="color: var(--bz-orange-hover);">{{ formatCompact(client.totalContractLkr) }}</strong>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Right Client Relationship & Projects Inspector -->
+    @if (activeClient(); as cl) {
+      <div class="bz-card">
+        <!-- Client Header Card -->
+        <div class="flex-between mb-3" style="padding-bottom: 14px; border-bottom: 1px solid var(--bz-border); flex-wrap: wrap; gap: 12px;">
+          <div class="flex-row" style="gap: 14px;">
+            <span
+              class="bz-avatar-chip orange"
+              style="width: 48px; height: 48px; font-size: 16px;"
+            >
+              {{ cl.initials }}
+            </span>
+            <div>
+              <div class="flex-row" style="gap: 8px; flex-wrap: wrap;">
+                <h2 class="bz-card-title inspector-client-name" style="font-size: 19px;">{{ cl.fullName }}</h2>
+                <app-status-badge [status]="cl.accountState" [label]="cl.classification" />
+              </div>
+              <div class="text-xs text-muted mt-1">
+                {{ i18n.t('clients.preferredLanguagePrefix') }} <strong>{{ localeLabel(cl.preferredLocale) }}</strong> &middot;
+                {{ i18n.t('clients.managedBuildsSummary', { count: cl.projects.length, unit: cl.projects.length === 1 ? i18n.t('clients.managedBuildSingular') : i18n.t('clients.managedBuildPlural') }) }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contact Info Strip -->
+        <div class="bz-brief-grid mb-4">
+          <div>
+            <div class="text-xs text-muted">{{ i18n.t('clients.primaryMobile') }}</div>
+            <div class="text-xs font-bold" style="color: var(--bz-navy);">{{ cl.phone }}</div>
+          </div>
+          <div>
+            <div class="text-xs text-muted">{{ i18n.t('clients.registeredEmail') }}</div>
+            <div class="text-xs font-bold" style="color: var(--bz-navy);">{{ cl.email }}</div>
+          </div>
+          <div>
+            <div class="text-xs text-muted">{{ i18n.t('clients.primaryLocation') }}</div>
+            <div class="text-xs font-bold" style="color: var(--bz-navy);">{{ cl.primaryDistrict }}</div>
+          </div>
+        </div>
+
+        <!-- Commercial & Payment Relationship Summary (4 Financial Summary Cards) -->
+        <div class="bz-grid bz-grid-4 mb-4" style="gap: 10px;">
+          <div class="bz-card-compact" style="background: var(--bz-surface-subtle, #F8FAFC);">
+            <div class="text-xs text-muted">{{ i18n.t('clients.totalContractPortfolio') }}</div>
+            <div class="font-bold bz-money mt-1" style="font-size: 15px; color: var(--bz-navy);">
+              {{ formatCompact(cl.totalContractLkr) }}
+            </div>
+          </div>
+          <div class="bz-card-compact" style="background: var(--bz-surface-subtle, #F8FAFC);">
+            <div class="text-xs text-muted">{{ i18n.t('clients.verifiedCashReceived') }}</div>
+            <div class="font-bold bz-money mt-1" style="font-size: 15px; color: var(--bz-success);">
+              {{ formatCompact(cl.acknowledgedPaidLkr) }}
+            </div>
+          </div>
+          <div class="bz-card-compact" style="background: var(--bz-surface-subtle, #F8FAFC);">
+            <div class="text-xs text-muted">{{ i18n.t('clients.pendingClaimValue') }}</div>
+            <div class="font-bold bz-money mt-1" style="font-size: 15px; color: var(--bz-orange-hover);">
+              {{ formatCompact(cl.pendingPaymentLkr) }}
+            </div>
+          </div>
+          <div class="bz-card-compact" style="background: var(--bz-surface-subtle, #F8FAFC);">
+            <div class="text-xs text-muted">{{ i18n.t('clients.activeTotalBuilds') }}</div>
+            <div class="font-bold mt-1" style="font-size: 15px; color: var(--bz-navy);">
+              {{ i18n.t('clients.activeRatio', { active: cl.activeCount, total: cl.projects.length }) }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Managed Projects List -->
+        <h3 style="margin: 0 0 12px; font-size: 15px; color: var(--bz-navy);">
+          {{ i18n.t('clients.projectsHeadingFor', { name: cl.fullName }) }}
+        </h3>
+
+        <div style="display: grid; gap: 14px;">
+          @for (p of cl.projects; track p.id) {
+            <div
+              class="bz-project-tile"
+              [style.borderLeftColor]="p.status === 'Active' || p.status === 'OnHold' ? 'var(--bz-orange)' : 'var(--bz-success)'"
+            >
+              <div class="bz-tile-thumb">
+                @if (p.coverImageUrl) {
+                  <img [src]="p.coverImageUrl" [alt]="p.title" />
+                } @else {
+                  <div class="bz-empty-thumb">
+                    <app-bz-icon name="building" [size]="24" />
+                  </div>
+                }
+              </div>
+
+              <div class="bz-tile-body">
+                <div>
+                  <div class="flex-between mb-2">
+                    <div>
+                      <a [routerLink]="['/contractor/projects', p.id]" style="font-weight: 800; font-size: 16px; color: var(--bz-navy); text-decoration: none;">
+                        {{ p.title }}
+                      </a>
+                      <div class="text-xs text-muted mt-1">
+                        {{ p.category }} &middot; {{ p.sizeDescription }} &middot; {{ i18n.t('clients.sitePrefix') }} <strong>{{ p.privateSiteAddress }}</strong>
+                      </div>
+                    </div>
+                    <app-status-badge [status]="p.status" />
+                  </div>
+
+                  <app-dual-progress-bar
+                    [reported]="p.reportedProgressPercent"
+                    [accepted]="p.acceptedProgressPercent"
+                  />
+                </div>
+
+                <div class="flex-between mt-3 pt-2" style="border-top: 1px dashed var(--bz-border); flex-wrap: wrap; gap: 8px;">
+                  <div class="text-xs text-muted bz-money">
+                    {{ i18n.t('clients.contractPrefix') }} <strong style="color: var(--bz-navy);">{{ formatMoney(p.approvedContractLkr || p.originalContractLkr) }}</strong>
+                    &middot; {{ i18n.t('clients.targetPrefix') }} {{ formatDt(p.targetCompletionDate) }}
+                  </div>
+                  <div class="flex-row" style="gap: 6px; flex-wrap: wrap;">
+                    @if (p.agreementDocumentName) {
+                      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="openAgreementPreview(p.agreementDocumentName)">
+                        <app-bz-icon name="file" [size]="13" /> {{ i18n.t('clients.btnAgreement') }}
+                      </button>
+                    }
+                    <a [routerLink]="['/contractor/projects', p.id]" [queryParams]="{ tab: 'finance' }" class="bz-btn bz-btn-secondary bz-btn-sm">
+                      {{ i18n.t('clients.btnFinance') }}
+                    </a>
+                    <a [routerLink]="['/contractor/projects', p.id]" [queryParams]="{ tab: 'chat' }" class="bz-btn bz-btn-secondary bz-btn-sm">
+                      {{ i18n.t('clients.btnClientChat') }}
+                    </a>
+                    <a [routerLink]="['/contractor/projects', p.id]" class="bz-btn bz-btn-navy bz-btn-sm">
+                      {{ i18n.t('clients.btnOpenWorkspace') }}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@if (previewDoc()) {
+  <app-document-preview-modal
+    [title]="previewDoc()"
+    [fileName]="previewDoc()"
+    (close)="closePreview()"
+  />
+}

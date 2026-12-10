@@ -1,0 +1,168 @@
+<div class="supervisor-sites-container">
+  <!-- Clean Light Page Header matching Prototype (CON-SCR-026) -->
+  <header class="bz-page-head flex-between flex-wrap gap-3 mb-4">
+    <div>
+      <h1 class="bz-page-title">{{ 'supSites.title' | t }}</h1>
+      <p class="bz-page-sub">
+        {{ 'supSites.subtitle' | t: { count: assignedSites().length } }}
+      </p>
+    </div>
+
+    <div class="role-scope-badge">
+      <app-bz-icon name="shield" [size]="13" />
+      <span>{{ 'supSites.zeroCommercialBadge' | t }}</span>
+    </div>
+  </header>
+
+  <!-- Filter & Search Toolbar -->
+  <section class="toolbar-card mb-4 flex-between">
+    <div class="search-input-wrap flex-row gap-2">
+      <app-bz-icon name="dashboard" [size]="16" />
+      <input
+        type="text"
+        class="search-input"
+        [placeholder]="'supSites.searchPlaceholder' | t"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+      <button
+        type="button"
+        class="bz-btn-clear"
+        *ngIf="searchQuery()"
+        (click)="searchQuery.set('')"
+      >
+        <app-bz-icon name="x" [size]="14" />
+      </button>
+    </div>
+
+    <!-- District Filter Pills -->
+    <div class="district-pills flex-row gap-2" *ngIf="availableDistricts().length > 1">
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="selectedDistrict() === 'ALL'"
+        (click)="setDistrict('ALL')"
+      >
+        {{ 'supSites.allDistricts' | t }}
+      </button>
+      <button
+        type="button"
+        class="filter-pill"
+        *ngFor="let d of availableDistricts()"
+        [class.active]="selectedDistrict() === d"
+        (click)="setDistrict(d)"
+      >
+        {{ d }}
+      </button>
+    </div>
+  </section>
+
+  <!-- Loading / Error / Sites Grid (Desktop 2-Col, Mobile 1-Col) -->
+  @if (isLoading() && assignedSites().length === 0) {
+    <div class="sites-grid bz-grid bz-grid-2" aria-busy="true">
+      @for (slot of skeletonSlots; track slot) {
+        <div class="bz-skeleton-card">
+          <div class="flex-between">
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--sm"></div>
+            <div class="bz-skeleton bz-skeleton-pill"></div>
+          </div>
+          <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+          <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+          <div class="bz-skeleton bz-skeleton-metric-box"></div>
+        </div>
+      }
+    </div>
+  } @else if (errorMessage() && assignedSites().length === 0) {
+    <app-state-feedback
+      state="error"
+      [title]="'shared.serverUnavailableTitle' | t"
+      [message]="errorMessage()!"
+      [retryable]="true"
+      (retry)="retryLoad()"
+    />
+  } @else {
+    <div class="sites-grid bz-grid bz-grid-2" *ngIf="filteredSites().length > 0; else emptySitesTpl">
+    <div class="site-card" *ngFor="let site of filteredSites()">
+      <div class="site-photo-banner">
+        @if (getCoverImage(site)) {
+          <img [src]="getCoverImage(site)" [alt]="site.name" class="site-banner-img" />
+        }
+        <div class="site-banner-scrim" aria-hidden="true"></div>
+        <div class="site-banner-content">
+          <div class="site-banner-top flex-between">
+            <span class="site-district-pill">
+              {{ site.district }} {{ 'supSites.regionSuffix' | t }}
+            </span>
+            <app-status-badge [status]="site.status" />
+          </div>
+          <div class="site-banner-bottom">
+            <h3 class="site-title">{{ site.name }}</h3>
+            <p class="site-loc">
+              <app-bz-icon name="map-pin" [size]="12" />
+              {{ site.location }}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="site-card-inner">
+        <div class="site-card-body mb-3">
+          <div class="client-summary-box mb-3 text-xs">
+            <span class="text-muted">{{ 'supSites.projectClient' | t }}</span>
+            <strong>{{ site.clientName }}</strong>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="progress-box mb-2">
+            <div class="flex-between text-xs mb-1">
+              <span class="text-muted">{{ 'supSites.reportedProgress' | t }}</span>
+              <strong class="tabular-nums">{{ site.progressPercentage }}%</strong>
+            </div>
+            <app-dual-progress-bar
+              [reported]="site.progressPercentage"
+              [accepted]="site.progressPercentage > 20 ? site.progressPercentage - 10 : 0"
+            />
+          </div>
+        </div>
+
+        <div class="site-card-footer">
+          <div class="date-meta text-xs text-muted flex-between mb-3">
+            <span>{{ 'supSites.targetHandover' | t }}</span>
+            <strong>{{ formatDate(site.targetCompletionDate) }}</strong>
+          </div>
+
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary site-open-btn"
+            (click)="openSite(site.id)"
+          >
+            <app-bz-icon name="building" [size]="15" />
+            <span>{{ 'supSites.openHubBtn' | t }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ng-template #emptySitesTpl>
+    <div class="empty-state-card text-center p-5">
+      <app-bz-icon name="building" [size]="40" />
+      <h3 class="mt-2 mb-1">{{ 'supSites.emptyTitle' | t }}</h3>
+      <p class="text-xs text-muted mb-3" *ngIf="searchQuery()">
+        {{ 'supSites.emptySearch' | t: { query: searchQuery() } }}
+      </p>
+      <p class="text-xs text-muted mb-3" *ngIf="!searchQuery()">
+        {{ 'supSites.emptyNoProjects' | t }}
+      </p>
+      <button
+        type="button"
+        class="bz-btn bz-btn-secondary bz-btn-sm"
+        *ngIf="searchQuery()"
+        (click)="searchQuery.set(''); selectedDistrict.set('ALL')"
+      >
+        {{ 'supSites.resetFilters' | t }}
+      </button>
+    </div>
+  </ng-template>
+  }
+</div>

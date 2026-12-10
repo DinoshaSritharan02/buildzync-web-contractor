@@ -1,0 +1,202 @@
+<div class="supervisor-dashboard-container">
+  <!-- Clean Light Page Header matching Prototype (CON-SCR-025) -->
+  <header class="bz-page-head flex-between flex-wrap gap-3 mb-4">
+    <div>
+      <h1 class="bz-page-title">{{ 'supDash.title' | t }}</h1>
+      <p class="bz-page-sub">
+        {{ 'supDash.assignedTo' | t }} <strong>{{ currentUser()?.fullName }}</strong> &middot;
+        {{ 'supDash.fieldExecutionFor' | t }} {{ currentUser()?.organisationName }}
+      </p>
+    </div>
+    <div class="sup-redacted-pill">
+      <app-bz-icon name="shield" [size]="13" />
+      <span>{{ 'supDash.kicker' | t }} &middot; {{ 'supDash.redactedBadge' | t }}</span>
+    </div>
+  </header>
+
+  <!-- 4 Top-Border Accent KPI Cards -->
+  <section class="kpi-grid bz-grid bz-grid-4 mb-4">
+    <!-- KPI 1: Open Field Tasks -->
+    <div class="bz-kpi-card kpi-accent-sky">
+      <div class="flex-between">
+        <span class="bz-kpi-label">{{ 'supDash.kpiOpenTasks' | t }}</span>
+        <span class="bz-kpi-icon blue">
+          <app-bz-icon name="clipboard" [size]="17" />
+        </span>
+      </div>
+      <div class="bz-kpi-val tabular-nums">{{ priorityTasks().length }}</div>
+    </div>
+
+    <!-- KPI 2: Gate Deliveries -->
+    <div class="bz-kpi-card kpi-accent-orange">
+      <div class="flex-between">
+        <span class="bz-kpi-label">{{ 'supDash.kpiGateReceipts' | t }}</span>
+        <span class="bz-kpi-icon orange">
+          <app-bz-icon name="truck" [size]="17" />
+        </span>
+      </div>
+      <div class="bz-kpi-val tabular-nums">{{ summary().gateDeliveriesPending }}</div>
+    </div>
+
+    <!-- KPI 3: Today's Attendance -->
+    <div class="bz-kpi-card kpi-accent-emerald">
+      <div class="flex-between">
+        <span class="bz-kpi-label">{{ 'supDash.kpiTodayAttendance' | t }}</span>
+        <span class="bz-kpi-icon emerald">
+          <app-bz-icon name="users" [size]="17" />
+        </span>
+      </div>
+      <div class="bz-kpi-val tabular-nums">
+        {{ summary().todayAttendanceCheckedIn }} <small class="text-sm font-normal">/ {{ summary().todayAttendanceTotal }}</small>
+      </div>
+    </div>
+
+    <!-- KPI 4: Assigned Sites -->
+    <div class="bz-kpi-card kpi-accent-indigo">
+      <div class="flex-between">
+        <span class="bz-kpi-label">{{ 'supDash.kpiAssignedSites' | t }}</span>
+        <span class="bz-kpi-icon navy">
+          <app-bz-icon name="building" [size]="17" />
+        </span>
+      </div>
+      <div class="bz-kpi-val tabular-nums">{{ assignedSites().length }}</div>
+    </div>
+  </section>
+
+  <!-- 2-Column Responsive Workspace Grid -->
+  <div class="dashboard-split-grid bz-grid bz-grid-2-1">
+    <!-- Left: Assigned Sites Directory -->
+    <section class="sites-section">
+      <div class="section-header flex-between mb-3">
+        <div>
+          <h2 class="section-title">{{ 'supDash.sitesTitle' | t }}</h2>
+          <p class="section-sub text-xs text-muted">{{ 'supDash.sitesSub' | t }}</p>
+        </div>
+        <a routerLink="/supervisor/sites" class="bz-btn bz-btn-ghost bz-btn-sm text-xs">
+          {{ 'supDash.viewAllSites' | t }}
+        </a>
+      </div>
+
+      @if (isLoading() && assignedSites().length === 0) {
+      <div class="sites-cards-stack" aria-busy="true">
+        @for (slot of skeletonSlots; track slot) {
+        <div class="bz-skeleton-card mb-3">
+          <div class="flex-between">
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--sm"></div>
+            <div class="bz-skeleton bz-skeleton-pill"></div>
+          </div>
+          <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+          <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+          <div class="bz-skeleton bz-skeleton-metric-box"></div>
+        </div>
+        }
+      </div>
+      } @else if (loadError() && assignedSites().length === 0) {
+      <app-state-feedback state="error" [title]="'shared.serverUnavailableTitle' | t" [message]="loadError()!"
+        [retryable]="true" (retry)="retryLoad()" />
+      } @else {
+      <div class="sites-cards-stack" *ngIf="assignedSites().length > 0; else noSitesTpl">
+        <div class="site-field-card mb-3" *ngFor="let site of assignedSites()">
+          <div class="site-card-top flex-between mb-2">
+            <div class="site-info">
+              <span class="site-district text-xs font-bold text-muted uppercase">{{ site.district }} {{
+                'supDash.districtSuffix' | t }}</span>
+              <h3 class="site-name">{{ site.name }}</h3>
+              <p class="site-location text-xs text-muted mb-0">
+                <app-bz-icon name="building" [size]="12" />
+                {{ site.location }}
+              </p>
+            </div>
+            <app-status-badge [status]="site.status" />
+          </div>
+
+          <div class="progress-wrap mb-3">
+            <div class="flex-between text-xs mb-1">
+              <span class="text-muted">{{ 'supDash.physicalProgress' | t }}</span>
+              <strong class="tabular-nums">{{ 'supDash.pctComplete' | t: { pct: site.progressPercentage } }}</strong>
+            </div>
+            <app-dual-progress-bar [reported]="site.progressPercentage"
+              [accepted]="site.progressPercentage > 20 ? site.progressPercentage - 10 : 0" />
+          </div>
+
+          <div class="site-card-footer flex-between pt-2 border-top">
+            <span class="text-xs text-muted">{{ 'supDash.targetHandover' | t }} <strong>{{
+                formatDate(site.targetCompletionDate) }}</strong></span>
+            <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="openSite(site.id)">
+              {{ 'supDash.openHubBtn' | t }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noSitesTpl>
+        <div class="empty-state-box text-center p-4">
+          <app-bz-icon name="shield" [size]="36" />
+          <h4 class="mt-2 mb-1">{{ 'supDash.noSitesTitle' | t }}</h4>
+          <p class="text-xs text-muted">
+            {{ 'supDash.noSitesDesc' | t }}
+          </p>
+        </div>
+      </ng-template>
+      }
+    </section>
+
+    <!-- Right: Priority Field Tasks & Directives -->
+    <aside class="tasks-section">
+      <div class="section-header flex-between mb-3">
+        <div>
+          <h2 class="section-title">{{ 'supDash.priorityTasksTitle' | t }}</h2>
+          <p class="section-sub text-xs text-muted">{{ 'supDash.priorityTasksSub' | t }}</p>
+        </div>
+        <a routerLink="/supervisor/tasks" class="bz-btn bz-btn-ghost bz-btn-sm text-xs">
+          {{ 'supDash.allTasksLink' | t }}
+        </a>
+      </div>
+
+      <div class="tasks-feed-stack" *ngIf="priorityTasks().length > 0; else noTasksTpl">
+        <div class="priority-task-item mb-3" *ngFor="let t of priorityTasks()">
+          <div class="task-top flex-between mb-1">
+            <span class="task-due text-xs text-muted">{{ 'supDash.dueLbl' | t }} <strong>{{ formatDate(t.dueDate)
+                }}</strong></span>
+            <app-status-badge [status]="t.status" />
+          </div>
+
+          <h4 class="task-title mb-1">{{ t.title }}</h4>
+
+          <div class="directive-box mb-2" *ngIf="t.instructionText">
+            <div class="flex-row gap-1 text-xs font-bold text-sky-700">
+              <app-bz-icon name="clipboard" [size]="12" />
+              <span>{{ 'supDash.pmDirective' | t }}</span>
+            </div>
+            <p class="directive-text text-xs mb-0">{{ t.instructionText }}</p>
+          </div>
+
+          <div class="task-actions flex-between pt-2 border-top">
+            <span class="text-xs text-muted tabular-nums">{{ 'supDash.progressLbl' | t: { pct: t.reportedPercentage }
+              }}</span>
+            <div class="flex-row gap-2 items-center">
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" *ngIf="t.status === 'NotStarted'"
+                (click)="acknowledgeTask(t.id)">
+                {{ 'supDash.ackBtn' | t }}
+              </button>
+              <a
+                [routerLink]="['/supervisor/sites', t.projectId]"
+                [queryParams]="{ taskId: t.id }"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+              >
+                {{ 'supWs.openTaskWorkspaceBtn' | t }}
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noTasksTpl>
+        <div class="empty-state-box text-center p-3">
+          <app-bz-icon name="clipboard" [size]="28" />
+          <p class="text-xs text-muted mt-2 mb-0">{{ 'supDash.noTasksDesc' | t }}</p>
+        </div>
+      </ng-template>
+    </aside>
+  </div>
+</div>

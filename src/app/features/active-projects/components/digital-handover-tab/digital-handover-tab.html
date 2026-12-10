@@ -1,0 +1,1194 @@
+<!--
+  BuildZync Construction Collaboration Platform
+  Milestone M8-02 — Contractor Handover Package Workspace (CON-SCR-024)
+-->
+
+<div class="bz-card handover-workspace">
+  <!-- Card Header -->
+  <div class="bz-card-header flex-between">
+    <div>
+      <h3 class="bz-card-title">{{ 'handover.title' | t }}</h3>
+      <p class="bz-card-subtitle">
+        {{ 'handover.subtitle' | t }}
+      </p>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="flex-row header-actions" style="gap: 8px;">
+      <!-- Version Selector -->
+      @if (packages().length > 1) {
+        <div class="version-select-wrapper">
+          <label class="text-xs text-muted mr-1">{{ 'handover.versionLbl' | t }}</label>
+          <select
+            class="bz-select bz-select-sm"
+            [ngModel]="currentPackage()?.id"
+            (ngModelChange)="selectVersion($event)"
+          >
+            @for (p of packages(); track p.id) {
+              <option [value]="p.id">
+                {{ p.version }} ({{ p.status }}) — {{ p.isCurrentVersion ? ('handover.versionCurrent' | t) : ('handover.versionHistorical' | t) }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+
+      <!-- Publish Handover CTA Button (PM Only) -->
+      @if (isPm() && currentPackage()?.status !== 'Acknowledged') {
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          [disabled]="!canPublish()"
+          (click)="openPublishModal()"
+          [title]="!canPublish() ? ('handover.publishBlockedTitle' | t) : ('handover.publishAllowedTitle' | t)"
+        >
+          <app-bz-icon name="send" [size]="14" />
+          <span>{{ 'handover.publishBtn' | t }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (milestonesGate().totalCount > 0) {
+    <div
+      class="bz-banner text-xs mb-3 flex-between flex-wrap"
+      [class.bz-banner--success]="milestonesGate().milestonesCompleted"
+      [class.bz-banner--warning]="!milestonesGate().milestonesCompleted"
+    >
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon [name]="milestonesGate().milestonesCompleted ? 'check-circle' : 'lock'" [size]="15" />
+        <span>
+          @if (milestonesGate().milestonesCompleted) {
+            <strong>All {{ milestonesGate().totalCount }}/{{ milestonesGate().totalCount }} Milestones 100% Accepted:</strong>
+            Digital Handover is unlocked. Upload Warranty Certificates, As-Built Drawings, and Closeout Documents to publish to Owner.
+          } @else {
+            <strong>Handover Locked ({{ milestonesGate().completedCount }}/{{ milestonesGate().totalCount }} Milestones 100% Accepted):</strong>
+            All milestones and tasks must be completed and accepted by the Project Owner before Digital Handover can be published.
+          }
+        </span>
+      </div>
+    </div>
+  }
+
+  @if (currentPackage(); as pkg) {
+    <!-- Danger Alert: Owner Return Reason -->
+    @if (pkg.returnReason) {
+      <div class="bz-banner bz-banner--danger text-xs mb-3">
+        <div class="flex-between">
+          <div>
+            <strong>{{ 'handover.returnedReasonTitle' | t }}</strong> {{ pkg.returnReason }}
+            @if (pkg.returnedByOwnerName) {
+              <div class="text-muted mt-1">
+                {{ 'handover.returnedByMeta' | t: { name: pkg.returnedByOwnerName } }}
+                @if (pkg.returnedAt) {
+                  {{ 'handover.onDateMeta' | t }} {{ pkg.returnedAt | date:'medium' }}
+                }
+              </div>
+            }
+          </div>
+          @if (isPm() && pkg.status === 'ReturnedForCompletion') {
+            <button
+              type="button"
+              class="bz-btn bz-btn-danger bz-btn-xs"
+              (click)="onStartCorrection()"
+            >
+              {{ 'handover.startCorrectionBtn' | t }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Historical Version Notice -->
+    @if (isHistorical()) {
+      <div class="bz-banner bz-banner--info text-xs mb-3">
+        <div class="flex-row" style="gap: 6px; align-items: center;">
+          <app-bz-icon name="alert-triangle" [size]="14" />
+          <span>
+            <strong>{{ 'handover.histRevisionTitle' | t: { ver: pkg.version } }}</strong> {{ 'handover.histRevisionBody' | t }}
+          </span>
+        </div>
+      </div>
+    }
+
+    <!-- Submitted Status Notice -->
+    @if (pkg.status === 'Submitted') {
+      <div class="bz-banner bz-banner--info text-xs mb-3">
+        <div class="flex-row" style="gap: 6px; align-items: center;">
+          <app-bz-icon name="clock" [size]="14" />
+          <span>
+            <strong>{{ 'handover.submittedTitle' | t }}</strong> {{ 'handover.submittedBodyStart' | t }}
+            @if (pkg.submittedByName) { {{ 'handover.byNameMeta' | t: { name: pkg.submittedByName } }} }
+            @if (pkg.submissionDate) { {{ 'handover.onDateMeta' | t }} {{ pkg.submissionDate | date:'medium' }} }.
+          </span>
+        </div>
+      </div>
+    }
+
+    <!-- Acknowledged Status Notice -->
+    @if (pkg.status === 'Acknowledged') {
+      <div class="bz-banner bz-banner--success text-xs mb-3">
+        <div class="flex-row" style="gap: 6px; align-items: center;">
+          <app-bz-icon name="check-circle" [size]="14" />
+          <span>
+            <strong>{{ 'handover.acknowledgedTitle' | t }}</strong>
+            {{ 'handover.acknowledgedBody' | t: { owner: pkg.acknowledgedByOwnerName ?? 'Owner', date: (pkg.acknowledgedAt | date:'medium') ?? '' } }}
+          </span>
+        </div>
+      </div>
+    }
+
+    <!-- Missing Required Items Warning -->
+    @if (!readiness().isReady && canEdit()) {
+      <div class="bz-banner bz-banner--warning text-xs mb-3">
+        <div class="font-bold mb-1">
+          {{ 'handover.publishBlockedBanner' | t: { count: readiness().missingRequiredItems.length } }}
+        </div>
+        <ul class="missing-items-list mb-0">
+          @for (item of readiness().missingRequiredItems; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <!-- Success / Error Toast Banners -->
+    @if (publishSuccessMessage()) {
+      <div class="bz-banner bz-banner--success text-xs mb-3 flex-between">
+        <span>{{ publishSuccessMessage() }}</span>
+        <button type="button" class="bz-btn-link text-xs" (click)="clearAlerts()">{{ 'handover.dismiss' | t }}</button>
+      </div>
+    }
+    @if (publishErrorMessage()) {
+      <div class="bz-banner bz-banner--danger text-xs mb-3 flex-between">
+        <span>{{ publishErrorMessage() }}</span>
+        <button type="button" class="bz-btn-link text-xs" (click)="clearAlerts()">{{ 'handover.dismiss' | t }}</button>
+      </div>
+    }
+
+    <!-- Executive KPI Ribbon -->
+    <div class="kpi-grid mb-4">
+      <div class="kpi-card">
+        <div class="kpi-label">{{ 'handover.kpiHandoverPkg' | t }}</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ pkg.version }}</span>
+          <app-status-badge [status]="pkg.status" />
+        </div>
+        <div class="kpi-subtext">
+          {{ pkg.isCurrentVersion ? ('handover.activeWorkingRev' | t) : ('handover.historicalAuditRec' | t) }}
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">{{ 'handover.kpiChecklist' | t }}</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ progress().completed }} / {{ progress().total }}</span>
+          <span class="kpi-badge font-bold" [class.text-success]="progress().percent === 100">
+            {{ progress().percent }}%
+          </span>
+        </div>
+        <div class="progress-bar-bg mt-1">
+          <div class="progress-bar-fill" [style.width.%]="progress().percent"></div>
+        </div>
+        <div class="kpi-subtext">
+          {{ 'handover.requiredProgressMeta' | t: { done: progress().requiredCompleted, total: progress().requiredTotal } }}
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">{{ 'handover.kpiWarranties' | t }}</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ pkg.warranties.length }}</span>
+          <span class="kpi-unit">{{ 'handover.documentsUnit' | t }}</span>
+        </div>
+        <div class="kpi-subtext">
+          {{ pkg.warranties.length > 0 ? ('handover.warrantiesVerifiedSub' | t) : ('handover.noWarrantiesSub' | t) }}
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">{{ 'handover.kpiDrawings' | t }}</div>
+        <div class="kpi-value-row">
+          <span class="kpi-value">{{ pkg.asBuiltDrawings.length }}</span>
+          <span class="kpi-unit">{{ 'handover.publishedUnit' | t }}</span>
+        </div>
+        <div class="kpi-subtext">
+          {{ 'handover.drawingsSub' | t }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Section Navigation Tabs -->
+    <div class="sub-nav mb-3">
+      <button
+        type="button"
+        class="sub-nav-btn"
+        [class.active]="activeSection() === 'checklist'"
+        (click)="setSection('checklist')"
+      >
+        <app-bz-icon name="check-circle" [size]="14" />
+        <span>{{ 'handover.tabChecklist' | t: { done: progress().completed, total: progress().total } }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="sub-nav-btn"
+        [class.active]="activeSection() === 'drawings'"
+        (click)="setSection('drawings')"
+      >
+        <app-bz-icon name="file-text" [size]="14" />
+        <span>{{ 'handover.tabDrawings' | t: { count: pkg.asBuiltDrawings.length } }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="sub-nav-btn"
+        [class.active]="activeSection() === 'warranties'"
+        (click)="setSection('warranties')"
+      >
+        <app-bz-icon name="shield" [size]="14" />
+        <span>{{ 'handover.tabWarranties' | t: { count: pkg.warranties.length } }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="sub-nav-btn"
+        [class.active]="activeSection() === 'documents'"
+        (click)="setSection('documents')"
+      >
+        <app-bz-icon name="upload" [size]="14" />
+        <span>Closeout Docs &amp; Manuals ({{ (pkg.documents?.length ?? 0) }})</span>
+      </button>
+
+      <button
+        type="button"
+        class="sub-nav-btn"
+        [class.active]="activeSection() === 'evidence'"
+        (click)="setSection('evidence')"
+      >
+        <app-bz-icon name="camera" [size]="14" />
+        <span>{{ 'handover.tabEvidence' | t: { count: pkg.completionEvidences.length } }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="sub-nav-btn"
+        [class.active]="activeSection() === 'history'"
+        (click)="setSection('history')"
+      >
+        <app-bz-icon name="clock" [size]="14" />
+        <span>{{ 'handover.tabHistory' | t: { count: packages().length } }}</span>
+      </button>
+    </div>
+
+    <!-- SECTION 1: CLOSEOUT CHECKLIST -->
+    @if (activeSection() === 'checklist') {
+      <div class="section-container">
+        <div class="flex-between filter-bar mb-3">
+          <div class="filter-pills flex-row" style="gap: 6px;">
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="activeCategory() === 'ALL'"
+              (click)="setCategoryFilter('ALL')"
+            >
+              {{ 'handover.catAll' | t }}
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="activeCategory() === 'Drawings'"
+              (click)="setCategoryFilter('Drawings')"
+            >
+              {{ 'handover.catDrawings' | t }}
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="activeCategory() === 'Statutory'"
+              (click)="setCategoryFilter('Statutory')"
+            >
+              {{ 'handover.catStatutory' | t }}
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="activeCategory() === 'Warranties'"
+              (click)="setCategoryFilter('Warranties')"
+            >
+              {{ 'handover.catWarranties' | t }}
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="activeCategory() === 'Manuals'"
+              (click)="setCategoryFilter('Manuals')"
+            >
+              {{ 'handover.catManuals' | t }}
+            </button>
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="activeCategory() === 'Signoffs'"
+              (click)="setCategoryFilter('Signoffs')"
+            >
+              {{ 'handover.catSignoffs' | t }}
+            </button>
+          </div>
+
+          <div class="text-xs text-muted">
+            @if (isSupervisor()) {
+              <span class="badge-role-note">{{ 'handover.roleSupReadOnly' | t }}</span>
+            } @else if (!canEdit()) {
+              <span class="badge-role-note">{{ 'handover.pkgLockedNote' | t }}</span>
+            } @else {
+              <span>{{ 'handover.toggleHintNote' | t }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="checklist-list">
+          @for (item of filteredChecklist(); track item.id) {
+            <div
+              class="checklist-item-row flex-between"
+              [class.completed]="item.isCompleted"
+            >
+              <div class="checklist-item-main flex-row" style="gap: 12px; align-items: flex-start;">
+                <input
+                  type="checkbox"
+                  class="bz-checkbox mt-1"
+                  [checked]="item.isCompleted"
+                  [disabled]="!canEdit() || isSupervisor()"
+                  (change)="toggleItem(item.id)"
+                  [title]="!canEdit() ? ('handover.lockedTitle' | t) : ('handover.toggleTitle' | t)"
+                />
+
+                <div class="checklist-item-content">
+                  <div class="flex-row item-header" style="gap: 8px; align-items: center;">
+                    <strong class="item-title" [class.strikethrough]="item.isCompleted">
+                      {{ item.title }}
+                    </strong>
+                    <span class="category-tag">{{ item.category }}</span>
+                    @if (item.isRequired) {
+                      <span class="required-badge">{{ 'handover.requiredTag' | t }}</span>
+                    } @else {
+                      <span class="optional-badge">{{ 'handover.optionalTag' | t }}</span>
+                    }
+                  </div>
+
+                  <p class="item-desc text-xs text-muted mb-1">{{ item.description }}</p>
+
+                  <div class="item-meta text-xs">
+                    @if (item.isCompleted) {
+                      <span class="text-success font-medium">
+                        {{ 'handover.completedTag' | t }}
+                        @if (item.completedByName) { {{ 'handover.byNameMeta' | t: { name: item.completedByName } }} }
+                        @if (item.completedAt) { {{ 'handover.onDateMeta' | t }} {{ item.completedAt | date:'short' }} }
+                      </span>
+                    } @else {
+                      <span class="text-warning font-medium">{{ 'handover.pendingVerifTag' | t }}</span>
+                    }
+
+                    @if (item.linkedDocTitle) {
+                      <span class="doc-link-tag ml-2">
+                        <app-bz-icon name="file-text" [size]="12" />
+                        <button
+                          type="button"
+                          class="bz-link-btn"
+                          (click)="previewDocument({ title: item.linkedDocTitle, type: item.linkedDocType || 'Document' })"
+                        >
+                          {{ item.linkedDocTitle }}
+                        </button>
+                      </span>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty-list-card text-center py-4">
+              <p class="text-sm text-muted">{{ 'handover.emptyChecklist' | t }}</p>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- SECTION 2: AS-BUILT DRAWINGS -->
+    @if (activeSection() === 'drawings') {
+      <div class="section-container">
+        <div class="flex-between mb-3">
+          <div>
+            <h4 class="section-title">{{ 'handover.drawingsSecTitle' | t }}</h4>
+            <p class="section-subtitle text-xs text-muted">
+              {{ 'handover.drawingsSecSub' | t }}
+            </p>
+          </div>
+
+          @if (canEdit()) {
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              (click)="openAddDrawingModal()"
+            >
+              <app-bz-icon name="plus" [size]="14" />
+              <span>{{ 'handover.attachDrawingBtn' | t }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="table-responsive">
+          <table class="bz-table">
+            <thead>
+              <tr>
+                <th>{{ 'handover.colDrawingNum' | t }}</th>
+                <th>{{ 'handover.colTitle' | t }}</th>
+                <th>{{ 'handover.colDiscipline' | t }}</th>
+                <th>{{ 'handover.colRevision' | t }}</th>
+                <th>{{ 'handover.colDate' | t }}</th>
+                <th>{{ 'handover.colStatus' | t }}</th>
+                <th>{{ 'handover.colFile' | t }}</th>
+                <th style="text-align: right;">{{ 'handover.colActions' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (dwg of pkg.asBuiltDrawings; track dwg.id) {
+                <tr>
+                  <td><strong>{{ dwg.drawingNumber }}</strong></td>
+                  <td>{{ dwg.title }}</td>
+                  <td>
+                    <span class="discipline-badge" [attr.data-discipline]="dwg.discipline">
+                      {{ dwg.discipline }}
+                    </span>
+                  </td>
+                  <td><span class="revision-tag">{{ dwg.revision }}</span></td>
+                  <td class="text-xs">{{ dwg.publishedDate }}</td>
+                  <td>
+                    <span class="badge-status-sub">{{ dwg.status }}</span>
+                  </td>
+                  <td class="text-xs text-muted">{{ dwg.fileName }}</td>
+                  <td style="text-align: right;">
+                    <div class="flex-row" style="gap: 4px; justify-content: flex-end;">
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-ghost bz-btn-xs"
+                        (click)="previewDocument({ title: dwg.title, type: i18n.t('handover.drawingTypeLabel', { discipline: dwg.discipline }), fileName: dwg.fileName, url: dwg.documentUrl })"
+                        [title]="'handover.previewDrawingTitle' | t"
+                      >
+                        <app-bz-icon name="eye" [size]="14" />
+                      </button>
+                      @if (canEdit()) {
+                        <button
+                          type="button"
+                          class="bz-btn bz-btn-ghost bz-btn-xs text-danger"
+                          (click)="removeDrawing(dwg.id)"
+                          [title]="'handover.removeDrawingTitle' | t"
+                        >
+                          <app-bz-icon name="trash" [size]="14" />
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="text-center py-4 text-muted text-xs">
+                    {{ 'handover.emptyDrawings' | t }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- SECTION 3: WARRANTIES -->
+    @if (activeSection() === 'warranties') {
+      <div class="section-container">
+        <div class="flex-between mb-3">
+          <div>
+            <h4 class="section-title">{{ 'handover.warrantiesSecTitle' | t }}</h4>
+            <p class="section-subtitle text-xs text-muted">
+              {{ 'handover.warrantiesSecSub' | t }}
+            </p>
+          </div>
+
+          @if (canEdit()) {
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              (click)="openAddWarrantyModal()"
+            >
+              <app-bz-icon name="plus" [size]="14" />
+              <span>{{ 'handover.addWarrantyBtn' | t }}</span>
+            </button>
+          }
+        </div>
+
+        <div class="table-responsive">
+          <table class="bz-table">
+            <thead>
+              <tr>
+                <th>{{ 'handover.colCertTitle' | t }}</th>
+                <th>{{ 'handover.colProvider' | t }}</th>
+                <th>{{ 'handover.colDuration' | t }}</th>
+                <th>{{ 'handover.colIssueDate' | t }}</th>
+                <th>{{ 'handover.colExpiryDate' | t }}</th>
+                <th>{{ 'handover.colFile' | t }}</th>
+                <th style="text-align: right;">{{ 'handover.colActions' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (war of pkg.warranties; track war.id) {
+                <tr>
+                  <td><strong>{{ war.title }}</strong></td>
+                  <td>{{ war.provider }}</td>
+                  <td>
+                    <span class="duration-badge font-bold">{{ 'handover.yearsCount' | t: { years: war.durationYears } }}</span>
+                  </td>
+                  <td class="text-xs">{{ war.issueDate }}</td>
+                  <td class="text-xs font-medium">{{ war.expiryDate }}</td>
+                  <td class="text-xs text-muted">{{ war.fileName }}</td>
+                  <td style="text-align: right;">
+                    <div class="flex-row" style="gap: 4px; justify-content: flex-end;">
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-ghost bz-btn-xs"
+                        (click)="previewDocument({ title: war.title, type: i18n.t('handover.warrantyCertTypeLabel'), fileName: war.fileName, url: war.documentUrl })"
+                        [title]="'handover.previewCertTitle' | t"
+                      >
+                        <app-bz-icon name="eye" [size]="14" />
+                      </button>
+                      @if (canEdit()) {
+                        <button
+                          type="button"
+                          class="bz-btn bz-btn-ghost bz-btn-xs text-danger"
+                          (click)="removeWarranty(war.id)"
+                          [title]="'handover.removeWarrantyTitle' | t"
+                        >
+                          <app-bz-icon name="trash" [size]="14" />
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="text-center py-4 text-muted text-xs">
+                    {{ 'handover.emptyWarranties' | t }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- SECTION 3B: GENERAL CLOSEOUT DOCUMENTS & MANUALS -->
+    @if (activeSection() === 'documents') {
+      <div class="section-container">
+        <div class="flex-between mb-3">
+          <div>
+            <h4 class="section-title">Closeout Documents, Completion Certificates &amp; Manuals</h4>
+            <p class="section-subtitle text-xs text-muted">
+              Upload COC, Practical Completion Certificate, O&amp;M Manuals, Warranty files, or any supporting handover document for the Project Owner.
+            </p>
+          </div>
+
+          @if (canEdit()) {
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              (click)="openAddDocModal()"
+            >
+              <app-bz-icon name="upload" [size]="14" />
+              <span>Attach Handover Document</span>
+            </button>
+          }
+        </div>
+
+        <div class="table-responsive">
+          <table class="bz-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Category</th>
+                <th>File</th>
+                <th>Uploaded</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (doc of (pkg.documents ?? []); track doc.id) {
+                <tr>
+                  <td>
+                    <strong>{{ doc.title }}</strong>
+                    @if (doc.notes) {
+                      <div class="text-xs text-muted">{{ doc.notes }}</div>
+                    }
+                  </td>
+                  <td><span class="category-tag">{{ doc.category }}</span></td>
+                  <td class="text-xs text-muted">{{ doc.fileName }}</td>
+                  <td class="text-xs">{{ doc.uploadedAt }}</td>
+                  <td style="text-align: right;">
+                    <div class="flex-row" style="gap: 4px; justify-content: flex-end;">
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-ghost bz-btn-xs"
+                        (click)="previewDocument({ title: doc.title, type: doc.category, fileName: doc.fileName, url: doc.documentUrl })"
+                        title="Preview Document"
+                      >
+                        <app-bz-icon name="eye" [size]="14" />
+                      </button>
+                      @if (canEdit()) {
+                        <button
+                          type="button"
+                          class="bz-btn bz-btn-ghost bz-btn-xs text-danger"
+                          (click)="removeHandoverDoc(doc.id)"
+                          title="Remove Document"
+                        >
+                          <app-bz-icon name="trash" [size]="14" />
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5" class="text-center py-4 text-muted text-xs">
+                    No additional closeout documents attached yet. Click "Attach Handover Document" to upload certificates, warranties, or manuals.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    <!-- SECTION 4: COMPLETION EVIDENCE -->
+    @if (activeSection() === 'evidence') {
+      <div class="section-container">
+        <div class="mb-3">
+          <h4 class="section-title">{{ 'handover.evidenceSecTitle' | t }}</h4>
+          <p class="section-subtitle text-xs text-muted">
+            {{ 'handover.evidenceSecSub' | t }}
+          </p>
+        </div>
+
+        <div class="evidence-grid">
+          @for (ev of pkg.completionEvidences; track ev.id) {
+            <div class="evidence-card">
+              <div class="flex-between mb-2">
+                <span class="milestone-badge">{{ ev.milestoneTitle }}</span>
+                <span
+                  class="rectification-badge"
+                  [class.resolved]="ev.isRectificationResolved"
+                >
+                  {{ ev.isRectificationResolved ? ('handover.verifiedResolvedTag' | t) : ('handover.actionReqTag' | t) }}
+                </span>
+              </div>
+
+              <div class="evidence-title font-bold text-sm mb-1">{{ ev.taskTitle ?? ('handover.milestoneQualityAuditFallback' | t) }}</div>
+              <p class="evidence-desc text-xs text-muted mb-2">{{ ev.description }}</p>
+
+              <div class="evidence-meta text-xs text-muted mb-2">
+                <span>{{ 'handover.verifiedByMeta' | t: { name: ev.verifiedBy, date: (ev.verifiedAt | date:'mediumDate') ?? '' } }}</span>
+              </div>
+
+              @if (ev.photoUrls && ev.photoUrls.length > 0) {
+                <div class="photo-preview-box">
+                  <div class="flex-row" style="gap: 6px; align-items: center;">
+                    <app-bz-icon name="camera" [size]="14" />
+                    <span class="text-xs">{{ 'handover.inspectionPhotosCount' | t: { count: ev.photoUrls.length } }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="empty-list-card text-center py-4 w-100">
+              <p class="text-sm text-muted">{{ 'handover.emptyEvidence' | t }}</p>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- SECTION 5: VERSION HISTORY -->
+    @if (activeSection() === 'history') {
+      <div class="section-container">
+        <div class="mb-3">
+          <h4 class="section-title">{{ 'handover.historySecTitle' | t }}</h4>
+          <p class="section-subtitle text-xs text-muted">
+            {{ 'handover.historySecSub' | t }}
+          </p>
+        </div>
+
+        <div class="history-timeline">
+          @for (p of packages(); track p.id) {
+            <div class="history-item-card mb-3" [class.current-version]="p.id === pkg.id">
+              <div class="flex-between mb-2">
+                <div class="flex-row" style="gap: 8px; align-items: center;">
+                  <strong class="font-bold">{{ 'handover.pkgRevHeading' | t: { ver: p.version } }}</strong>
+                  <app-status-badge [status]="p.status" />
+                  @if (p.isCurrentVersion) {
+                    <span class="badge-tag-current">{{ 'handover.activeBadge' | t }}</span>
+                  }
+                </div>
+
+                @if (p.id !== pkg.id) {
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-outline bz-btn-xs"
+                    (click)="selectVersion(p.id)"
+                  >
+                    {{ 'handover.viewRevBtn' | t: { ver: p.version } }}
+                  </button>
+                } @else {
+                  <span class="text-xs text-success font-bold">{{ 'handover.currentlyViewing' | t }}</span>
+                }
+              </div>
+
+              <div class="history-details text-xs text-muted">
+                <div>{{ 'handover.createdMeta' | t: { date: (p.createdAt | date:'medium') ?? '' } }}</div>
+                @if (p.submissionDate) {
+                  <div>{{ 'handover.publishedMeta' | t: { date: (p.submissionDate | date:'medium') ?? '', by: p.submittedByName ?? '' } }}</div>
+                }
+                @if (p.returnReason) {
+                  <div class="text-danger mt-1">
+                    {{ 'handover.returnedHistMeta' | t: { reason: p.returnReason, by: p.returnedByOwnerName ?? '', date: (p.returnedAt | date:'medium') ?? '' } }}
+                  </div>
+                }
+                @if (p.acknowledgedAt) {
+                  <div class="text-success mt-1">
+                    {{ 'handover.ackHistMeta' | t: { date: (p.acknowledgedAt | date:'medium') ?? '', by: p.acknowledgedByOwnerName ?? '' } }}
+                  </div>
+                }
+                @if (p.notes) {
+                  <div class="mt-1">{{ 'handover.notesHistMeta' | t: { notes: p.notes } }}</div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+  } @else {
+    <div class="bz-card-compact empty-staged-box">
+      <app-bz-icon name="clipboard" [size]="32" />
+      <div class="text-sm font-bold mt-2" style="color: var(--bz-navy);">{{ 'handover.emptyStagedTitle' | t }}</div>
+      <div class="text-xs text-muted mt-1" style="max-width: 480px; margin: 0 auto;">
+        {{ 'handover.emptyStagedSub' | t }}
+      </div>
+      @if (isPm() && milestonesGate().milestonesCompleted) {
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm mt-3"
+          (click)="initializeDraftPackage()"
+        >
+          <app-bz-icon name="plus" [size]="14" />
+          <span>Initialize Handover Dossier (v1.0)</span>
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<!-- 1. PUBLISH HANDOVER MODAL -->
+@if (showPublishModal()) {
+  <div class="bz-modal-backdrop" (click)="closePublishModal()">
+    <div class="bz-modal" (click)="$event.stopPropagation()">
+      <div class="bz-modal-header flex-between">
+        <h4 class="bz-modal-title">{{ 'handover.pubModalTitle' | t }}</h4>
+        <button type="button" class="bz-btn-close" (click)="closePublishModal()">✕</button>
+      </div>
+
+      <div class="bz-modal-body">
+        <p class="text-sm mb-3">
+          {{ 'handover.pubModalLead' | t: { ver: currentPackage()?.version ?? '' } }}
+        </p>
+
+        <div class="summary-box mb-3 text-xs">
+          <div class="flex-between py-1 border-bottom">
+            <span>{{ 'handover.pkgVersionLbl' | t }}</span>
+            <strong>{{ currentPackage()?.version }}</strong>
+          </div>
+          <div class="flex-between py-1 border-bottom">
+            <span>{{ 'handover.checklistItemsLbl' | t }}</span>
+            <strong>{{ 'handover.pctCompleteMeta' | t: { done: progress().completed, total: progress().total } }}</strong>
+          </div>
+          <div class="flex-between py-1 border-bottom">
+            <span>{{ 'handover.warrantyDocsLbl' | t }}</span>
+            <strong>{{ 'handover.attachedCount' | t: { count: currentPackage()?.warranties?.length ?? 0 } }}</strong>
+          </div>
+          <div class="flex-between py-1 border-bottom">
+            <span>{{ 'handover.asBuiltSetsLbl' | t }}</span>
+            <strong>{{ 'handover.attachedCount' | t: { count: currentPackage()?.asBuiltDrawings?.length ?? 0 } }}</strong>
+          </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label text-xs">{{ 'handover.pmSubNotesLbl' | t }}</label>
+          <textarea
+            class="bz-textarea"
+            rows="3"
+            [(ngModel)]="publishNotes"
+            [placeholder]="'handover.pmSubNotesPlaceholder' | t"
+          ></textarea>
+        </div>
+
+        <div class="confirmation-box mb-3">
+          <label class="checkbox-label flex-row" style="gap: 8px; align-items: flex-start;">
+            <input
+              type="checkbox"
+              class="bz-checkbox mt-1"
+              [(ngModel)]="publishConfirmAck"
+            />
+            <span class="text-xs">
+              <strong>{{ 'handover.certifyStrong' | t }}</strong> {{ 'handover.certifyBody' | t }}
+            </span>
+          </label>
+        </div>
+
+        @if (publishErrorMessage()) {
+          <div class="bz-banner bz-banner--danger text-xs mb-3">
+            {{ publishErrorMessage() }}
+          </div>
+        }
+      </div>
+
+      <div class="bz-modal-footer flex-row" style="gap: 8px; justify-content: flex-end;">
+        <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="closePublishModal()">
+          {{ 'handover.cancel' | t }}
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          [disabled]="!publishConfirmAck()"
+          (click)="confirmPublish()"
+        >
+          {{ 'handover.confirmPublishOwnerBtn' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 2. ADD WARRANTY MODAL -->
+@if (showAddWarrantyModal()) {
+  <div class="bz-modal-backdrop" (click)="closeAddWarrantyModal()">
+    <div class="bz-modal" (click)="$event.stopPropagation()">
+      <div class="bz-modal-header flex-between">
+        <h4 class="bz-modal-title">{{ 'handover.warrantyModalTitle' | t }}</h4>
+        <button type="button" class="bz-btn-close" (click)="closeAddWarrantyModal()">✕</button>
+      </div>
+
+      <div class="bz-modal-body">
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">{{ 'handover.warrantyTitleLbl' | t }}</label>
+          <input
+            type="text"
+            class="bz-input"
+            [ngModel]="warrantyForm().title"
+            (ngModelChange)="warrantyForm.set({ ...warrantyForm(), title: $event })"
+            [placeholder]="'handover.warrantyTitlePlaceholder' | t"
+          />
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">{{ 'handover.providerLbl' | t }}</label>
+          <input
+            type="text"
+            class="bz-input"
+            [ngModel]="warrantyForm().provider"
+            (ngModelChange)="warrantyForm.set({ ...warrantyForm(), provider: $event })"
+            [placeholder]="'handover.providerPlaceholder' | t"
+          />
+        </div>
+
+        <div class="flex-row form-row mb-2" style="gap: 12px;">
+          <div class="form-group flex-1">
+            <label class="form-label text-xs">{{ 'handover.durationYearsLbl' | t }}</label>
+            <input
+              type="number"
+              class="bz-input"
+              min="1"
+              max="50"
+              [ngModel]="warrantyForm().durationYears"
+              (ngModelChange)="warrantyForm.set({ ...warrantyForm(), durationYears: $event })"
+            />
+          </div>
+          <div class="form-group flex-1">
+            <label class="form-label text-xs">{{ 'handover.issueDateLbl' | t }}</label>
+            <input
+              type="date"
+              class="bz-input"
+              [ngModel]="warrantyForm().issueDate"
+              (ngModelChange)="warrantyForm.set({ ...warrantyForm(), issueDate: $event })"
+            />
+          </div>
+          <div class="form-group flex-1">
+            <label class="form-label text-xs">{{ 'handover.expiryDateLbl' | t }}</label>
+            <input
+              type="date"
+              class="bz-input"
+              [ngModel]="warrantyForm().expiryDate"
+              (ngModelChange)="warrantyForm.set({ ...warrantyForm(), expiryDate: $event })"
+            />
+          </div>
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">{{ 'handover.pdfFileNameLbl' | t }}</label>
+          <div class="flex-row" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input
+              type="text"
+              class="bz-input flex-1"
+              [ngModel]="warrantyForm().fileName"
+              (ngModelChange)="warrantyForm.set({ ...warrantyForm(), fileName: $event })"
+              [placeholder]="'handover.pdfWarrantyPlaceholder' | t"
+            />
+            <label class="bz-btn bz-btn-secondary bz-btn-sm" style="cursor: pointer;">
+              <app-bz-icon name="upload" [size]="14" />
+              <span>{{ uploadingModalFile() ? 'Uploading...' : 'Upload File' }}</span>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
+                hidden
+                (change)="onModalFilePicked('warranty', $event)"
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="bz-modal-footer flex-row" style="gap: 8px; justify-content: flex-end;">
+        <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="closeAddWarrantyModal()">
+          {{ 'handover.cancel' | t }}
+        </button>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="saveWarranty()">
+          {{ 'handover.attachWarrantyBtn' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 3. ADD AS-BUILT DRAWING MODAL -->
+@if (showAddDrawingModal()) {
+  <div class="bz-modal-backdrop" (click)="closeAddDrawingModal()">
+    <div class="bz-modal" (click)="$event.stopPropagation()">
+      <div class="bz-modal-header flex-between">
+        <h4 class="bz-modal-title">{{ 'handover.drawingModalTitle' | t }}</h4>
+        <button type="button" class="bz-btn-close" (click)="closeAddDrawingModal()">✕</button>
+      </div>
+
+      <div class="bz-modal-body">
+        <div class="flex-row form-row mb-2" style="gap: 12px;">
+          <div class="form-group flex-1">
+            <label class="form-label text-xs">{{ 'handover.drawingNumLbl' | t }}</label>
+            <input
+              type="text"
+              class="bz-input"
+              [ngModel]="drawingForm().drawingNumber"
+              (ngModelChange)="drawingForm.set({ ...drawingForm(), drawingNumber: $event })"
+              [placeholder]="'handover.drawingNumPlaceholder' | t"
+            />
+          </div>
+          <div class="form-group flex-1">
+            <label class="form-label text-xs">{{ 'handover.disciplineSimpleLbl' | t }}</label>
+            <select
+              class="bz-select"
+              [ngModel]="drawingForm().discipline"
+              (ngModelChange)="drawingForm.set({ ...drawingForm(), discipline: $event })"
+            >
+              <option value="Architectural">{{ 'documents.catArch' | t }}</option>
+              <option value="Structural">{{ 'documents.catStruct' | t }}</option>
+              <option value="MEP">{{ 'documents.catMepShort' | t }}</option>
+            </select>
+          </div>
+          <div class="form-group flex-1">
+            <label class="form-label text-xs">{{ 'handover.revisionSimpleLbl' | t }}</label>
+            <input
+              type="text"
+              class="bz-input"
+              [ngModel]="drawingForm().revision"
+              (ngModelChange)="drawingForm.set({ ...drawingForm(), revision: $event })"
+              placeholder="Rev A"
+            />
+          </div>
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">{{ 'handover.drawingTitleFieldLbl' | t }}</label>
+          <input
+            type="text"
+            class="bz-input"
+            [ngModel]="drawingForm().title"
+            (ngModelChange)="drawingForm.set({ ...drawingForm(), title: $event })"
+            [placeholder]="'handover.drawingTitlePlaceholder' | t"
+          />
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">{{ 'handover.pdfFileNameLbl' | t }}</label>
+          <div class="flex-row" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input
+              type="text"
+              class="bz-input flex-1"
+              [ngModel]="drawingForm().fileName"
+              (ngModelChange)="drawingForm.set({ ...drawingForm(), fileName: $event })"
+              [placeholder]="'handover.pdfDrawingPlaceholder' | t"
+            />
+            <label class="bz-btn bz-btn-secondary bz-btn-sm" style="cursor: pointer;">
+              <app-bz-icon name="upload" [size]="14" />
+              <span>{{ uploadingModalFile() ? 'Uploading...' : 'Upload File' }}</span>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.dwg,.dxf"
+                hidden
+                (change)="onModalFilePicked('drawing', $event)"
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="bz-modal-footer flex-row" style="gap: 8px; justify-content: flex-end;">
+        <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="closeAddDrawingModal()">
+          {{ 'handover.cancel' | t }}
+        </button>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="saveDrawing()">
+          {{ 'handover.attachDrawingModalBtn' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 3B. ATTACH GENERAL HANDOVER DOCUMENT MODAL -->
+@if (showAddDocModal()) {
+  <div class="bz-modal-backdrop" (click)="closeAddDocModal()">
+    <div class="bz-modal" (click)="$event.stopPropagation()">
+      <div class="bz-modal-header flex-between">
+        <h4 class="bz-modal-title">Attach Handover Closeout Document</h4>
+        <button type="button" class="bz-btn-close" (click)="closeAddDocModal()">✕</button>
+      </div>
+
+      <div class="bz-modal-body">
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">Document Category *</label>
+          <select
+            class="bz-select"
+            [ngModel]="docForm().category"
+            (ngModelChange)="docForm.set({ ...docForm(), category: $event })"
+          >
+            <option value="CompletionCertificate">Practical Completion Certificate</option>
+            <option value="Warranty">Warranty / Product Guarantee</option>
+            <option value="StatutoryCOC">Certificate of Conformity (COC)</option>
+            <option value="Manual">Operation &amp; Maintenance Manual</option>
+            <option value="TestReport">Quality / Material Test Report</option>
+            <option value="Other">Other Handover Document</option>
+          </select>
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">Document Title *</label>
+          <input
+            type="text"
+            class="bz-input"
+            [ngModel]="docForm().title"
+            (ngModelChange)="docForm.set({ ...docForm(), title: $event })"
+            placeholder="e.g. Municipal COC & Terrace Warranty Pack"
+          />
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">Upload Document File (PDF, Image, DOCX)</label>
+          <div class="flex-row" style="gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input
+              type="text"
+              class="bz-input flex-1"
+              [ngModel]="docForm().fileName"
+              (ngModelChange)="docForm.set({ ...docForm(), fileName: $event })"
+              placeholder="Choose or type file name..."
+            />
+            <label class="bz-btn bz-btn-secondary bz-btn-sm" style="cursor: pointer;">
+              <app-bz-icon name="upload" [size]="14" />
+              <span>{{ uploadingModalFile() ? 'Uploading...' : 'Choose File' }}</span>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx"
+                hidden
+                (change)="onModalFilePicked('document', $event)"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group mb-2">
+          <label class="form-label text-xs">Handover Notes (Optional)</label>
+          <textarea
+            class="bz-input"
+            rows="2"
+            [ngModel]="docForm().notes"
+            (ngModelChange)="docForm.set({ ...docForm(), notes: $event })"
+            placeholder="Optional scope / warranty coverage details visible to Owner..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="bz-modal-footer flex-row" style="gap: 8px; justify-content: flex-end;">
+        <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="closeAddDocModal()">
+          {{ 'handover.cancel' | t }}
+        </button>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="saveHandoverDoc()">
+          Attach Document
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- 4. DOCUMENT PREVIEW MODAL -->
+@if (showPreviewModal() && previewDoc()) {
+  <div class="bz-modal-backdrop" (click)="closePreviewModal()">
+    <div class="bz-modal preview-modal" (click)="$event.stopPropagation()">
+      <div class="bz-modal-header flex-between">
+        <div>
+          <h4 class="bz-modal-title">{{ previewDoc()?.title }}</h4>
+          <span class="text-xs text-muted">{{ previewDoc()?.type }}</span>
+        </div>
+        <button type="button" class="bz-btn-close" (click)="closePreviewModal()">✕</button>
+      </div>
+
+      <div class="bz-modal-body preview-modal-body text-center py-4">
+        <app-bz-icon name="file-text" [size]="48" class="text-primary mb-2" />
+        <div class="font-bold text-sm mb-1">{{ previewDoc()?.fileName ?? previewDoc()?.title }}</div>
+        <p class="text-xs text-muted mb-3">
+          {{ 'handover.docStoreVerifiedDesc' | t }}
+        </p>
+        <div class="preview-actions flex-row" style="gap: 8px; justify-content: center;">
+          <a
+            [href]="previewDoc()?.url ?? '#'"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="bz-btn bz-btn-outline bz-btn-sm"
+          >
+            <app-bz-icon name="external-link" [size]="14" />
+            <span>{{ 'handover.openNewTabBtn' | t }}</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="bz-modal-footer flex-row" style="justify-content: flex-end;">
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="closePreviewModal()">
+          {{ 'handover.close' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

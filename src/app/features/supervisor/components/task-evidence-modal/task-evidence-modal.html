@@ -1,0 +1,286 @@
+@if (isOpen() && task()) {
+  <div class="bz-overlay bz-overlay--center" (click)="handleClose()">
+    <div
+      class="bz-modal bz-modal-lg"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-labelledby="evidence-modal-title"
+    >
+      <!-- MODAL HEADER -->
+      <div class="bz-modal-head">
+        <div class="flex-row items-center gap-2">
+          <app-bz-icon [name]="isRework() ? 'undo' : 'camera'" [size]="18" class="text-white"></app-bz-icon>
+          <div>
+            <h3 id="evidence-modal-title" class="font-bold text-base m-0 text-white">
+              @if (isRework()) {
+                Resubmit Corrected Task Evidence
+              } @else {
+                Submit Field Task Evidence &amp; Completion
+              }
+            </h3>
+            <span class="text-xs text-slate-300">
+              {{ task()?.title }}@if (siteName()) { &middot; {{ siteName() }} }
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="bz-btn bz-btn-ghost bz-btn-sm text-white"
+          (click)="handleClose()"
+          [attr.aria-label]="'taskEvidence.closeAria' | t"
+        >
+          <app-bz-icon name="x" [size]="18"></app-bz-icon>
+        </button>
+      </div>
+
+      <!-- MODAL BODY -->
+      <div class="bz-modal-body">
+        <!-- REWORK / CORRECTION BANNER (WHEN RETURNED BY PM) -->
+        @if (isRework() && task()?.pmReturnReason) {
+          <div class="bz-alert bz-alert-danger mb-3" role="alert">
+            <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
+            <div class="alert-content">
+              <strong>{{ 'taskEvidence.reworkBannerTitle' | t }}</strong>
+              <p class="m-0 mt-1 font-semibold text-rose-900">
+                "{{ task()?.pmReturnReason }}"
+              </p>
+              @if (task()?.pmReturnedAt) {
+                <span class="text-xs text-rose-700 block mt-1">
+                  {{ 'taskEvidence.returnedOnLbl' | t: { date: formatDate(task()?.pmReturnedAt) } }}
+                </span>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- SITE ENGINEER FEATURE-GATED WARNING -->
+        @if (isSiteEngineer()) {
+          <div class="bz-alert bz-alert-warning mb-3">
+            <app-bz-icon name="shield" class="alert-icon"></app-bz-icon>
+            <div class="alert-content">
+              <strong>{{ 'taskEvidence.engineerTitle' | t }}</strong>
+              <span> {{ 'taskEvidence.engineerBody' | t }}</span>
+            </div>
+          </div>
+        }
+
+        <!-- ERROR MESSAGE -->
+        @if (errorMessage()) {
+          <div class="bz-alert bz-alert-danger mb-3" role="alert">
+            <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
+            <div class="alert-content">{{ errorMessage() }}</div>
+          </div>
+        }
+
+        <!-- VERIFICATION PHOTO DROPZONE -->
+        <div class="mb-3">
+          <app-image-upload-dropzone
+            [label]="'taskEvidence.dropzoneLabel' | t"
+            [required]="true"
+            [multiple]="true"
+            [maxPhotos]="4"
+            [maxSizeMb]="5"
+            [photos]="stagedPhotos()"
+            [disabled]="isSubmitting() || isSiteEngineer()"
+            (photosChange)="onPhotosChanged($event)"
+            (uploadError)="onUploadError($event)"
+          ></app-image-upload-dropzone>
+          <div class="flex-between text-xs text-muted mt-1">
+            <span>{{ 'taskEvidence.supportedFormats' | t }}</span>
+            <span>{{ 'taskEvidence.attachedCount' | t: { count: stagedPhotos().length } }}</span>
+          </div>
+        </div>
+
+        <!-- OPTIONAL SUPPORTING DOCUMENTS UPLOAD -->
+        <div class="bz-doc-attach-section mb-3">
+          <div class="flex-between mb-1">
+            <label class="bz-label m-0" for="task-doc-upload">
+              Supporting Documents <span class="text-muted font-normal">(Optional)</span>
+            </label>
+            <span class="text-xs text-muted">{{ stagedDocuments().length }} / 4 attached</span>
+          </div>
+          <label
+            class="bz-doc-upload-trigger"
+            [class.is-disabled]="isSubmitting() || isUploadingDoc() || isSiteEngineer() || stagedDocuments().length >= 4"
+            for="task-doc-upload"
+          >
+            <app-bz-icon name="document" [size]="15"></app-bz-icon>
+            <span>
+              @if (isUploadingDoc()) {
+                Uploading document...
+              } @else {
+                Attach PDF, Word, Excel, CSV or TXT (Max 10 MB)
+              }
+            </span>
+            <input
+              id="task-doc-upload"
+              type="file"
+              multiple
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain"
+              [disabled]="isSubmitting() || isUploadingDoc() || isSiteEngineer() || stagedDocuments().length >= 4"
+              (change)="onDocumentsSelected($event)"
+              hidden
+            />
+          </label>
+
+          @if (stagedDocuments().length > 0) {
+            <div class="bz-doc-chips-list mt-2">
+              @for (doc of stagedDocuments(); track doc.url + doc.fileName; let idx = $index) {
+                <div class="bz-doc-chip">
+                  <button type="button" class="bz-doc-chip-link" (click)="openDocument(doc)" [title]="'Open ' + doc.fileName">
+                    <app-bz-icon name="document" [size]="13"></app-bz-icon>
+                    <span class="bz-doc-chip-name">{{ doc.fileName }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="bz-doc-chip-remove"
+                    (click)="removeDocument(idx)"
+                    [disabled]="isSubmitting() || isSiteEngineer()"
+                    aria-label="Remove document"
+                  >
+                    <app-bz-icon name="x" [size]="12"></app-bz-icon>
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- COMPLETION NOTES -->
+        <div class="bz-field mb-3">
+          <label class="bz-label" for="task-completion-notes">
+            {{ 'taskEvidence.notesLabel' | t }}
+          </label>
+          <textarea
+            id="task-completion-notes"
+            class="bz-textarea"
+            rows="3"
+            [placeholder]="'taskEvidence.notesPlaceholder' | t"
+            [ngModel]="completionNotes()"
+            (ngModelChange)="completionNotes.set($event)"
+            [disabled]="isSubmitting() || isSiteEngineer()"
+          ></textarea>
+        </div>
+
+        <!-- REVISION / EVIDENCE HISTORY ACCORDION -->
+        @if (task()?.evidenceHistory && task()!.evidenceHistory!.length > 0) {
+          <div class="bz-history-section mb-3">
+            <button
+              type="button"
+              class="bz-history-toggle"
+              (click)="toggleHistory()"
+              aria-expanded="showHistoryAccordion()"
+            >
+              <div class="flex-row items-center gap-2">
+                <app-bz-icon name="clock" [size]="14"></app-bz-icon>
+                <span>{{ 'taskEvidence.historyToggle' | t: { count: task()?.evidenceHistory?.length || 0 } }}</span>
+              </div>
+              <app-bz-icon [name]="showHistoryAccordion() ? 'chevron-up' : 'chevron-down'" [size]="14"></app-bz-icon>
+            </button>
+
+            @if (showHistoryAccordion()) {
+              <div class="bz-history-timeline mt-2">
+                @for (ev of task()?.evidenceHistory; track ev.id) {
+                  <div class="bz-history-item">
+                    <div
+                      class="bz-history-marker"
+                      [class.action-submitted]="ev.action === 'Submitted'"
+                      [class.action-returned]="ev.action === 'Returned'"
+                      [class.action-resubmitted]="ev.action === 'Resubmitted'"
+                      [class.action-published]="ev.action === 'Published'"
+                    ></div>
+                    <div class="bz-history-content">
+                      <div class="flex-between text-xs mb-1">
+                        <strong class="action-tag">{{ ev.action }}</strong>
+                        <span class="text-muted">{{ formatDate(ev.timestamp) }}</span>
+                      </div>
+                      <span class="text-xs text-slate-700 block mb-1">
+                        {{ 'taskEvidence.byActorMeta' | t: { name: ev.actorName, role: ev.actorRole } }}
+                      </span>
+                      @if (ev.notes) {
+                        <p class="text-xs text-slate-600 fst-italic m-0 mb-1">"{{ ev.notes }}"</p>
+                      }
+                      @if (ev.photoUrls && ev.photoUrls.length > 0) {
+                        <div class="bz-history-thumbs flex-row gap-1">
+                          @for (p of ev.photoUrls; track p) {
+                            <div class="history-thumb-img" (click)="openLightbox(p, ev.notes)">
+                              <img [src]="p" alt="Evidence thumbnail" />
+                            </div>
+                          }
+                        </div>
+                      }
+                      @if (ev.documents && ev.documents.length > 0) {
+                        <div class="bz-doc-chips-list mt-1">
+                          @for (doc of ev.documents; track doc.url + doc.fileName) {
+                            <button type="button" class="bz-doc-chip bz-doc-chip-link" (click)="openDocument(doc)">
+                              <app-bz-icon name="document" [size]="12"></app-bz-icon>
+                              <span class="bz-doc-chip-name">{{ doc.fileName }}</span>
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- MODAL FOOTER -->
+      <div class="bz-modal-foot">
+        <button
+          type="button"
+          class="bz-btn bz-btn-ghost"
+          (click)="handleClose()"
+          [disabled]="isSubmitting()"
+        >
+          {{ 'taskEvidence.cancelBtn' | t }}
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary"
+          (click)="submitCompletion()"
+          [disabled]="isSubmitting() || isUploadingDoc() || stagedPhotos().length === 0 || isSiteEngineer()"
+          [title]="stagedPhotos().length === 0 ? 'Upload at least 1 verification photo (max 4) to enable submission' : ''"
+        >
+          @if (isSubmitting()) {
+            <span>{{ 'taskEvidence.submittingBtn' | t }}</span>
+          } @else if (isRework()) {
+            <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
+            <span>Resubmit Corrected Evidence</span>
+          } @else {
+            <app-bz-icon name="check" [size]="14"></app-bz-icon>
+            <span>{{ 'taskEvidence.completeBtn' | t }}</span>
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- PHOTO LIGHTBOX DIALOG -->
+@if (lightboxPhotoUrl()) {
+  <div class="bz-lightbox-backdrop" (click)="closeLightbox()">
+    <div class="bz-lightbox-dialog" (click)="$event.stopPropagation()">
+      <div class="bz-lightbox-header">
+        <div class="flex-row items-center gap-2 text-white">
+          <app-bz-icon name="camera" [size]="16"></app-bz-icon>
+          <span class="font-semibold text-xs">{{ lightboxCaption() }}</span>
+        </div>
+        <button
+          type="button"
+          class="bz-lightbox-close"
+          (click)="closeLightbox()"
+          [attr.aria-label]="'taskEvidence.closeLightboxAria' | t"
+        >
+          <app-bz-icon name="x" [size]="18"></app-bz-icon>
+        </button>
+      </div>
+      <div class="bz-lightbox-body">
+        <img [src]="lightboxPhotoUrl()" alt="Enlarged verification evidence photo" />
+      </div>
+    </div>
+  </div>
+}

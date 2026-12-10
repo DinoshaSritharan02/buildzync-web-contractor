@@ -1,0 +1,407 @@
+<div class="supervisor-receipts-container">
+  @if (!lockedProjectId()) {
+    <header class="sup-hero mb-4">
+      <img src="/assets/images/landing/hero_studio.jpg" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+      <div class="sup-hero__scrim" aria-hidden="true"></div>
+      <div class="sup-hero__content flex-between flex-wrap gap-3">
+        <div>
+          <div class="bz-cmd-kicker">MATERIAL &amp; GATE ATTESTATION</div>
+          <h1 class="bz-page-title">{{ 'supReceipts.title' | t }}</h1>
+          <p class="bz-page-sub">
+            {{ 'supReceipts.subtitle' | t }}
+          </p>
+        </div>
+
+        <div class="site-selector-wrap">
+          <select
+            class="bz-select"
+            [ngModel]="siteFilter()"
+            (ngModelChange)="siteFilter.set($event)"
+          >
+            <option value="ALL">{{ 'supReceipts.allAssignedSites' | t }}</option>
+            @for (p of assignedProjects(); track p.id) {
+              <option [value]="p.id">{{ p.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </header>
+  }
+
+  <!-- Confidentiality Banner (Zero Commercial Data Invariant) -->
+  <div class="confidentiality-shield mb-3 flex-row gap-2 items-center">
+    <app-bz-icon name="shield" [size]="16" class="text-sky-700" />
+    <span class="text-xs">
+      <strong>{{ 'supReceipts.redactionTitle' | t }}</strong> {{ 'supReceipts.redactionBody' | t }}
+    </span>
+  </div>
+
+  <!-- 2-Tab Navigation Bar -->
+  <nav class="subtab-nav flex-row gap-2 mb-3">
+    <button
+      type="button"
+      class="bz-btn bz-btn-sm"
+      [class.bz-btn-primary]="activeSubTab() === 'deliveries'"
+      [class.bz-btn-secondary]="activeSubTab() !== 'deliveries'"
+      (click)="activeSubTab.set('deliveries')"
+    >
+      <app-bz-icon name="truck" [size]="14" />
+      <span>{{ 'supReceipts.tabDeliveries' | t: { count: expectedPos().length } }}</span>
+    </button>
+    <button
+      type="button"
+      class="bz-btn bz-btn-sm"
+      [class.bz-btn-primary]="activeSubTab() === 'requests'"
+      [class.bz-btn-secondary]="activeSubTab() !== 'requests'"
+      (click)="activeSubTab.set('requests')"
+    >
+      <app-bz-icon name="plus" [size]="14" />
+      <span>{{ 'supReceipts.tabRequisitions' | t: { count: matReqs().length } }}</span>
+    </button>
+  </nav>
+
+  <!-- Alerts -->
+  @if (errorMsg()) {
+    <div class="bz-alert bz-alert--danger mb-3 flex-between">
+      <div class="flex-row gap-2 items-center">
+        <app-bz-icon name="alert" [size]="16" />
+        <span>{{ errorMsg() }}</span>
+      </div>
+      <button type="button" class="bz-btn-icon" (click)="errorMsg.set(null)">✕</button>
+    </div>
+  }
+
+  @if (successMsg()) {
+    <div class="bz-alert bz-alert--success mb-3 flex-between">
+      <div class="flex-row gap-2 items-center">
+        <app-bz-icon name="check-circle" [size]="16" />
+        <span>{{ successMsg() }}</span>
+      </div>
+      <button type="button" class="bz-btn-icon" (click)="successMsg.set(null)">✕</button>
+    </div>
+  }
+
+  <!-- TAB 1: GATE DELIVERIES -->
+  @if (activeSubTab() === 'deliveries') {
+    <section class="deliveries-section">
+      <div class="section-title-wrap mb-3">
+        <h3 class="section-heading text-sm font-bold text-navy">{{ 'supReceipts.deliveriesHeading' | t }}</h3>
+        <p class="text-xs text-muted">{{ 'supReceipts.deliveriesSub' | t }}</p>
+      </div>
+
+      <div class="pos-list flex-col gap-3 mb-4">
+        @for (po of expectedPos(); track po.id) {
+          <div class="po-gate-card">
+            <div class="po-gate-header">
+              <div class="po-gate-title-group">
+                <div class="po-title-row">
+                  <span class="po-number-pill">{{ po.poNumber }}</span>
+                  <h4 class="item-title">{{ po.materialName }}</h4>
+                </div>
+                <div class="po-meta-pills">
+                  <span class="meta-pill">
+                    {{ 'supReceipts.siteLbl' | t }} <strong>{{ projectTitle(po.projectId) }}</strong>
+                  </span>
+                  <span class="meta-pill">
+                    {{ 'supReceipts.vendorLbl' | t }} <strong>{{ po.vendorName }}</strong>
+                  </span>
+                  <span class="meta-pill">
+                    {{ 'supReceipts.etaLbl' | t }} <strong>{{ formatDate(po.expectedDeliveryDate) }}</strong>
+                  </span>
+                </div>
+              </div>
+              <app-status-badge [status]="po.status" />
+            </div>
+
+            <div class="po-qty-panel">
+              <div class="po-qty-strip">
+                <div class="qty-stat">
+                  <span class="qty-label">{{ 'supReceipts.orderedLbl' | t }}</span>
+                  <strong class="qty-value">{{ po.orderedQty }} {{ po.unit }}</strong>
+                </div>
+                <div class="qty-stat qty-stat--received">
+                  <span class="qty-label">{{ 'supReceipts.receivedLbl' | t }}</span>
+                  <strong class="qty-value">{{ receivedForPo(po.id) }} {{ po.unit }}</strong>
+                </div>
+                <div class="qty-stat qty-stat--remaining">
+                  <span class="qty-label">{{ 'supReceipts.remainingLbl' | t }}</span>
+                  <strong class="qty-value">{{ remainingForPo(po.id, po.orderedQty) }} {{ po.unit }}</strong>
+                </div>
+              </div>
+              <div class="po-qty-track">
+                <div
+                  class="po-qty-fill"
+                  [style.width.%]="po.orderedQty > 0 ? ((receivedForPo(po.id) > po.orderedQty ? po.orderedQty : receivedForPo(po.id)) * 100) / po.orderedQty : 0"
+                ></div>
+              </div>
+            </div>
+
+            @if (po.selectedSpecification) {
+              <div class="spec-banner">
+                <span class="spec-label">{{ 'supReceipts.specToVerify' | t }}</span>
+                <span class="spec-value">{{ po.selectedSpecification }}</span>
+              </div>
+            }
+
+            <!-- Inward GRN Attestation Form -->
+            <div class="grn-form-wrap">
+              <div class="grn-primary-grid">
+                <div class="bz-field">
+                  <label class="bz-label grn-label-nowrap">{{ 'supReceipts.docketLbl' | t }} <span class="req">*</span></label>
+                  <input
+                    class="bz-input"
+                    [ngModel]="formFor(po.id, po.orderedQty).deliveryNoteNo"
+                    (ngModelChange)="updateForm(po.id, po.orderedQty, { deliveryNoteNo: $event })"
+                    [placeholder]="'supReceipts.docketPlaceholder' | t"
+                  />
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label grn-label-nowrap">{{ 'supReceipts.acceptedQtyLbl' | t: { unit: po.unit } }} <span class="req">*</span></label>
+                  <input
+                    type="number"
+                    min="0"
+                    class="bz-input"
+                    [ngModel]="formFor(po.id, po.orderedQty).acceptedQty"
+                    (ngModelChange)="updateForm(po.id, po.orderedQty, { acceptedQty: +$event })"
+                  />
+                </div>
+                <div class="bz-field">
+                  <label class="bz-label grn-label-nowrap">{{ 'supReceipts.damagedQtyLbl' | t }}</label>
+                  <input
+                    type="number"
+                    min="0"
+                    class="bz-input"
+                    [ngModel]="formFor(po.id, po.orderedQty).damagedQty"
+                    (ngModelChange)="updateForm(po.id, po.orderedQty, { damagedQty: +$event })"
+                  />
+                </div>
+              </div>
+
+              <div class="bz-field grn-notes-row">
+                <label class="bz-label">{{ 'supReceipts.inspectionNotesLbl' | t }}</label>
+                <input
+                  class="bz-input"
+                  [ngModel]="formFor(po.id, po.orderedQty).notes"
+                  (ngModelChange)="updateForm(po.id, po.orderedQty, { notes: $event })"
+                  [placeholder]="'supReceipts.inspectionNotesPlaceholder' | t"
+                />
+              </div>
+
+              <!-- Mandatory Gate Delivery Photo Upload -->
+              <div class="grn-dropzone-row">
+                <app-image-upload-dropzone
+                  [label]="'supReceipts.gateDropzoneLabel' | t"
+                  [required]="true"
+                  [multiple]="false"
+                  [photos]="formFor(po.id, po.orderedQty).photoUrls"
+                  (photosChange)="updateForm(po.id, po.orderedQty, { photoUrls: $event })"
+                />
+              </div>
+
+              <div class="grn-form-footer">
+                <span class="text-xs text-muted">
+                  {{ 'supReceipts.attestHint' | t }}
+                </span>
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-primary bz-btn-sm grn-confirm-btn"
+                  (click)="attest(po.id, po.orderedQty)"
+                >
+                  <app-bz-icon name="check-circle" [size]="14" />
+                  {{ 'supReceipts.confirmReceiptBtn' | t }}
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+        @if (isLoading() && expectedPos().length === 0) {
+          <div style="display: grid; gap: 12px;" aria-busy="true">
+            @for (slot of skeletonSlots; track slot) {
+              <div class="bz-skeleton-card">
+                <div class="flex-between">
+                  <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+                  <div class="bz-skeleton bz-skeleton-pill"></div>
+                </div>
+                <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+              </div>
+            }
+          </div>
+        } @else if (loadError() && expectedPos().length === 0) {
+          <app-state-feedback
+            state="error"
+            [title]="'shared.serverUnavailableTitle' | t"
+            [message]="loadError()!"
+            [retryable]="true"
+            (retry)="retryLoad()"
+          />
+        } @else if (expectedPos().length === 0) {
+          <div class="empty-state text-center p-4">
+            <app-bz-icon name="truck" [size]="32" />
+            <h4 class="text-sm font-bold text-navy mt-2">{{ 'supReceipts.emptyDeliveriesTitle' | t }}</h4>
+            <p class="text-xs text-muted">{{ 'supReceipts.emptyDeliveriesDesc' | t }}</p>
+          </div>
+        }
+      </div>
+
+      <!-- Verified Physical Gate Receipts Audit Ledger -->
+      <div class="receipts-ledger-card">
+        <h4 class="ledger-title text-sm font-bold text-navy mb-3">{{ 'supReceipts.ledgerTitle' | t }}</h4>
+        @if (receipts().length === 0) {
+          <p class="text-xs text-muted">{{ 'supReceipts.ledgerEmpty' | t }}</p>
+        } @else {
+          <div class="receipts-list flex-col gap-2">
+            @for (r of receipts(); track r.id) {
+              <div class="receipt-item flex-between p-2 border rounded">
+                <div class="flex-row gap-3 items-center">
+                  @if (r.photoUrl) {
+                    <img [src]="r.photoUrl" alt="Delivery Docket" class="receipt-thumbnail" />
+                  }
+                  <div>
+                    <strong class="text-xs">{{ r.poNumber }} &middot; {{ 'supReceipts.docketPrefix' | t: { docket: r.deliveryNoteNo } }}</strong>
+                    <span class="text-xs text-muted"> ({{ r.materialName }})</span>
+                    <div class="text-xs text-muted mt-1">
+                      {{ 'supReceipts.acceptedPrefix' | t }} <strong class="text-emerald-700">{{ r.acceptedQty }}</strong> &middot;
+                      @if (r.damagedQty > 0) {
+                        {{ 'supReceipts.damagedPrefix' | t }} <strong class="text-danger">{{ r.damagedQty }}</strong> &middot;
+                      }
+                      {{ 'supReceipts.receivedByMeta' | t: { date: formatDate(r.receivedDate), name: r.attestedByName } }}
+                    </div>
+                  </div>
+                </div>
+                <app-status-badge [status]="r.pmDisputed ? 'Disputed' : 'Accepted'" />
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- TAB 2: MATERIAL REQUISITIONS -->
+  @if (activeSubTab() === 'requests') {
+    <section class="requests-grid bz-grid bz-grid-2">
+      <!-- Raise Requisition Form -->
+      <div class="req-form-card p-3 border rounded bg-white">
+        <h4 class="text-sm font-bold text-navy mb-2">{{ 'supReceipts.reqFormTitle' | t }}</h4>
+        <p class="text-xs text-muted mb-3">
+          {{ 'supReceipts.reqFormSub' | t }}
+        </p>
+
+        @if (!lockedProjectId()) {
+          <div class="bz-field mb-2">
+            <label class="bz-label">{{ 'supReceipts.reqSiteLbl' | t }} <span class="req">*</span></label>
+            <select class="bz-select" [(ngModel)]="reqProjId">
+              @for (p of assignedProjects(); track p.id) {
+                <option [value]="p.id">{{ p.name }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (!lockedTaskId()) {
+          <div class="bz-field mb-2">
+            <label class="bz-label">{{ 'supReceipts.reqTaskLbl' | t }}</label>
+            <select class="bz-select" [(ngModel)]="reqTaskId">
+              <option value="">{{ 'supReceipts.generalReqOption' | t }}</option>
+              @for (t of tasksForReqProj(); track t.id) {
+                <option [value]="t.id">
+                  {{ t.title }}
+                </option>
+              }
+            </select>
+          </div>
+        } @else if (activeLockedTask(); as lockedTask) {
+          <div class="bz-active-task-pill-row mb-2">
+            <span class="text-xs text-muted">{{ 'supReceipts.reqTaskLbl' | t }}:</span>
+            <span class="bz-trade-pill"><strong>{{ lockedTask.title }}</strong></span>
+          </div>
+        }
+
+        <div class="bz-field mb-2">
+          <label class="bz-label">{{ 'supReceipts.reqMatLbl' | t }} <span class="req">*</span></label>
+          <input class="bz-input" [ngModel]="reqMatName()" (ngModelChange)="reqMatName.set($event)" [placeholder]="'supReceipts.reqMatPlaceholder' | t" />
+        </div>
+
+        <div class="bz-grid bz-grid-3 mb-2">
+          <div class="bz-field">
+            <label class="bz-label">{{ 'supReceipts.reqQtyLbl' | t }} <span class="req">*</span></label>
+            <input type="number" min="1" class="bz-input" [ngModel]="reqQty()" (ngModelChange)="reqQty.set(+$event || 0)" />
+          </div>
+          <div class="bz-field">
+            <label class="bz-label">{{ 'supReceipts.reqUnitLbl' | t }}</label>
+            <input class="bz-input" [ngModel]="reqUnit()" (ngModelChange)="reqUnit.set($event)" [placeholder]="'supReceipts.reqUnitPlaceholder' | t" />
+          </div>
+          <div class="bz-field">
+            <label class="bz-label">{{ 'supReceipts.reqDateLbl' | t }}</label>
+            <input type="date" class="bz-input" [ngModel]="reqNeedByDate()" (ngModelChange)="reqNeedByDate.set($event)" />
+          </div>
+        </div>
+
+        <div class="bz-field mb-2">
+          <label class="bz-label">{{ 'supReceipts.reqNotesLbl' | t }}</label>
+          <input class="bz-input" [ngModel]="reqNotes()" (ngModelChange)="reqNotes.set($event)" [placeholder]="'supReceipts.reqNotesPlaceholder' | t" />
+        </div>
+
+        <label class="flex-row gap-2 items-center text-xs mb-3" style="cursor: pointer;">
+          <input type="checkbox" [ngModel]="reqRequiresOwnerSelection()" (ngModelChange)="reqRequiresOwnerSelection.set(!!$event)" />
+          <span>{{ 'supReceipts.requiresBrandChoiceLbl' | t }}</span>
+        </label>
+
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary w-full"
+          [disabled]="!reqMatName().trim() || reqQty() <= 0"
+          (click)="submitMatReq()"
+        >
+          <app-bz-icon name="plus" [size]="14" />
+          {{ 'supReceipts.sendReqBtn' | t }}
+        </button>
+      </div>
+
+      <!-- Requisition Tracker -->
+      <div class="req-tracker-card p-3 border rounded bg-white">
+        <h4 class="text-sm font-bold text-navy mb-2">{{ 'supReceipts.trackerTitle' | t }}</h4>
+        @if (matReqs().length === 0) {
+          <div class="empty-state text-center p-4">
+            <app-bz-icon name="clipboard" [size]="28" />
+            <p class="text-xs text-muted mt-2">{{ 'supReceipts.trackerEmpty' | t }}</p>
+          </div>
+        } @else {
+          <div class="req-list flex-col gap-2">
+            @for (mr of matReqs(); track mr.id) {
+              <div class="req-item p-2 border rounded" [class.is-rejected]="mr.status === 'Rejected'">
+                <div class="flex-between mb-1">
+                  <strong class="text-xs">{{ mr.materialName }} ({{ mr.requestedQty }} {{ mr.unit }})</strong>
+                  <app-status-badge [status]="mr.status" />
+                </div>
+                <div class="text-xs text-muted">
+                  {{ projectTitle(mr.projectId) }} &middot;
+                  @if (mr.milestoneTitle) {
+                    <strong>{{ mr.milestoneTitle }}</strong> &middot;
+                  }
+                  {{ 'supReceipts.taskPrefix' | t }} <strong>{{ mr.taskTitle || ('supReceipts.siteDirectiveFallback' | t) }}</strong> &middot;
+                  {{ 'supReceipts.needByPrefix' | t }} <strong>{{ formatDate(mr.needByDate) }}</strong>
+                </div>
+                @if (mr.requiresOwnerSelection && mr.status !== 'Rejected') {
+                  <div class="text-xs text-sky-700 mt-1">
+                    {{ mr.selectedOptionName ? ('Owner Brand Confirmed: ' + mr.selectedOptionName) : ('supReceipts.brandChoicePendingTag' | t) }}
+                  </div>
+                }
+                @if (mr.pmDecisionNotes) {
+                  <div
+                    class="pm-note text-xs p-1 mt-1 rounded"
+                    [class.pm-note--rejected]="mr.status === 'Rejected'"
+                    [class.text-sky-800]="mr.status !== 'Rejected'"
+                    [class.bg-sky-50]="mr.status !== 'Rejected'"
+                  >
+                    {{ mr.status === 'Rejected' ? ('Rejected Reason: ' + mr.pmDecisionNotes) : ('supReceipts.pmNotePrefix' | t: { notes: mr.pmDecisionNotes }) }}
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

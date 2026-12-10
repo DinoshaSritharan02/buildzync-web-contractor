@@ -1,0 +1,124 @@
+.supervisor-drawings-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.confidential-safeguard-banner {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-left: 4px solid #16a34a;
+  border-radius: 12px;
+  padding: 11px 16px;
+  color: #166534;
+}
+
+.dwg-site-picker {
+  min-width: 220px;
+}
+
+.dwg-shield-icon {
+  color: #0284c7;
+}
+
+.dwg-filter-card {
+  padding: 12px 16px;
+}
+
+.dwg-search-wrap {
+  min-width: 220px;
+  flex: 0 1 280px;
+}
+
+.dwg-search-input {
+  font-size: 13px;
+}
+
+.redaction-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #dcfce7;
+  color: #15803d;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+
+.drawings-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drawing-item-card {
+  padding: 16px;
+  border-radius: 8px;
+  border: 1px solid var(--bz-border, #e2e8f0);
+  background: #ffffff;
+}
+
+.drawing-card-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--bz-navy, #0f172a);
+  margin: 0;
+}
+
+.discipline-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 9999px;
+
+  &--arch {
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+
+  &--struct {
+    background: #faf5ff;
+    color: #7e22ce;
+  }
+
+  &--mep {
+    background: #ecfdf5;
+    color: #047857;
+  }
+}
+
+.revisions-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.revision-strip {
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.rev-tag-badge {
+  font-size: 12px;
+  font-weight: 800;
+  background: #e2e8f0;
+  color: #1e293b;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.approved-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #15803d;
+  background: #dcfce7;
+  padding: 3px 9px;
+  border-radius: 9999px;
+}
+
+.view-sheet-btn {
+  font-weight: 600;
+}

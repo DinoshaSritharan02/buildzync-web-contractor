@@ -1,0 +1,129 @@
+<div class="bz-modal-backdrop" (click)="onCancel()" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="bz-modal-card" (click)="$event.stopPropagation()">
+    <!-- Modal Head -->
+    <div class="bz-modal-head">
+      <div class="flex-row gap-2 align-center">
+        <app-bz-icon name="check" [size]="20" />
+        <div>
+          <h3 id="modal-title" class="bz-modal-title mb-0">{{ 'agreements.confirmModalTitle' | t }}</h3>
+          <span class="text-xs text-muted">{{ 'agreements.versionLabel' | t: { num: agreement().agreementNumber, ver: agreement().version } }}</span>
+        </div>
+      </div>
+      <button type="button" class="bz-modal-close-btn" (click)="onCancel()" [attr.aria-label]="'agreements.closeDialogAria' | t">
+        &times;
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="bz-modal-body">
+      <!-- Error Banner if version conflict or failure -->
+      @if (errorMessage(); as err) {
+        <div class="bz-banner bz-banner--danger mb-3">
+          <app-bz-icon name="x" [size]="16" />
+          <span>{{ err }}</span>
+        </div>
+      }
+
+      <!-- Commercial Details Summary Grid -->
+      <div class="bz-summary-box mb-3">
+        <div class="bz-grid bz-grid-2 gap-2 text-xs">
+          <div>
+            <span class="text-muted block">{{ 'agreements.projectTitleLbl' | t }}</span>
+            <strong class="text-navy">{{ agreement().projectTitle }}</strong>
+          </div>
+          <div>
+            <span class="text-muted block">{{ 'agreements.agreedContractSumLbl' | t }}</span>
+            <strong class="text-navy bz-money font-bold">{{ formatMoney(agreement().contractSumLkr) }}</strong>
+          </div>
+          <div>
+            <span class="text-muted block">{{ 'agreements.linkedQuotationLbl' | t }}</span>
+            <strong>{{ 'agreements.quotationAwardedValue' | t: { ver: agreement().selectedQuotationVersion } }}</strong>
+          </div>
+          <div>
+            <span class="text-muted block">{{ 'agreements.projectDurationLbl' | t }}</span>
+            <strong>{{ 'agreements.durationRetentionValue' | t: { months: agreement().durationMonths, retention: agreement().retentionPercentage } }}</strong>
+          </div>
+        </div>
+
+        <div class="counterparty-status mt-2 pt-2 text-xs">
+          <span class="text-muted">{{ 'agreements.counterpartyStatusLbl' | t }} </span>
+          @if (agreement().ownerConfirmation.isConfirmed) {
+            <span class="text-success font-bold">
+              {{ 'agreements.ownerConfirmedMsg' | t: { ver: agreement().ownerConfirmation.versionConfirmed ?? agreement().version } }}
+            </span>
+          } @else {
+            <span class="text-warning font-bold">
+              {{ 'agreements.ownerPendingMsg' | t }}
+            </span>
+          }
+        </div>
+      </div>
+
+      <!-- Legal Notice Box -->
+      <div class="legal-notice-box mb-3 text-xs" style="line-height: 1.5;">
+        <div class="flex-row gap-1 align-center font-bold text-navy mb-1">
+          <app-bz-icon name="shield" [size]="14" />
+          <span>{{ 'agreements.bindingAckHeading' | t }}</span>
+        </div>
+        <p class="mb-1 text-secondary">
+          {{ 'agreements.bindingAckBodyStart' | t }}
+          <strong>{{ agreement().projectTitle }}</strong> {{ 'agreements.bindingAckBodyMiddle' | t }} <strong>{{ agreement().contractorName }}</strong>.
+        </p>
+        <p class="mb-0 text-muted">
+          {{ 'agreements.bindingAckSubNoteStart' | t }} <strong>{{ 'agreements.bindingAckSubNoteStrong' | t }}</strong>.
+        </p>
+      </div>
+
+      <!-- Signatory Name Input -->
+      <div class="mb-3">
+        <label class="bz-label text-xs font-bold mb-1 block" for="signatory-name-input">
+          {{ 'agreements.signatoryFullNameLbl' | t }}
+        </label>
+        <input
+          id="signatory-name-input"
+          class="bz-input w-full"
+          [(ngModel)]="signatoryName"
+          [placeholder]="'agreements.signatoryPlaceholder' | t"
+          [disabled]="isSubmitting()"
+        />
+      </div>
+
+      <!-- Legal Checkbox (Never pre-checked) -->
+      <div class="mb-2">
+        <label class="legal-checkbox-label flex-row gap-2 align-start text-xs cursor-pointer">
+          <input
+            type="checkbox"
+            class="bz-checkbox mt-1"
+            [(ngModel)]="legalAcknowledged"
+            [disabled]="isSubmitting()"
+          />
+          <span class="text-navy font-bold" style="line-height: 1.4;">
+            {{ 'agreements.legalAckCheckboxText' | t: { name: signatoryName || ('agreements.authorizedPmFallback' | t), contractor: agreement().contractorName, ver: agreement().version } }}
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Modal Footer Actions -->
+    <div class="bz-modal-foot flex-between align-center">
+      <button
+        type="button"
+        class="bz-btn bz-btn-secondary bz-btn-sm"
+        [disabled]="isSubmitting()"
+        (click)="onCancel()"
+      >
+        {{ 'agreements.cancel' | t }}
+      </button>
+
+      <button
+        type="button"
+        class="bz-btn bz-btn-primary bz-btn-sm confirm-submit-btn"
+        [disabled]="!legalAcknowledged || !signatoryName.trim() || isSubmitting()"
+        (click)="onConfirm()"
+      >
+        <app-bz-icon name="check" [size]="14" />
+        {{ isSubmitting() ? ('agreements.submittingSignature' | t) : ('agreements.confirmAgreementBtn' | t: { ver: agreement().version }) }}
+      </button>
+    </div>
+  </div>
+</div>

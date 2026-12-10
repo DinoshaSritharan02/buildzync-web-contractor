@@ -1,0 +1,300 @@
+<div class="workspace-container">
+  <!-- Access Denied State (Supervisor Unassigned Project) -->
+  @if (!hasAccess()) {
+    <div class="breadcrumb-bar mb-3">
+      <a routerLink="/contractor/projects" class="back-link flex-row">
+        <app-bz-icon name="arrow-left" [size]="16" />
+        <span>{{ 'workspace.backToPortfolio' | t }}</span>
+      </a>
+    </div>
+    <div class="access-denied-card">
+      <div class="denied-icon-wrap">
+        <app-bz-icon name="lock" [size]="36" />
+      </div>
+      <h2 class="denied-title">{{ 'workspace.deniedTitle' | t }}</h2>
+      <p class="denied-desc">
+        {{ 'workspace.deniedDescStart' | t }} <strong>{{ projectId() }}</strong>{{ 'workspace.deniedDescEnd' | t }}
+      </p>
+      <a routerLink="/contractor/projects" class="bz-btn bz-btn-secondary">
+        {{ 'workspace.returnAssignedSites' | t }}
+      </a>
+    </div>
+  } @else if (isLoading() && !hasLoadedProject()) {
+    <div class="bz-skeleton-card mb-4" aria-busy="true">
+      <div class="flex-between">
+        <div class="bz-skeleton bz-skeleton-pill"></div>
+        <div class="bz-skeleton bz-skeleton-btn"></div>
+      </div>
+      <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+      <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+      <div class="bz-skeleton bz-skeleton-metric-box"></div>
+    </div>
+  } @else if (loadError() && !hasLoadedProject()) {
+    <div class="breadcrumb-bar mb-3">
+      <a routerLink="/contractor/projects" class="back-link flex-row">
+        <app-bz-icon name="arrow-left" [size]="16" />
+        <span>{{ 'workspace.backToPortfolio' | t }}</span>
+      </a>
+    </div>
+    <app-state-feedback
+      state="error"
+      [title]="'shared.serverUnavailableTitle' | t"
+      [message]="loadError()!"
+      [retryable]="true"
+      (retry)="retryLoad()"
+    />
+  } @else {
+    <!-- Project Hero Header Card (CON-SCR-017) -->
+    <header class="project-hero-card mb-4">
+      @if (coverImageUrl()) {
+        <img [src]="coverImageUrl()" alt="" aria-hidden="true" class="hero-cover-bg" />
+      }
+      <div class="hero-cover-scrim" aria-hidden="true"></div>
+      <div class="hero-cover-content">
+        <div class="hero-top-grid mb-3">
+          <div class="hero-left">
+            <div class="hero-pills-row">
+              <a routerLink="/contractor/projects" class="hero-back-pill">
+                <app-bz-icon name="arrow-left" [size]="14" />
+                <span>{{ 'workspace.backToPortfolio' | t }}</span>
+              </a>
+              <span class="supervisor-mode-pill" *ngIf="isSupervisor()">
+                <app-bz-icon name="user" [size]="13" />
+                {{ 'workspace.supervisorHubPill' | t }}
+              </span>
+              <span class="pm-mode-pill" *ngIf="!isSupervisor()">
+                <app-bz-icon name="briefcase" [size]="13" />
+                {{ 'workspace.pmCommandPill' | t }}
+              </span>
+              <app-status-badge [status]="project().status" />
+            </div>
+
+            <h1 class="hero-title">{{ project().name }}</h1>
+            <p class="hero-location">
+              <app-bz-icon name="building" [size]="14" />
+              <span>{{ project().district }} · {{ project().location }}</span>
+              <span class="hero-sep">·</span>
+              <app-bz-icon name="user" [size]="14" />
+              <span>{{ 'workspace.clientOwnerLbl' | t }} <strong>{{ project().clientName }}</strong></span>
+            </p>
+          </div>
+
+          <div class="hero-right-cards">
+            <button
+              type="button"
+              class="hero-glass-card project-chat-btn"
+              (click)="showChatDrawer.set(true)"
+              [title]="'workspace.chatDrawerTitleAttr' | t"
+            >
+              <div class="glass-card-top">
+                <span class="glass-kicker glass-kicker--amber">
+                  <app-bz-icon name="chat" [size]="13" />
+                  <span>{{ 'workspace.projectChatBtn' | t }}</span>
+                </span>
+                <span class="chat-count-pill" *ngIf="projectMessagesCount() > 0">{{ projectMessagesCount() }}</span>
+              </div>
+              <div class="glass-action-title">{{ 'workspace.chatDrawerTitleAttr' | t }} →</div>
+              <div class="glass-sub">{{ 'workspace.clientOwnerLbl' | t }} {{ project().clientName }}</div>
+            </button>
+
+            <div class="hero-glass-card hero-finance" *ngIf="!isSupervisor() && activeTab() === 'finance'">
+              <span class="glass-kicker">{{ 'workspace.agreedContractSum' | t }}</span>
+              <span class="finance-amount bz-money">{{ formatProjectValue(project().contractValueMinorUnits) }}</span>
+              <span class="glass-sub">
+                {{ 'workspace.targetHandoverLbl' | t }}
+                <strong>{{ formatDate(project().targetCompletionDate) }}</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dark Frosted Dual Progress Track -->
+        <div class="hero-meta-bar">
+          <app-dual-progress-bar
+            [dark]="true"
+            [sideBySide]="true"
+            [reported]="project().progressPercentage"
+            [accepted]="project().status === 'COMPLETED' ? 100 : (project().progressPercentage > 20 ? project().progressPercentage - 10 : 0)"
+          />
+        </div>
+      </div>
+    </header>
+
+    @if (!isSupervisor() && (project().privateOwnerLinkStatus === 'PendingOwnerLink' || project().privateOwnerLinkStatus === 'PendingClaim' || project().privateOwnerLinkStatus === 'Declined')) {
+      <section class="owner-link-banner mb-4">
+        <div class="owner-link-banner__left">
+          <span class="owner-link-badge">
+            <app-bz-icon name="key" [size]="14" />
+            <span>{{ project().privateOwnerLinkStatus === 'Declined' ? 'Owner Invite Declined' : 'Awaiting Owner Mobile Connection' }}</span>
+          </span>
+          <p class="owner-link-copy">
+            @if (project().invitedOwnerEmail) {
+              Invited <strong>{{ project().invitedOwnerEmail }}</strong> — once accepted in the Owner Mobile App, all progress, claims, and materials sync live.
+            } @else {
+              Share the Join Code below with your Project Owner so they can connect this project in their BuildZync Mobile App.
+            }
+          </p>
+        </div>
+        <div class="owner-link-banner__actions">
+          @if (project().inviteCode) {
+            <button type="button" class="bz-btn bz-btn-secondary" (click)="copyWorkspaceJoinCode(project().inviteCode!)">
+              <app-bz-icon [name]="copiedJoinCode() ? 'check' : 'copy'" [size]="14" />
+              <span>{{ copiedJoinCode() ? 'Copied ' + project().inviteCode : 'Join Code: ' + project().inviteCode }}</span>
+            </button>
+          }
+          <button type="button" class="bz-btn bz-btn-primary" (click)="openInviteUpdateModal()">
+            <span>Send / Update Owner Email</span>
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (showInviteModal()) {
+      <div class="bz-modal-backdrop" (click)="showInviteModal.set(false)">
+        <div class="bz-modal owner-invite-modal" (click)="$event.stopPropagation()">
+          <h3 class="mb-2">Send or Update Owner Mobile Invite</h3>
+          <p class="text-sm text-muted mb-3">Enter the Owner's mobile account email or generate a fresh Join Code.</p>
+          <label class="owner-invite-label">
+            <span>Owner Email</span>
+            <input
+              type="email"
+              [ngModel]="inviteEmailDraft()"
+              (ngModelChange)="inviteEmailDraft.set($event)"
+              placeholder="owner@gmail.com"
+            />
+          </label>
+          <div class="owner-invite-actions">
+            <button type="button" class="bz-btn bz-btn-secondary" (click)="showInviteModal.set(false)">Cancel</button>
+            <button type="button" class="bz-btn bz-btn-secondary" [disabled]="isUpdatingInvite()" (click)="submitInviteUpdate(true)">
+              Regenerate Code
+            </button>
+            <button type="button" class="bz-btn bz-btn-primary" [disabled]="isUpdatingInvite()" (click)="submitInviteUpdate(false)">
+              Save &amp; Notify Owner
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- 7 Execution Workflow Tabs (CON-SCR-017) -->
+    <nav class="workflow-tabs-strip mb-4" [attr.aria-label]="'workspace.tabsAria' | t">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'planning'"
+        (click)="setTab('planning')"
+      >
+        <app-bz-icon name="tasks" [size]="16" />
+        <span>{{ 'workspace.tab1Wbs' | t }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'siteops'"
+        (click)="setTab('siteops')"
+      >
+        <app-bz-icon name="users" [size]="16" />
+        <span>{{ 'workspace.tab2Workforce' | t }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'materials'"
+        (click)="setTab('materials')"
+      >
+        <app-bz-icon name="truck" [size]="16" />
+        <span>{{ 'workspace.tab3Materials' | t }}</span>
+      </button>
+
+      <!-- Finance & Claims Tab (PM Only) -->
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'finance'"
+        (click)="setTab('finance')"
+        *ngIf="!isSupervisor()"
+      >
+        <app-bz-icon name="wallet" [size]="16" />
+        <span>{{ 'workspace.tab4Finance' | t }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'documents'"
+        (click)="setTab('documents')"
+      >
+        <app-bz-icon name="file-text" [size]="16" />
+        <span>{{ 'workspace.tab5Documents' | t }}</span>
+      </button>
+
+      <!-- Scope Variations Tab (PM Only) -->
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'variations'"
+        (click)="setTab('variations')"
+        *ngIf="!isSupervisor()"
+      >
+        <app-bz-icon name="git-branch" [size]="16" />
+        <span>{{ 'workspace.tab6Variations' | t }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'quality'"
+        (click)="setTab('quality')"
+      >
+        <app-bz-icon name="award" [size]="16" />
+        <span>{{ 'workspace.tab7Handover' | t }}</span>
+      </button>
+    </nav>
+
+    <!-- Tab 1: WBS & Milestones / Tasks (CON-SCR-018) -->
+    <section class="tab-pane" *ngIf="activeTab() === 'planning'">
+      <app-wbs-planning-tab [projectId]="projectId()" />
+    </section>
+
+    <!-- Tab 2: Workforce & Muster Roll (CON-SCR-019 / M5-07) -->
+    <section class="tab-pane" *ngIf="activeTab() === 'siteops'">
+      <app-site-ops-workforce-tab [projectId]="projectId()" (navigateTab)="setTab($event)" />
+    </section>
+
+    <!-- Tab 3: Materials & Physical GRN (CON-SCR-020 / M6-03) -->
+    <section class="tab-pane" *ngIf="activeTab() === 'materials'">
+      <app-materials-purchasing-tab [projectId]="projectId()" (navigateTab)="setTab($event)" />
+    </section>
+
+    <!-- Tab 4: Finance & Claims (CON-SCR-021) - PM Only -->
+    <section class="tab-pane" *ngIf="activeTab() === 'finance' && !isSupervisor()">
+      <app-finance-claims-tab [projectId]="projectId()" />
+    </section>
+
+    <!-- Tab 5: Drawings & Documents (CON-SCR-022) -->
+    <section class="tab-pane" *ngIf="activeTab() === 'documents'">
+      <app-documents-drawings-tab [projectId]="projectId()" />
+    </section>
+
+    <!-- Tab 6: Scope Variations (CON-SCR-023) - PM Only -->
+    <section class="tab-pane" *ngIf="activeTab() === 'variations' && !isSupervisor()">
+      <app-variations-decisions-tab [projectId]="projectId()" (navigateTab)="setTab($event)" />
+    </section>
+
+    <!-- Tab 7: Digital Handover (CON-SCR-024 / M8-02) -->
+    <section class="tab-pane" *ngIf="activeTab() === 'quality'">
+      <app-digital-handover-tab [projectId]="projectId()" />
+    </section>
+
+    <!-- Project Chat Slide-over Drawer (CON-SCR-017) -->
+    <app-project-chat-drawer
+      [projectId]="projectId()"
+      [isOpen]="showChatDrawer()"
+      [projectTitle]="project().name"
+      [ownerName]="project().clientName"
+      (closeDrawer)="showChatDrawer.set(false)"
+    />
+  }
+</div>

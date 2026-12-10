@@ -1,0 +1,666 @@
+<div class="documents-drawings-container">
+  <!-- Top Document Control Command Header -->
+  <div class="doc-sector-header">
+    <div class="flex-between flex-wrap header-meta-row">
+      <div class="flex-row header-title-group">
+        <div class="doc-icon-circle">
+          <app-bz-icon name="file" [size]="20" style="color: #ff6b00;" />
+        </div>
+        <div>
+          <div class="flex-row" style="gap: 8px; align-items: center;">
+            <h3 class="doc-main-title">
+              {{ 'documents.mainTitle' | t }}
+            </h3>
+            <span class="doc-badge-pm">
+              <span class="pulse-dot"></span> {{ 'documents.controlledRegBadge' | t }}
+            </span>
+          </div>
+          <p class="doc-subtitle">
+            {{ 'documents.subtitle' | t }}
+          </p>
+        </div>
+      </div>
+
+      @if (isPm()) {
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          (click)="openNewDocumentForm()"
+        >
+          <app-bz-icon [name]="showUploadPanel() && !uploadTargetDocId() ? 'x' : 'plus'" [size]="14" />
+          {{ showUploadPanel() && !uploadTargetDocId() ? ('documents.closeUploadBtn' | t) : ('documents.uploadNewBtn' | t) }}
+        </button>
+      }
+    </div>
+
+    <!-- 4 KPI Metrics -->
+    <div class="doc-kpi-grid">
+      <div class="doc-metric-chip">
+        <div class="doc-kpi-label">{{ 'documents.kpiDocSets' | t }}</div>
+        <div class="doc-kpi-val">
+          {{ totalDocSets() }}
+        </div>
+        <div class="doc-kpi-sub">
+          {{ 'documents.kpiTotalRevs' | t: { count: totalRevisions() } }}
+        </div>
+      </div>
+
+      <div class="doc-metric-chip doc-metric-chip--emerald">
+        <div class="doc-kpi-label" style="color: #a7f3d0;">{{ 'documents.kpiPublishedOwner' | t }}</div>
+        <div class="doc-kpi-val" style="color: #34d399;">
+          {{ publishedCount() }}
+        </div>
+        <div class="doc-kpi-sub" style="color: #a7f3d0;">
+          {{ 'documents.kpiActiveSheets' | t }}
+        </div>
+      </div>
+
+      <div class="doc-metric-chip doc-metric-chip--amber">
+        <div class="doc-kpi-label" style="color: #fde68a;">{{ 'documents.kpiTechReview' | t }}</div>
+        <div class="doc-kpi-val" style="color: #fcd34d;">
+          {{ internalReviewCount() }}
+        </div>
+        <div class="doc-kpi-sub" style="color: #fde68a;">
+          {{ 'documents.kpiAwaitingReview' | t }}
+        </div>
+      </div>
+
+      <div class="doc-metric-chip doc-metric-chip--cyan">
+        <div class="doc-kpi-label" style="color: #bae6fd;">{{ 'documents.kpiOwnerSignoffs' | t }}</div>
+        <div class="doc-kpi-val" style="color: #7dd3fc;">
+          {{ ownerAckCount() }}
+        </div>
+        <div class="doc-kpi-sub" style="color: #bae6fd;">
+          {{ 'documents.kpiConfirmedOwner' | t }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Banners -->
+  @if (actionSuccess()) {
+    <div class="bz-banner bz-banner--success flex-between">
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon name="check" [size]="16" />
+        <span>{{ actionSuccess() }}</span>
+      </div>
+      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionSuccess.set(null)">{{ 'documents.dismiss' | t }}</button>
+    </div>
+  }
+
+  @if (actionError()) {
+    <div class="bz-banner bz-banner--danger flex-between">
+      <div class="flex-row" style="gap: 8px; align-items: center;">
+        <app-bz-icon name="alert" [size]="16" />
+        <span>{{ actionError() }}</span>
+      </div>
+      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="actionError.set(null)">{{ 'documents.dismiss' | t }}</button>
+    </div>
+  }
+
+  <!-- Collapsible Upload New Document or Next Revision Panel -->
+  @if (showUploadPanel() && isPm()) {
+    <div class="bz-card upload-card-panel">
+      <div class="flex-between mb-3">
+        <div>
+          <h4 class="bz-card-title" style="margin: 0;">
+            @if (uploadTargetDocId()) {
+              {{ 'documents.uploadNextTitle' | t: { title: getDocTitleById(uploadTargetDocId()!) } }}
+            } @else {
+              {{ 'documents.uploadSetTitle' | t }}
+            }
+          </h4>
+          <p class="text-xs text-muted" style="margin: 2px 0 0;">
+            @if (uploadTargetDocId()) {
+              {{ 'documents.uploadNextSub' | t }}
+            } @else {
+              {{ 'documents.uploadSetSub' | t }}
+            }
+          </p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeUploadPanel()">{{ 'documents.cancel' | t }}</button>
+      </div>
+
+      @if (uploadError()) {
+        <div class="bz-banner bz-banner--danger mb-3">{{ uploadError() }}</div>
+      }
+
+      <div class="bz-grid bz-grid-4 mb-3" style="gap: 10px;">
+        @if (!uploadTargetDocId()) {
+          <div class="bz-field" style="margin: 0;">
+            <label class="bz-label text-xs">{{ 'documents.docTitleLbl' | t }} <span class="req text-danger">*</span></label>
+            <input
+              class="bz-input"
+              [ngModel]="formTitle()"
+              (ngModelChange)="formTitle.set($event)"
+              [placeholder]="'documents.docTitlePlaceholder' | t"
+            />
+          </div>
+          <div class="bz-field" style="margin: 0;">
+            <label class="bz-label text-xs">{{ 'documents.disciplineLbl' | t }}</label>
+            <select
+              class="bz-select"
+              [ngModel]="formCategory()"
+              (ngModelChange)="formCategory.set($event)"
+            >
+              <option value="Architectural">{{ 'documents.catArch' | t }}</option>
+              <option value="Structural">{{ 'documents.catStruct' | t }}</option>
+              <option value="MEP">{{ 'documents.catMep' | t }}</option>
+              <option value="QS / BOQ">{{ 'documents.catQs' | t }}</option>
+              <option value="Contracts">{{ 'documents.catContracts' | t }}</option>
+            </select>
+          </div>
+        }
+
+        <div class="bz-field" style="margin: 0;">
+          <label class="bz-label text-xs">{{ 'documents.revTagLbl' | t }} <span class="req text-danger">*</span></label>
+          <input
+            class="bz-input"
+            [ngModel]="formRevision()"
+            (ngModelChange)="formRevision.set($event)"
+            [placeholder]="'documents.revTagPlaceholder' | t"
+          />
+        </div>
+
+        <div class="bz-field" style="margin: 0;">
+          <label class="bz-label text-xs">{{ 'documents.uploadFileLbl' | t }} <span class="req text-danger">*</span></label>
+          <input
+            type="file"
+            class="bz-input file-input-control"
+            accept=".pdf,.dwg,.dxf,.png,.jpg,.jpeg,.webp"
+            (change)="onFileSelected($event)"
+          />
+          @if (formFileName()) {
+            <div class="text-xs mt-1" style="color: var(--bz-navy, #0f172a); font-weight: 600;">
+              {{ 'documents.selectedFileMeta' | t: { name: formFileName() } }}
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="flex-between flex-wrap" style="gap: 12px;">
+        <div class="flex-row flex-wrap" style="gap: 16px;">
+          <label class="flex-row text-xs" style="gap: 6px; align-items: center; cursor: pointer;">
+            <input
+              type="checkbox"
+              [ngModel]="formRequiresAck()"
+              (ngModelChange)="formRequiresAck.set($event)"
+            />
+            <span>{{ 'documents.reqAckCheckbox' | t }}</span>
+          </label>
+          <label class="flex-row text-xs" style="gap: 6px; align-items: center; cursor: pointer;">
+            <input
+              type="checkbox"
+              [ngModel]="formPublishNow()"
+              (ngModelChange)="formPublishNow.set($event)"
+            />
+            <span>{{ 'documents.pubNowCheckbox' | t }}</span>
+          </label>
+        </div>
+
+        <button
+          type="button"
+          class="bz-btn bz-btn-navy bz-btn-sm"
+          [disabled]="isUploadingFile()"
+          (click)="submitUpload()"
+        >
+          <app-bz-icon name="upload" [size]="14" />
+          {{
+            isUploadingFile()
+              ? 'Uploading to R2...'
+              : uploadTargetDocId()
+                ? ('documents.saveNewRevBtn' | t)
+                : ('documents.createDocSetBtn' | t)
+          }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Discipline Filter Pills & Search Toolbar -->
+  <div class="bz-card filter-toolbar-card">
+    <div class="flex-between flex-wrap" style="gap: 10px;">
+      <div class="flex-row flex-wrap" style="gap: 6px;">
+        <button
+          type="button"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'ALL'"
+          (click)="filterCategory.set('ALL')"
+        >
+          {{ 'documents.filterAll' | t: { count: projectDocs().length } }}
+        </button>
+        <button
+          type="button"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'Architectural'"
+          (click)="filterCategory.set('Architectural')"
+        >
+          {{ 'documents.catArch' | t }}
+        </button>
+        <button
+          type="button"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'Structural'"
+          (click)="filterCategory.set('Structural')"
+        >
+          {{ 'documents.catStruct' | t }}
+        </button>
+        <button
+          type="button"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'MEP'"
+          (click)="filterCategory.set('MEP')"
+        >
+          {{ 'documents.catMepShort' | t }}
+        </button>
+        <button
+          type="button"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'QS / BOQ'"
+          (click)="filterCategory.set('QS / BOQ')"
+        >
+          {{ 'documents.catQs' | t }}
+        </button>
+        <button
+          type="button"
+          class="doc-filter-btn"
+          [class.active]="filterCategory() === 'Contracts'"
+          (click)="filterCategory.set('Contracts')"
+        >
+          {{ 'documents.catContracts' | t }}
+        </button>
+      </div>
+
+      <div style="min-width: 240px; flex: 0 1 280px;">
+        <input
+          class="bz-input"
+          style="font-size: 12.5px;"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="searchTerm.set($event)"
+          [placeholder]="'documents.searchPlaceholder' | t"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Master-Detail Drawing Workspace -->
+  <div class="doc-hub-shell">
+    <!-- LEFT PANE: Document Register -->
+    <div class="bz-card doc-register-pane">
+      <div class="flex-between mb-3">
+        <strong style="font-size: 13.5px; color: var(--bz-navy, #0f172a);">
+          {{ 'documents.regHeaderTitle' | t: { count: filteredDocs().length } }}
+        </strong>
+        <span class="text-xs text-muted">{{ 'documents.clickInspectHint' | t }}</span>
+      </div>
+
+      <div class="doc-list-scroll">
+        @for (doc of filteredDocs(); track doc.id) {
+          @let latest = doc.revisions[0];
+          <button
+            type="button"
+            class="doc-list-item"
+            [class.doc-list-item--active]="selectedDoc()?.id === doc.id"
+            (click)="selectDoc(doc.id)"
+          >
+            <div class="flex-between" style="width: 100%; gap: 6px;">
+              <span class="doc-pill pill-blue">{{ doc.category }}</span>
+              @if (latest) {
+                <span class="doc-pill pill-neutral">{{ latest.revision }}</span>
+              }
+            </div>
+            <div class="doc-list-item-title">
+              {{ doc.title }}
+            </div>
+            <div class="flex-between text-xs text-muted" style="width: 100%; gap: 6px;">
+              @if (latest?.isWithdrawn) {
+                <span style="color: #dc2626; font-weight: 600;">{{ 'documents.statusWithdrawn' | t }}</span>
+              } @else if (latest?.isPublishedToOwner) {
+                <span style="color: #059669; font-weight: 600;">{{ 'documents.statusPublishedOwner' | t }}</span>
+              } @else {
+                <span style="color: #d97706; font-weight: 600;">{{ 'documents.statusInternalReview' | t }}</span>
+              }
+              <span>{{ 'documents.notesCount' | t: { count: doc.comments.length } }}</span>
+            </div>
+          </button>
+        } @empty {
+          <div class="text-xs text-muted text-center p-4">
+            {{ 'documents.emptyFilterList' | t }}
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- RIGHT PANE: Selected Document Inspector + Revisions + Notes -->
+    @if (selectedDoc(); as doc) {
+      <div class="doc-detail-pane">
+        <!-- Document Header & Revision Timeline -->
+        <div class="bz-card">
+          <div class="flex-between flex-wrap mb-3" style="gap: 10px; border-bottom: 1px solid var(--bz-border, #e2e8f0); padding-bottom: 12px;">
+            <div>
+              <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
+                <span class="doc-pill pill-blue">{{ doc.category }}</span>
+                <h3 class="bz-card-title" style="margin: 0;">{{ doc.title }}</h3>
+              </div>
+              <div class="text-xs text-muted mt-1">
+                {{ 'documents.revsTrackedMeta' | t: { count: doc.revisions.length } }}
+              </div>
+            </div>
+
+            @if (isPm()) {
+              <button
+                type="button"
+                class="bz-btn bz-btn-navy bz-btn-sm"
+                (click)="openNewRevisionForDoc(doc)"
+              >
+                <app-bz-icon name="plus" [size]="13" />
+                {{ 'documents.uploadNewRevBtn' | t }}
+              </button>
+            }
+          </div>
+
+          <!-- Revisions List -->
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            @for (rev of doc.revisions; track rev.id) {
+              <div
+                class="doc-rev-card"
+                [class.doc-rev-card--active]="!rev.isSuperseded && !rev.isWithdrawn"
+                [class.doc-rev-card--muted]="rev.isSuperseded || rev.isWithdrawn"
+              >
+                <div class="flex-between flex-wrap mb-2" style="gap: 8px;">
+                  <div>
+                    <div class="flex-row flex-wrap" style="gap: 6px; align-items: center;">
+                      <strong style="font-size: 14px; color: var(--bz-navy, #0f172a);">{{ rev.revision }}</strong>
+                      <span class="text-xs" style="color: #475569;">{{ rev.fileName }}</span>
+                    </div>
+                    <div class="text-xs text-muted mt-1">
+                      {{ 'documents.uploadedByMeta' | t: { name: rev.uploadedByName, date: formatDt(rev.uploadedAt) } }}
+                    </div>
+                  </div>
+
+                  <div class="flex-row flex-wrap" style="gap: 6px;">
+                    @if (rev.isWithdrawn) {
+                      <app-status-badge status="Withdrawn" />
+                    } @else if (rev.isSuperseded) {
+                      <app-status-badge status="Expired" [label]="'documents.statusSuperseded' | t" />
+                    } @else if (rev.isPublishedToOwner) {
+                      <app-status-badge status="Published" [label]="'documents.statusPublishedOwner' | t" />
+                    } @else {
+                      <app-status-badge status="Draft" [label]="'documents.statusInternalReview' | t" />
+                    }
+                  </div>
+                </div>
+
+                <!-- Technical Review & Owner Sign-Off Strip -->
+                <div class="tech-review-strip flex-between flex-wrap text-xs mb-2">
+                  <div>
+                    @if (rev.isTechnicallyVerified || rev.techReviewerName) {
+                      <span style="color: #059669; font-weight: 600;">
+                        {{ 'documents.techReviewDone' | t: { name: rev.techReviewerName || ('documents.techReviewerFallback' | t) } }}
+                        @if (rev.techReviewOutcome) {
+                          ({{ rev.techReviewOutcome }})
+                        }
+                      </span>
+                    } @else {
+                      <span style="color: #b45309; font-weight: 600;">{{ 'documents.pendingTechReview' | t }}</span>
+                    }
+                  </div>
+
+                  @if (rev.requiresAcknowledgement) {
+                    <div>
+                      @if (rev.isAcknowledgedByOwner) {
+                        <span style="color: #059669; font-weight: 600;">
+                          {{ 'documents.ownerSignedOff' | t: { date: formatDt(rev.acknowledgedAt) } }}
+                        </span>
+                      } @else if (rev.isPublishedToOwner && !rev.isSuperseded && !rev.isWithdrawn) {
+                        <span style="color: #0284c7; font-weight: 600;">{{ 'documents.awaitingOwnerAck' | t }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+
+                @if (rev.isWithdrawn && rev.withdrawalReason) {
+                  <div class="withdrawal-alert mb-2 text-xs">
+                    {{ 'documents.withdrawnReasonLine' | t: { reason: rev.withdrawalReason, by: rev.withdrawnByName || 'PM' } }}
+                  </div>
+                }
+
+                <!-- Revision Actions -->
+                <div class="flex-row flex-wrap" style="gap: 8px;">
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-secondary bz-btn-sm"
+                    (click)="previewRevision(doc, rev)"
+                  >
+                    <app-bz-icon name="eye" [size]="14" /> {{ 'documents.viewDownloadBtn' | t }}
+                  </button>
+
+                  @if (!rev.isTechnicallyVerified && !rev.techReviewerName && isPm() && !rev.isWithdrawn) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-navy bz-btn-sm"
+                      (click)="onTechCheck(doc.id, rev.id)"
+                    >
+                      <app-bz-icon name="check" [size]="13" /> {{ 'documents.techCheckBtn' | t }}
+                    </button>
+                  }
+
+                  @if (isPm() && !rev.isPublishedToOwner && !rev.isWithdrawn && !rev.isSuperseded) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-primary bz-btn-sm"
+                      (click)="initiatePublish(doc, rev)"
+                    >
+                      {{ 'documents.publishOwnerBtn' | t }}
+                    </button>
+                  }
+
+                  @if (isPm() && rev.isPublishedToOwner && !rev.isWithdrawn) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-danger-outline bz-btn-sm"
+                      (click)="initiateWithdraw(doc, rev)"
+                    >
+                      {{ 'documents.withdrawBtn' | t }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Revision Markup Notes & Clarification Thread -->
+        <div class="bz-card">
+          <div class="flex-between mb-3">
+            <div>
+              <h4 class="bz-card-title" style="margin: 0;">{{ 'documents.clarificationHeading' | t }}</h4>
+              <p class="bz-card-subtitle" style="margin-top: 2px;">
+                {{ 'documents.clarificationSub' | t }}
+              </p>
+            </div>
+            <span class="doc-pill pill-neutral">
+              {{ 'documents.commentsCount' | t: { count: doc.comments.length } }}
+            </span>
+          </div>
+
+          <div class="comments-scroll mb-3">
+            @for (c of doc.comments; track c.id) {
+              <div class="doc-comment-bubble">
+                <div class="flex-between text-xs mb-1">
+                  <span>
+                    <strong style="color: var(--bz-navy, #0f172a);">{{ c.authorName }}</strong>
+                    <span class="text-muted"> ({{ c.authorRole }})</span>
+                  </span>
+                  <span class="doc-pill pill-orange">{{ c.revision }}</span>
+                </div>
+                <div class="text-xs" style="color: #334155; line-height: 1.45;">{{ c.text }}</div>
+                <div class="text-xs text-muted mt-1">{{ formatDtTime(c.timestamp) }}</div>
+              </div>
+            } @empty {
+              <div class="text-xs text-muted text-center p-3" style="background: var(--bz-surface-muted, #f8fafc); border-radius: 8px;">
+                {{ 'documents.emptyComments' | t: { title: doc.title } }}
+              </div>
+            }
+          </div>
+
+          <div class="flex-row flex-wrap" style="gap: 8px;">
+            <select
+              class="bz-select"
+              style="width: 120px;"
+              [ngModel]="commentRevision()"
+              (ngModelChange)="commentRevision.set($event)"
+            >
+              @for (rev of doc.revisions; track rev.id) {
+                <option [value]="rev.revision">{{ rev.revision }}</option>
+              }
+            </select>
+            <input
+              class="bz-input"
+              style="flex: 1; min-width: 200px;"
+              [ngModel]="commentText()"
+              (ngModelChange)="commentText.set($event)"
+              [placeholder]="'documents.postNotePlaceholder' | t"
+            />
+            <button
+              type="button"
+              class="bz-btn bz-btn-navy bz-btn-sm"
+              [disabled]="!commentText().trim()"
+              (click)="postNote(doc.id)"
+            >
+              {{ 'documents.postNoteBtn' | t }}
+            </button>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="bz-card text-center p-4">
+        <app-bz-icon name="file" [size]="28" />
+        <div class="text-sm font-bold mt-2" style="color: var(--bz-navy, #0f172a);">{{ 'documents.noSelectionTitle' | t }}</div>
+        <div class="text-xs text-muted mt-1">
+          {{ 'documents.noSelectionSub' | t }}
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Document Preview Modal -->
+  @if (previewItem()) {
+    <app-document-preview-modal
+      [title]="previewItem()!.title"
+      [fileName]="previewItem()!.file"
+      [fileAssetId]="previewItem()!.fileAssetId ?? ''"
+      [downloadUrl]="previewItem()!.url ?? ''"
+      (close)="closePreview()"
+    />
+  }
+
+  <!-- PM Publication Confirmation Modal -->
+  @if (showPublishModal() && targetPublish(); as target) {
+    <div class="bz-modal-backdrop" (click)="cancelPublish()">
+      <div class="bz-modal-dialog" (click)="$event.stopPropagation()">
+        <div class="bz-modal-header">
+          <h3 class="bz-modal-title">{{ 'documents.publishModalTitle' | t }}</h3>
+          <button type="button" class="bz-modal-close" (click)="cancelPublish()">&times;</button>
+        </div>
+
+        <div class="bz-modal-body">
+          <p class="text-sm">
+            {{ 'documents.publishModalLead' | t }}
+          </p>
+
+          <div class="modal-summary-box mb-3">
+            <div class="summary-line">
+              <span class="text-muted">{{ 'documents.modalDocLbl' | t }}</span>
+              <strong>{{ target.doc.title }}</strong>
+            </div>
+            <div class="summary-line">
+              <span class="text-muted">{{ 'documents.modalDisciplineLbl' | t }}</span>
+              <span class="doc-pill pill-blue">{{ target.doc.category }}</span>
+            </div>
+            <div class="summary-line">
+              <span class="text-muted">{{ 'documents.modalRevCodeLbl' | t }}</span>
+              <strong>{{ target.rev.revision }}</strong> ({{ target.rev.fileName }})
+            </div>
+            <div class="summary-line">
+              <span class="text-muted">{{ 'documents.modalTechCheckLbl' | t }}</span>
+              @if (target.rev.isTechnicallyVerified || target.rev.techReviewerName) {
+                <span class="text-success font-weight-bold">{{ 'documents.verifiedTag' | t }}</span>
+              } @else {
+                <span class="text-warning font-weight-bold">{{ 'documents.pendingInternalVerif' | t }}</span>
+              }
+            </div>
+          </div>
+
+          @if (!target.rev.isTechnicallyVerified && !target.rev.techReviewerName) {
+            <div class="bz-banner bz-banner--warning mb-3 text-xs">
+              {{ 'documents.noticeUnverifiedTech' | t }}
+            </div>
+          }
+
+          @if (target.rev.requiresAcknowledgement) {
+            <div class="bz-banner bz-banner--info mb-3 text-xs">
+              {{ 'documents.noticeAckRequired' | t }}
+            </div>
+          }
+
+          <p class="text-xs text-muted">
+            {{ 'documents.publishSupersededHint' | t }}
+          </p>
+        </div>
+
+        <div class="bz-modal-footer flex-row" style="justify-content: flex-end; gap: 8px;">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="cancelPublish()">{{ 'documents.cancel' | t }}</button>
+          <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="confirmPublish()">
+            {{ 'documents.confirmPublishBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- PM Document Withdrawal Confirmation Modal -->
+  @if (showWithdrawModal() && targetWithdraw(); as target) {
+    <div class="bz-modal-backdrop" (click)="cancelWithdraw()">
+      <div class="bz-modal-dialog" (click)="$event.stopPropagation()">
+        <div class="bz-modal-header">
+          <h3 class="bz-modal-title text-danger">{{ 'documents.withdrawModalTitle' | t }}</h3>
+          <button type="button" class="bz-modal-close" (click)="cancelWithdraw()">&times;</button>
+        </div>
+
+        <div class="bz-modal-body">
+          <p class="text-sm">
+            {{ 'documents.withdrawModalLead' | t: { rev: target.rev.revision, title: target.doc.title } }}
+          </p>
+
+          <div class="bz-banner bz-banner--danger mb-3 text-xs">
+            <strong>{{ 'documents.auditInvariantTitle' | t }}</strong> {{ 'documents.auditInvariantBody' | t }}
+          </div>
+
+          <div class="bz-field">
+            <label class="bz-label text-xs">{{ 'documents.withdrawReasonLbl' | t }} <span class="req text-danger">*</span></label>
+            <textarea
+              class="bz-input"
+              rows="3"
+              [ngModel]="withdrawReason()"
+              (ngModelChange)="withdrawReason.set($event)"
+              [placeholder]="'documents.withdrawReasonPlaceholder' | t"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="bz-modal-footer flex-row" style="justify-content: flex-end; gap: 8px;">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="cancelWithdraw()">{{ 'documents.cancel' | t }}</button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-danger bz-btn-sm"
+            [disabled]="!withdrawReason().trim()"
+            (click)="confirmWithdraw()"
+          >
+            {{ 'documents.confirmWithdrawBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

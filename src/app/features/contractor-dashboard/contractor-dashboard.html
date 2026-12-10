@@ -1,0 +1,210 @@
+<section class="bz-cmd-banner dashboard-hero mb-4" aria-labelledby="dashboard-title">
+  <img src="/assets/images/landing/hero_architecture.jpg" alt="" aria-hidden="true" fetchpriority="high" class="dashboard-hero__bg" />
+  <div class="dashboard-hero__scrim" aria-hidden="true"></div>
+  <div class="dashboard-hero__content">
+    <div class="bz-cmd-kicker dashboard-hero__kicker">
+      <span class="dashboard-hero__pulse" aria-hidden="true"></span>
+      {{ i18n.t('dashboard.bannerKicker') }}
+    </div>
+    <h1 id="dashboard-title" class="bz-page-title dashboard-hero__title">{{ i18n.t('dashboard.bannerTitle') }}</h1>
+    <p class="bz-page-sub dashboard-hero__subtitle">
+      @if (auth.currentUser(); as user) {
+        {{ i18n.t('dashboard.welcomeUserPrefix') }} <strong>{{ user.fullName }}</strong> &middot;
+        {{ i18n.t('dashboard.welcomeUserSuffix') }}
+      } @else {
+        {{ i18n.t('dashboard.guestSubtitle') }}
+      }
+    </p>
+  </div>
+</section>
+
+<!-- 3-Column KPI Metric Cards -->
+<div class="bz-grid bz-grid-3 dashboard-metrics mb-4">
+  <a routerLink="/contractor/projects" class="bz-kpi-card bz-kpi-card--navy dashboard-metric">
+    <div class="flex-between dashboard-metric__top">
+      <span class="bz-kpi-label">{{ i18n.t('dashboard.kpiActiveProjects') }}</span>
+      <span class="bz-kpi-icon navy"><app-bz-icon name="building" [size]="18" /></span>
+    </div>
+    <div class="bz-kpi-val dashboard-metric__value">{{ isLoading() || loadError() ? '—' : projects().length }}</div>
+    <div class="bz-kpi-foot">
+      {{ i18n.t('dashboard.kpiOwnerLinkedSummary', { owner: ownerLinkedCount(), awaiting: awaitingCount() }) }}
+    </div>
+  </a>
+
+  <a routerLink="/contractor/tenders" class="bz-kpi-card bz-kpi-card--orange dashboard-metric">
+    <div class="flex-between dashboard-metric__top">
+      <span class="bz-kpi-label">{{ i18n.t('dashboard.kpiOpenTenders') }}</span>
+      <span class="bz-kpi-icon orange"><app-bz-icon name="tender" [size]="18" /></span>
+    </div>
+    <div class="bz-kpi-val dashboard-metric__value dashboard-metric__value--orange">{{ isLoading() || loadError() ? '—' : openTendersCount() }}</div>
+    <div class="bz-kpi-foot">
+      {{ i18n.t('dashboard.kpiPendingAgreements', { count: pendingAgreementsCount() }) }}
+    </div>
+  </a>
+
+  <a routerLink="/contractor/staff" class="bz-kpi-card bz-kpi-card--emerald dashboard-metric">
+    <div class="flex-between dashboard-metric__top">
+      <span class="bz-kpi-label">{{ i18n.t('dashboard.kpiSiteTeamIssues') }}</span>
+      <span class="bz-kpi-icon emerald"><app-bz-icon name="users" [size]="18" /></span>
+    </div>
+    <div class="bz-kpi-val dashboard-metric__value">
+      {{ isLoading() || loadError() ? '—' : activeStaffCount() }} <span class="bz-kpi-unit">{{ i18n.t('dashboard.kpiStaffUnit') }}</span>
+    </div>
+    <div class="bz-kpi-foot">
+      {{ i18n.t('dashboard.kpiOpenIssuesFoot', { count: openIssuesCount() }) }}
+    </div>
+  </a>
+</div>
+
+<!-- 2:1 Split Grid: Projects vs Action Queue -->
+<div class="bz-grid bz-grid-2-1 dashboard-main-grid">
+  <!-- Active Projects & Dual Progress -->
+  <section class="bz-card dashboard-panel">
+    <div class="bz-card-header">
+      <div>
+        <h2 class="bz-card-title">{{ i18n.t('dashboard.portfolioTitle') }}</h2>
+        <p class="bz-card-subtitle">{{ i18n.t('dashboard.portfolioSubtitle') }}</p>
+      </div>
+      <a routerLink="/contractor/projects" class="bz-btn bz-btn-secondary bz-btn-sm">{{ i18n.t('dashboard.viewAllProjects') }}</a>
+    </div>
+
+    <div class="dashboard-project-list">
+      @if (isLoading()) {
+        @for (slot of skeletonSlots; track slot) {
+          <div class="bz-skeleton-card" aria-busy="true">
+            <div class="flex-between">
+              <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+              <div class="bz-skeleton bz-skeleton-pill"></div>
+            </div>
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+            <div class="bz-skeleton bz-skeleton-line"></div>
+          </div>
+        }
+      } @else if (loadError()) {
+        <app-state-feedback
+          state="error"
+          [title]="i18n.t('shared.serverUnavailableTitle')"
+          [message]="loadError()!"
+          [retryable]="true"
+          (retry)="loadDashboard()"
+        />
+      } @else {
+        @for (p of projects(); track p.id) {
+          <div
+            class="bz-project-tile dashboard-project-tile"
+            [style.borderLeftColor]="p.originType === 'ContractorOriginated' ? 'var(--bz-blue)' : 'var(--bz-orange)'"
+          >
+            <div class="bz-tile-thumb">
+              @if (p.coverImage) {
+                <img [src]="p.coverImage" [alt]="p.title" />
+              } @else {
+                <div class="bz-empty-thumb">
+                  <app-bz-icon name="building" [size]="28" />
+                </div>
+              }
+            </div>
+
+            <div class="bz-tile-body">
+              <div>
+                  <div class="flex-between mb-2 dashboard-project-tile__heading">
+                  <div class="dashboard-project-tile__identity">
+                    <a [routerLink]="['/contractor/projects', p.id]" class="bz-project-title-link">
+                      {{ p.title }}
+                    </a>
+                    <div class="flex-row mt-1 gap-2">
+                      <span class="text-xs text-muted">{{ p.district }}</span>
+                      <span class="text-xs text-muted">&middot;</span>
+                      <span
+                        class="text-xs font-bold"
+                        [style.color]="p.originType === 'ContractorOriginated' ? 'var(--bz-blue-dark)' : 'var(--bz-orange-hover)'"
+                      >
+                        {{ p.originType === 'ContractorOriginated' ? i18n.t('dashboard.originContractor') : i18n.t('dashboard.originOwner') }}
+                      </span>
+                    </div>
+                  </div>
+                  <app-status-badge [status]="p.status" />
+                </div>
+
+                <app-dual-progress-bar
+                  [reported]="p.reportedProgress"
+                  [accepted]="p.acceptedProgress"
+                />
+              </div>
+
+                <div class="flex-between mt-3 pt-2 bz-tile-footer dashboard-project-tile__footer">
+                <span class="text-xs text-muted bz-money">
+                  {{ i18n.t('dashboard.contractLabel') }} <strong class="bz-contract-amt">{{ p.contractAmount }}</strong> &middot; {{ i18n.t('dashboard.targetPrefix') }} {{ p.targetDate }}
+                </span>
+                <a [routerLink]="['/contractor/projects', p.id]" class="bz-btn bz-btn-navy bz-btn-sm">
+                  {{ i18n.t('dashboard.openWorkspace') }}
+                </a>
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <app-state-feedback
+            state="empty"
+            [title]="i18n.t('dashboard.emptyProjectsTitle')"
+            [message]="i18n.t('dashboard.emptyProjectsMessage')"
+            emptyIcon="building"
+          />
+        }
+      }
+    </div>
+  </section>
+
+  <!-- Action Queue -->
+  <aside class="dashboard-side">
+    <section class="bz-card dashboard-panel dashboard-queue">
+      <div class="bz-card-header">
+        <h2 class="bz-card-title">{{ i18n.t('dashboard.actionQueueTitle') }}</h2>
+        <span class="bz-badge bz-badge--orange">{{ actionQueueCount() }}</span>
+      </div>
+      <div class="dashboard-queue__list">
+        @if (isLoading()) {
+          @for (slot of skeletonSlots; track slot) {
+            <div class="bz-skeleton-card" aria-busy="true">
+              <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+              <div class="bz-skeleton bz-skeleton-line"></div>
+            </div>
+          }
+        } @else if (loadError()) {
+          <app-state-feedback
+            state="error"
+            [title]="i18n.t('shared.serverUnavailableTitle')"
+            [message]="loadError()!"
+            [retryable]="true"
+            (retry)="loadDashboard()"
+          />
+        } @else {
+        @for (item of resolvedActionQueueItems(); track item.id) {
+          <a
+            [routerLink]="item.route"
+            [queryParams]="item.queryParams ?? null"
+            class="dashboard-queue__item"
+            [class.tone-sky]="item.tone === 'sky'"
+            [class.tone-orange]="item.tone === 'orange'"
+            [class.tone-emerald]="item.tone === 'emerald'"
+          >
+            <span class="queue-item-icon" [class]="'queue-item-icon queue-icon--' + item.tone">
+              <app-bz-icon [name]="item.icon" [size]="17" />
+            </span>
+            <div class="dashboard-queue__copy">
+              <div class="queue-item-title">{{ item.title }}</div>
+              <div class="queue-item-sub">{{ item.subtitle }}</div>
+              <span class="queue-item-cta">{{ item.actionLabel }} &rarr;</span>
+            </div>
+          </a>
+        } @empty {
+          <app-state-feedback
+            state="empty"
+            [title]="i18n.t('dashboard.actionQueueEmptyTitle')"
+            [message]="i18n.t('dashboard.actionQueueEmptyMessage')"
+            emptyIcon="check"
+          />
+        }
+        }
+      </div>
+    </section>
+  </aside>
+</div>

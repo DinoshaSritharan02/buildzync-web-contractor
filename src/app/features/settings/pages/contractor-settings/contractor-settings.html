@@ -1,0 +1,202 @@
+<div class="settings-container">
+  <!-- Command Banner -->
+  <header class="bz-cmd-banner mb-4">
+    <div class="bz-cmd-kicker">{{ i18n.t('settings.bannerKicker') }}</div>
+    <div class="flex-between">
+      <div>
+        <h1 class="bz-page-title">{{ i18n.t('settings.bannerTitle') }}</h1>
+        <p class="bz-page-sub">
+          {{ i18n.t('settings.bannerSubtitle') }}
+        </p>
+      </div>
+    </div>
+  </header>
+
+  @if (localeSaveSuccess()) {
+    <div class="bz-banner bz-banner--success mb-4" role="status">
+      <app-bz-icon name="check" [size]="18" />
+      <div>{{ localeSaveSuccess() }}</div>
+    </div>
+  }
+
+  <div class="bz-grid bz-grid-2">
+    <!-- Left Column: Account Summary & Localization -->
+    <div class="settings-col">
+      <section class="bz-card mb-4" aria-labelledby="account-summary-heading">
+        <h2 id="account-summary-heading" class="bz-card-title flex-row gap-2 mb-3">
+          <app-bz-icon name="user" [size]="18" />
+          {{ i18n.t('settings.accountSummaryHeading') }}
+        </h2>
+
+        @if (auth.currentUser(); as user) {
+          <div class="account-profile-box mb-3">
+            <div class="account-avatar-chip">
+              {{ user.fullName.slice(0, 2).toUpperCase() }}
+            </div>
+            <div class="account-details">
+              <strong class="account-name">{{ user.fullName }}</strong>
+              <div class="account-email text-muted text-xs">{{ user.email }}</div>
+              <div class="account-role-tag mt-1">
+                <span class="role-pill">{{ userRoleLabel() }}</span>
+                @if (user.organisationName) {
+                  <span class="org-pill">{{ user.organisationName }}</span>
+                }
+              </div>
+            </div>
+            <div class="account-badge">
+              <app-status-badge status="Verified" [label]="i18n.t('settings.activeStaffBadge')" />
+            </div>
+          </div>
+        }
+
+        <div class="bz-field mb-3">
+          <label class="bz-label" for="locale-select">{{ i18n.t('settings.preferredLanguageLabel') }}</label>
+          <select
+            id="locale-select"
+            class="bz-select"
+            [ngModel]="selectedLocale()"
+            (ngModelChange)="changeLocale($event)"
+          >
+            <option value="en">{{ i18n.t('settings.languageEnOption') }}</option>
+            <option value="ta">{{ i18n.t('settings.languageTaOption') }}</option>
+            <option value="si">{{ i18n.t('settings.languageSiOption') }}</option>
+          </select>
+          <span class="bz-hint">{{ i18n.t('settings.preferredLanguageHint') }}</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Security & Account Management -->
+    <div class="settings-col">
+      <!-- Account Security: Change Password -->
+      <section class="bz-card mb-4" aria-labelledby="security-credentials-heading">
+        <h2 id="security-credentials-heading" class="bz-card-title mb-3">
+          <app-bz-icon name="lock" [size]="18" />
+          Account Security &amp; Password
+        </h2>
+
+        <!-- Change Password Subsection -->
+        <div class="security-subpanel">
+          <h3 class="subpanel-title">Change Password</h3>
+          <p class="text-xs text-muted mb-3">
+            Updating your password automatically signs out other active devices.
+          </p>
+
+          @if (pwError()) {
+            <div class="settings-alert settings-alert--error mb-3" role="alert">{{ pwError() }}</div>
+          }
+          @if (pwSuccess()) {
+            <div class="settings-alert settings-alert--success mb-3" role="status">{{ pwSuccess() }}</div>
+          }
+
+          <div class="bz-field mb-2">
+            <label class="bz-label" for="pw-current">Current Password <span class="text-muted text-xs">(blank only if Google-only)</span></label>
+            <input
+              id="pw-current"
+              type="password"
+              class="bz-input"
+              [(ngModel)]="pwCurrent"
+              [disabled]="pwBusy()"
+              placeholder="Current password"
+            />
+          </div>
+          <div class="bz-field mb-2">
+            <label class="bz-label" for="pw-new">New Password (min 8 characters)</label>
+            <input
+              id="pw-new"
+              type="password"
+              class="bz-input"
+              [(ngModel)]="pwNew"
+              [disabled]="pwBusy()"
+              placeholder="Minimum 8 characters"
+            />
+          </div>
+          <div class="bz-field mb-3">
+            <label class="bz-label" for="pw-confirm">Confirm New Password</label>
+            <input
+              id="pw-confirm"
+              type="password"
+              class="bz-input"
+              [(ngModel)]="pwConfirm"
+              [disabled]="pwBusy()"
+              placeholder="Re-enter new password"
+            />
+          </div>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary"
+            [disabled]="pwBusy()"
+            (click)="submitChangePassword()"
+          >
+            {{ pwBusy() ? 'Updating...' : 'Update Password' }}
+          </button>
+        </div>
+      </section>
+
+      <!-- Account Deactivation -->
+      <section class="bz-card danger-zone-card mb-4" aria-labelledby="danger-zone-heading">
+        <h2 id="danger-zone-heading" class="bz-card-title danger-title mb-2">
+          <app-bz-icon name="shield" [size]="18" />
+          Account Deactivation
+        </h2>
+        <p class="text-xs text-muted mb-3">
+          Deactivate your account below when you no longer need portal access and no active project is in progress. Your active sessions will be signed out immediately while preserving historical project records.
+        </p>
+
+        @if (!showDeactivateConfirm()) {
+          <button
+            type="button"
+            class="bz-btn settings-btn-danger"
+            (click)="showDeactivateConfirm.set(true); deactivateError.set(null)"
+          >
+            Deactivate Account...
+          </button>
+        } @else {
+          @if (deactivateError()) {
+            <div class="settings-alert settings-alert--error mb-3" role="alert">{{ deactivateError() }}</div>
+          }
+          <div class="bz-field mb-2">
+            <label class="bz-label" for="deact-pw">Current Password</label>
+            <input
+              id="deact-pw"
+              type="password"
+              class="bz-input"
+              [(ngModel)]="deactivatePassword"
+              [disabled]="deactivateBusy()"
+              placeholder="Enter password (leave blank if Google-only)"
+            />
+          </div>
+          <div class="bz-field mb-3">
+            <label class="bz-label" for="deact-confirm-text">Or type DEACTIVATE (for Google-only accounts)</label>
+            <input
+              id="deact-confirm-text"
+              type="text"
+              class="bz-input"
+              [(ngModel)]="deactivateConfirmText"
+              [disabled]="deactivateBusy()"
+              placeholder="DEACTIVATE"
+            />
+          </div>
+          <div class="settings-btn-row">
+            <button
+              type="button"
+              class="bz-btn settings-btn-danger"
+              [disabled]="deactivateBusy()"
+              (click)="submitDeactivateAccount()"
+            >
+              {{ deactivateBusy() ? 'Deactivating...' : 'Deactivate Account' }}
+            </button>
+            <button
+              type="button"
+              class="bz-btn bz-btn-ghost"
+              [disabled]="deactivateBusy()"
+              (click)="showDeactivateConfirm.set(false); deactivateError.set(null)"
+            >
+              Cancel
+            </button>
+          </div>
+        }
+      </section>
+    </div>
+  </div>
+</div>

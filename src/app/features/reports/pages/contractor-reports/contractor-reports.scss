@@ -1,0 +1,182 @@
+.reports-container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.audit-head {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.audit-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 240px;
+
+  app-bz-icon {
+    position: absolute;
+    left: 12px;
+    color: #94A3B8;
+    pointer-events: none;
+  }
+
+  .search-input {
+    padding: 0 32px 0 34px;
+    height: 38px;
+    font-size: 13px;
+    border-radius: 9999px;
+    border: 1px solid var(--bz-border, #E2E8F0);
+    background: #FFF;
+  }
+
+  .clear-search-btn {
+    position: absolute;
+    right: 10px;
+    border: none;
+    background: #F1F5F9;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    color: #64748B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+}
+
+.category-select {
+  min-height: 38px;
+  font-size: 12.5px;
+  border-radius: 9999px;
+  background: #FFF;
+}
+
+.audit-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--bz-border, #E2E8F0);
+  border-radius: 12px;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th {
+    background: #F8FAFC;
+    color: #475569;
+    font-weight: 700;
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--bz-border, #E2E8F0);
+    white-space: nowrap;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  td {
+    padding: 14px;
+    border-bottom: 1px solid #F1F5F9;
+    vertical-align: middle;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  tr:hover td {
+    background: #FAFAFA;
+  }
+}
+
+.time-text {
+  font-size: 11.5px;
+  color: #64748B;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-pill {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+
+  &.contract {
+    background: #FFF7ED;
+    color: #C2410C;
+    border: 1px solid #FED7AA;
+  }
+
+  &.finance {
+    background: #ECFDF5;
+    color: #047857;
+    border: 1px solid #A7F3D0;
+  }
+
+  &.milestone {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+  }
+
+  &.security {
+    background: #F5F3FF;
+    color: #6D28D9;
+    border: 1px solid #DDD6FE;
+  }
+}
+
+.project-tag {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #F1F5F9;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.desc-text {
+  line-height: 1.45;
+  color: #1E293B;
+  min-width: 240px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+}
+
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #F1F5F9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+  color: #94A3B8;
+}
+
+.empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--bz-navy, #0F172A);
+  margin: 0 0 6px;
+}

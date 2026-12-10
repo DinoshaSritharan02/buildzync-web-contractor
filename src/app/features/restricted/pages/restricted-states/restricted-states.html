@@ -1,0 +1,91 @@
+<div class="rst-wrap">
+  <div class="rst-card">
+    <div class="rst-icon-box" [class.danger]="variant() === 'suspended'" [class.warning]="variant() === 'access-denied'" [class.navy]="variant() === 'project'">
+      <app-bz-icon [name]="variant() === 'suspended' ? 'shield' : variant() === 'project' ? 'building' : 'lock'" [size]="28" />
+    </div>
+
+    <!-- Variant 1: Suspended Account -->
+    @if (variant() === 'suspended') {
+      <div class="rst-badge-row">
+        <app-status-badge status="Suspended" [label]="i18n.t('restricted.suspendedBadge')" />
+      </div>
+      <h1 class="rst-title">{{ i18n.t('restricted.suspendedTitle') }}</h1>
+      <p class="rst-desc">
+        {{ i18n.t('restricted.suspendedDesc') }}
+      </p>
+
+      @if (resolvedSuspensionReason()) {
+        <div class="rst-reason-banner">
+          <app-bz-icon name="alert" [size]="18" />
+          <div class="rst-reason-text">
+            <strong>{{ i18n.t('restricted.governanceRationaleLabel') }}</strong> {{ resolvedSuspensionReason() }}
+          </div>
+        </div>
+      }
+
+      <div class="rst-actions">
+        <button type="button" class="bz-btn bz-btn-primary" (click)="goToVerification()">
+          <app-bz-icon name="shield" [size]="16" />
+          {{ i18n.t('restricted.goToVerification') }}
+        </button>
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="signOut()">
+          <app-bz-icon name="logout" [size]="16" />
+          {{ i18n.t('restricted.signOut') }}
+        </button>
+      </div>
+    }
+
+    <!-- Variant 2: Unassigned Project Scope Restriction -->
+    @else if (variant() === 'project') {
+      <div class="rst-badge-row">
+        <app-status-badge status="Revoked" [label]="i18n.t('restricted.projectBadge')" />
+      </div>
+      <h1 class="rst-title">{{ i18n.t('restricted.projectTitle') }}</h1>
+      <p class="rst-desc">
+        {{ i18n.t('restricted.projectDescPrefix') }}
+        @if (projectId()) {
+          <code class="rst-project-id">{{ projectId() }}</code>.
+        } @else {
+          {{ i18n.t('restricted.projectSpecifiedFallback') }}
+        }
+        {{ i18n.t('restricted.projectDescSuffix') }}
+      </p>
+
+      <div class="rst-actions">
+        <button type="button" class="bz-btn bz-btn-primary" (click)="returnToAssignedSites()">
+          <app-bz-icon name="building" [size]="16" />
+          {{ i18n.t('restricted.returnToAssignedSites') }}
+        </button>
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="returnToWorkspace()">
+          {{ i18n.t('restricted.returnToWorkspace') }}
+        </button>
+      </div>
+    }
+
+    <!-- Variant 3: Access Denied / Role Guard Block -->
+    @else {
+      <div class="rst-badge-row">
+        <app-status-badge status="Denied" [label]="i18n.t('restricted.deniedBadge')" />
+      </div>
+      <h1 class="rst-title">{{ i18n.t('restricted.deniedTitle') }}</h1>
+      <p class="rst-desc">
+        {{ i18n.t('restricted.deniedDescPrefix') }}
+        @if (auth.currentUser()?.role; as r) {
+          (<strong>{{ r }}</strong>)
+        }
+        {{ i18n.t('restricted.deniedDescSuffix') }}
+      </p>
+
+      <div class="rst-actions">
+        <button type="button" class="bz-btn bz-btn-primary" (click)="returnToWorkspace()">
+          <app-bz-icon name="check" [size]="16" />
+          {{ i18n.t('restricted.returnToWorkspace') }}
+        </button>
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="signOut()">
+          <app-bz-icon name="logout" [size]="16" />
+          {{ i18n.t('restricted.switchAccountSignOut') }}
+        </button>
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,546 @@
+<!-- Floating Architectural Glass Navbar -->
+<header class="lp-nav">
+  <div class="lp-container lp-nav-inner">
+    <a routerLink="/" class="lp-brand" [title]="i18n.t('landing.brandTitle')">
+      <span class="lp-logo-pill">
+        <img src="/assets/brand/buildzync_logo.png" [alt]="i18n.t('landing.brandAlt')" class="lp-logo-img" />
+      </span>
+    </a>
+
+    <nav class="lp-links" [attr.aria-label]="i18n.t('landing.navAria')">
+      <a href="#why-buildzync" class="lp-link">{{ i18n.t('landing.navWhy') }}</a>
+      <a href="#top-contractors" class="lp-link">{{ i18n.t('landing.navContractors') }}</a>
+      <a href="#how-it-works" class="lp-link">{{ i18n.t('landing.navMobileApp') }}</a>
+    </nav>
+
+    <div class="lp-nav-actions">
+      <div class="lp-lang-picker">
+        <app-bz-icon name="globe" [size]="15" class="lp-lang-icon" />
+        <select
+          class="lp-lang-select"
+          [value]="i18n.locale()"
+          (change)="onLocaleChange($any($event.target).value)"
+          [attr.aria-label]="i18n.t('landing.languageSwitcherAria')"
+        >
+          @for (opt of languageOptions; track opt.code) {
+            <option [value]="opt.code" [selected]="opt.code === i18n.locale()">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      @if (authContext.isAuthenticated()) {
+        <a [routerLink]="workspaceHome()" class="bz-btn bz-btn-navy lp-nav-btn">
+          {{ i18n.t('landing.openDashboard') }}
+        </a>
+        <button type="button" class="bz-btn bz-btn-secondary lp-nav-btn" (click)="signOut()">
+          {{ i18n.t('landing.signOut') }}
+        </button>
+      } @else {
+        <a routerLink="/auth" [queryParams]="{ mode: 'signin' }" class="bz-btn bz-btn-secondary lp-nav-btn">
+          {{ i18n.t('landing.signIn') }}
+        </a>
+        <a routerLink="/auth" [queryParams]="{ mode: 'register' }" class="bz-btn bz-btn-primary lp-nav-btn">
+          {{ i18n.t('landing.signUpFree') }}
+        </a>
+      }
+    </div>
+  </div>
+</header>
+
+<!-- Editorial Architectural Hero Section -->
+<section class="lp-hero">
+  <div class="lp-hero-grid-bg" aria-hidden="true"></div>
+  <div class="lp-glow lp-glow--orange" aria-hidden="true"></div>
+  <div class="lp-glow lp-glow--slate" aria-hidden="true"></div>
+
+  <div class="lp-container lp-hero-grid">
+    <div class="lp-hero-copy">
+      <div class="lp-eyebrow">
+        <span class="lp-pulse-dot" aria-hidden="true"></span>
+        <app-bz-icon name="shield" [size]="14" />
+        <span>{{ i18n.t('landing.heroEyebrow') }}</span>
+      </div>
+
+      <h1 class="lp-h1">
+        {{ i18n.t('landing.heroTitleBefore') }}
+        <span class="lp-accent">{{ i18n.t('landing.heroTitleAccent') }}</span>{{ i18n.t('landing.heroTitleAfter') }}
+      </h1>
+
+      <p class="lp-lead">
+        {{ i18n.t('landing.heroLead') }}
+      </p>
+
+      <div class="lp-cta-group">
+        <a href="#top-contractors" class="bz-btn bz-btn-navy lp-btn-hero">
+          {{ i18n.t('landing.ctaExploreContractors') }}
+        </a>
+        <button type="button" class="bz-btn bz-btn-primary lp-btn-hero" (click)="openConnectModal(null)">
+          <app-bz-icon name="download" [size]="16" /> {{ i18n.t('landing.ctaDownloadApp') }}
+        </button>
+        <a routerLink="/auth" [queryParams]="{ mode: 'register' }" class="lp-cta-link">
+          <span>{{ i18n.t('landing.ctaContractorSignUp') }}</span>
+          <span class="lp-cta-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+
+      <div class="lp-trust-strip">
+        <div class="lp-trust-item">
+          <span class="lp-trust-icon"><app-bz-icon name="shield" [size]="18" /></span>
+          <span>{{ i18n.t('landing.feat1Title') }}</span>
+        </div>
+        <div class="lp-trust-item">
+          <span class="lp-trust-icon"><app-bz-icon name="clipboard" [size]="18" /></span>
+          <span>{{ i18n.t('landing.feat2Title') }}</span>
+        </div>
+        <div class="lp-trust-item">
+          <span class="lp-trust-icon"><app-bz-icon name="building" [size]="18" /></span>
+          <span>{{ i18n.t('landing.feat3Title') }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Editorial Architectural Gallery Stage -->
+    <div
+      class="lp-hero-visual"
+      (pointermove)="onHeroPointerMove($event)"
+      (pointerleave)="resetHeroPointer()"
+    >
+      <div
+        class="lp-stage-frame"
+        [style.--lp-rx]="stageRotateX()"
+        [style.--lp-ry]="stageRotateY()"
+        [style.--lp-mx]="stageSpotX()"
+        [style.--lp-my]="stageSpotY()"
+      >
+        <div class="lp-stage-aura" aria-hidden="true"></div>
+
+        <div class="lp-hero-stage">
+          <img [src]="heroPreviewImg" [alt]="i18n.t('landing.heroMainAlt')" fetchpriority="high" class="lp-hero-stage-img" />
+          <div class="lp-hero-vignette" aria-hidden="true"></div>
+
+          <!-- Ultra-Fine Architectural Framing Hairlines & Sun-Glint Sweep -->
+          <svg class="lp-stage-cad" viewBox="0 0 400 315" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="lpSunGlint" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+                <stop offset="48%" stop-color="rgba(255,237,213,0.14)" />
+                <stop offset="52%" stop-color="rgba(255,255,255,0.2)" />
+                <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+              </linearGradient>
+            </defs>
+            <g stroke="rgba(255,255,255,0.22)" stroke-width="0.9">
+              <path d="M16 28 V16 H28" />
+              <path d="M372 16 H384 V28" />
+              <path d="M16 287 V299 H28" />
+              <path d="M372 299 H384 V287" />
+            </g>
+            <rect x="-120" y="0" width="160" height="315" fill="url(#lpSunGlint)" class="lp-stage-glint" />
+          </svg>
+
+          <div class="lp-hero-top-pill">
+            <span class="lp-cap-dot" aria-hidden="true"></span>
+            <span>{{ i18n.t('landing.feat1Title') }}</span>
+          </div>
+        </div>
+
+        <!-- Floating Layered Studio Detail Card -->
+        <div class="lp-hero-dock">
+          <div class="lp-dock-thumb">
+            <img [src]="heroStudioImg" [alt]="i18n.t('landing.heroSubAlt')" />
+          </div>
+          <div class="lp-dock-copy">
+            <div class="lp-dock-title">
+              <span>{{ i18n.t('landing.floatSyncTitle') }}</span>
+              <span class="lp-dock-check" aria-hidden="true"><app-bz-icon name="check" [size]="11" /></span>
+            </div>
+            <div class="lp-dock-sub">{{ i18n.t('landing.floatSyncSub') }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Why BuildZync — Architectural Bento Grid -->
+<section id="why-buildzync" class="lp-section lp-section--white">
+  <div class="lp-container">
+    <div class="lp-section-head">
+      <span class="lp-kicker">{{ i18n.t('landing.whyBadge') }}</span>
+      <h2 class="lp-h2">{{ i18n.t('landing.whyTitle') }}</h2>
+      <p class="lp-sub">{{ i18n.t('landing.whySub') }}</p>
+    </div>
+
+    <div class="lp-bento-grid">
+      <article class="bz-card lp-feat-card">
+        <div class="lp-feat-top">
+          <div class="lp-feat-icon lp-feat-icon--orange"><app-bz-icon name="shield" [size]="20" /></div>
+          <span class="lp-feat-num">01</span>
+        </div>
+        <h3 class="lp-h3">{{ i18n.t('landing.feat1Title') }}</h3>
+        <p class="lp-feat-desc">{{ i18n.t('landing.feat1Desc') }}</p>
+      </article>
+
+      <article class="bz-card lp-feat-card">
+        <div class="lp-feat-top">
+          <div class="lp-feat-icon lp-feat-icon--info"><app-bz-icon name="tender" [size]="20" /></div>
+          <span class="lp-feat-num">02</span>
+        </div>
+        <h3 class="lp-h3">{{ i18n.t('landing.feat2Title') }}</h3>
+        <p class="lp-feat-desc">{{ i18n.t('landing.feat2Desc') }}</p>
+      </article>
+
+      <article class="bz-card lp-feat-card">
+        <div class="lp-feat-top">
+          <div class="lp-feat-icon lp-feat-icon--success"><app-bz-icon name="hardhat" [size]="20" /></div>
+          <span class="lp-feat-num">03</span>
+        </div>
+        <h3 class="lp-h3">{{ i18n.t('landing.feat3Title') }}</h3>
+        <p class="lp-feat-desc">{{ i18n.t('landing.feat3Desc') }}</p>
+      </article>
+
+      <article class="bz-card lp-feat-card">
+        <div class="lp-feat-top">
+          <div class="lp-feat-icon lp-feat-icon--warning"><app-bz-icon name="wallet" [size]="20" /></div>
+          <span class="lp-feat-num">04</span>
+        </div>
+        <h3 class="lp-h3">{{ i18n.t('landing.feat4Title') }}</h3>
+        <p class="lp-feat-desc">{{ i18n.t('landing.feat4Desc') }}</p>
+      </article>
+
+      <article class="bz-card lp-feat-card">
+        <div class="lp-feat-top">
+          <div class="lp-feat-icon lp-feat-icon--info"><app-bz-icon name="alert" [size]="20" /></div>
+          <span class="lp-feat-num">05</span>
+        </div>
+        <h3 class="lp-h3">{{ i18n.t('landing.feat5Title') }}</h3>
+        <p class="lp-feat-desc">{{ i18n.t('landing.feat5Desc') }}</p>
+      </article>
+
+      <article class="bz-card lp-feat-card">
+        <div class="lp-feat-top">
+          <div class="lp-feat-icon lp-feat-icon--navy"><app-bz-icon name="file" [size]="20" /></div>
+          <span class="lp-feat-num">06</span>
+        </div>
+        <h3 class="lp-h3">{{ i18n.t('landing.feat6Title') }}</h3>
+        <p class="lp-feat-desc">{{ i18n.t('landing.feat6Desc') }}</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Verified Contractor Showcase Directory -->
+<section id="top-contractors" class="lp-section lp-section--stone">
+  <div class="lp-container">
+    <div class="lp-dir-header">
+      <div>
+        <span class="lp-kicker lp-kicker--blue">{{ i18n.t('landing.dirBadge') }}</span>
+        <h2 class="lp-h2" style="margin-bottom: 6px;">{{ i18n.t('landing.dirTitle') }}</h2>
+        <p class="lp-sub">{{ i18n.t('landing.dirSub') }}</p>
+      </div>
+
+      <div class="lp-filter-pills" role="tablist" [attr.aria-label]="i18n.t('landing.filterTabAria')">
+        @for (cat of categoryFilters; track cat) {
+          <button
+            type="button"
+            class="lp-pill-tab"
+            [class.is-active]="selectedCat() === cat"
+            (click)="selectedCat.set(cat)"
+          >
+            {{ categoryLabel(cat) }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (isLoading()) {
+      <div class="lp-dir-grid" aria-busy="true">
+        @for (slot of skeletonSlots; track slot) {
+          <div class="bz-skeleton-card">
+            <div class="bz-skeleton bz-skeleton-media"></div>
+            <div class="flex-between">
+              <div class="bz-skeleton bz-skeleton-pill"></div>
+              <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--sm"></div>
+            </div>
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+            <div class="bz-skeleton bz-skeleton-metric-box"></div>
+            <div class="flex-between mt-1">
+              <div class="bz-skeleton bz-skeleton-btn"></div>
+              <div class="bz-skeleton bz-skeleton-btn"></div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (loadError()) {
+      <app-state-feedback
+        state="error"
+        [title]="i18n.t('shared.serverUnavailableTitle')"
+        [message]="loadError()!"
+        [retryable]="true"
+        (retry)="loadContractors()"
+      />
+    } @else if (filteredContractors().length === 0) {
+      <div class="lp-empty-wrap">
+        <app-state-feedback
+          state="empty"
+          emptyIcon="building"
+          [title]="selectedCat() === 'All Profiles' ? i18n.t('shared.emptyDirectoryTitle') : i18n.t('shared.emptyFilteredDirectoryMsg')"
+          [message]="selectedCat() === 'All Profiles' ? i18n.t('shared.emptyDirectoryMsg') : ''"
+        />
+        @if (selectedCat() !== 'All Profiles') {
+          <div class="lp-empty-action">
+            <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="selectedCat.set('All Profiles')">
+              {{ i18n.t('shared.resetFilter') }}
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="lp-dir-grid">
+        @for (org of filteredContractors(); track org.id) {
+          <article class="bz-card lp-org-card">
+            <div class="lp-org-cover">
+              <img [src]="safeCoverUrl(org.coverImageUrl)" [alt]="org.legalName" (error)="onCoverImgError($event)" />
+              <div class="lp-org-cover-scrim" aria-hidden="true"></div>
+              <div class="lp-org-badge-wrap">
+                <app-status-badge [status]="org.verificationState" />
+              </div>
+              <span class="lp-org-grade-pill">{{ org.cidaGrade || 'Verified' }}</span>
+            </div>
+
+            <div class="lp-org-body">
+              <div class="flex-between mb-2">
+                <h3 class="lp-org-name">{{ org.legalName || org.tradingName }}</h3>
+                <span class="lp-rating-pill">
+                  &#9733; {{ (Number(org.ratingAvg) || 0).toFixed(1) }}
+                </span>
+              </div>
+
+              <div class="lp-org-loc">
+                <span>{{ org.locationSummary }}</span>
+                <span class="lp-dot-sep">&middot;</span>
+                <span>{{ i18n.t('landing.reviewsCount', { count: org.reviewCount || 0 }) }}</span>
+              </div>
+
+              <p class="lp-org-bio">{{ org.bio }}</p>
+
+              <div class="lp-org-metrics">
+                <div>
+                  <strong>{{ i18n.t('landing.yearsShort', { years: org.experienceYears || 0 }) }}</strong>
+                  <span>{{ i18n.t('landing.experienceLabel') }}</span>
+                </div>
+                <div>
+                  <strong>{{ org.onTimeRatePct || 0 }}%</strong>
+                  <span>{{ i18n.t('landing.onTimeRateLabel') }}</span>
+                </div>
+                <div>
+                  <strong>{{ (org.serviceDistricts || []).length }}</strong>
+                  <span>{{ i18n.t('landing.districtsLabel') }}</span>
+                </div>
+              </div>
+
+              <div class="lp-cat-tags">
+                @for (sc of (org.serviceCategories || []).slice(0, 3); track sc) {
+                  <span class="lp-cat-chip">{{ categoryLabel(sc) }}</span>
+                }
+              </div>
+
+              <div class="lp-org-actions">
+                <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="inspectOrg.set(org)">
+                  {{ i18n.t('landing.inspectPortfolio') }}
+                </button>
+                <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="openConnectModal(org)">
+                  {{ i18n.t('landing.connect') }}
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Editorial Twilight Showcase Banner -->
+<section id="how-it-works" class="lp-section lp-section--stone" style="padding-top: 12px;">
+  <div class="lp-container">
+    <div class="lp-showcase-banner">
+      <div class="lp-showcase-media" aria-hidden="true">
+        <img [src]="promoShowcaseImg" alt="" />
+      </div>
+
+      <div class="lp-showcase-content">
+        <span class="lp-showcase-badge">{{ i18n.t('landing.promoBadge') }}</span>
+        <h2 class="lp-cta-heading">{{ i18n.t('landing.promoTitle') }}</h2>
+        <div class="lp-showcase-rule" aria-hidden="true"></div>
+        <p class="lp-cta-desc">{{ i18n.t('landing.promoDesc') }}</p>
+
+        <div class="lp-showcase-actions">
+          <button type="button" class="bz-btn bz-btn-primary lp-btn-promo" (click)="openConnectModal(null)">
+            <app-bz-icon name="download" [size]="15" /> {{ i18n.t('landing.ctaDownloadApp') }}
+          </button>
+          <a routerLink="/auth" [queryParams]="{ mode: 'signin' }" class="bz-btn lp-btn-glass">
+            <app-bz-icon name="building" [size]="14" /> {{ i18n.t('landing.contractorWebSignIn') }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Architectural Footer -->
+<footer class="lp-footer">
+  <div class="lp-container lp-footer-grid">
+    <div>
+      <img src="/assets/brand/buildzync_logo.png" alt="BuildZync" class="lp-foot-logo" />
+      <p class="lp-foot-desc">{{ i18n.t('landing.footerDesc') }}</p>
+    </div>
+
+    <div>
+      <h4 class="lp-foot-title">{{ i18n.t('landing.footerExploreTitle') }}</h4>
+      <ul class="lp-foot-list">
+        <li><a href="#top-contractors">{{ i18n.t('landing.footerBrowse') }}</a></li>
+        <li><a href="#why-buildzync">{{ i18n.t('landing.footerWhy') }}</a></li>
+        <li>
+          <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm lp-foot-link-btn" (click)="openConnectModal(null)">
+            {{ i18n.t('landing.ctaDownloadApp') }}
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div>
+      <h4 class="lp-foot-title">{{ i18n.t('landing.footerContractorsTitle') }}</h4>
+      <ul class="lp-foot-list">
+        <li><a routerLink="/auth" [queryParams]="{ mode: 'signin' }">{{ i18n.t('landing.footerTeamSignIn') }}</a></li>
+        <li><a routerLink="/auth" [queryParams]="{ mode: 'register' }">{{ i18n.t('landing.footerRegisterFirm') }}</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h4 class="lp-foot-title">{{ i18n.t('landing.footerProvincesTitle') }}</h4>
+      <ul class="lp-foot-list">
+        <li>{{ i18n.t('landing.footerWestern') }}</li>
+        <li>{{ i18n.t('landing.footerCentral') }}</li>
+        <li>{{ i18n.t('landing.footerNorthWestern') }}</li>
+        <li>{{ i18n.t('landing.footerSouthNorth') }}</li>
+      </ul>
+    </div>
+  </div>
+  <div class="lp-container lp-foot-bottom">
+    <span>{{ i18n.t('landing.footerCopyright') }}</span>
+    <span>{{ i18n.t('landing.footerTagline') }}</span>
+  </div>
+</footer>
+
+<!-- Contractor Portfolio Inspection Modal -->
+@if (inspectOrg(); as org) {
+  <div class="bz-overlay bz-overlay--center" role="dialog" aria-modal="true" (click)="inspectOrg.set(null)">
+    <div class="bz-modal bz-modal-lg" (click)="$event.stopPropagation()">
+      <div class="bz-modal-head">
+        <div class="flex-row" style="gap: 10px;">
+          <app-bz-icon name="building" [size]="18" />
+          <div>
+            <strong>{{ org.legalName }}</strong>
+            <div class="text-xs" style="opacity: 0.8;">{{ org.cidaGrade }} &middot; {{ org.locationSummary }}</div>
+          </div>
+        </div>
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: #fff;" (click)="inspectOrg.set(null)" [attr.aria-label]="i18n.t('landing.closeModalAria')">
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+      <div class="bz-modal-body">
+        <div class="flex-between mb-3">
+          <app-status-badge [status]="org.verificationState" />
+          <span class="text-xs font-bold">{{ org.verifiedScopeLabel }}</span>
+        </div>
+        <p class="text-sm mb-3">{{ org.bio }}</p>
+        <h4 style="margin: 0 0 10px; color: var(--bz-navy);">{{ i18n.t('landing.showcasePortfolioTitle') }}</h4>
+        <div class="bz-grid bz-grid-2">
+          @for (item of org.portfolio; track item.id) {
+            <div class="bz-card-compact">
+              <img [src]="item.imageUrl" [alt]="item.title" class="lp-modal-portfolio-img" />
+              <strong>{{ item.title }}</strong>
+              <div class="text-xs text-muted">{{ item.category }} &middot; {{ item.size }} &middot; {{ item.year }}</div>
+              <p class="text-xs mt-2">{{ item.description }}</p>
+            </div>
+          } @empty {
+            <div class="text-xs text-muted">{{ i18n.t('landing.showcasePortfolioEmpty') }}</div>
+          }
+        </div>
+      </div>
+      <div class="bz-modal-foot">
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="inspectOrg.set(null)">{{ i18n.t('landing.closeBtn') }}</button>
+        <button type="button" class="bz-btn bz-btn-primary" (click)="switchToConnectModal(org)">
+          {{ i18n.t('landing.connectViaMobileApp') }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Download Our Mobile App Modal -->
+@if (mobileModalOpen()) {
+  <div class="bz-overlay bz-overlay--center" role="dialog" aria-modal="true" (click)="closeConnectModal()">
+    <div class="bz-modal" (click)="$event.stopPropagation()">
+      <div class="bz-modal-head">
+        <div class="flex-row" style="gap: 8px;">
+          <app-bz-icon name="download" [size]="18" />
+          <strong>{{ i18n.t('landing.downloadModalTitle') }}</strong>
+        </div>
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: #fff;" (click)="closeConnectModal()" [attr.aria-label]="i18n.t('landing.closeModalAria')">
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+      <div class="bz-modal-body">
+        @if (selectedConnectOrg(); as target) {
+          <div class="bz-banner bz-banner--info mb-3">
+            <app-bz-icon name="building" [size]="18" />
+            <div class="text-sm">
+              {{ i18n.t('landing.readyToConnectPrefix') }} <strong>{{ target.legalName }}</strong>?
+              {{ i18n.t('landing.readyToConnectSuffix') }}
+            </div>
+          </div>
+        } @else {
+          <p class="text-sm mb-3">
+            {{ i18n.t('landing.generalDownloadDesc') }}
+          </p>
+        }
+
+        <div class="bz-grid bz-grid-2 mb-3">
+          <div class="bz-card-compact lp-app-card">
+            <strong class="lp-app-title">{{ i18n.t('landing.androidAppTitle') }}</strong>
+            <div class="text-xs text-muted mb-3">{{ i18n.t('landing.androidAppSub') }}</div>
+            <button type="button" class="bz-btn bz-btn-primary w-full" (click)="triggerMobileDownload('Android APK')">
+              <app-bz-icon name="download" [size]="15" /> {{ i18n.t('landing.androidAppBtn') }}
+            </button>
+          </div>
+          <div class="bz-card-compact lp-app-card">
+            <strong class="lp-app-title">{{ i18n.t('landing.iosAppTitle') }}</strong>
+            <div class="text-xs text-muted mb-3">{{ i18n.t('landing.iosAppSub') }}</div>
+            <button type="button" class="bz-btn bz-btn-navy w-full" (click)="triggerMobileDownload('iOS App Store')">
+              <app-bz-icon name="download" [size]="15" /> {{ i18n.t('landing.iosAppBtn') }}
+            </button>
+          </div>
+        </div>
+
+        @if (downloadFeedback(); as msg) {
+          <div class="bz-banner bz-banner--success mb-3">
+            <app-bz-icon name="check" [size]="16" />
+            <div class="text-xs font-bold">{{ msg }}</div>
+          </div>
+        }
+
+        <div class="bz-card-compact lp-direct-note">
+          <div class="text-xs">
+            <strong>{{ i18n.t('landing.directConnectNoteTitle') }}</strong>
+            <div class="text-muted">{{ i18n.t('landing.directConnectNoteSub') }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="bz-modal-foot">
+        <button type="button" class="bz-btn bz-btn-secondary" (click)="closeConnectModal()">{{ i18n.t('landing.closeBtn') }}</button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,76 @@
+<div class="bz-overlay bz-overlay--center" role="dialog" aria-modal="true" (click)="close.emit()">
+  <div class="bz-modal bz-modal-lg preview-modal" (click)="$event.stopPropagation()">
+    <div class="bz-modal-head flex-wrap">
+      <div class="flex-row gap-2">
+        <app-bz-icon name="file" [size]="18" />
+        <div>
+          <strong class="modal-title">{{ title() }}</strong>
+          @if (subtitle()) {
+            <div class="text-xs modal-subtitle">{{ subtitle() }}</div>
+          }
+        </div>
+      </div>
+      <div class="flex-row gap-2 flex-wrap">
+        @if (hasLiveObjectStorage()) {
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            [disabled]="busyAction()"
+            (click)="openPresignedFile()"
+          >
+            <app-bz-icon name="eye" [size]="14" /> Open Presigned File
+          </button>
+        }
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="toggleZoom()">
+          {{ zoomed() ? i18n.t('shared.zoom100Fit') : i18n.t('shared.zoom135') }}
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          [disabled]="busyAction()"
+          (click)="triggerDownload()"
+        >
+          <app-bz-icon name="download" [size]="15" /> {{ busyAction() ? 'Fetching URL...' : i18n.t('shared.downloadCopy') }}
+        </button>
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm text-white" [attr.aria-label]="i18n.t('shared.close')" (click)="close.emit()">
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+    </div>
+    <div class="bz-modal-body modal-body-bg">
+      @if (resolvedDisclaimer()) {
+        <div class="bz-banner bz-banner--warning mb-3">
+          <app-bz-icon name="shield" [size]="18" />
+          <div class="text-xs">{{ resolvedDisclaimer() }}</div>
+        </div>
+      }
+      <div class="preview-canvas">
+        @if (activeImageSrc()) {
+          <img
+            [src]="activeImageSrc()"
+            [alt]="title()"
+            class="preview-img"
+            [class.is-zoomed]="zoomed()"
+          />
+        } @else if (safePdfResourceUrl(); as pdfUrl) {
+          <iframe
+            [src]="pdfUrl"
+            [title]="title()"
+            style="width: 100%; height: 480px; border: none; border-radius: 8px; background: #fff;"
+          ></iframe>
+        } @else {
+          <div class="stream-placeholder">
+            <div class="flex-between mb-3">
+              <span class="bz-badge bz-badge--info">{{ i18n.t('shared.presignedPrototypeStream') }}</span>
+              <span class="text-xs text-muted">{{ fileName() }}</span>
+            </div>
+            <h4 class="doc-title">{{ title() }}</h4>
+            <p class="text-sm text-muted mb-0">
+              {{ i18n.t('shared.simulatedDocumentBody') }}
+            </p>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,111 @@
+<div class="bz-revision-hub">
+  <!-- Version Switcher Pills -->
+  <div class="revision-header flex-between mb-3">
+    <div class="flex-row gap-2 align-center">
+      <app-bz-icon name="clock" [size]="16" class="text-navy" />
+      <strong class="text-xs text-navy uppercase letter-spacing">{{ 'tenders.revLifecycleTitle' | t }}</strong>
+    </div>
+
+    <div class="flex-row gap-2 version-pills">
+      @for (rev of revisions; track rev.version) {
+        <button
+          type="button"
+          class="version-pill"
+          [class.is-active]="selectedRevision?.version === rev.version"
+          (click)="selectRevision.emit(rev)"
+        >
+          {{ 'tenders.revSubmittedPill' | t: { ver: rev.version } }}
+        </button>
+      }
+
+      @if (currentQuote && currentQuote.status === 'Draft') {
+        <button
+          type="button"
+          class="version-pill is-draft"
+          [class.is-active]="selectedRevision === null"
+          (click)="selectRevision.emit(null)"
+        >
+          {{ 'tenders.revActiveDraftPill' | t: { ver: currentQuote.version } }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Historical Read-Only Snapshot Display -->
+  @if (selectedRevision; as rev) {
+    <div class="immutable-view-panel">
+      <!-- Immutability Freeze Banner -->
+      <div class="bz-banner bz-banner--info mb-3">
+        <app-bz-icon name="lock" [size]="18" />
+        <div class="flex-between w-full flex-wrap gap-2">
+          <div>
+            <strong>{{ 'tenders.revImmutableTitle' | t: { ver: rev.version } }}</strong>
+            {{ 'tenders.revSubmittedMeta' | t: { date: formatDt(rev.submittedAt), by: rev.submittedBy } }}
+          </div>
+          <span class="bz-badge bz-badge--neutral">{{ 'tenders.scopeVersionBadge' | t: { ver: rev.scopeVersion } }}</span>
+        </div>
+      </div>
+
+      @if (rev.ownerFeedback) {
+        <div class="owner-feedback-callout mb-3">
+          <div class="flex-row gap-2 align-center mb-1">
+            <app-bz-icon name="chat" [size]="14" class="text-orange" />
+            <strong class="text-xs text-navy">{{ 'tenders.revOwnerFeedback' | t }}</strong>
+          </div>
+          <p class="text-xs mb-0 text-secondary">{{ rev.ownerFeedback }}</p>
+        </div>
+      }
+
+      <!-- Historical Key Metrics -->
+      <div class="bz-grid bz-grid-4 mb-3 hist-metrics">
+        <div class="hist-metric-box">
+          <span class="hist-label">{{ 'tenders.revQuotedTotal' | t }}</span>
+          <strong class="hist-value bz-money text-navy">{{ formatMoney(rev.totalAmountLkr) }}</strong>
+        </div>
+        <div class="hist-metric-box">
+          <span class="hist-label">{{ 'tenders.submitModalBoqLines' | t }}</span>
+          <strong class="hist-value">{{ 'tenders.revLinesSummary' | t: { total: rev.lineItemsCount, unpriced: rev.unpricedLinesCount } }}</strong>
+        </div>
+        <div class="hist-metric-box">
+          <span class="hist-label">{{ 'tenders.submitModalProposedDuration' | t }}</span>
+          <strong class="hist-value">{{ 'tenders.monthsUnit' | t: { count: rev.durationMonths } }}</strong>
+        </div>
+        <div class="hist-metric-box">
+          <span class="hist-label">{{ 'tenders.submitModalValidityDate' | t }}</span>
+          <strong class="hist-value">{{ formatDt(rev.validityDate) }}</strong>
+        </div>
+      </div>
+
+      <!-- Historical Lines Read-Only Snapshot -->
+      <div class="hist-lines-list mb-3">
+        @for (li of rev.snapshot.lineItems; track li.id; let idx = $index) {
+          <div class="hist-line-row">
+            <div class="flex-between mb-1">
+              <span class="text-xs font-bold text-navy">#{{ idx + 1 }} {{ li.title }}</span>
+              <strong class="text-xs bz-money" [class.text-danger]="li.amountLkr === null">
+                {{ formatMoney(li.amountLkr) }}
+              </strong>
+            </div>
+            <div class="text-xs text-muted">{{ li.description }}</div>
+          </div>
+        }
+      </div>
+
+      <!-- Action to create a new revision from this submitted version -->
+      @if (canCreateRevision) {
+        <div class="flex-between flex-wrap gap-2 pt-2 border-top-dashed">
+          <span class="text-xs text-muted">
+            {{ 'tenders.revNeedUpdateHint' | t }}
+          </span>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm"
+            (click)="createRevision.emit(rev.version)"
+          >
+            <app-bz-icon name="plus" [size]="14" /> {{ 'tenders.revCreateBtn' | t: { nextVer: rev.version + 1 } }}
+          </button>
+        </div>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,421 @@
+<div class="bz-daily-reports-page">
+  <!-- Page Header (Only when standalone) -->
+  @if (!lockedProjectId()) {
+    <header class="sup-hero mb-4">
+      <img src="/assets/images/landing/promo_showcase.jpg" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+      <div class="sup-hero__scrim" aria-hidden="true"></div>
+      <div class="sup-hero__content">
+        <div class="bz-cmd-kicker">
+          {{ 'supReports.breadcrumbParent' | t }} / {{ 'supReports.breadcrumbCurrent' | t }}
+        </div>
+        <h1 class="bz-page-title">{{ 'supReports.title' | t }}</h1>
+        <p class="bz-page-subtitle">
+          {{ 'supReports.subtitle' | t }}
+        </p>
+      </div>
+    </header>
+  }
+
+  <!-- Status / Error Messages -->
+  @if (errorMessage()) {
+    <div class="bz-alert bz-alert-danger" role="alert">
+      <app-bz-icon name="alert-triangle" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <strong>{{ 'supReports.validationAlertTitle' | t }}</strong> <span>{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        class="bz-alert-close"
+        (click)="errorMessage.set(null)"
+        [attr.aria-label]="'supReports.dismissAria' | t"
+      >
+        <app-bz-icon name="x" [size]="14"></app-bz-icon>
+      </button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="bz-alert bz-alert-success" role="status">
+      <app-bz-icon name="check-circle" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <span>{{ successMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        class="bz-alert-close"
+        (click)="successMessage.set(null)"
+        [attr.aria-label]="'supReports.dismissAria' | t"
+      >
+        <app-bz-icon name="x" [size]="14"></app-bz-icon>
+      </button>
+    </div>
+  }
+
+  @if (draftSavedMessage()) {
+    <div class="bz-alert bz-alert-info" role="status">
+      <app-bz-icon name="info" class="alert-icon"></app-bz-icon>
+      <div class="alert-content">
+        <span>{{ draftSavedMessage() }}</span>
+      </div>
+    </div>
+  }
+
+  <!-- Main Grid Layout (CON-SCR-030) -->
+  <div class="bz-reports-grid">
+    <!-- LEFT COLUMN: Report Form -->
+    <div class="bz-card bz-form-card">
+      <div class="bz-card-header">
+        <div>
+          <h2 class="bz-card-title">{{ 'supReports.formTitle' | t }}</h2>
+          <p class="bz-card-subtitle">{{ 'supReports.formSubtitle' | t }}</p>
+        </div>
+      </div>
+
+      <div class="bz-form-grid" [class.no-site-picker]="!!lockedProjectId()">
+        @if (!lockedProjectId()) {
+          <div class="bz-field">
+            <label class="bz-label" for="report-site">{{ 'supReports.siteLbl' | t }} <span class="required">*</span></label>
+            <select
+              id="report-site"
+              class="bz-select"
+              [ngModel]="selectedProjId()"
+              (ngModelChange)="onProjectChange($event)"
+            >
+              @for (p of assignedProjects(); track p.id) {
+                <option [value]="p.id">{{ p.name }} ({{ p.district }})</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="bz-field">
+          <label class="bz-label" for="report-date">{{ 'supReports.dateLbl' | t }} <span class="required">*</span></label>
+          <input
+            id="report-date"
+            type="date"
+            class="bz-input"
+            [ngModel]="reportDate()"
+            (ngModelChange)="onDateChange($event)"
+          />
+        </div>
+      </div>
+
+      @if (!hideMilestones()) {
+        <div class="bz-form-grid">
+          <div class="bz-field">
+            <label class="bz-label" for="report-task">{{ 'supReports.linkedTaskLbl' | t }}</label>
+            <select
+              id="report-task"
+              class="bz-select"
+              [ngModel]="selectedTaskId()"
+              (ngModelChange)="selectedTaskId.set($event); saveDraft()"
+            >
+              <option value="">{{ 'supReports.generalActivitiesOpt' | t }}</option>
+              @for (t of projectTasks(); track t.id) {
+                <option [value]="t.id">{{ t.title }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="bz-field">
+            <label class="bz-label" for="report-stage">{{ 'supReports.stageLbl' | t }}</label>
+            <select
+              id="report-stage"
+              class="bz-select"
+              [ngModel]="constructionStage()"
+              (ngModelChange)="constructionStage.set($event); saveDraft()"
+            >
+              <option value="Substructure & Foundations">{{ 'supReports.stageSubstructure' | t }}</option>
+              <option value="Ground Floor Structure">{{ 'supReports.stageGroundFloor' | t }}</option>
+              <option value="First Floor Slab & Columns">{{ 'supReports.stageFirstFloor' | t }}</option>
+              <option value="Finishes & MEP Rough-in">{{ 'supReports.stageFinishes' | t }}</option>
+            </select>
+          </div>
+        </div>
+      } @else if (activeTaskObj(); as taskObj) {
+        <div class="bz-active-task-pill-row mb-2">
+          <span class="text-xs text-muted">{{ 'supReports.linkedTaskLbl' | t }}:</span>
+          <span class="bz-trade-pill"><strong>{{ taskObj.title }}</strong></span>
+        </div>
+      }
+
+      <!-- Trilingual Voice-to-Daily-Log Bridge -->
+      <div class="bz-voice-bridge-card">
+        <div class="bz-voice-bridge-header">
+          <div class="bz-voice-tag">
+            <app-bz-icon name="mic" [size]="12"></app-bz-icon>
+            <span>{{ 'supReports.voiceTag' | t }}</span>
+          </div>
+          <span class="bz-voice-sub">{{ 'supReports.voiceSub' | t }}</span>
+
+          <div class="bz-lang-buttons">
+            @for (lang of voiceLanguages; track lang) {
+              <button
+                type="button"
+                class="bz-lang-btn"
+                [class.is-active]="voiceLang() === lang"
+                (click)="voiceLang.set(lang)"
+              >
+                {{ lang }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <input
+          type="text"
+          class="bz-input bz-voice-input"
+          [placeholder]="voicePlaceholder()"
+          [ngModel]="voiceSpokenText()"
+          (ngModelChange)="voiceSpokenText.set($event)"
+          [attr.aria-label]="'supReports.voiceAria' | t"
+        />
+
+        <div class="bz-voice-actions">
+          <button
+            type="button"
+            class="bz-btn bz-btn-sm"
+            [class.bz-btn-danger]="isRecordingVoice()"
+            [class.bz-btn-outline]="!isRecordingVoice()"
+            (click)="toggleVoiceRecording()"
+          >
+            <app-bz-icon name="mic" [size]="14"></app-bz-icon>
+            <span>{{ isRecordingVoice() ? ('supReports.stopCaptureVoice' | t) : ('supReports.recordVoiceNote' | t) }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="bz-btn bz-btn-sm bz-btn-indigo"
+            (click)="applyTrilingualVoiceLog()"
+          >
+            <app-bz-icon name="zap" [size]="14"></app-bz-icon>
+            <span>{{ 'supReports.convertStructuredLog' | t }}</span>
+          </button>
+        </div>
+
+        @if (lastParsedVoice(); as pv) {
+          <div class="bz-voice-extracted">
+            <div class="extracted-header">
+              <strong>{{ 'supReports.extractedHeader' | t }}</strong>
+              <span class="extracted-badge">{{ 'supReports.extractedBadge' | t }}</span>
+            </div>
+            <div class="extracted-chips">
+              <span class="bz-chip">{{ 'supReports.crewChipPrefix' | t }} {{ pv.crewSummary }}</span>
+              <span class="bz-chip">{{ 'supReports.materialsChipPrefix' | t }} {{ pv.materialsMentioned }}</span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Work Summary (Required) -->
+      <div class="bz-field">
+        <label class="bz-label" for="work-summary">{{ 'supReports.workSummaryLbl' | t }} <span class="required">*</span></label>
+        <textarea
+          id="work-summary"
+          class="bz-textarea"
+          rows="3"
+          [placeholder]="'supReports.workSummaryPlaceholder' | t"
+          [ngModel]="workSummary()"
+          (ngModelChange)="workSummary.set($event); saveDraft()"
+        ></textarea>
+      </div>
+
+      <!-- Quantities & Weather Grid -->
+      <div class="bz-grid-3-col">
+        <div class="bz-field">
+          <label class="bz-label" for="quantities">{{ 'supReports.quantitiesLbl' | t }}</label>
+          <input
+            id="quantities"
+            type="text"
+            class="bz-input"
+            [placeholder]="'supReports.quantitiesPlaceholder' | t"
+            [ngModel]="quantitiesCompleted()"
+            (ngModelChange)="quantitiesCompleted.set($event); saveDraft()"
+          />
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label" for="weather-select">{{ 'supReports.weatherLbl' | t }}</label>
+          <select
+            id="weather-select"
+            class="bz-select"
+            [ngModel]="weather()"
+            (ngModelChange)="weather.set($event); saveDraft()"
+          >
+            <option value="Clear">{{ 'supReports.weatherClear' | t }}</option>
+            <option value="Cloudy">{{ 'supReports.weatherCloudy' | t }}</option>
+            <option value="Intermittent Rain">{{ 'supReports.weatherIntermittentRain' | t }}</option>
+            <option value="Heavy Rain">{{ 'supReports.weatherHeavyRain' | t }}</option>
+            <option value="Stormy">{{ 'supReports.weatherStormy' | t }}</option>
+          </select>
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label" for="delay-hours">{{ 'supReports.delayHoursLbl' | t }}</label>
+          <input
+            id="delay-hours"
+            type="number"
+            min="0"
+            step="0.5"
+            class="bz-input"
+            [ngModel]="delayHours()"
+            (ngModelChange)="delayHours.set($event); saveDraft()"
+          />
+        </div>
+      </div>
+
+      <!-- Site Blocker & Safety Notes -->
+      <div class="bz-form-grid">
+        <div class="bz-field">
+          <label class="bz-label" for="blocker-notes">{{ 'supReports.blockerNotesLbl' | t }}</label>
+          <input
+            id="blocker-notes"
+            type="text"
+            class="bz-input"
+            [placeholder]="'supReports.blockerNotesPlaceholder' | t"
+            [ngModel]="blockerNotes()"
+            (ngModelChange)="blockerNotes.set($event); saveDraft()"
+          />
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label" for="safety-notes">{{ 'supReports.safetyNotesLbl' | t }}</label>
+          <input
+            id="safety-notes"
+            type="text"
+            class="bz-input"
+            [placeholder]="'supReports.safetyNotesPlaceholder' | t"
+            [ngModel]="safetyNotes()"
+            (ngModelChange)="safetyNotes.set($event); saveDraft()"
+          />
+        </div>
+      </div>
+
+      <!-- Field Photos Dropzone (Max 4 photos, 5 MB) -->
+      <div class="bz-field">
+        <app-image-upload-dropzone
+          [label]="'supReports.photosDropzoneLabel' | t"
+          [multiple]="true"
+          [maxPhotos]="4"
+          [photos]="photos()"
+          (photosChange)="onPhotosChange($event)"
+        ></app-image-upload-dropzone>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="bz-form-actions">
+        <button type="button" class="bz-btn bz-btn-outline" (click)="saveDraft()">
+          <app-bz-icon name="save" [size]="16"></app-bz-icon>
+          <span>{{ 'supReports.saveDraftBtn' | t }}</span>
+        </button>
+
+        <button type="button" class="bz-btn bz-btn-primary" (click)="submitReport()">
+          <app-bz-icon name="upload" [size]="16"></app-bz-icon>
+          <span>{{ 'supReports.submitReportBtn' | t }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Submitted Site Logs Feed -->
+    <div class="bz-card bz-feed-card">
+      <div class="bz-card-header">
+        <div>
+          <h2 class="bz-card-title">{{ 'supReports.feedTitle' | t }}</h2>
+          <p class="bz-card-subtitle">{{ 'supReports.feedSubtitle' | t }}</p>
+        </div>
+        <span class="bz-badge bz-badge-neutral">{{ 'supReports.logsCountBadge' | t: { count: reports().length } }}</span>
+      </div>
+
+      @if (opsService.isLoading() && reports().length === 0) {
+        <div style="display: grid; gap: 10px;" aria-busy="true">
+          <div class="bz-skeleton-row">
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+            <div class="bz-skeleton bz-skeleton-pill"></div>
+          </div>
+          <div class="bz-skeleton-row">
+            <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+            <div class="bz-skeleton bz-skeleton-pill"></div>
+          </div>
+        </div>
+      } @else if (opsService.loadError() && reports().length === 0) {
+        <app-state-feedback
+          state="error"
+          [title]="'shared.serverUnavailableTitle' | t"
+          [message]="opsService.loadError()!"
+          [retryable]="true"
+          (retry)="opsService.loadProjectOperations(effectiveProjId())"
+        />
+      } @else if (reports().length === 0) {
+        <app-state-feedback
+          state="empty"
+          emptyIcon="file-text"
+          [title]="'supReports.emptyFeedTitle' | t"
+          [message]="'supReports.emptyFeedMsg' | t"
+        ></app-state-feedback>
+      } @else {
+        <div class="bz-reports-list">
+          @for (report of reports(); track report.id) {
+            <article class="bz-card-compact bz-report-item" [class.is-returned]="report.pmReviewStatus === 'Returned'">
+              <div class="bz-report-item-header">
+                <div class="bz-report-date-row">
+                  <app-bz-icon name="calendar" [size]="14"></app-bz-icon>
+                  <strong>{{ report.reportDate }}</strong>
+                  <span class="bz-stage-badge">{{ report.constructionStage || ('supReports.generalExecutionFallback' | t) }}</span>
+                </div>
+                <app-status-badge [status]="report.pmReviewStatus"></app-status-badge>
+              </div>
+
+              <div class="bz-report-meta-row">
+                <span>{{ 'supReports.weatherMeta' | t: { weather: report.weather, hours: report.delayHours } }}</span>
+                <span>&middot;</span>
+                <span>{{ 'supReports.byMeta' | t: { name: report.submittedByName } }}</span>
+              </div>
+
+              <p class="bz-report-summary">{{ report.workSummary }}</p>
+
+              @if (report.quantitiesCompleted) {
+                <div class="bz-report-qty">
+                  <strong>{{ 'supReports.qtyPrefix' | t }}</strong> {{ report.quantitiesCompleted }}
+                </div>
+              }
+
+              @if (report.blockerNotes) {
+                <div class="bz-report-blocker">
+                  <app-bz-icon name="alert-circle" [size]="12"></app-bz-icon>
+                  <span>{{ 'supReports.blockerPrefix' | t: { notes: report.blockerNotes } }}</span>
+                </div>
+              }
+
+              <!-- Field Photos Preview -->
+              @if (report.photos && report.photos.length > 0) {
+                <div class="bz-report-photos-strip">
+                  @for (photo of report.photos; track $index) {
+                    <img [src]="photo" alt="Report photo {{$index + 1}}" class="bz-thumb-img" />
+                  }
+                </div>
+              }
+
+              <!-- PM Return Comment & Rework Loop -->
+              @if (report.pmReviewStatus === 'Returned') {
+                <div class="bz-return-action-card">
+                  <div class="bz-return-text">
+                    <strong>{{ 'supReports.pmReviewNoteTitle' | t }}</strong>
+                    <span> {{ report.pmComment || ('supReports.pmReturnFallback' | t) }}</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-sm bz-btn-warning"
+                    (click)="editReturnedReport(report)"
+                  >
+                    <app-bz-icon name="edit" [size]="13"></app-bz-icon>
+                    <span>{{ 'supReports.editResubmitBtn' | t }}</span>
+                  </button>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

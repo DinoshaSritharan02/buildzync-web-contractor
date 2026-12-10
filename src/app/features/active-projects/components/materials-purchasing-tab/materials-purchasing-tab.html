@@ -1,0 +1,1393 @@
+<div class="materials-purchasing-container">
+  <!-- Top Operations Header -->
+  <header class="mat-header mb-4">
+    <div class="mat-header-main flex-between flex-wrap gap-3">
+      <div class="flex-row gap-3 items-center">
+        <div class="mat-icon-circle">
+          <app-bz-icon name="truck" [size]="22" />
+        </div>
+        <div>
+          <div class="flex-row gap-2 items-center flex-wrap">
+            <h3 class="mat-title">{{ 'materials.mainTitle' | t }}</h3>
+            <span class="mat-header-badge">
+              <span class="pulse-dot"></span>
+              {{ 'materials.threeWayBadge' | t }}
+            </span>
+          </div>
+          <p class="mat-subtitle text-xs text-muted">
+            {{ 'materials.subtitle' | t }}
+          </p>
+        </div>
+      </div>
+
+      <div class="mat-hero-stats">
+        <div class="mat-hero-stat-pill">
+          <span class="stat-kicker">Pending PM</span>
+          <strong class="tabular-nums">{{ pendingReqs() }}</strong>
+        </div>
+        <div class="mat-hero-stat-pill">
+          <span class="stat-kicker">Active POs</span>
+          <strong class="tabular-nums">{{ purchaseOrders().length }}</strong>
+        </div>
+        <div class="mat-hero-stat-pill">
+          <span class="stat-kicker">Gate GRNs</span>
+          <strong class="tabular-nums">{{ receipts().length }}</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Unified Stage Stepper + Search & Smart Filter Bar -->
+  <nav class="pipeline-flow-guide mb-3" aria-label="Procurement workflow & filter toolbar">
+    <div class="pipeline-top-row">
+      <div class="flow-guide-steps">
+        <button type="button" class="flow-pill" [class.is-current]="activeFilter() === 'requests'" (click)="setFilter('requests')">
+          <span class="flow-num">1</span>
+          <span>Site Requisitions</span>
+          <span class="flow-count">{{ matRequests().length }}</span>
+        </button>
+        <span class="flow-chevron">&rarr;</span>
+        <button type="button" class="flow-pill" [class.is-current]="activeFilter() === 'decisions'" (click)="setFilter('decisions')">
+          <span class="flow-num">2</span>
+          <span>Owner Choices</span>
+          <span class="flow-count">{{ ownerDecisions().length || ownerSelectionRequests().length }}</span>
+        </button>
+        <span class="flow-chevron">&rarr;</span>
+        <button type="button" class="flow-pill" [class.is-current]="activeFilter() === 'pos'" (click)="setFilter('pos')">
+          <span class="flow-num">3</span>
+          <span>Supplier POs</span>
+          <span class="flow-count">{{ purchaseOrders().length }}</span>
+        </button>
+        <span class="flow-chevron">&rarr;</span>
+        <button type="button" class="flow-pill" [class.is-current]="activeFilter() === 'receipts'" (click)="setFilter('receipts')">
+          <span class="flow-num">4</span>
+          <span>Gate GRNs</span>
+          <span class="flow-count">{{ receipts().length }}</span>
+        </button>
+      </div>
+
+      <div class="flow-guide-actions">
+        @if (disputedReceipts() > 0) {
+          <button
+            type="button"
+            class="flow-dispute-alert"
+            (click)="setFilter('receipts', 'Disputed')"
+          >
+            <app-bz-icon name="alert" [size]="12" />
+            <span>{{ disputedReceipts() }} Damaged / Disputed</span>
+          </button>
+        }
+        @if (isPm()) {
+          <button type="button" class="flow-finance-link" (click)="goToFinanceTab()">
+            Owner Payments &amp; Ledger (Finance) &rarr;
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Stage-Aware Filter & Search Bar -->
+    <div class="mat-filter-toolbar">
+      <div class="mat-search-wrap">
+        <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          type="search"
+          class="mat-search-input"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          placeholder="Search material, task, PO #, vendor, or docket..."
+          aria-label="Filter procurement items"
+        />
+      </div>
+
+      <div class="mat-subfilter-pills" role="group" aria-label="Status filters">
+        <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'ALL'" (click)="subStatusFilter.set('ALL')">
+          All
+        </button>
+
+        @if (activeFilter() === 'requests') {
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'ActionNeeded'" (click)="subStatusFilter.set('ActionNeeded')">
+            Action Needed ({{ actionNeededReqCount() }})
+          </button>
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'ClientChoice'" (click)="subStatusFilter.set('ClientChoice')">
+            Client Choice
+          </button>
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'StandardRaw'" (click)="subStatusFilter.set('StandardRaw')">
+            Standard Raw
+          </button>
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'Ordered'" (click)="subStatusFilter.set('Ordered')">
+            Ordered / Fulfilled
+          </button>
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'Rejected'" (click)="subStatusFilter.set('Rejected')">
+            Rejected
+          </button>
+        } @else if (activeFilter() === 'decisions') {
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'Pending'" (click)="subStatusFilter.set('Pending')">
+            Awaiting Owner
+          </button>
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'Confirmed'" (click)="subStatusFilter.set('Confirmed')">
+            Owner Selected ({{ confirmedDecisionsCount() }})
+          </button>
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'Rejected'" (click)="subStatusFilter.set('Rejected')">
+            Rejected
+          </button>
+        } @else if (activeFilter() === 'pos') {
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'Awaiting'" (click)="subStatusFilter.set('Awaiting')">
+            Awaiting Arrival
+          </button>
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'ReadyToPay'" (click)="subStatusFilter.set('ReadyToPay')">
+            Ready to Pay ({{ hasPoDisburseReadyCount() }})
+          </button>
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'Delivered'" (click)="subStatusFilter.set('Delivered')">
+            Delivered / Closed
+          </button>
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'Disputed'" (click)="subStatusFilter.set('Disputed')">
+            Disputed
+          </button>
+        } @else if (activeFilter() === 'receipts') {
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'Accepted'" (click)="subStatusFilter.set('Accepted')">
+            Accepted
+          </button>
+          <button type="button" class="sub-chip" [class.is-active]="subStatusFilter() === 'Disputed'" (click)="subStatusFilter.set('Disputed')">
+            Damaged / Disputed ({{ disputedReceipts() }})
+          </button>
+        }
+
+        @if (searchQuery().trim() || subStatusFilter() !== 'ALL') {
+          <button type="button" class="sub-chip-clear" (click)="resetSubFilters()">
+            Clear filters
+          </button>
+        }
+      </div>
+    </div>
+  </nav>
+
+  <!-- Feedback Banners -->
+  @if (actionError()) {
+    <div class="bz-alert bz-alert--danger mb-3 flex-between">
+      <div class="flex-row gap-2 items-center">
+        <app-bz-icon name="alert" [size]="16" />
+        <span>{{ actionError() }}</span>
+      </div>
+      <button type="button" class="bz-btn-icon" (click)="actionError.set(null)" [attr.aria-label]="'materials.dismissErrorAria' | t">✕</button>
+    </div>
+  }
+
+  @if (actionSuccess()) {
+    <div class="bz-alert bz-alert--success mb-3 flex-between">
+      <div class="flex-row gap-2 items-center">
+        <app-bz-icon name="check-circle" [size]="16" />
+        <span>{{ actionSuccess() }}</span>
+      </div>
+      <button type="button" class="bz-btn-icon" (click)="actionSuccess.set(null)" [attr.aria-label]="'materials.dismissSuccessAria' | t">✕</button>
+    </div>
+  }
+
+  <!-- STAGE 1: FIELD REQUISITIONS -->
+  @if (activeFilter() === 'requests') {
+    <section class="mat-section-card">
+      <div class="section-head flex-between mb-3 pb-2 border-bottom">
+        <div>
+          <div class="flex-row gap-2 items-center">
+            <app-bz-icon name="clipboard" [size]="16" class="text-navy" />
+            <h4 class="section-title">{{ 'materials.step1Title' | t }}</h4>
+            <span class="bz-badge bz-badge--info text-xs">{{ 'materials.loggedBySupBadge' | t }}</span>
+          </div>
+          <p class="section-sub text-xs text-muted mt-1">
+            {{ 'materials.reqsDesc' | t }}
+          </p>
+        </div>
+        <div class="section-count-badge">
+          <span>{{ 'materials.totalCount' | t }} <strong>{{ matRequests().length }}</strong></span>
+        </div>
+      </div>
+
+      <div class="mat-list flex-col gap-3">
+        @for (mr of filteredRequests(); track mr.id) {
+          <div class="mat-item-card" [class.is-ordered]="mr.status === 'Ordered' || mr.status === 'Fulfilled'" [class.is-pending]="mr.status === 'PendingPM'" [class.is-rejected]="mr.status === 'Rejected'">
+            <div class="flex-between items-start mb-2">
+              <div>
+                <div class="flex-row gap-2 items-center flex-wrap">
+                  <strong class="item-title">{{ mr.materialName }} ({{ mr.requestedQty }} {{ mr.unit }})</strong>
+                  @if (mr.requiresOwnerSelection) {
+                    <span class="mat-badge-type mat-badge-type--finish">
+                      <app-bz-icon name="spark" [size]="11" /> {{ 'materials.clientChoiceReq' | t }}
+                    </span>
+                  } @else {
+                    <span class="mat-badge-type mat-badge-type--standard">
+                      {{ 'materials.stdRawMat' | t }}
+                    </span>
+                  }
+                </div>
+                <div class="item-meta-row flex-row gap-2 items-center flex-wrap mt-1 text-xs text-muted">
+                  @if (mr.milestoneTitle) {
+                    <span class="trade-pill">{{ mr.milestoneTitle }}</span>
+                  }
+                  <span class="meta-item">
+                    <app-bz-icon name="file" [size]="12" /> {{ 'materials.taskLbl' | t }} <strong>{{ mr.taskTitle || ('materials.siteWorkDirective' | t) }}</strong>
+                  </span>
+                  <span class="meta-divider">&middot;</span>
+                  <span class="meta-item">
+                    {{ 'materials.requestedByMeta' | t }} <strong>{{ mr.requestedByName }}</strong>
+                  </span>
+                  <span class="meta-divider">&middot;</span>
+                  <span class="meta-item meta-deadline">
+                    <app-bz-icon name="clock" [size]="12" /> {{ 'materials.needByMeta' | t }} <strong>{{ formatDate(mr.needByDate) }}</strong>
+                  </span>
+                </div>
+              </div>
+              <app-status-badge [status]="mr.status" />
+            </div>
+
+            @if (mr.specification) {
+              <div class="spec-note text-xs text-muted mb-2">
+                <span class="spec-label">{{ 'materials.specLbl' | t }}</span> <em>{{ mr.specification }}</em>
+              </div>
+            }
+
+            @if (mr.selectedOptionName || mr.linkedClaimId || mr.pmDecisionNotes) {
+              <div class="flex-row gap-2 flex-wrap mb-2 text-xs">
+                @if (mr.selectedOptionName) {
+                  <span class="badge-po-issued text-emerald-700 font-semibold">
+                    ✓ {{ mr.selectedOptionName }}
+                  </span>
+                }
+                @if (mr.linkedClaimId) {
+                  <span class="mat-badge-type mat-badge-type--standard">
+                    {{ 'materials.advanceClaimTag' | t: { status: mr.advanceClaimStatus || 'Submitted' } }}
+                  </span>
+                }
+                @if (mr.pmDecisionNotes) {
+                  <span [class.mat-reject-note]="mr.status === 'Rejected'" [class.text-muted]="mr.status !== 'Rejected'">
+                    {{ mr.status === 'Rejected' ? 'Rejected Reason:' : 'Note:' }} <em>{{ mr.pmDecisionNotes }}</em>
+                  </span>
+                }
+              </div>
+            }
+
+            @if (mr.status !== 'Rejected') {
+              <div class="mat-journey-track mb-2" [attr.aria-label]="'Workflow progress'">
+                @if (mr.requiresOwnerSelection) {
+                  <span class="j-step" [class.is-done]="reqStepIndex(mr) > 1" [class.is-active]="reqStepIndex(mr) === 1">1. Curate Brands</span>
+                  <span class="j-arrow">&rsaquo;</span>
+                  <span class="j-step" [class.is-done]="reqStepIndex(mr) > 2" [class.is-active]="reqStepIndex(mr) === 2">2. Owner Picks</span>
+                  <span class="j-arrow">&rsaquo;</span>
+                  <span class="j-step" [class.is-done]="reqStepIndex(mr) > 4" [class.is-active]="reqStepIndex(mr) === 3 || reqStepIndex(mr) === 4">3. Full Payment</span>
+                  <span class="j-arrow">&rsaquo;</span>
+                  <span class="j-step" [class.is-done]="mr.status === 'Ordered' || mr.status === 'Fulfilled'" [class.is-active]="reqStepIndex(mr) === 5 && mr.status !== 'Ordered' && mr.status !== 'Fulfilled'">4. Issue PO</span>
+                } @else {
+                  <span class="j-step" [class.is-done]="reqStepIndex(mr) > 1" [class.is-active]="reqStepIndex(mr) === 1">1. Request Payment</span>
+                  <span class="j-arrow">&rsaquo;</span>
+                  <span class="j-step" [class.is-done]="reqStepIndex(mr) > 2" [class.is-active]="reqStepIndex(mr) === 2">2. Owner Pays &amp; Ack</span>
+                  <span class="j-arrow">&rsaquo;</span>
+                  <span class="j-step" [class.is-done]="mr.status === 'Ordered' || mr.status === 'Fulfilled'" [class.is-active]="reqStepIndex(mr) === 3 && mr.status !== 'Ordered' && mr.status !== 'Fulfilled'">3. Issue PO</span>
+                }
+              </div>
+              @if (isPm() && getRemittanceForReq(mr); as rem) {
+                <div
+                  class="mat-remittance-strip mb-2"
+                  [class.is-verified]="rem.contractorAcknowledged && !rem.isDiscrepancy"
+                  [class.is-pending]="!rem.contractorAcknowledged && !rem.isDiscrepancy"
+                >
+                  <div class="flex-between flex-wrap gap-2">
+                    <div class="text-xs">
+                      @if (rem.contractorAcknowledged) {
+                        <strong class="text-emerald-800">
+                          ✓ Payment Acknowledged {{ rem.officialReceiptNumber ? '(' + rem.officialReceiptNumber + ')' : '' }}
+                        </strong>
+                        <span class="text-muted"> &middot; {{ formatMoney(rem.amountAcknowledgedLkr ?? rem.amountSentLkr) }} &middot; Saved to Finance Ledger</span>
+                      } @else {
+                        <strong class="text-amber-900">Owner Paid {{ formatMoney(rem.amountSentLkr) }}</strong>
+                        <span class="text-muted"> &middot; {{ rem.bankName }} (Ref: {{ rem.referenceNumber }})</span>
+                      }
+                    </div>
+                    <div class="flex-row gap-2 items-center flex-wrap">
+                      @if (rem.slipUrl || rem.slipFileAssetId || rem.slipFileName) {
+                        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="previewPaymentSlip(rem)">
+                          <app-bz-icon name="eye" [size]="12" /> View Receipt
+                        </button>
+                      }
+                      @if (!rem.contractorAcknowledged) {
+                        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated" (click)="openAckPaymentModal(mr, rem)">
+                          <app-bz-icon name="check" [size]="12" /> Acknowledge Payment Receipt
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+              @if (isPm()) {
+                <div class="req-next-banner text-xs mb-2">
+                  <strong>Flow:</strong> {{ reqNextActionText(mr) }}
+                </div>
+              }
+            }
+
+            <div class="item-actions flex-between flex-wrap gap-2 pt-2 border-top">
+              <span class="text-xs text-muted">{{ 'materials.createdLbl' | t }} {{ formatDate(mr.createdAt) }}</span>
+              <div class="flex-row gap-2 flex-wrap">
+                @if (isPm() && (mr.status === 'PendingPM' || mr.status === 'ApprovedForQuote')) {
+                  @if (mr.requiresOwnerSelection && !mr.linkedDecisionId) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                      (click)="openBrandCurateModal(mr)"
+                    >
+                      <app-bz-icon name="spark" [size]="12" />
+                      {{ 'materials.curateBrandsBtn' | t }}
+                    </button>
+                  } @else if (mr.requiresOwnerSelection && mr.linkedDecisionId && !isPaymentAcknowledged(mr)) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-secondary bz-btn-sm"
+                      (click)="goToDecisionForReq(mr)"
+                    >
+                      <app-bz-icon name="spark" [size]="12" />
+                      {{ isSelectionConfirmed(mr) ? 'View Choice (Stage 2)' : 'View Status in Stage 2' }}
+                    </button>
+                  } @else if (getPoBlockHintKey(mr); as hintKey) {
+                    <span class="text-xs text-amber-700 font-semibold">
+                      ⏳ {{ hintKey | t }}
+                    </span>
+                  }
+                  @if (!mr.linkedClaimId) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-sm"
+                      [class.bz-btn-primary]="canRequestPaymentForReq(mr)"
+                      [class.bz-btn-elevated]="canRequestPaymentForReq(mr)"
+                      [class.bz-btn-outline]="!canRequestPaymentForReq(mr)"
+                      [disabled]="!canRequestPaymentForReq(mr)"
+                      [title]="canRequestPaymentForReq(mr) ? '' : 'Awaiting Owner response before requesting payment'"
+                      (click)="openAdvanceModal(mr)"
+                    >
+                      {{ 'materials.requestAdvanceBtn' | t }}
+                    </button>
+                  } @else if (!isPaymentAcknowledged(mr)) {
+                    @if (getRemittanceForReq(mr); as pendingRem) {
+                      @if (!pendingRem.contractorAcknowledged) {
+                        <button
+                          type="button"
+                          class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                          (click)="openAckPaymentModal(mr, pendingRem)"
+                        >
+                          <app-bz-icon name="check" [size]="12" /> Acknowledge Payment Receipt
+                        </button>
+                      }
+                    } @else {
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-outline bz-btn-sm"
+                        (click)="goToFinanceTab()"
+                      >
+                        Confirm Payment in Finance &rarr;
+                      </button>
+                    }
+                  }
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-sm"
+                    [class.bz-btn-primary]="canIssuePoForReq(mr) && !canRequestPaymentForReq(mr)"
+                    [class.bz-btn-elevated]="canIssuePoForReq(mr) && !canRequestPaymentForReq(mr)"
+                    [class.bz-btn-outline]="!canIssuePoForReq(mr) || canRequestPaymentForReq(mr)"
+                    [disabled]="!canIssuePoForReq(mr)"
+                    (click)="openPoDrawer(mr)"
+                  >
+                    <app-bz-icon name="file" [size]="12" />
+                    {{ 'materials.issuePoForReqBtn' | t }}
+                  </button>
+                  @if (!mr.linkedDecisionId && !mr.linkedClaimId) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-outline-danger bz-btn-sm"
+                      (click)="openRejectReq(mr)"
+                    >
+                      {{ 'materials.rejectReqBtn' | t }}
+                    </button>
+                  }
+                }
+                @if (mr.status === 'Ordered' || mr.status === 'Fulfilled') {
+                  <span class="text-xs text-emerald-700 font-semibold flex-row gap-1 items-center badge-po-issued">
+                    <app-bz-icon name="check-circle" [size]="12" /> {{ 'materials.poIssuedBadge' | t }}
+                  </span>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-secondary bz-btn-sm"
+                    (click)="setFilter('pos')"
+                  >
+                    Track PO in Stage 3 &rarr;
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+        }
+        @if (filteredRequests().length === 0) {
+          <div class="empty-state text-center p-4">
+            <app-bz-icon name="clipboard" [size]="28" />
+            <p class="text-xs text-muted mt-2">{{ (searchQuery().trim() || subStatusFilter() !== 'ALL') ? 'No requisitions match your active filter.' : ('materials.emptyReqs' | t) }}</p>
+            @if (searchQuery().trim() || subStatusFilter() !== 'ALL') {
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm mt-2" (click)="resetSubFilters()">Reset Filters</button>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- STAGE 2: OWNER SELECTIONS & ADVANCES -->
+  @if (activeFilter() === 'decisions') {
+    <section class="mat-section-card">
+      <div class="section-head flex-between mb-3 pb-2 border-bottom">
+        <div>
+          <div class="flex-row gap-2 items-center">
+            <app-bz-icon name="spark" [size]="16" class="text-purple-600" />
+            <h4 class="section-title">{{ 'materials.ownerSelHeading' | t }}</h4>
+          </div>
+          <p class="section-sub text-xs text-muted mt-1">
+            {{ 'materials.ownerSelSub' | t }}
+          </p>
+        </div>
+        <span class="synced-badge">
+          <span class="live-pulse"></span>
+          {{ 'materials.mobileSyncActive' | t }}
+        </span>
+      </div>
+
+      <div class="governance-notice mb-3 flex-row gap-2 items-center">
+        <app-bz-icon name="spark" [size]="14" />
+        <span class="text-xs">
+          <strong>{{ 'materials.gatewayStrong' | t }}</strong> {{ 'materials.gatewayText' | t }}
+        </span>
+      </div>
+
+      @for (dec of filteredDecisions(); track dec.id) {
+        <div class="mat-item-card mat-item-card--featured mb-3">
+          <div class="flex-between items-start mb-2 flex-wrap gap-2">
+            <div>
+              <div class="flex-row gap-2 items-center flex-wrap">
+                <span class="po-number-badge">{{ dec.decisionCode }}</span>
+                @if (dec.milestoneTitle) {
+                  <span class="trade-pill">{{ dec.milestoneTitle }}</span>
+                } @else {
+                  <span class="trade-pill">{{ dec.category }}</span>
+                }
+                <strong class="item-title">{{ dec.title }}</strong>
+              </div>
+              <div class="text-xs text-muted mt-1">
+                {{ 'materials.sampleDueMeta' | t: { date: formatDate(dec.dueDate) } }}
+                @if (dec.costImpactLkr > 0) {
+                  &middot; <strong class="text-amber-700">+{{ formatMoney(dec.costImpactLkr) }} Additional Cost (Variation)</strong>
+                }
+              </div>
+            </div>
+            <app-status-badge [status]="dec.status" />
+          </div>
+
+          @if (dec.description) {
+            <p class="text-xs text-muted mb-2">{{ dec.description }}</p>
+          }
+
+          @if (dec.options.length > 0) {
+            <div class="mat-options-grid mb-2">
+              @for (opt of dec.options; track opt.id) {
+                <div class="option-card" [class.chosen]="opt.isSelected">
+                  <div class="flex-between mb-1">
+                    <strong class="text-xs">{{ opt.brand }} &middot; {{ opt.optionName }}</strong>
+                    @if (opt.isSelected) {
+                      <span class="text-xs text-emerald-700 font-bold">{{ 'materials.sampleOwnerChosenBadge' | t }}</span>
+                    } @else if (opt.unitCostImpactLkr > 0) {
+                      <span class="text-xs text-amber-700 font-semibold">+{{ formatMoney(opt.unitCostImpactLkr) }}</span>
+                    } @else {
+                      <span class="text-xs text-muted">{{ 'materials.sampleOptABadge' | t }}</span>
+                    }
+                  </div>
+                  @if (opt.description) {
+                    <div class="text-xs text-muted">{{ opt.description }}</div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <div class="decision-footer pt-2 border-top flex-between flex-wrap gap-2">
+            <span class="text-xs font-semibold flex-row gap-1 items-center" [class.text-emerald-700]="!!dec.selectedOptionName">
+              <app-bz-icon name="check-circle" [size]="14" />
+              <span>{{ dec.selectedOptionName || dec.ownerChoiceNote || 'Awaiting Owner selection on Mobile App' }}</span>
+            </span>
+            <div class="flex-row gap-2 flex-wrap">
+              @if (dec.status === 'Pending') {
+                <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="setFilter('requests')">
+                  &larr; Stage 1 Requisitions
+                </button>
+              }
+              @if (isPm() && (dec.status === 'Selected' || dec.status === 'Approved' || dec.status === 'Confirmed')) {
+                @if (linkedReqForDecision(dec); as linkedReq) {
+                  @if (!linkedReq.linkedClaimId) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                      (click)="openFullPaymentFromDecision(dec)"
+                    >
+                      {{ 'materials.requestAdvanceBtn' | t }}
+                    </button>
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-outline bz-btn-sm"
+                      (click)="issuePoFromDecision(dec)"
+                    >
+                      <app-bz-icon name="file" [size]="12" /> {{ 'materials.proceedStep3Btn' | t }}
+                    </button>
+                  } @else if (!isPaymentAcknowledged(linkedReq)) {
+                    @if (getRemittanceForReq(linkedReq); as remDec) {
+                      @if (!remDec.contractorAcknowledged) {
+                        <button
+                          type="button"
+                          class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                          (click)="openAckPaymentModal(linkedReq, remDec)"
+                        >
+                          <app-bz-icon name="check" [size]="12" /> Acknowledge Payment Receipt
+                        </button>
+                      }
+                    } @else {
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-outline bz-btn-sm"
+                        (click)="goToFinanceTab()"
+                      >
+                        Confirm Owner Payment in Finance &rarr;
+                      </button>
+                    }
+                  } @else {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                      (click)="issuePoFromDecision(dec)"
+                    >
+                      <app-bz-icon name="file" [size]="12" /> {{ 'materials.proceedStep3Btn' | t }}
+                    </button>
+                  }
+                } @else {
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                    (click)="issuePoFromDecision(dec)"
+                  >
+                    <app-bz-icon name="file" [size]="12" /> {{ 'materials.proceedStep3Btn' | t }}
+                  </button>
+                }
+              }
+            </div>
+          </div>
+        </div>
+      } @empty {
+        @for (sel of ownerSelectionRequests(); track sel.id) {
+          <div class="mat-item-card mat-item-card--featured mb-3">
+            <div class="flex-between mb-2">
+              <div>
+                <span class="trade-pill">{{ sel.selectionCategory || sel.specification || 'Selection' }}</span>
+                <strong class="item-title ml-2">{{ sel.materialName }}</strong>
+                <div class="text-xs text-muted mt-1">{{ sel.needByDate }}</div>
+              </div>
+              <span class="task-chip chip--accepted">
+                <app-bz-icon name="check" [size]="12" /> {{ sel.selectionStatus || sel.status }}
+              </span>
+            </div>
+            <div class="decision-footer pt-2 border-top flex-between">
+              <span class="text-xs text-emerald-700 font-semibold flex-row gap-1 items-center">
+                <app-bz-icon name="check-circle" [size]="14" />
+                <span>{{ sel.selectedOptionName || sel.pmDecisionNotes || 'Curate brand options in Stage 1 to publish to Owner' }}</span>
+              </span>
+            </div>
+          </div>
+        } @empty {
+          <div class="text-xs text-muted p-3">{{ 'materials.emptyDecisions' | t }}</div>
+        }
+      }
+    </section>
+  }
+
+  <!-- STAGE 3: PURCHASE ORDERS -->
+  @if (activeFilter() === 'pos') {
+    <section class="mat-section-card">
+      <div class="section-head flex-between mb-3 pb-2 border-bottom">
+        <div>
+          <div class="flex-row gap-2 items-center">
+            <app-bz-icon name="file" [size]="16" class="text-navy" />
+            <h4 class="section-title">{{ 'materials.posHeading' | t: { count: purchaseOrders().length } }}</h4>
+          </div>
+          <p class="section-sub text-xs text-muted mt-1">
+            {{ 'materials.posSub' | t }}
+          </p>
+        </div>
+        @if (isPm() && !showPoDrawer()) {
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+            (click)="openPoDrawer()"
+          >
+            <app-bz-icon name="plus" [size]="12" /> {{ 'materials.recordManualOrderBtn' | t }}
+          </button>
+        }
+      </div>
+
+      <!-- Issue PO Drawer -->
+      @if (showPoDrawer()) {
+        <div class="po-drawer-card mb-4">
+          <div class="flex-between mb-3 pb-2 border-bottom">
+            <div class="flex-row gap-2 items-center">
+              <div class="drawer-icon-wrap">
+                <app-bz-icon name="file" [size]="16" class="text-sky-600" />
+              </div>
+              <div>
+                <strong class="text-sm text-sky-950 font-bold d-block">{{ 'materials.drawerHeading' | t }}</strong>
+                <span class="text-xs text-sky-700">{{ 'materials.drawerSub' | t }}</span>
+              </div>
+            </div>
+            <button type="button" class="bz-btn-icon" (click)="closePoDrawer()" [attr.aria-label]="'materials.closeDrawerAria' | t">✕</button>
+          </div>
+
+          <div class="bz-grid bz-grid-2 mb-3">
+            <div class="bz-field">
+              <label class="bz-label">{{ 'materials.matNameLbl' | t }} <span class="req">*</span></label>
+              <input class="bz-input" [ngModel]="poMaterialName()" (ngModelChange)="poMaterialName.set($event)" [placeholder]="'materials.matNamePlaceholder' | t" />
+            </div>
+            <div class="bz-field">
+              <label class="bz-label">{{ 'materials.specInputLbl' | t }}</label>
+              <input class="bz-input" [ngModel]="poSpec()" (ngModelChange)="poSpec.set($event)" [placeholder]="'materials.specInputPlaceholder' | t" />
+            </div>
+          </div>
+
+          <div class="bz-grid bz-grid-3 mb-3">
+            <div class="bz-field">
+              <div class="flex-between items-center">
+                <label class="bz-label">{{ 'materials.vendorLbl' | t }} <span class="req">*</span></label>
+                @if (vendors().length > 0 && poVendorId() !== '__custom__') {
+                  <button type="button" class="vendor-mode-link" (click)="useCustomVendorMode()">+ Type new</button>
+                } @else if (vendors().length > 0 && poVendorId() === '__custom__') {
+                  <button type="button" class="vendor-mode-link" (click)="useSavedVendorMode()">Saved list</button>
+                }
+              </div>
+              @if (vendors().length === 0 || poVendorId() === '__custom__') {
+                <input
+                  type="text"
+                  class="bz-input"
+                  [ngModel]="poCustomVendorName()"
+                  (ngModelChange)="poCustomVendorName.set($event)"
+                  placeholder="Type supplier / vendor name (e.g. Tokyo Cement Ltd)"
+                />
+              } @else {
+                <select class="bz-select" [ngModel]="poVendorId()" (ngModelChange)="poVendorId.set($event)">
+                  @for (v of vendors(); track v.id) {
+                    <option [value]="v.id">{{ v.name }} ({{ v.specialty }})</option>
+                  }
+                  <option value="__custom__">+ Type New Vendor / Supplier...</option>
+                </select>
+              }
+            </div>
+            <div class="bz-field">
+              <label class="bz-label">{{ 'materials.orderedQtyLbl' | t }} <span class="req">*</span></label>
+              <input type="number" class="bz-input" [ngModel]="poQty()" (ngModelChange)="poQty.set(+$event || 0)" min="1" />
+            </div>
+            <div class="bz-field">
+              <label class="bz-label">{{ 'materials.unitLbl' | t }}</label>
+              <input class="bz-input" [ngModel]="poUnit()" (ngModelChange)="poUnit.set($event)" [placeholder]="'materials.unitPlaceholder' | t" />
+            </div>
+          </div>
+
+          <div class="bz-grid bz-grid-3 mb-3">
+            <div class="bz-field">
+              <label class="bz-label">{{ 'materials.unitRateLbl' | t }} <span class="req">*</span></label>
+              <input type="number" class="bz-input" [ngModel]="poUnitPrice()" (ngModelChange)="poUnitPrice.set(+$event || 0)" min="1" />
+            </div>
+            <div class="bz-field">
+              <label class="bz-label">{{ 'materials.etaDeliveryLbl' | t }} <span class="req">*</span></label>
+              <input type="date" class="bz-input" [ngModel]="poDeliveryDate()" (ngModelChange)="poDeliveryDate.set($event)" />
+            </div>
+            @if (poMilestoneId() || projectMilestones().length > 0) {
+              <div class="bz-field">
+                <label class="bz-label">{{ 'materials.targetStageLbl' | t }}</label>
+                <div class="po-locked-milestone" [title]="poMilestoneLabel()">
+                  <app-bz-icon name="lock" [size]="12" />
+                  <span>{{ poMilestoneLabel() }}</span>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="total-commitment-box flex-between mb-3 p-3">
+            <div>
+              <span class="text-xs text-muted d-block font-medium">{{ 'materials.totalPoCommitment' | t }}</span>
+              <strong class="total-amount tabular-nums">{{ formatMoney(livePoTotalLkr()) }}</strong>
+            </div>
+            <div class="commitment-privacy-tag">
+              <app-bz-icon name="shield" [size]="12" />
+              <span>{{ 'materials.confidentialPmTag' | t }}</span>
+            </div>
+          </div>
+
+          <div class="flex-between flex-wrap gap-2">
+            <span class="text-xs text-muted">{{ 'materials.visibleToSupHint' | t }}</span>
+            <div class="flex-row gap-2">
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closePoDrawer()">
+                {{ 'materials.cancel' | t }}
+              </button>
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                [disabled]="poUnitPrice() <= 0 || poQty() <= 0 || !poMaterialName().trim()"
+                (click)="confirmIssuePo()"
+              >
+                <app-bz-icon name="check-circle" [size]="12" /> {{ editingPoId() ? 'Save PO Changes' : ('materials.confirmIssuePoBtn' | t) }}
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="mat-list flex-col gap-3">
+        @for (po of filteredPurchaseOrders(); track po.id) {
+          <div class="mat-po-card">
+            <div class="flex-between items-start mb-2">
+              <div>
+                <div class="flex-row gap-2 items-center flex-wrap">
+                  <span class="po-number-badge">{{ po.poNumber }}</span>
+                  @if (po.milestoneTitle) {
+                    <span class="trade-pill">{{ po.milestoneTitle }}</span>
+                  }
+                  <strong class="item-title">{{ po.materialName }}</strong>
+                </div>
+                <div class="item-meta-row flex-row gap-2 items-center flex-wrap mt-1 text-xs text-muted">
+                  <span>{{ 'materials.vendorMeta' | t }} <strong>{{ po.vendorName }}</strong></span>
+                  <span class="meta-divider">&middot;</span>
+                  <span>{{ 'materials.orderedMeta' | t }} <strong>{{ po.orderedQty }} {{ po.unit }}</strong></span>
+                  <span class="meta-divider">&middot;</span>
+                  <span>{{ 'materials.receivedMeta' | t }} <strong class="text-emerald-700">{{ po.receivedQty }} {{ po.unit }}</strong></span>
+                </div>
+              </div>
+              <app-status-badge [status]="po.status" />
+            </div>
+
+            @if (po.selectedSpecification) {
+              <div class="spec-note text-xs text-muted mb-2">
+                <span class="spec-label">{{ 'materials.specShort' | t }}</span> <em>{{ po.selectedSpecification }}</em>
+              </div>
+            }
+
+            <!-- Delivery Progress Bar -->
+            <div class="po-progress-wrapper mb-2">
+              <div class="po-progress-bar">
+                <div
+                  class="po-progress-fill"
+                  [style.width.%]="po.orderedQty > 0 ? (po.receivedQty / po.orderedQty) * 100 : 0"
+                  [class.is-complete]="po.receivedQty >= po.orderedQty"
+                ></div>
+              </div>
+              <span class="po-progress-text tabular-nums">
+                {{ 'materials.pctReceived' | t: { pct: (po.orderedQty > 0 ? ((po.receivedQty / po.orderedQty) * 100 | number:'1.0-0') : 0) ?? 0 } }}
+              </span>
+            </div>
+
+            <div class="po-footer flex-between pt-2 border-top text-xs">
+              <div class="flex-row gap-2 items-center">
+                <span>{{ 'materials.etaGate' | t }} <strong>{{ formatDate(po.expectedDeliveryDate) }}</strong></span>
+                <span class="divider-dot">&middot;</span>
+                @if (isPm()) {
+                  <span class="po-price tabular-nums font-bold">{{ 'materials.totalPrefix' | t }} {{ formatMoney(po.totalPoLkr) }}</span>
+                } @else {
+                  <span class="text-muted po-redacted">{{ 'materials.pricingRedacted' | t }}</span>
+                }
+              </div>
+              <div class="flex-row gap-2 items-center flex-wrap">
+                @if (po.paymentStatus === 'PaidDisbursed') {
+                  <span class="bz-badge bz-badge--success text-2xs">✓ {{ 'materials.poPaidExpensedBadge' | t }}</span>
+                  @if (isPm()) {
+                    <button type="button" class="bz-btn bz-btn-outline bz-btn-sm" (click)="goToFinanceTab()">
+                      View in Finance &rarr;
+                    </button>
+                  }
+                } @else if (poHasUnresolvedDispute(po)) {
+                  <button
+                    type="button"
+                    class="po-dispute-block-btn text-2xs"
+                    title="Resolve active gate delivery discrepancies in Stage 4."
+                    (click)="setFilter('receipts')"
+                  >
+                    ⚠ GRN Discrepancy Unresolved — Resolve in Stage 4 &rarr;
+                  </button>
+                } @else if (isPm() && po.receivedQty > 0) {
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+                    (click)="openDisburseModal(po)"
+                  >
+                    {{ 'materials.disbursePoBtn' | t }}
+                  </button>
+                } @else if (po.receivedQty === 0) {
+                  @if (canEditPo(po)) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-outline bz-btn-sm"
+                      (click)="openEditPoDrawer(po)"
+                    >
+                      <app-bz-icon name="edit-3" [size]="12" /> Edit PO
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-secondary bz-btn-sm"
+                    (click)="setFilter('receipts')"
+                  >
+                    Check Stage 4 GRNs &rarr;
+                  </button>
+                }
+                @if (po.status === 'Delivered' || po.status === 'Closed') {
+                  <span class="bz-badge bz-badge--success text-2xs">{{ 'materials.fullyDeliveredBadge' | t }}</span>
+                } @else if (po.status === 'PartiallyDelivered') {
+                  <span class="bz-badge bz-badge--warning text-2xs">{{ 'materials.partialDeliveredBadge' | t }}</span>
+                } @else {
+                  <span class="bz-badge bz-badge--orange text-2xs">{{ 'materials.awaitingArrivalBadge' | t }}</span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+        @if (filteredPurchaseOrders().length === 0) {
+          <div class="empty-state text-center p-4">
+            <app-bz-icon name="file" [size]="28" />
+            <p class="text-xs text-muted mt-2">{{ (searchQuery().trim() || subStatusFilter() !== 'ALL') ? 'No Purchase Orders match your active filter.' : ('materials.emptyPos' | t) }}</p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- STAGE 4: GATE RECEIPTS & AUDIT -->
+  @if (activeFilter() === 'receipts') {
+    <section class="mat-section-card">
+      <div class="section-head flex-between mb-3 pb-2 border-bottom">
+        <div>
+          <div class="flex-row gap-2 items-center">
+            <app-bz-icon name="truck" [size]="16" class="text-emerald-600" />
+            <h4 class="section-title">{{ 'materials.receiptsHeading' | t }}</h4>
+          </div>
+          <p class="section-sub text-xs text-muted mt-1">
+            {{ 'materials.receiptsSub' | t }}
+          </p>
+        </div>
+        <div class="flex-row gap-2 items-center flex-wrap">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="setFilter('pos')">
+            &larr; Stage 3: Purchase Orders
+          </button>
+          <span class="bz-badge bz-badge--success text-xs">{{ 'materials.fieldGateBadge' | t }}</span>
+        </div>
+      </div>
+
+      <div class="field-attestation-notice mb-3 flex-row gap-2 items-center">
+        <app-bz-icon name="truck" [size]="14" />
+        <span class="text-xs">
+          <strong>{{ 'materials.fieldInvariantStrong' | t }}</strong> {{ 'materials.fieldInvariantBody' | t }}
+        </span>
+      </div>
+
+      <div class="mat-list flex-col gap-3">
+        @for (rcp of filteredReceipts(); track rcp.id) {
+          <div class="mat-receipt-card" [class.is-disputed]="rcp.pmDisputed" [class.is-accepted]="!rcp.pmDisputed">
+            <div class="flex-between items-start mb-2">
+              <div>
+                <div class="flex-row gap-2 items-center flex-wrap">
+                  <span class="docket-badge">{{ rcp.deliveryNoteNo }}</span>
+                  <strong class="item-title">{{ rcp.materialName }}</strong>
+                </div>
+                <div class="item-meta-row flex-row gap-2 items-center flex-wrap mt-1 text-xs text-muted">
+                  <span>{{ 'materials.poRefMeta' | t }} <strong>{{ rcp.poNumber }}</strong></span>
+                  <span class="meta-divider">&middot;</span>
+                  <span>{{ 'materials.receivedDateMeta' | t }} <strong>{{ formatDate(rcp.receivedDate) }}</strong></span>
+                </div>
+              </div>
+              <app-status-badge [status]="rcp.pmDisputed ? 'Disputed' : 'Accepted'" />
+            </div>
+
+            <div class="receipt-body flex-row gap-3 items-center mt-2">
+              @if (rcp.photoUrl) {
+                <div class="receipt-thumb-wrap">
+                  <img
+                    [src]="rcp.photoUrl"
+                    [alt]="'materials.evidenceAlt' | t"
+                    class="receipt-thumb"
+                  />
+                  <span class="thumb-hint">{{ 'materials.gatePhotoTag' | t }}</span>
+                </div>
+              }
+              <div class="receipt-meta text-xs">
+                <div class="flex-row gap-2 items-center flex-wrap">
+                  <span class="bz-badge bz-badge--success text-2xs">{{ 'materials.acceptedQty' | t: { qty: rcp.acceptedQty } }}</span>
+                  @if (rcp.damagedQty > 0) {
+                    <span class="bz-badge bz-badge--danger text-2xs">{{ 'materials.damagedQty' | t: { qty: rcp.damagedQty } }}</span>
+                  }
+                  @if (rcp.rejectedQty > 0) {
+                    <span class="bz-badge bz-badge--warning text-2xs">{{ 'materials.rejectedQty' | t: { qty: rcp.rejectedQty } }}</span>
+                  }
+                </div>
+                <div class="attestation-tag text-muted mt-1">
+                  <app-bz-icon name="check" [size]="12" class="text-emerald-600" />
+                  <span>{{ 'materials.attestedAtGatePrefix' | t }} <strong>{{ rcp.attestedByName }}</strong> ({{ rcp.attestedRole }})</span>
+                </div>
+                @if (rcp.notes) {
+                  <div class="receipt-notes mt-1 text-slate-600">
+                    <em>"{{ rcp.notes }}"</em>
+                  </div>
+                }
+              </div>
+            </div>
+
+            @if (rcp.pmDisputed && isPm()) {
+              <div class="dispute-action-bar flex-between pt-2 mt-2 border-top">
+                <span class="text-xs text-danger font-semibold flex-row gap-1 items-center">
+                  <app-bz-icon name="alert" [size]="14" />
+                  <span>{{ 'materials.discrepancyFlaggedMsg' | t }}</span>
+                </span>
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-secondary bz-btn-sm bz-btn-dispute"
+                  (click)="openResolveDispute(rcp)"
+                >
+                  {{ 'materials.resolveDiscrepancyBtn' | t }}
+                </button>
+              </div>
+            }
+
+            @if (!rcp.pmDisputed && rcp.disputeResolutionNotes) {
+              <div class="resolved-note text-xs text-emerald-800 bg-emerald-50 p-2 mt-2 rounded">
+                {{ 'materials.resolvedByMsg' | t: { name: rcp.resolvedByName ?? 'Contractor PM', notes: rcp.disputeResolutionNotes } }}
+              </div>
+            }
+          </div>
+        }
+        @if (filteredReceipts().length === 0) {
+          <div class="empty-state text-center p-4">
+            <app-bz-icon name="truck" [size]="28" />
+            <p class="text-xs text-muted mt-2">{{ (searchQuery().trim() || subStatusFilter() !== 'ALL') ? 'No gate receipts match your active filter.' : ('materials.emptyReceipts' | t) }}</p>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- DISPUTE RESOLUTION MODAL -->
+  @if (showResolveModal()) {
+    <div class="bz-modal-backdrop">
+      <div class="bz-modal-card">
+        <div class="bz-modal-head flex-between mb-3 pb-2 border-bottom">
+          <div class="flex-row gap-2 items-center">
+            <app-bz-icon name="alert" [size]="18" class="text-amber-500" />
+            <strong class="text-base text-navy">{{ 'materials.resolveModalTitle' | t }}</strong>
+          </div>
+          <button type="button" class="bz-btn-icon" (click)="closeResolveDispute()" [attr.aria-label]="'materials.closeDialogAria' | t">✕</button>
+        </div>
+
+        <div class="bz-modal-body mb-4">
+          <p class="text-xs text-muted mb-2">
+            {{ 'materials.resolveModalDesc' | t }}
+          </p>
+
+          <div class="dispute-summary p-3 bg-slate-50 border rounded-lg mb-3 text-xs">
+            <div class="summary-line">{{ 'materials.docketLbl' | t }} <strong>{{ selectedReceiptForDispute()?.deliveryNoteNo }}</strong></div>
+            <div class="summary-line">{{ 'materials.damagedQtyLbl' | t }} <strong class="text-danger">{{ selectedReceiptForDispute()?.damagedQty }}</strong></div>
+            <div class="summary-line">{{ 'materials.reportedNotesLbl' | t }} <em>{{ selectedReceiptForDispute()?.notes }}</em></div>
+          </div>
+
+          <div class="bz-field">
+            <label class="bz-label">{{ 'materials.pmResolutionNotesLbl' | t }} <span class="req">*</span></label>
+            <textarea
+              class="bz-textarea"
+              rows="3"
+              [ngModel]="disputeResolutionText()"
+              (ngModelChange)="disputeResolutionText.set($event)"
+              [placeholder]="'materials.pmResolutionPlaceholder' | t"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="bz-modal-foot flex-between pt-2 border-top">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeResolveDispute()">
+            {{ 'materials.cancel' | t }}
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+            [disabled]="!disputeResolutionText().trim()"
+            (click)="confirmResolveDispute()"
+          >
+            {{ 'materials.confirmClearDiscrepancyBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- REJECT REQUISITION MODAL -->
+  @if (showRejectReqModal()) {
+    <div class="bz-modal-backdrop">
+      <div class="bz-modal-card">
+        <div class="bz-modal-head flex-between mb-3 pb-2 border-bottom">
+          <strong class="text-base text-navy">{{ 'materials.rejectModalTitle' | t }}</strong>
+          <button type="button" class="bz-btn-icon" (click)="closeRejectReq()">✕</button>
+        </div>
+        <div class="bz-modal-body mb-4">
+          <p class="text-xs text-muted mb-2">{{ targetReqForAction()?.materialName }}</p>
+          @if (actionError()) {
+            <div class="bz-alert bz-alert--danger mb-2 text-xs">
+              {{ actionError() }}
+            </div>
+          }
+          <textarea
+            class="bz-textarea"
+            rows="3"
+            [ngModel]="rejectReqReason()"
+            (ngModelChange)="rejectReqReason.set($event)"
+            [placeholder]="'materials.rejectReasonPlaceholder' | t"
+          ></textarea>
+        </div>
+        <div class="bz-modal-foot flex-between pt-2 border-top">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeRejectReq()">{{ 'materials.cancel' | t }}</button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-danger bz-btn-sm"
+            [disabled]="!rejectReqReason().trim()"
+            (click)="confirmRejectReq()"
+          >
+            {{ 'materials.confirmRejectBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- CURATE OWNER BRAND OPTIONS MODAL -->
+  @if (showBrandModal()) {
+    <div class="bz-modal-backdrop" (click)="closeBrandModal()">
+      <div class="bz-modal-card bz-modal-card--brand" (click)="$event.stopPropagation()">
+        <div class="brand-modal-hero">
+          <div class="brand-modal-hero__left">
+            <span class="brand-modal-hero__icon">
+              <app-bz-icon name="spark" [size]="18" />
+            </span>
+            <div>
+              <strong class="brand-modal-hero__title">{{ 'materials.brandModalTitle' | t }}</strong>
+              <div class="brand-modal-hero__sub">{{ 'materials.brandModalSub' | t }}</div>
+            </div>
+          </div>
+          <button type="button" class="brand-modal-close" (click)="closeBrandModal()" [attr.aria-label]="'materials.closeDialogAria' | t">✕</button>
+        </div>
+
+        <div class="brand-modal-scroll">
+          <!-- Decision Metadata -->
+          <div class="brand-meta-box mb-3">
+            <div class="bz-grid bz-grid-2 mb-2" style="gap: 12px;">
+              <div class="bz-field">
+                <label class="bz-label">{{ 'materials.brandDecisionTitleLbl' | t }} <span class="req">*</span></label>
+                <input class="bz-input" [ngModel]="brandTitle()" (ngModelChange)="brandTitle.set($event)" placeholder="e.g. Master Bedroom Floor Tiles (400 SqFt)" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">{{ 'materials.brandCategoryLbl' | t }}</label>
+                <select class="bz-select" [ngModel]="brandCategory()" (ngModelChange)="brandCategory.set($event)">
+                  <option value="">Select finish / material category...</option>
+                  @for (cat of brandCategoryOptions; track cat) {
+                    <option [value]="cat">{{ cat }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="bz-grid bz-grid-2 mb-2" style="gap: 12px;">
+              <div class="bz-field">
+                <label class="bz-label">{{ 'materials.brandDueLbl' | t }}</label>
+                <input type="date" class="bz-input" [ngModel]="brandDueDate()" (ngModelChange)="brandDueDate.set($event)" />
+              </div>
+              @if (targetReqForAction(); as req) {
+                <div class="bz-field">
+                  <label class="bz-label">Linked Requisition</label>
+                  <div class="brand-linked-req-pill">
+                    {{ req.materialName }} &middot; <strong>{{ req.requestedQty }} {{ req.unit }}</strong>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label">{{ 'materials.brandDescLbl' | t }}</label>
+              <textarea class="bz-textarea" rows="2" [ngModel]="brandDesc()" (ngModelChange)="brandDesc.set($event)" placeholder="Guidance sent to Project Owner Mobile App..."></textarea>
+            </div>
+          </div>
+
+          <!-- Options Builder -->
+          <div class="flex-between mb-2">
+            <div>
+              <strong class="text-sm text-navy">{{ 'materials.brandOptionsHeading' | t: { count: brandOptions().length } }}</strong>
+              <div class="text-xs text-muted">Each option syncs to the Owner Mobile App with brand, notes, cost impact &amp; photo preview.</div>
+            </div>
+            @if (brandOptions().length < 4) {
+              <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="addBrandOption()">
+                + {{ 'materials.addOptionBtn' | t }}
+              </button>
+            }
+          </div>
+
+          <div class="brand-options-stack">
+            @for (opt of brandOptions(); track $index) {
+              <div class="brand-option-card" [class.is-recommended]="opt.isRecommended">
+                <div class="brand-option-card__head">
+                  <span class="brand-option-index">Option #{{ $index + 1 }}</span>
+                  <div class="flex-row gap-2 items-center">
+                    <button
+                      type="button"
+                      class="brand-rec-toggle"
+                      [class.is-active]="opt.isRecommended"
+                      (click)="toggleRecommendedOption($index)"
+                    >
+                      <app-bz-icon name="award" [size]="12" />
+                      {{ 'materials.brandRecommendedLbl' | t }}
+                    </button>
+                    @if (brandOptions().length > 2) {
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-outline-danger bz-btn-sm"
+                        (click)="removeBrandOption($index)"
+                        title="Remove option"
+                      >✕</button>
+                    }
+                  </div>
+                </div>
+
+                <div class="bz-grid bz-grid-3 mb-2" style="gap: 10px;">
+                  <div class="bz-field">
+                    <label class="bz-label">Brand Name <span class="req">*</span></label>
+                    <input
+                      class="bz-input bz-input-sm"
+                      placeholder="e.g. Rocell / Tokyo Super"
+                      [ngModel]="opt.brand"
+                      (ngModelChange)="updateBrandOption($index, { brand: $event })"
+                    />
+                  </div>
+                  <div class="bz-field">
+                    <label class="bz-label">Spec / Option Name <span class="req">*</span></label>
+                    <input
+                      class="bz-input bz-input-sm"
+                      placeholder="e.g. Matte 600x600 Porcelain"
+                      [ngModel]="opt.optionName"
+                      (ngModelChange)="updateBrandOption($index, { optionName: $event })"
+                    />
+                  </div>
+                  <div class="bz-field">
+                    <label class="bz-label">{{ 'materials.brandSupplierLbl' | t }}</label>
+                    <input
+                      class="bz-input bz-input-sm"
+                      placeholder="e.g. Rocell Lanka PLC"
+                      [ngModel]="opt.supplierName || ''"
+                      (ngModelChange)="updateBrandOption($index, { supplierName: $event })"
+                    />
+                  </div>
+                </div>
+
+                <div class="bz-grid bz-grid-2 mb-2" style="gap: 10px;">
+                  <div class="bz-field">
+                    <div class="flex-between mb-1">
+                      <label class="bz-label" style="margin: 0;">{{ 'materials.brandCostVarianceLbl' | t }}</label>
+                      <span
+                        class="brand-delta-tag"
+                        [class.is-extra]="opt.unitCostImpactLkr > 0"
+                        [class.is-saving]="opt.unitCostImpactLkr < 0"
+                      >
+                        @if (opt.unitCostImpactLkr > 0) {
+                          +LKR {{ opt.unitCostImpactLkr | number }} Extra
+                        } @else if (opt.unitCostImpactLkr < 0) {
+                          -LKR {{ (-opt.unitCostImpactLkr) | number }} Savings
+                        } @else {
+                          Baseline (LKR 0)
+                        }
+                      </span>
+                    </div>
+                    <input
+                      type="number"
+                      class="bz-input bz-input-sm"
+                      placeholder="0"
+                      [ngModel]="opt.unitCostImpactLkr"
+                      (ngModelChange)="updateBrandOption($index, { unitCostImpactLkr: $event === '' || $event === null ? $any(undefined) : +$event })"
+                    />
+                  </div>
+                  <div class="bz-field">
+                    <label class="bz-label">{{ 'materials.brandOptionNotesLbl' | t }}</label>
+                    <input
+                      class="bz-input bz-input-sm"
+                      placeholder="Finish specs, dimensions, warranty or lead time"
+                      [ngModel]="opt.description || ''"
+                      (ngModelChange)="updateBrandOption($index, { description: $event })"
+                    />
+                  </div>
+                </div>
+
+                <!-- Sample Photo Attachment -->
+                <div class="brand-photo-row">
+                  <div class="brand-photo-row__left">
+                    <label class="brand-photo-upload-btn">
+                      <app-bz-icon name="camera" [size]="13" />
+                      <span>{{ opt.imageUrl ? 'Change Sample Photo' : ('materials.brandAttachPhotoBtn' | t) }}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        hidden
+                        (change)="onBrandOptionPhotoSelected($index, $event)"
+                      />
+                    </label>
+                    <span class="text-xs text-muted">PNG, JPG, WEBP (max 5 MB) · Visible on Owner Mobile</span>
+                  </div>
+                  @if (opt.imageUrl) {
+                    <div class="brand-photo-preview-chip">
+                      <img [src]="opt.imageUrl" [alt]="opt.optionName || opt.brand" class="brand-photo-thumb" />
+                      <button
+                        type="button"
+                        class="brand-photo-clear"
+                        (click)="removeBrandOptionPhoto($index)"
+                        title="Remove photo"
+                      >✕</button>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="brand-modal-foot">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeBrandModal()">{{ 'materials.cancel' | t }}</button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+            [disabled]="!isBrandPublishValid()"
+            (click)="confirmPublishBrandDecision()"
+          >
+            {{ 'materials.publishBrandsBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- REQUEST MATERIAL ADVANCE MODAL -->
+  @if (showAdvanceModal()) {
+    <div class="bz-modal-backdrop">
+      <div class="bz-modal-card">
+        <div class="bz-modal-head flex-between mb-3 pb-2 border-bottom">
+          <strong class="text-base text-navy">{{ 'materials.advanceModalTitle' | t }}</strong>
+          <button type="button" class="bz-btn-icon" (click)="closeAdvanceModal()">✕</button>
+        </div>
+        <div class="bz-modal-body mb-4">
+          <p class="text-xs text-muted mb-2">{{ targetReqForAction()?.materialName }} ({{ targetReqForAction()?.milestoneTitle || 'Project Stage' }})</p>
+          <div class="bz-field mb-2">
+            <label class="bz-label">{{ 'materials.advanceAmountLbl' | t }}</label>
+            <input type="number" min="1" class="bz-input" [ngModel]="advanceAmountLkr()" (ngModelChange)="advanceAmountLkr.set(+$event || 0)" />
+          </div>
+          <div class="bz-field">
+            <label class="bz-label">{{ 'materials.advanceNotesLbl' | t }}</label>
+            <input class="bz-input" [ngModel]="advanceNotes()" (ngModelChange)="advanceNotes.set($event)" placeholder="Vendor quote / invoice reference and full payment notes..." />
+          </div>
+        </div>
+        <div class="bz-modal-foot flex-between pt-2 border-top">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeAdvanceModal()">{{ 'materials.cancel' | t }}</button>
+          <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" [disabled]="advanceAmountLkr() <= 0" (click)="confirmRequestAdvance()">
+            {{ 'materials.confirmAdvanceBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- RECORD SUPPLIER PO PAYMENT MODAL -->
+  @if (showDisburseModal() && targetPoForDisburse(); as po) {
+    <div class="bz-modal-backdrop">
+      <div class="bz-modal-card">
+        <div class="bz-modal-head flex-between mb-3 pb-2 border-bottom">
+          <strong class="text-base text-navy">{{ 'materials.disburseModalTitle' | t }}</strong>
+          <button type="button" class="bz-btn-icon" (click)="closeDisburseModal()">✕</button>
+        </div>
+        <div class="bz-modal-body mb-4">
+          <p class="text-xs text-muted mb-2">
+            {{ po.poNumber }} &middot; {{ po.materialName }} ({{ po.vendorName }}) &middot; <strong>{{ formatMoney(po.totalPoLkr) }}</strong>
+          </p>
+          <div class="bz-field mb-2">
+            <label class="bz-label">{{ 'materials.disburseModeLbl' | t }}</label>
+            <select class="bz-select" [ngModel]="disburseMode()" (ngModelChange)="disburseMode.set($event)">
+              <option value="BankTransfer">Bank Transfer</option>
+              <option value="Cheque">Cheque</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+          <div class="bz-field mb-2">
+            <label class="bz-label">{{ 'materials.disburseRefLbl' | t }}</label>
+            <input class="bz-input" [ngModel]="disburseRef()" (ngModelChange)="disburseRef.set($event)" placeholder="Vendor invoice # or bank slip reference..." />
+          </div>
+          <div class="bz-field">
+            <label class="bz-label">{{ 'materials.disburseNotesLbl' | t }}</label>
+            <input class="bz-input" [ngModel]="disburseNotes()" (ngModelChange)="disburseNotes.set($event)" placeholder="Supplier settlement notes..." />
+          </div>
+        </div>
+        <div class="bz-modal-foot flex-between pt-2 border-top">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeDisburseModal()">{{ 'materials.cancel' | t }}</button>
+          <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="confirmDisbursePo()">
+            {{ 'materials.confirmDisburseBtn' | t }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- INLINE ACKNOWLEDGE OWNER PAYMENT RECEIPT MODAL -->
+  @if (showAckPaymentModal() && ackTargetReq(); as reqItem) {
+    <div class="bz-modal-backdrop" (click)="closeAckPaymentModal()">
+      <div class="bz-modal-card" (click)="$event.stopPropagation()">
+        <div class="bz-modal-head flex-between mb-3 pb-2 border-bottom">
+          <strong class="text-base text-navy">Acknowledge Owner Material Payment</strong>
+          <button type="button" class="bz-btn-icon" (click)="closeAckPaymentModal()">✕</button>
+        </div>
+        <div class="bz-modal-body mb-4">
+          <p class="text-xs text-muted mb-2">
+            {{ reqItem.materialName }} ({{ reqItem.requestedQty }} {{ reqItem.unit }}) &middot; Ref: <strong>{{ ackTargetRemittance()?.referenceNumber }}</strong>
+          </p>
+          <div class="bz-field mb-2">
+            <label class="bz-label">Verified Received Amount (LKR) <span class="req">*</span></label>
+            <input type="number" min="1" class="bz-input" [ngModel]="ackAmountLkr()" (ngModelChange)="ackAmountLkr.set(+$event || 0)" />
+          </div>
+          <div class="bz-field">
+            <label class="bz-label">Verification Note (Optional)</label>
+            <input class="bz-input" [ngModel]="ackNoteInput()" (ngModelChange)="ackNoteInput.set($event)" placeholder="Bank receipt verified — stored in Finance payment ledger" />
+          </div>
+          <p class="text-xs text-muted mt-2 mb-0">
+            Acknowledging here unlocks PO issuance immediately and syncs this receipt into the Finance &amp; Claims Payment History.
+          </p>
+        </div>
+        <div class="bz-modal-foot flex-between pt-2 border-top">
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeAckPaymentModal()">{{ 'materials.cancel' | t }}</button>
+          <button type="button" class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated" [disabled]="ackAmountLkr() <= 0" (click)="confirmAckPayment()">
+            <app-bz-icon name="check" [size]="12" /> Confirm &amp; Unlock PO
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- RECEIPT SLIP PREVIEW MODAL -->
+  @if (previewSlipItem(); as item) {
+    <app-document-preview-modal
+      [title]="item.title"
+      [fileName]="item.file"
+      [downloadUrl]="item.url ?? ''"
+      [fileAssetId]="item.fileAssetId ?? ''"
+      [mimeType]="item.mimeType ?? ''"
+      (close)="closeSlipPreview()"
+    />
+  }
+
+</div>

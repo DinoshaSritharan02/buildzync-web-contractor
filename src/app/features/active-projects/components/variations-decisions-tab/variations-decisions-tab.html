@@ -1,0 +1,778 @@
+<div class="var-workspace">
+  <!-- Command Header & 4 Executive Baseline Ribbon Cards -->
+  <header class="var-sector-header mb-4">
+    <div class="flex-between flex-wrap mb-3 border-b-glass pb-3">
+      <div>
+        <div class="flex-row align-center gap-2 flex-wrap">
+          <div class="var-icon-circle">
+            <app-bz-icon name="git-branch" [size]="20" class="text-orange" />
+          </div>
+          <h2 class="var-title m-0">{{ 'variations.title' | t }}</h2>
+          <span class="var-badge-pm">
+            <span class="pulse-dot"></span>
+            {{ 'variations.pmAuthorizedBadge' | t }}
+          </span>
+        </div>
+        <p class="var-subtitle text-xs text-muted m-0 mt-1">
+          {{ 'variations.subtitle' | t }}
+        </p>
+      </div>
+      <div class="flex-row align-center gap-2">
+        <span class="var-sync-pill">
+          <app-bz-icon name="shield" [size]="14" />
+          <span>{{ 'variations.onceOnlyBadge' | t }}</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Executive Baseline Ribbon Cards -->
+    <div class="var-kpi-grid">
+      <div class="var-kpi-card">
+        <div class="kpi-top-bar">
+          <span class="var-kpi-label">{{ 'variations.kpiOriginalBaseline' | t }}</span>
+        </div>
+        <span class="var-kpi-val bz-money tabular-nums">{{ formatPlainLkr(baseline().originalContractValueLkr) }}</span>
+        <span class="var-kpi-sub">{{ 'variations.originalSub' | t: { days: baseline().originalDurationDays, date: baseline().originalTargetCompletionDate } }}</span>
+      </div>
+
+      <div class="var-kpi-card var-kpi-card--accent">
+        <div class="flex-between kpi-top-bar">
+          <span class="var-kpi-label">{{ 'variations.kpiApprovedVariations' | t }}</span>
+          <span class="var-kpi-tag var-tag--success">{{ 'variations.appliedOnceBadge' | t: { count: baseline().appliedVariationsCount } }}</span>
+        </div>
+        <span class="var-kpi-val bz-money text-success tabular-nums">{{ formatLkr(baseline().approvedVariationsCostLkr) }}</span>
+        <span class="var-kpi-sub text-success">{{ 'variations.approvedExtSub' | t: { days: baseline().approvedScheduleExtensionDays } }}</span>
+      </div>
+
+      <div class="var-kpi-card var-kpi-card--primary">
+        <div class="flex-between kpi-top-bar">
+          <span class="var-kpi-label">{{ 'variations.kpiRevisedValue' | t }}</span>
+          <span class="var-kpi-tag var-tag--active">{{ 'variations.liveBaselineBadge' | t }}</span>
+        </div>
+        <span class="var-kpi-val bz-money text-primary tabular-nums">{{ formatPlainLkr(baseline().revisedContractValueLkr) }}</span>
+        <span class="var-kpi-sub">{{ 'variations.revisedSub' | t: { days: baseline().revisedDurationDays, date: baseline().revisedTargetCompletionDate } }}</span>
+      </div>
+
+      <div class="var-kpi-card">
+        <div class="flex-between kpi-top-bar">
+          <span class="var-kpi-label">{{ 'variations.kpiPendingDecisions' | t }}</span>
+          <span class="var-kpi-tag var-tag--amber">{{ 'variations.pendingBadge' | t: { count: baseline().pendingOwnerDecisionsCount } }}</span>
+        </div>
+        <span class="var-kpi-val tabular-nums">{{ 'variations.proposalsCount' | t: { count: baseline().pendingOwnerDecisionsCount } }}</span>
+        <span class="var-kpi-sub">{{ 'variations.inDraftSub' | t: { count: baseline().draftCount } }}</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contract Invariant Safeguard Banner -->
+  <div class="var-invariant-banner mb-4">
+    <div class="flex-row gap-3 align-start">
+      <div class="invariant-icon-wrap">
+        <app-bz-icon name="alert-triangle" [size]="18" class="text-amber flex-shrink-0" />
+      </div>
+      <div>
+        <h4 class="invariant-title m-0">{{ 'variations.invariantTitle' | t }}</h4>
+        <p class="invariant-text text-xs m-0 mt-1">
+          {{ 'variations.invariantBodyStart' | t }} <strong>{{ 'variations.invariantBodyStrong' | t }}</strong> {{ 'variations.invariantBodyEnd' | t }}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Banners -->
+  <div *ngIf="actionError()" class="bz-alert bz-alert-danger mb-3 flex-between">
+    <div class="flex-row gap-2 align-center">
+      <app-bz-icon name="alert-circle" [size]="16" class="text-danger" />
+      <span class="text-xs">{{ actionError() }}</span>
+    </div>
+    <button type="button" class="btn-icon" (click)="clearAlerts()" [attr.aria-label]="'variations.dismissAlertAria' | t">✕</button>
+  </div>
+  <div *ngIf="actionSuccess()" class="bz-alert bz-alert-success mb-3 flex-between">
+    <div class="flex-row gap-2 align-center">
+      <app-bz-icon name="check-circle" [size]="16" class="text-success" />
+      <span class="text-xs">{{ actionSuccess() }}</span>
+    </div>
+    <button type="button" class="btn-icon" (click)="clearAlerts()" [attr.aria-label]="'variations.dismissAlertAria' | t">✕</button>
+  </div>
+
+  <!-- Two-Column Layout -->
+  <div class="bz-grid bz-grid-2 var-main-grid">
+    <!-- LEFT CARD: Propose Contractor Variation (Composer) -->
+    <section class="bz-card var-card var-composer-card">
+      <div class="bz-card-header pb-2">
+        <div>
+          <div class="flex-between align-center">
+            <h3 class="bz-card-title m-0">{{ 'variations.composerTitle' | t }}</h3>
+            <span *ngIf="editingVariationId()" class="editing-pill">
+              {{ 'variations.editingDraftPill' | t }}
+              <button type="button" class="cancel-edit-btn" (click)="cancelEdit()" [attr.aria-label]="'variations.cancelEditAria' | t">✕</button>
+            </span>
+          </div>
+          <p class="bz-card-subtitle text-xs text-muted m-0 mt-1">
+            {{ 'variations.composerSub' | t }}
+          </p>
+        </div>
+      </div>
+
+      <form (ngSubmit)="initiateSubmitFromForm()" class="var-form">
+        <!-- Work Item Title -->
+        <div class="bz-field">
+          <label class="bz-label text-xs">{{ 'variations.workItemTitleLbl' | t }} <span class="req text-danger">*</span></label>
+          <input
+            type="text"
+            class="bz-input"
+            name="varTitle"
+            [ngModel]="varTitle()"
+            (ngModelChange)="varTitle.set($event)"
+            [placeholder]="'variations.workItemTitlePlaceholder' | t"
+            required
+          />
+        </div>
+
+        <!-- Scope Category & Related Milestone Grid -->
+        <div class="grid-2-col gap-2 mb-2">
+          <div class="bz-field m-0">
+            <label class="bz-label text-xs">{{ 'variations.scopeReasonLbl' | t }}</label>
+            <select
+              class="bz-input"
+              name="varCategory"
+              [ngModel]="varCategory()"
+              (ngModelChange)="varCategory.set($event)"
+            >
+              <option *ngFor="let cat of reasonCategories" [value]="cat.value">
+                {{ reasonCategoryLabel(cat.value) }}
+              </option>
+            </select>
+          </div>
+
+          <div class="bz-field m-0">
+            <label class="bz-label text-xs">{{ 'variations.relatedMilestoneLbl' | t }}</label>
+            <select
+              class="bz-input"
+              name="varMilestoneId"
+              [ngModel]="varMilestoneId()"
+              (ngModelChange)="varMilestoneId.set($event)"
+            >
+              <option *ngFor="let ms of milestones" [value]="ms.id">
+                {{ ms.title }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Cost & Schedule Impact Grid -->
+        <div class="grid-2-col gap-2 mb-2">
+          <div class="bz-field m-0">
+            <label class="bz-label text-xs">{{ 'variations.costImpactLbl' | t }} <span class="req text-danger">*</span></label>
+            <div class="input-with-prefix">
+              <span class="prefix-label">LKR</span>
+              <input
+                type="number"
+                class="bz-input tabular-nums"
+                name="varCost"
+                [ngModel]="varCost()"
+                (ngModelChange)="varCost.set($event)"
+                placeholder="e.g. 180000"
+                required
+              />
+            </div>
+            <span class="field-hint text-2xs text-muted">{{ 'variations.costHint' | t }}</span>
+          </div>
+
+          <div class="bz-field m-0">
+            <label class="bz-label text-xs">{{ 'variations.scheduleImpactLbl' | t }} <span class="req text-danger">*</span></label>
+            <div class="input-with-prefix">
+              <span class="prefix-label">{{ 'variations.daysLabel' | t }}</span>
+              <input
+                type="number"
+                step="1"
+                class="bz-input tabular-nums"
+                name="varDays"
+                [ngModel]="varDays()"
+                (ngModelChange)="varDays.set($event)"
+                placeholder="e.g. 4"
+                required
+              />
+            </div>
+            <span class="field-hint text-2xs text-muted">{{ 'variations.scheduleHint' | t }}</span>
+          </div>
+        </div>
+
+        <!-- Engineering Justification & Scope Notes -->
+        <div class="bz-field">
+          <label class="bz-label text-xs">{{ 'variations.justificationLbl' | t }}</label>
+          <textarea
+            class="bz-input var-textarea"
+            rows="3"
+            name="varNotes"
+            [ngModel]="varNotes()"
+            (ngModelChange)="varNotes.set($event)"
+            [placeholder]="'variations.justificationPlaceholder' | t"
+          ></textarea>
+        </div>
+
+        <!-- Supporting Document Reference -->
+        <div class="bz-field">
+          <label class="bz-label text-xs">{{ 'variations.docRefLbl' | t }}</label>
+          <input
+            type="text"
+            class="bz-input"
+            name="varDocRef"
+            [ngModel]="varDocRef()"
+            (ngModelChange)="varDocRef.set($event)"
+            [placeholder]="'variations.docRefPlaceholder' | t"
+          />
+        </div>
+
+        <!-- Optional Structured Cost Breakdown Drawer Toggle -->
+        <div class="breakdown-toggle-strip mb-3">
+          <button
+            type="button"
+            class="btn-toggle-breakdown"
+            (click)="showBreakdown.set(!showBreakdown())"
+          >
+            <app-bz-icon [name]="showBreakdown() ? 'chevron-down' : 'chevron-right'" [size]="14" />
+            <span>{{ showBreakdown() ? ('variations.hideBreakdownBtn' | t) : ('variations.addBreakdownBtn' | t) }}</span>
+          </button>
+        </div>
+
+        <div *ngIf="showBreakdown()" class="breakdown-panel mb-3">
+          <div *ngFor="let item of breakdownItems(); let i = index" class="breakdown-row mb-2">
+            <span class="breakdown-cat-tag">{{ item.category }}</span>
+            <span class="text-xs flex-1 text-muted">{{ item.description }}</span>
+            <span class="text-xs font-bold bz-money tabular-nums">{{ formatPlainLkr(item.amountLkr) }}</span>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="composer-actions flex-between pt-2 border-t">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            (click)="saveDraft()"
+          >
+            <app-bz-icon name="save" [size]="14" />
+            <span>{{ editingVariationId() ? ('variations.updateDraftBtn' | t) : ('variations.saveDraftBtn' | t) }}</span>
+          </button>
+
+          <button
+            type="submit"
+            class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+          >
+            <app-bz-icon name="send" [size]="14" />
+            <span>{{ 'variations.submitApprovalBtn' | t }}</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- RIGHT CARD: Project Variations & Owner Decisions (Register) -->
+    <section class="bz-card var-card var-register-card">
+      <div class="bz-card-header pb-2">
+        <div class="flex-between align-center flex-wrap gap-2">
+          <div>
+            <h3 class="bz-card-title m-0">{{ 'variations.registerTitle' | t }}</h3>
+            <p class="bz-card-subtitle text-xs text-muted m-0 mt-1">
+              {{ 'variations.registerSub' | t }}
+            </p>
+          </div>
+          <span class="register-count-chip">
+            {{ 'variations.totalChip' | t }} <strong>{{ variationService.variations().length }}</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="var-filter-pills flex-row gap-1 mb-3 flex-wrap">
+        <button
+          type="button"
+          class="var-pill"
+          [class.active]="activeFilter() === 'ALL'"
+          (click)="setFilter('ALL')"
+        >
+          {{ 'variations.filterAll' | t: { count: variationService.variations().length } }}
+        </button>
+        <button
+          type="button"
+          class="var-pill"
+          [class.active]="activeFilter() === 'Draft'"
+          (click)="setFilter('Draft')"
+        >
+          {{ 'variations.filterDrafts' | t }}
+        </button>
+        <button
+          type="button"
+          class="var-pill"
+          [class.active]="activeFilter() === 'Submitted'"
+          (click)="setFilter('Submitted')"
+        >
+          {{ 'variations.filterAwaitingOwner' | t }}
+        </button>
+        <button
+          type="button"
+          class="var-pill"
+          [class.active]="activeFilter() === 'Approved'"
+          (click)="setFilter('Approved')"
+        >
+          {{ 'variations.filterApproved' | t }}
+        </button>
+        <button
+          type="button"
+          class="var-pill"
+          [class.active]="activeFilter() === 'Returned'"
+          (click)="setFilter('Returned')"
+        >
+          {{ 'variations.filterReturned' | t }}
+        </button>
+        <button
+          type="button"
+          class="var-pill"
+          [class.active]="activeFilter() === 'Rejected'"
+          (click)="setFilter('Rejected')"
+        >
+          {{ 'variations.filterRejected' | t }}
+        </button>
+        <button
+          type="button"
+          class="var-pill"
+          [class.active]="activeFilter() === 'AppliedToBaseline'"
+          (click)="setFilter('AppliedToBaseline')"
+        >
+          {{ 'variations.filterApplied' | t }}
+        </button>
+      </div>
+
+      <!-- Variations Feed List -->
+      <div class="var-list">
+        <div
+          *ngFor="let v of filteredVariations(); trackBy: trackByVo"
+          class="var-item-card mb-3"
+          [class.var-item--approved]="v.status === 'Approved'"
+          [class.var-item--submitted]="v.status === 'Submitted'"
+          [class.var-item--returned]="v.status === 'Returned'"
+          [class.var-item--draft]="v.status === 'Draft'"
+          [class.var-item--rejected]="v.status === 'Rejected'"
+        >
+          <!-- Card Top Bar -->
+          <div class="flex-between align-start mb-2">
+            <div>
+              <div class="flex-row align-center gap-2 flex-wrap">
+                <span class="vo-code">{{ v.voNumber }}</span>
+                <span class="version-tag">v{{ v.currentVersion }}</span>
+                <span *ngIf="v.originRole === 'Owner'" class="owner-origin-pill">
+                  <app-bz-icon name="user" [size]="12" />
+                  <span>{{ 'variations.ownerRequestedPill' | t }}</span>
+                </span>
+                <span class="category-pill">{{ reasonCategoryLabel(v.category) }}</span>
+              </div>
+              <h4 class="vo-title text-sm font-bold m-0 mt-1">{{ v.title }}</h4>
+            </div>
+            <app-status-badge [status]="v.status" />
+          </div>
+
+          <!-- Description -->
+          <p class="vo-desc text-xs text-muted mb-2">{{ v.description }}</p>
+
+          <!-- Commercial & Schedule Impact Strip -->
+          <div class="vo-metrics-strip flex-between flex-wrap gap-2 mb-2">
+            <div class="flex-row gap-3">
+              <span class="metric-item text-xs">
+                {{ 'variations.costImpactMeta' | t }} <strong class="bz-money tabular-nums" [class.text-success]="v.assessedCostImpactLkr > 0">{{ formatLkr(v.assessedCostImpactLkr) }}</strong>
+              </span>
+              <span class="metric-item text-xs">
+                {{ 'variations.scheduleMeta' | t }} <strong class="tabular-nums" [class.text-amber]="v.assessedScheduleDays > 0">{{ formatDays(v.assessedScheduleDays) }}</strong>
+              </span>
+            </div>
+            <div>
+              <span
+                class="baseline-badge text-2xs"
+                [class.baseline-badge--applied]="v.appliedToBaseline"
+                [class.baseline-badge--pending]="!v.appliedToBaseline"
+              >
+                {{ v.appliedToBaseline ? ('variations.baselineAppliedYes' | t) : ('variations.baselineAppliedPending' | t) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Owner Decision State Notice -->
+          <div *ngIf="v.status === 'Submitted'" class="vo-state-notice vo-state-notice--submitted">
+            <app-bz-icon name="clock" [size]="14" class="text-amber flex-shrink-0" />
+            <span class="text-xs">
+              {{ 'variations.stateSubmittedNote' | t }}
+            </span>
+          </div>
+
+          <div *ngIf="v.status === 'Approved'" class="vo-state-notice vo-state-notice--approved">
+            <app-bz-icon name="check-circle" [size]="14" class="text-success flex-shrink-0" />
+            <span class="text-xs">
+              {{ 'variations.stateApprovedNote' | t: { ref: v.ownerApprovalRef || 'Mobile Sign-Off', cost: formatLkr(v.assessedCostImpactLkr), days: v.assessedScheduleDays } }}
+            </span>
+          </div>
+
+          <div *ngIf="v.status === 'Returned'" class="vo-state-notice vo-state-notice--returned">
+            <app-bz-icon name="alert-circle" [size]="14" class="text-orange flex-shrink-0" />
+            <div class="text-xs flex-1">
+              <strong>{{ 'variations.stateReturnedTitle' | t }}</strong> {{ v.ownerDecisionNotes || ('variations.stateReturnedDefault' | t) }}
+            </div>
+            <button
+              type="button"
+              class="bz-btn bz-btn-sm bz-btn-primary bz-btn-elevated"
+              (click)="openReworkModal(v)"
+            >
+              {{ 'variations.reviseProposalBtn' | t: { ver: v.currentVersion + 1 } }}
+            </button>
+          </div>
+
+          <div *ngIf="v.status === 'Rejected'" class="vo-state-notice vo-state-notice--rejected">
+            <app-bz-icon name="x-circle" [size]="14" class="text-danger flex-shrink-0" />
+            <span class="text-xs">
+              <strong>{{ 'variations.stateRejectedTitle' | t }}</strong> {{ v.ownerDecisionNotes || ('variations.stateRejectedDefault' | t) }}
+            </span>
+          </div>
+
+          <!-- Inline Variation Extra Cost Payment & Receipt Acknowledge -->
+          <div *ngIf="(v.status === 'Approved' || v.appliedToBaseline) && v.assessedCostImpactLkr > 0" class="var-payment-box mt-2">
+            <ng-container *ngIf="linkedClaimForVariation(v) as varClaim; else noVarClaimTpl">
+              <div class="flex-between flex-wrap gap-2 text-xs">
+                <span>
+                  <strong>Payment Claim {{ varClaim.claimNumber }}:</strong> {{ formatPlainLkr(varClaim.claimAmountLkr) }} &middot; <strong>{{ varClaim.status }}</strong>
+                </span>
+                <button type="button" class="bz-btn bz-btn-xs bz-btn-secondary" (click)="goToFinanceTab()">
+                  View in Finance Ledger &rarr;
+                </button>
+              </div>
+              <div *ngFor="let rem of varClaim.remittances" class="var-rem-strip mt-2" [class.is-verified]="rem.contractorAcknowledged && !rem.isDiscrepancy">
+                <div class="flex-between flex-wrap gap-2 text-xs">
+                  <span *ngIf="rem.contractorAcknowledged" class="text-success font-bold">
+                    ✓ Payment Acknowledged {{ rem.officialReceiptNumber ? '(' + rem.officialReceiptNumber + ')' : '' }} &middot; {{ formatPlainLkr(rem.amountAcknowledgedLkr ?? rem.amountSentLkr) }}
+                  </span>
+                  <span *ngIf="!rem.contractorAcknowledged">
+                    <strong>Owner Paid {{ formatPlainLkr(rem.amountSentLkr) }}</strong> &middot; {{ rem.bankName }} (Ref: {{ rem.referenceNumber }})
+                  </span>
+                  <div class="flex-row gap-1 items-center">
+                    <button *ngIf="rem.slipUrl || rem.slipFileAssetId || rem.slipFileName" type="button" class="bz-btn bz-btn-xs bz-btn-secondary" (click)="previewVarSlip(rem)">
+                      View Receipt
+                    </button>
+                    <button *ngIf="!rem.contractorAcknowledged && isPm()" type="button" class="bz-btn bz-btn-xs bz-btn-primary" (click)="openVarVerifyModal(varClaim, rem)">
+                      Acknowledge Payment Receipt
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div *ngIf="varClaim.remittances.length === 0" class="text-2xs text-muted mt-1">
+                Awaiting Owner payment &amp; receipt upload on Mobile App.
+              </div>
+            </ng-container>
+            <ng-template #noVarClaimTpl>
+              <div class="flex-between flex-wrap gap-2">
+                <span class="text-xs text-muted">
+                  Approved variation (+{{ formatPlainLkr(v.assessedCostImpactLkr) }}) ready to bill to Owner.
+                </span>
+                <button *ngIf="isPm()" type="button" class="bz-btn bz-btn-xs bz-btn-primary bz-btn-elevated" (click)="requestVariationPaymentClaim(v)">
+                  <app-bz-icon name="send" [size]="12" /> Request Variation Payment
+                </button>
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- Bottom Actions Strip -->
+          <div class="vo-card-actions flex-between pt-2 border-t mt-2">
+            <button
+              type="button"
+              class="btn-text-action text-xs"
+              (click)="openHistoryModal(v)"
+            >
+              <app-bz-icon name="history" [size]="14" />
+              <span>{{ 'variations.viewHistoryBtn' | t: { count: v.history.length } }}</span>
+            </button>
+
+            <div class="flex-row gap-1">
+              <ng-container *ngIf="v.status === 'Draft'">
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-xs bz-btn-secondary"
+                  (click)="editDraft(v)"
+                >
+                  {{ 'variations.editDraftBtn' | t }}
+                </button>
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-xs bz-btn-primary"
+                  (click)="openSubmitModal(v)"
+                >
+                  {{ 'variations.submitForApprovalBtn' | t }}
+                </button>
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-xs bz-btn-ghost text-danger"
+                  (click)="discardDraft(v)"
+                >
+                  {{ 'variations.discardBtn' | t }}
+                </button>
+              </ng-container>
+
+              <ng-container *ngIf="v.status === 'Submitted'">
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-xs bz-btn-ghost text-muted"
+                  (click)="withdrawProposal(v)"
+                >
+                  {{ 'variations.withdrawBtn' | t }}
+                </button>
+              </ng-container>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty state -->
+        <div *ngIf="filteredVariations().length === 0" class="var-empty text-center p-4">
+          <app-bz-icon name="inbox" [size]="32" class="text-muted mb-2" />
+          <p class="text-xs text-muted m-0">{{ 'variations.emptyVariations' | t }}</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL 1: FORMAL SUBMISSION CONFIRMATION MODAL -->
+  <div *ngIf="showConfirmModal()" class="modal-overlay" (click)="closeSubmitModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header flex-between mb-3">
+        <div class="flex-row gap-2 align-center">
+          <app-bz-icon name="send" [size]="18" class="text-primary" />
+          <h3 class="modal-title m-0">{{ 'variations.submitModalTitle' | t }}</h3>
+        </div>
+        <button type="button" class="btn-close" (click)="closeSubmitModal()" [attr.aria-label]="'variations.closeDialogAria' | t">✕</button>
+      </div>
+
+      <div *ngIf="targetVariationForSubmit() as target" class="modal-body">
+        <p class="text-xs text-muted mb-3">
+          {{ 'variations.submitModalLead' | t }}
+        </p>
+
+        <div class="confirm-summary-box mb-3">
+          <div class="flex-between mb-2">
+            <span class="text-xs text-muted">{{ 'variations.modalVoLbl' | t }}</span>
+            <strong class="text-xs">{{ 'variations.modalVerMeta' | t: { vo: target.voNumber, ver: target.currentVersion } }}</strong>
+          </div>
+          <div class="flex-between mb-2">
+            <span class="text-xs text-muted">{{ 'variations.modalTitleLbl' | t }}</span>
+            <strong class="text-xs">{{ target.title }}</strong>
+          </div>
+          <div class="flex-between mb-2">
+            <span class="text-xs text-muted">{{ 'variations.modalCatLbl' | t }}</span>
+            <span class="text-xs font-bold">{{ reasonCategoryLabel(target.category) }}</span>
+          </div>
+          <div class="flex-between mb-2">
+            <span class="text-xs text-muted">{{ 'variations.modalCostLbl' | t }}</span>
+            <strong class="text-xs text-success bz-money tabular-nums">{{ formatLkr(target.assessedCostImpactLkr) }}</strong>
+          </div>
+          <div class="flex-between mb-2">
+            <span class="text-xs text-muted">{{ 'variations.modalSchedLbl' | t }}</span>
+            <strong class="text-xs text-amber tabular-nums">{{ formatDays(target.assessedScheduleDays) }}</strong>
+          </div>
+        </div>
+
+        <div class="modal-alert-box mb-3">
+          <app-bz-icon name="alert-triangle" [size]="16" class="text-amber flex-shrink-0" />
+          <span class="text-2xs">
+            <strong>{{ 'variations.modalAlertStrong' | t }}</strong> {{ 'variations.modalAlertBody' | t }}
+          </span>
+        </div>
+
+        <div class="modal-ack-strip mb-3">
+          <label class="flex-row gap-2 align-center text-xs cursor-pointer">
+            <input
+              type="checkbox"
+              [ngModel]="confirmCheckbox()"
+              (ngModelChange)="confirmCheckbox.set($event)"
+            />
+            <span>{{ 'variations.modalConfirmAckText' | t }}</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer flex-between pt-3 border-t">
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeSubmitModal()">
+          {{ 'variations.cancel' | t }}
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+          [disabled]="!confirmCheckbox()"
+          (click)="confirmFormalSubmission()"
+        >
+          <app-bz-icon name="send" [size]="14" />
+          <span>{{ 'variations.confirmTransmitBtn' | t }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: REVISE RETURNED PROPOSAL MODAL -->
+  <div *ngIf="showReworkModal()" class="modal-overlay" (click)="closeReworkModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header flex-between mb-3">
+        <div class="flex-row gap-2 align-center">
+          <app-bz-icon name="refresh-cw" [size]="18" class="text-orange" />
+          <h3 class="modal-title m-0">{{ 'variations.reworkModalTitle' | t }}</h3>
+        </div>
+        <button type="button" class="btn-close" (click)="closeReworkModal()" [attr.aria-label]="'variations.closeDialogAria' | t">✕</button>
+      </div>
+
+      <div *ngIf="targetVariationForRework() as vo" class="modal-body">
+        <div class="return-reason-box mb-3">
+          <span class="text-2xs font-bold text-orange">{{ 'variations.ownerReturnDirective' | t }}</span>
+          <p class="text-xs m-0 mt-1">{{ vo.ownerDecisionNotes || ('variations.ownerClarificationsFallback' | t) }}</p>
+        </div>
+
+        <div class="grid-2-col gap-2 mb-2">
+          <div class="bz-field m-0">
+            <label class="bz-label text-xs">{{ 'variations.revCostImpactLbl' | t }} <span class="req text-danger">*</span></label>
+            <input
+              type="number"
+              class="bz-input tabular-nums"
+              [ngModel]="reworkCost()"
+              (ngModelChange)="reworkCost.set($event)"
+              required
+            />
+          </div>
+
+          <div class="bz-field m-0">
+            <label class="bz-label text-xs">{{ 'variations.revSchedDaysLbl' | t }} <span class="req text-danger">*</span></label>
+            <input
+              type="number"
+              class="bz-input tabular-nums"
+              [ngModel]="reworkDays()"
+              (ngModelChange)="reworkDays.set($event)"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="bz-field mb-2">
+          <label class="bz-label text-xs">{{ 'variations.revJustificationLbl' | t }} <span class="req text-danger">*</span></label>
+          <textarea
+            class="bz-input var-textarea"
+            rows="3"
+            [ngModel]="reworkJustification()"
+            (ngModelChange)="reworkJustification.set($event)"
+            [placeholder]="'variations.revJustificationPlaceholder' | t"
+            required
+          ></textarea>
+        </div>
+
+        <div class="bz-field mb-3">
+          <label class="bz-label text-xs">{{ 'variations.revDocRefLbl' | t }}</label>
+          <input
+            type="text"
+            class="bz-input"
+            [ngModel]="reworkDocRef()"
+            (ngModelChange)="reworkDocRef.set($event)"
+            [placeholder]="'variations.revDocRefPlaceholder' | t"
+          />
+        </div>
+      </div>
+
+      <div class="modal-footer flex-between pt-3 border-t">
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeReworkModal()">
+          {{ 'variations.cancel' | t }}
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated"
+          (click)="submitRevisedProposal()"
+        >
+          {{ 'variations.submitRevisedVersionBtn' | t: { ver: (targetVariationForRework()?.currentVersion || 1) + 1 } }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: AUDIT TIMELINE & VERSION HISTORY MODAL -->
+  <div *ngIf="showHistoryModal()" class="modal-overlay" (click)="closeHistoryModal()">
+    <div class="modal-card modal-card--wide" (click)="$event.stopPropagation()">
+      <div class="modal-header flex-between mb-3">
+        <div class="flex-row gap-2 align-center">
+          <app-bz-icon name="history" [size]="18" class="text-primary" />
+          <h3 class="modal-title m-0">
+            {{ 'variations.historyModalTitle' | t: { vo: selectedVariationForHistory()?.voNumber ?? '' } }}
+          </h3>
+        </div>
+        <button type="button" class="btn-close" (click)="closeHistoryModal()" [attr.aria-label]="'variations.closeDialogAria' | t">✕</button>
+      </div>
+
+      <div *ngIf="selectedVariationForHistory() as vo" class="modal-body">
+        <div class="vo-history-meta mb-3 flex-between">
+          <div>
+            <h4 class="text-sm font-bold m-0">{{ vo.title }}</h4>
+            <span class="text-xs text-muted">{{ 'variations.historyCreatedMeta' | t: { date: (vo.createdAt | date:'medium') ?? '', ver: vo.currentVersion } }}</span>
+          </div>
+          <app-status-badge [status]="vo.status" />
+        </div>
+
+        <div class="timeline-container">
+          <div *ngFor="let ev of vo.history" class="timeline-event mb-3">
+            <div class="timeline-bullet"></div>
+            <div class="timeline-content">
+              <div class="flex-between mb-1">
+                <span class="event-action text-xs font-bold">{{ ev.action }} (v{{ ev.version }})</span>
+                <span class="event-time text-2xs text-muted">{{ ev.timestamp | date:'short' }}</span>
+              </div>
+              <div class="event-actor text-2xs text-muted mb-1">
+                {{ 'variations.historyByLbl' | t }} <strong>{{ ev.actorName }}</strong> ({{ ev.actorRole }})
+                <span *ngIf="ev.authReference" class="auth-ref-pill">{{ 'variations.historyRefLbl' | t: { ref: ev.authReference } }}</span>
+              </div>
+              <p class="event-notes text-xs m-0">{{ ev.notes }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer flex-end pt-3 border-t">
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeHistoryModal()">
+          {{ 'variations.close' | t }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: INLINE VARIATION PAYMENT RECEIPT ACKNOWLEDGE MODAL -->
+  <div *ngIf="showVarVerifyModal() && targetVarClaim() as vc" class="modal-overlay" (click)="closeVarVerifyModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header flex-between mb-3">
+        <h3 class="modal-title m-0">Acknowledge Owner Variation Payment</h3>
+        <button type="button" class="btn-close" (click)="closeVarVerifyModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-xs text-muted mb-2">
+          {{ vc.claimNumber }} ({{ vc.title }}) &middot; Ref: <strong>{{ targetVarRemittance()?.referenceNumber }}</strong>
+        </p>
+        <div class="bz-field mb-2">
+          <label class="bz-label text-xs">Verified Received Amount (LKR) <span class="req text-danger">*</span></label>
+          <input type="number" min="1" class="bz-input" [ngModel]="varVerifyAmountLkr()" (ngModelChange)="varVerifyAmountLkr.set(+$event || 0)" />
+        </div>
+        <div class="bz-field">
+          <label class="bz-label text-xs">Verification Note (Optional)</label>
+          <input class="bz-input" [ngModel]="varVerifyNote()" (ngModelChange)="varVerifyNote.set($event)" placeholder="Receipt verified — stored in Finance Payment History" />
+        </div>
+      </div>
+      <div class="modal-footer flex-between pt-3 border-t">
+        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="closeVarVerifyModal()">{{ 'variations.cancel' | t }}</button>
+        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm bz-btn-elevated" [disabled]="varVerifyAmountLkr() <= 0" (click)="confirmVarPaymentAcknowledge()">
+          Confirm &amp; Update Finance Ledger
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: VARIATION RECEIPT PREVIEW -->
+  <app-document-preview-modal
+    *ngIf="varSlipPreview() as slip"
+    [title]="slip.title"
+    [fileName]="slip.file"
+    [downloadUrl]="slip.url ?? ''"
+    [fileAssetId]="slip.fileAssetId ?? ''"
+    [mimeType]="slip.mimeType ?? ''"
+    (close)="closeVarSlipPreview()"
+  />
+</div>

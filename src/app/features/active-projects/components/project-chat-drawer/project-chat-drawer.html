@@ -1,0 +1,130 @@
+<!-- Project Communication Drawer (CON-SCR-017) -->
+<div class="bz-chat-drawer-backdrop" *ngIf="isOpen()" (click)="onClose()">
+  <div class="bz-chat-drawer" (click)="$event.stopPropagation()">
+    <!-- Header -->
+    <header class="bz-chat-drawer-header">
+      <div class="header-identity">
+        <div class="header-icon-box">
+          <app-bz-icon name="chat" [size]="18" />
+        </div>
+        <div class="header-titles">
+          <h2 class="drawer-title">{{ 'workspace.chatTitle' | t }}</h2>
+          <div class="drawer-subtitle">{{ 'workspace.chatSubtitle' | t: { project: projectTitle() } }}</div>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="bz-drawer-close-btn"
+        (click)="onClose()"
+        [attr.aria-label]="'workspace.closeChatAria' | t"
+        [title]="'workspace.closeChatAria' | t"
+      >
+        <app-bz-icon name="x" [size]="18" />
+      </button>
+    </header>
+
+    <!-- Channel Switcher (PM has OwnerContractor & InternalTeam; Supervisor only has InternalTeam) -->
+    <div class="channel-switcher-bar">
+      <button
+        *ngIf="isPm()"
+        type="button"
+        class="channel-tab-btn"
+        [class.active]="activeChannel() === 'OwnerContractor'"
+        (click)="selectChannel('OwnerContractor')"
+      >
+        <app-bz-icon name="briefcase" [size]="13" />
+        <span>{{ 'workspace.channelOwnerContractor' | t }}</span>
+      </button>
+      <button
+        type="button"
+        class="channel-tab-btn"
+        [class.active]="activeChannel() === 'InternalTeam'"
+        (click)="selectChannel('InternalTeam')"
+      >
+        <app-bz-icon name="users" [size]="13" />
+        <span>{{ 'workspace.channelInternalTeam' | t }}</span>
+      </button>
+    </div>
+
+    <!-- Channel Info Bar -->
+    <div class="channel-info-bar">
+      <div class="channel-scope-desc">
+        <span *ngIf="activeChannel() === 'OwnerContractor'">
+          {{ 'workspace.descOwnerChannel' | t: { owner: ownerName() } }}
+        </span>
+        <span *ngIf="activeChannel() === 'InternalTeam'">
+          {{ 'workspace.descInternalChannel' | t }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Message Thread Stream -->
+    <div class="chat-messages-stream" #messagesStream>
+      <div
+        *ngFor="let m of messages(); trackBy: trackByMsgId"
+        class="chat-message-card"
+        [ngClass]="'role-' + m.senderRole"
+      >
+        <div class="message-meta-header flex-between">
+          <div class="sender-info flex-row">
+            <strong class="sender-name">{{ m.senderName }}</strong>
+            <span class="sender-role-badge" [ngClass]="m.senderRole">{{ m.senderRole }}</span>
+          </div>
+          <span class="message-time">{{ formatTime(m.timestamp) }}</span>
+        </div>
+
+        <div class="message-body-text">{{ m.text }}</div>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="messages().length === 0" class="chat-empty-state">
+        <div class="empty-icon"><app-bz-icon name="chat" [size]="28" /></div>
+        <div class="empty-title">
+          {{ 'workspace.emptyChatTitle' | t: { channel: (activeChannel() === 'OwnerContractor' ? ('workspace.emptyOwnerChannel' | t) : ('workspace.emptyInternalChannel' | t)) } }}
+        </div>
+        <p class="empty-sub">{{ 'workspace.emptyChatSub' | t }}</p>
+      </div>
+    </div>
+
+    <!-- Composer Footer -->
+    <footer class="chat-composer-footer">
+      <!-- Error Notification Banner -->
+      <div *ngIf="activeError()" class="bz-composer-error flex-between">
+        <div class="flex-row">
+          <app-bz-icon name="alert-triangle" [size]="14" />
+          <span>{{ activeError() }}</span>
+        </div>
+        <button type="button" class="error-dismiss-btn" aria-label="Dismiss" (click)="dismissError()">
+          <app-bz-icon name="x" [size]="14" />
+        </button>
+      </div>
+
+      <!-- Textarea Input -->
+      <textarea
+        class="bz-chat-input"
+        rows="3"
+        [ngModel]="draftText()"
+        (ngModelChange)="draftText.set($event)"
+        (keydown)="onKeydown($event)"
+        [placeholder]="
+          activeChannel() === 'OwnerContractor'
+            ? ('workspace.chatPlaceholderOwner' | t)
+            : ('workspace.chatPlaceholderInternal' | t)
+        "
+      ></textarea>
+
+      <!-- Action Buttons Bar -->
+      <div class="composer-actions-bar flex-end">
+        <button
+          type="button"
+          class="bz-btn-send"
+          [disabled]="!draftText().trim() || isSending()"
+          (click)="sendMessage()"
+        >
+          <app-bz-icon name="send" [size]="14" />
+          <span>{{ isSending() ? ('workspace.sending' | t) : ('workspace.send' | t) }}</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+</div>

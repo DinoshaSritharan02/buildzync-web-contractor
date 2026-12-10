@@ -1,0 +1,1186 @@
+<div class="con-auth-shell" [attr.data-mode]="hudMode()">
+  <!-- Left Architectural HUD & Living Building-to-BIM Showcase -->
+  <section
+    class="con-auth-left"
+    [style.--px]="leftParallaxX()"
+    [style.--py]="leftParallaxY()"
+    (pointermove)="onLeftPointerMove($event)"
+  >
+    <div class="con-left-grid" aria-hidden="true"></div>
+    <div class="con-left-glow con-left-glow--orange" aria-hidden="true"></div>
+    <div class="con-left-glow con-left-glow--blue" aria-hidden="true"></div>
+
+    <header class="con-left-topbar">
+      <a routerLink="/" class="con-brand-pill" [title]="i18n.t('auth.brandHomeTitle')">
+        <span class="con-logo-box">
+          <img src="/assets/brand/buildzync_logo.png" [alt]="i18n.t('auth.brandLogoAlt')" class="con-logo-img" />
+        </span>
+        <div>
+          <div class="con-brand-name">BuildZync</div>
+          <div class="con-brand-sub">Contractor Portal</div>
+        </div>
+      </a>
+
+      <a routerLink="/" class="con-back-pill">
+        <app-bz-icon name="arrow-left" [size]="13" />
+        <span>{{ i18n.t('auth.backToHome') }}</span>
+      </a>
+    </header>
+
+    <div class="con-left-hero">
+      <span class="con-left-eyebrow">
+        <app-bz-icon name="shield" [size]="13" />
+        <span>{{ i18n.t('auth.portalEyebrow') }}</span>
+      </span>
+
+      @if (inviteToken()) {
+        <h1 class="con-left-h1">
+          {{ i18n.t('auth.inviteHeadlineBefore') }}
+          <span class="con-accent">{{ i18n.t('auth.inviteHeadlineAccent') }}</span>.
+        </h1>
+        <p class="con-left-lead">{{ i18n.t('auth.inviteLead') }}</p>
+      } @else {
+        <h1 class="con-left-h1">
+          {{ i18n.t('auth.mainHeadlineBefore') }}
+          <span class="con-accent">{{ i18n.t('auth.mainHeadlineAccent') }}</span>
+          {{ i18n.t('auth.mainHeadlineAfter') }}
+        </h1>
+        <p class="con-left-lead">{{ i18n.t('auth.mainLead') }}</p>
+      }
+    </div>
+
+    <!-- Pure Visual End-to-End Construction Workflow Animation (Text-Free Artwork) -->
+    <div class="con-dynamic-stage" [attr.data-mode]="hudMode()">
+      <img [src]="stageBackgroundImage()" [alt]="i18n.t('auth.visualAlt')" class="con-stage-bg con-ken-burns" />
+      <div class="con-stage-scrim" aria-hidden="true"></div>
+
+      <svg class="con-skyline-svg con-parallax-layer" viewBox="0 0 460 220" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="conWfBeam" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.95" />
+            <stop offset="55%" stop-color="#FF8A1F" />
+            <stop offset="100%" stop-color="#EA580C" />
+          </linearGradient>
+          <linearGradient id="conWfGlass" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(56,189,248,0.18)" />
+            <stop offset="50%" stop-color="rgba(15,23,42,0.52)" />
+            <stop offset="100%" stop-color="rgba(255,138,31,0.16)" />
+          </linearGradient>
+          <linearGradient id="conWfLaser" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="rgba(56,189,248,0.58)" />
+            <stop offset="65%" stop-color="rgba(56,189,248,0.16)" />
+            <stop offset="100%" stop-color="rgba(56,189,248,0)" />
+          </linearGradient>
+          <linearGradient id="conWfScanSheen" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(52,211,153,0)" />
+            <stop offset="55%" stop-color="rgba(52,211,153,0.16)" />
+            <stop offset="100%" stop-color="rgba(52,211,153,0.58)" />
+          </linearGradient>
+          <radialGradient id="conWfFlare" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FEF9C3" stop-opacity="1" />
+            <stop offset="45%" stop-color="#FB923C" stop-opacity="0.58" />
+            <stop offset="100%" stop-color="#FB923C" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- Architectural Compass Rings & Elevation Grid -->
+        <g opacity="0.52">
+          <circle cx="220" cy="126" r="88" stroke="rgba(148,163,184,0.12)" stroke-width="0.8" stroke-dasharray="3 6" class="con-wf-orbit" />
+          <circle cx="220" cy="126" r="62" stroke="rgba(56,189,248,0.14)" stroke-width="0.8" stroke-dasharray="14 8" class="con-wf-orbit-rev" />
+          <line x1="22" y1="184" x2="438" y2="184" stroke="rgba(226,232,240,0.34)" stroke-width="1" />
+          <line x1="138" y1="50" x2="138" y2="198" stroke="rgba(148,163,184,0.14)" stroke-width="0.7" stroke-dasharray="2 4" />
+          <line x1="302" y1="50" x2="302" y2="198" stroke="rgba(148,163,184,0.14)" stroke-width="0.7" stroke-dasharray="2 4" />
+        </g>
+
+        <!-- Step 1: Total Station Laser Survey & Boundary Stake Lock-In -->
+        <g class="con-wf-survey">
+          <path d="M50 169 L43 184 M50 169 L57 184" stroke="rgba(148,163,184,0.78)" stroke-width="1.1" stroke-linecap="round" />
+          <rect x="45.5" y="164" width="9" height="5" rx="1.4" fill="#38BDF8" />
+          <polygon points="54,166.5 314,173 314,184" fill="url(#conWfLaser)" class="con-wf-laser-fan" />
+          <circle cx="138" cy="184" r="2.3" fill="#38BDF8" class="con-wf-stake" />
+          <circle cx="302" cy="184" r="2.3" fill="#38BDF8" class="con-wf-stake" />
+        </g>
+
+        <!-- Step 2: Deep Foundation Piling & Concrete Footing Slab -->
+        <g class="con-wf-piles">
+          <line x1="158" y1="184" x2="158" y2="201" stroke="rgba(56,189,248,0.7)" stroke-width="2.2" stroke-linecap="round" />
+          <line x1="199" y1="184" x2="199" y2="203" stroke="rgba(56,189,248,0.7)" stroke-width="2.2" stroke-linecap="round" />
+          <line x1="241" y1="184" x2="241" y2="203" stroke="rgba(56,189,248,0.7)" stroke-width="2.2" stroke-linecap="round" />
+          <line x1="282" y1="184" x2="282" y2="201" stroke="rgba(56,189,248,0.7)" stroke-width="2.2" stroke-linecap="round" />
+        </g>
+        <g class="con-wf-slab">
+          <rect x="132" y="178" width="176" height="6" rx="1.8" fill="rgba(56,189,248,0.24)" stroke="rgba(56,189,248,0.8)" stroke-width="1" />
+          <line x1="142" y1="181" x2="298" y2="181" stroke="rgba(224,242,254,0.65)" stroke-dasharray="6 5" stroke-width="0.9" />
+        </g>
+
+        <!-- Step 3a: Staging Deck Material Module (waiting to be hoisted by crane) -->
+        <g class="con-wf-staged-load">
+          <rect x="334" y="175" width="46" height="5" rx="1.2" fill="url(#conWfBeam)" opacity="0.85" />
+          <line x1="330" y1="184" x2="384" y2="184" stroke="rgba(255,154,62,0.5)" stroke-width="1" />
+        </g>
+
+        <!-- Step 3b: Rising Stepped Complex (Left Wing + Center 3-Story Tower + Right Wing) -->
+        <g class="con-wf-l1">
+          <rect x="88" y="138" width="48" height="46" rx="1.5" fill="url(#conWfGlass)" stroke="rgba(56,189,248,0.75)" stroke-width="1" />
+          <line x1="112" y1="138" x2="112" y2="184" stroke="rgba(226,232,240,0.22)" stroke-width="0.7" />
+          <rect x="95" y="146" width="11" height="7" rx="1" class="con-wf-win con-wf-win--1" />
+          <rect x="118" y="146" width="11" height="7" rx="1" class="con-wf-win con-wf-win--2" />
+          <rect x="95" y="160" width="11" height="7" rx="1" class="con-wf-win con-wf-win--2" />
+          <rect x="118" y="160" width="11" height="7" rx="1" class="con-wf-win con-wf-win--1" />
+        </g>
+
+        <g class="con-wf-l1">
+          <rect x="148" y="144" width="144" height="34" rx="1.2" fill="url(#conWfGlass)" stroke="rgba(56,189,248,0.85)" stroke-width="1.1" />
+          <line x1="184" y1="144" x2="184" y2="178" stroke="rgba(226,232,240,0.28)" stroke-width="0.75" />
+          <line x1="220" y1="144" x2="220" y2="178" stroke="rgba(226,232,240,0.28)" stroke-width="0.75" />
+          <line x1="256" y1="144" x2="256" y2="178" stroke="rgba(226,232,240,0.28)" stroke-width="0.75" />
+          <rect x="156" y="152" width="20" height="10" rx="1" class="con-wf-win con-wf-win--1" />
+          <rect x="192" y="152" width="20" height="10" rx="1" class="con-wf-win con-wf-win--2" />
+          <rect x="228" y="152" width="20" height="10" rx="1" class="con-wf-win con-wf-win--1" />
+          <rect x="264" y="152" width="20" height="10" rx="1" class="con-wf-win con-wf-win--2" />
+        </g>
+
+        <g class="con-wf-l2">
+          <rect x="148" y="110" width="144" height="34" rx="1.2" fill="url(#conWfGlass)" stroke="rgba(52,211,153,0.82)" stroke-width="1.1" />
+          <line x1="184" y1="110" x2="184" y2="144" stroke="rgba(226,232,240,0.28)" stroke-width="0.75" />
+          <line x1="220" y1="110" x2="220" y2="144" stroke="rgba(226,232,240,0.28)" stroke-width="0.75" />
+          <line x1="256" y1="110" x2="256" y2="144" stroke="rgba(226,232,240,0.28)" stroke-width="0.75" />
+          <rect x="156" y="118" width="20" height="10" rx="1" class="con-wf-win con-wf-win--2" />
+          <rect x="192" y="118" width="20" height="10" rx="1" class="con-wf-win con-wf-win--3" />
+          <rect x="228" y="118" width="20" height="10" rx="1" class="con-wf-win con-wf-win--2" />
+          <rect x="264" y="118" width="20" height="10" rx="1" class="con-wf-win con-wf-win--3" />
+        </g>
+
+        <g class="con-wf-l2">
+          <rect x="302" y="128" width="52" height="56" rx="1.5" fill="url(#conWfGlass)" stroke="rgba(52,211,153,0.72)" stroke-width="1" />
+          <line x1="328" y1="128" x2="328" y2="184" stroke="rgba(226,232,240,0.22)" stroke-width="0.7" />
+          <rect x="309" y="138" width="13" height="8" rx="1" class="con-wf-win con-wf-win--2" />
+          <rect x="334" y="138" width="13" height="8" rx="1" class="con-wf-win con-wf-win--3" />
+          <rect x="309" y="156" width="13" height="8" rx="1" class="con-wf-win con-wf-win--3" />
+          <rect x="334" y="156" width="13" height="8" rx="1" class="con-wf-win con-wf-win--4" />
+        </g>
+
+        <g class="con-wf-l3">
+          <rect x="158" y="78" width="124" height="32" rx="1.2" fill="url(#conWfGlass)" stroke="#FF8A1F" stroke-width="1.15" />
+          <line x1="199" y1="78" x2="199" y2="110" stroke="rgba(254,215,170,0.34)" stroke-width="0.75" />
+          <line x1="241" y1="78" x2="241" y2="110" stroke="rgba(254,215,170,0.34)" stroke-width="0.75" />
+          <rect x="167" y="86" width="23" height="10" rx="1" class="con-wf-win con-wf-win--3" />
+          <rect x="208" y="86" width="23" height="10" rx="1" class="con-wf-win con-wf-win--4" />
+          <rect x="250" y="86" width="23" height="10" rx="1" class="con-wf-win con-wf-win--4" />
+        </g>
+
+        <!-- Step 4: Tower Crane Pick-Up, Traverse & Roof Crown Placement -->
+        <g class="con-crane-rig">
+          <rect x="366" y="34" width="8.5" height="150" fill="rgba(15,23,42,0.72)" stroke="rgba(255,154,62,0.72)" stroke-width="0.95" />
+          <path d="M366 48 L374.5 58 M374.5 48 L366 58 M366 68 L374.5 78 M374.5 68 L366 78 M366 88 L374.5 98 M374.5 88 L366 98" stroke="rgba(255,154,62,0.4)" stroke-width="0.8" />
+          <polygon points="365,34 370.2,18 375.5,34" fill="rgba(255,122,0,0.22)" stroke="#FF9A3E" stroke-width="0.95" />
+          <circle cx="370.2" cy="16" r="2.6" fill="#FF7A00" class="con-svg-beacon" />
+          <line x1="370.2" y1="19" x2="178" y2="36" stroke="rgba(255,196,120,0.58)" stroke-width="0.8" />
+          <line x1="370.2" y1="19" x2="418" y2="36" stroke="rgba(255,196,120,0.58)" stroke-width="0.8" />
+          <rect x="160" y="35" width="262" height="4" rx="1.4" fill="url(#conWfBeam)" />
+          <rect x="357" y="34" width="8.5" height="8" rx="1.2" fill="#38BDF8" />
+          <rect x="406" y="39" width="16" height="7" rx="1.4" fill="rgba(203,213,225,0.88)" />
+
+          <g class="con-wf-trolley">
+            <rect x="213" y="39" width="14" height="4" rx="1.2" fill="#FFFFFF" />
+            <g class="con-wf-cable">
+              <line x1="220" y1="43" x2="220" y2="67" stroke="rgba(56,189,248,0.85)" stroke-width="1" stroke-dasharray="2 2" />
+              <path d="M217 67 Q220 71 223 67" stroke="#FDE68A" stroke-width="1.2" fill="none" />
+            </g>
+            <g class="con-wf-hoist">
+              <rect x="168" y="71" width="104" height="6" rx="1.6" fill="url(#conWfBeam)" stroke="rgba(254,243,199,0.75)" stroke-width="0.6" />
+            </g>
+          </g>
+        </g>
+
+        <!-- Seamless Crown Arc-Weld Flare -->
+        <circle cx="168" cy="77" r="9" fill="url(#conWfFlare)" class="con-wf-weld" />
+        <circle cx="272" cy="77" r="9" fill="url(#conWfFlare)" class="con-wf-weld" />
+
+        <!-- Subtle Structural Vertex Nodes + Check Ring (Pure Geometry, Zero Text) -->
+        <circle cx="148" cy="144" r="1.8" fill="#38BDF8" class="con-wf-node con-wf-node--1" />
+        <circle cx="292" cy="144" r="1.8" fill="#38BDF8" class="con-wf-node con-wf-node--1" />
+        <circle cx="148" cy="110" r="1.8" fill="#34D399" class="con-wf-node con-wf-node--2" />
+        <circle cx="292" cy="110" r="1.8" fill="#34D399" class="con-wf-node con-wf-node--2" />
+        <circle cx="158" cy="78" r="1.8" fill="#FF8A1F" class="con-wf-node con-wf-node--3" />
+        <circle cx="282" cy="78" r="1.8" fill="#FF8A1F" class="con-wf-node con-wf-node--3" />
+
+        <!-- Step 5: Optical LiDAR Inspection Curtain Sweep + Geometric Check Bloom -->
+        <g class="con-wf-qa-beam">
+          <rect x="84" y="160" width="276" height="18" fill="url(#conWfScanSheen)" />
+          <line x1="84" y1="178" x2="360" y2="178" stroke="#34D399" stroke-width="1.5" />
+        </g>
+        <g class="con-wf-check-icon">
+          <circle cx="220" cy="60" r="8" fill="rgba(6,78,59,0.85)" stroke="#34D399" stroke-width="1.2" />
+          <path d="M216.2 60 l2.5 2.6 l5.1 -5.2" stroke="#6EE7B7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+        </g>
+
+        <!-- Silent Optical Workflow Phase Spectrum Bar Along Ground Datum -->
+        <line x1="22" y1="184" x2="438" y2="184" stroke="#38BDF8" stroke-width="1.4" class="con-wf-datum-glow" />
+      </svg>
+
+      <div class="con-signal-bar">
+        <span class="con-signal-label">{{ hudTelemetryLabel() }}</span>
+        <div class="con-eq" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+    </div>
+
+    <footer class="con-left-footer">
+      <span>{{ i18n.t('auth.visualBadgeTitle') }} &bull; {{ i18n.t('auth.visualBadgeSub') }}</span>
+    </footer>
+  </section>
+
+  <!-- Right Interactive Elevated Auth Surface -->
+  <section class="con-auth-right">
+    <div class="con-right-glow con-right-glow--orange" aria-hidden="true"></div>
+    <div class="con-right-glow con-right-glow--blue" aria-hidden="true"></div>
+
+    <div class="con-auth-mobile-header">
+      <a routerLink="/" class="con-mobile-brand">
+        <span class="con-mobile-logo-wrap">
+          <img src="/assets/brand/buildzync_logo.png" [alt]="i18n.t('auth.brandLogoAlt')" class="con-mobile-logo-img" />
+        </span>
+        <div>
+          <strong>BuildZync</strong>
+          <span>Contractor Portal</span>
+        </div>
+      </a>
+      <a routerLink="/" class="con-mobile-back">
+        &larr; {{ i18n.t('auth.backToHome') }}
+      </a>
+    </div>
+
+    <div
+      class="con-auth-card"
+      [class.is-wide]="!inviteToken() && (mode() === 'register' || mode() === 'googleOnboarding')"
+      [class.is-shaking]="shakeTrigger() > 0"
+      [style.--spot-x]="cardSpotX()"
+      [style.--spot-y]="cardSpotY()"
+      (pointermove)="onCardPointerMove($event)"
+    >
+      <div class="con-card-spotlight" aria-hidden="true"></div>
+
+      <div class="con-card-topbar">
+        @if (!inviteToken() && (mode() === 'signin' || mode() === 'register')) {
+          <div class="con-mode-tabs" role="tablist" aria-label="Authentication mode">
+            <span
+              class="con-mode-glider"
+              [class.is-register]="mode() === 'register'"
+              aria-hidden="true"
+            ></span>
+            <button
+              type="button"
+              role="tab"
+              class="con-mode-tab"
+              [class.is-active]="mode() === 'signin'"
+              [attr.aria-selected]="mode() === 'signin'"
+              (click)="switchMode('signin')"
+            >
+              <app-bz-icon name="lock" [size]="12" />
+              <span>Sign In</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="con-mode-tab"
+              [class.is-active]="mode() === 'register'"
+              [attr.aria-selected]="mode() === 'register'"
+              (click)="switchMode('register')"
+            >
+              <app-bz-icon name="building" [size]="12" />
+              <span>Register Firm</span>
+            </button>
+          </div>
+        } @else {
+          <span class="con-card-scope-badge">
+            <span class="con-live-dot" aria-hidden="true"></span>
+            <span>
+              {{
+                inviteToken()
+                  ? 'Staff Invite'
+                  : mode() === 'otp'
+                    ? 'OTP Verify'
+                    : mode() === 'googleOnboarding'
+                      ? 'Google Onboarding'
+                      : mode() === 'forcePasswordChange'
+                        ? 'Security Setup'
+                        : 'Account Recovery'
+              }}
+            </span>
+          </span>
+        }
+      </div>
+
+      @if (inviteToken()) {
+        <div class="con-pane-enter">
+          <div class="flex-between mb-3">
+            <div>
+              <h2 class="con-auth-heading">{{ i18n.t('auth.inviteHeading') }}</h2>
+              <p class="con-auth-copy">{{ i18n.t('auth.inviteSub') }}</p>
+            </div>
+            @if (loadedInvite()) {
+              <app-status-badge [status]="loadedInvite()!.status" />
+            }
+          </div>
+
+          @if (inviteLoading()) {
+            <div class="bz-banner bz-banner--info mb-3">
+              <app-bz-icon name="shield" [size]="18" />
+              <div>{{ i18n.t('auth.inviteVerifying') }}</div>
+            </div>
+          } @else if (!loadedInvite()) {
+            <div class="bz-banner bz-banner--danger mb-3">
+              <app-bz-icon name="alert" [size]="18" />
+              <div>{{ i18n.t('auth.inviteNotFound', { token: inviteToken() ?? '' }) }}</div>
+            </div>
+            <a routerLink="/auth" class="bz-btn bz-btn-secondary w-full">{{ i18n.t('auth.returnToSignIn') }}</a>
+          } @else if (loadedInvite()!.status === 'Expired') {
+            <div class="bz-banner bz-banner--warning mb-3">
+              <app-bz-icon name="alert" [size]="18" />
+              <div>{{ i18n.t('auth.inviteExpired', { name: loadedInvite()!.inviteeName }) }}</div>
+            </div>
+            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">{{ i18n.t('auth.goToSignIn') }}</a>
+          } @else if (loadedInvite()!.status === 'Revoked') {
+            <div class="bz-banner bz-banner--danger mb-3">
+              <app-bz-icon name="alert" [size]="18" />
+              <div>{{ i18n.t('auth.inviteRevoked', { name: loadedInvite()!.inviteeName }) }}</div>
+            </div>
+            <a routerLink="/auth" class="bz-btn bz-btn-secondary w-full">{{ i18n.t('auth.returnToSignIn') }}</a>
+          } @else if (loadedInvite()!.status === 'Accepted') {
+            <div class="bz-banner bz-banner--info mb-3">
+              <app-bz-icon name="check" [size]="18" />
+              <div>{{ i18n.t('auth.inviteAccepted', { name: loadedInvite()!.inviteeName }) }}</div>
+            </div>
+            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">{{ i18n.t('auth.goToSignIn') }}</a>
+          } @else if (loadedInvite()!.status !== 'PendingInvite') {
+            <div class="bz-banner bz-banner--warning mb-3">
+              <app-bz-icon name="alert" [size]="18" />
+              <div>
+                {{ i18n.t('auth.inviteOtherStatus', { name: loadedInvite()!.inviteeName, status: loadedInvite()!.status }) }}
+              </div>
+            </div>
+            <a routerLink="/auth" class="bz-btn bz-btn-navy w-full">{{ i18n.t('auth.goToSignIn') }}</a>
+          } @else {
+            <div class="bz-banner bz-banner--info mb-3">
+              <app-bz-icon name="users" [size]="18" />
+              <div class="text-xs">
+                {{ i18n.t('auth.inviteBannerDetail', {
+                  org: loadedInvite()!.orgName,
+                  role: loadedInvite()!.role === 'SiteEngineer' ? i18n.t('auth.roleSiteEngineer') : i18n.t('auth.roleSiteSupervisor'),
+                  count: loadedInvite()!.assignedProjectIds.length
+                }) }}
+              </div>
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label">{{ i18n.t('auth.fullNameLabel') }} <span class="req">*</span></label>
+              <div class="con-input-wrap">
+                <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="user" [size]="15" /></span>
+                <input class="bz-input con-input--icon" [(ngModel)]="inviteFullName" name="inviteFullName" />
+              </div>
+            </div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.assignedWorkEmail') }}</label>
+                <div class="con-input-wrap">
+                  <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="mail" [size]="15" /></span>
+                  <input class="bz-input con-input--icon" [value]="loadedInvite()!.inviteeEmail" disabled />
+                </div>
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.mobileNumberLabel') }}</label>
+                <input class="bz-input" [(ngModel)]="invitePhone" name="invitePhone" />
+              </div>
+            </div>
+            <div class="bz-field">
+              <label class="bz-label">{{ i18n.t('auth.createPasswordLabel') }} <span class="req">*</span></label>
+              <div class="bz-pw-wrap con-input-wrap">
+                <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="lock" [size]="15" /></span>
+                <input
+                  [type]="showInvitePw() ? 'text' : 'password'"
+                  class="bz-input con-input--icon"
+                  [(ngModel)]="invitePassword"
+                  name="invitePassword"
+                  [placeholder]="i18n.t('auth.min6CharsPlaceholder')"
+                />
+                <button
+                  type="button"
+                  class="bz-pw-toggle"
+                  [attr.aria-label]="showInvitePw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                  (click)="showInvitePw.set(!showInvitePw())"
+                >
+                  <app-bz-icon [name]="showInvitePw() ? 'eye-off' : 'eye'" [size]="16" />
+                </button>
+              </div>
+            </div>
+            @if (errorMsg()) {
+              <div class="bz-banner bz-banner--danger mb-3" role="alert">{{ errorMsg() }}</div>
+            }
+            @if (invitePassword) {
+              @let pwReport = evaluatePasswordStrength(invitePassword, 6);
+              <div class="con-pw-meter">
+                <div class="con-pw-bars" aria-hidden="true">
+                  <span class="con-pw-bar" [class.is-weak]="pwReport.score === 1" [class.is-fair]="pwReport.score === 2" [class.is-good]="pwReport.score === 3" [class.is-strong]="pwReport.score === 4"></span>
+                  <span class="con-pw-bar" [class.is-fair]="pwReport.score === 2" [class.is-good]="pwReport.score === 3" [class.is-strong]="pwReport.score === 4"></span>
+                  <span class="con-pw-bar" [class.is-good]="pwReport.score === 3" [class.is-strong]="pwReport.score === 4"></span>
+                  <span class="con-pw-bar" [class.is-strong]="pwReport.score === 4"></span>
+                </div>
+                <div class="con-pw-head">
+                  <strong [class]="'tone-' + pwReport.tone">{{ pwReport.label }}</strong>
+                  <span class="con-pw-hint">{{ pwReport.hint }}</span>
+                </div>
+              </div>
+            }
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-touch w-full con-primary-cta"
+              [disabled]="isSubmitting()"
+              (click)="acceptInvite()"
+            >
+              {{ isSubmitting() ? i18n.t('auth.activatingAccount') : i18n.t('auth.activateStaffAccount') }}
+            </button>
+          }
+        </div>
+      } @else {
+        @if (errorMsg()) {
+          <div class="bz-banner bz-banner--danger mb-3 con-alert-banner" role="alert" aria-live="assertive">
+            <app-bz-icon name="alert" [size]="18" />
+            <div style="flex: 1;">
+              <div>{{ errorMsg() }}</div>
+              @if (sessionLimitReached() && mode() === 'signin') {
+                <div style="margin-top: 10px;">
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-navy bz-btn-sm"
+                    [disabled]="isSubmitting() || isGoogleLoading()"
+                    (click)="replaceOldestSessionAndSignIn()"
+                  >
+                    {{ (isSubmitting() || isGoogleLoading()) ? 'Signing out oldest device…' : 'Sign out oldest device & sign in' }}
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (infoMsg()) {
+          <div class="bz-banner bz-banner--success mb-3" role="status" aria-live="polite">
+            <app-bz-icon name="check" [size]="18" />
+            <div>{{ infoMsg() }}</div>
+          </div>
+        }
+
+        <!-- SIGN IN VIEW (CON-SCR-002) -->
+        @if (mode() === 'signin') {
+          <div class="con-pane-enter" [class.con-pane-enter--back]="switchDirection() === 'back'">
+            <div class="con-card-hero con-card-hero--compact">
+              <div class="con-crest-ring" aria-hidden="true">
+                <app-bz-icon name="hardhat" [size]="18" />
+              </div>
+              <div>
+                <h2 class="con-auth-heading">{{ i18n.t('auth.signInHeading') }}</h2>
+                <p class="con-auth-copy">{{ i18n.t('auth.signInSub') }}</p>
+              </div>
+            </div>
+
+            <form (ngSubmit)="submitSignIn()">
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.workEmailLabel') }} <span class="req">*</span></label>
+                <div class="con-input-wrap">
+                  <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="mail" [size]="15" /></span>
+                  <input
+                    type="email"
+                    class="bz-input con-input--icon"
+                    [(ngModel)]="loginEmail"
+                    name="loginEmail"
+                    autocomplete="username"
+                    [placeholder]="i18n.t('auth.emailPlaceholder')"
+                  />
+                </div>
+              </div>
+
+              <div class="bz-field">
+                <div class="flex-between">
+                  <label class="bz-label">{{ i18n.t('auth.passwordLabel') }} <span class="req">*</span></label>
+                  <button type="button" class="con-inline-link" (click)="goToReset()">
+                    {{ i18n.t('auth.forgotPassword') }}
+                  </button>
+                </div>
+                <div class="bz-pw-wrap con-input-wrap">
+                  <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="lock" [size]="15" /></span>
+                  <input
+                    [type]="showLoginPw() ? 'text' : 'password'"
+                    class="bz-input con-input--icon"
+                    [(ngModel)]="loginPassword"
+                    name="loginPassword"
+                    autocomplete="current-password"
+                    [placeholder]="i18n.t('auth.passwordPlaceholder')"
+                  />
+                  <button
+                    type="button"
+                    class="bz-pw-toggle"
+                    [attr.aria-label]="showLoginPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                    (click)="showLoginPw.set(!showLoginPw())"
+                  >
+                    <app-bz-icon [name]="showLoginPw() ? 'eye-off' : 'eye'" [size]="16" />
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" class="bz-btn bz-btn-primary bz-btn-touch w-full con-primary-cta" [disabled]="isSubmitting()">
+                {{ isSubmitting() ? i18n.t('auth.signingIn') : i18n.t('auth.signInBtn') }}
+              </button>
+            </form>
+
+            <div class="bz-divider">{{ i18n.t('auth.orContinueWith') }}</div>
+
+            <div class="bz-google-wrap">
+              <button type="button" class="bz-google-btn" [disabled]="isGoogleLoading()" (click)="startGoogleSignIn()">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                  <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.5 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.05 21.19 7.21 24 12 24Z"/>
+                  <path fill="#FBBC05" d="M5.03 14.04A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14Z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.81 1.03 6.82l4 3.14C6.01 6.94 8.76 4.75 12 4.75Z"/>
+                </svg>
+                <span>{{ isGoogleLoading() ? i18n.t('auth.connectingGoogle') : i18n.t('auth.continueGoogle') }}</span>
+              </button>
+              <div #googleGsiOverlay class="bz-google-overlay" [class.is-busy]="isGoogleLoading()" aria-hidden="true"></div>
+            </div>
+          </div>
+        }
+
+        <!-- SIGN UP VIEW (CON-SCR-003) — 2-Step Zero-Scroll Wizard -->
+        @else if (mode() === 'register') {
+          <div class="con-pane-enter" [class.con-pane-enter--back]="switchDirection() === 'back'">
+            <div class="con-card-hero con-card-hero--compact">
+              <div class="con-crest-ring" aria-hidden="true">
+                <app-bz-icon name="building" [size]="18" />
+              </div>
+              <div style="flex: 1;">
+                <h2 class="con-auth-heading">{{ i18n.t('auth.registerHeading') }}</h2>
+                <p class="con-auth-copy">{{ i18n.t('auth.registerSub') }}</p>
+              </div>
+            </div>
+
+            <div class="con-wiz-steps" aria-label="Registration progress">
+              <button
+                type="button"
+                class="con-wiz-step"
+                [class.is-active]="regStep() === 1"
+                [class.is-done]="regStep() === 2"
+                (click)="prevRegisterStep()"
+              >
+                <span class="con-wiz-num">
+                  @if (regStep() === 2) {
+                    <app-bz-icon name="check" [size]="11" />
+                  } @else {
+                    1
+                  }
+                </span>
+                <span>Firm &amp; Contact</span>
+              </button>
+              <span class="con-wiz-line" [class.is-done]="regStep() === 2" aria-hidden="true"></span>
+              <button
+                type="button"
+                class="con-wiz-step"
+                [class.is-active]="regStep() === 2"
+                (click)="regStep() === 1 ? nextRegisterStep() : null"
+              >
+                <span class="con-wiz-num">2</span>
+                <span>CIDA &amp; Security</span>
+              </button>
+            </div>
+
+            <form (ngSubmit)="submitRegister()">
+              @if (regStep() === 1) {
+                <div class="con-pane-enter con-pane-enter--back">
+                  <div class="con-grid-2">
+                    <div class="bz-field">
+                      <label class="bz-label">{{ i18n.t('auth.fullNameLabel') }} <span class="req">*</span></label>
+                      <div class="con-input-wrap">
+                        <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="user" [size]="14" /></span>
+                        <input class="bz-input con-input--icon" [(ngModel)]="regName" name="regName" [placeholder]="i18n.t('auth.sampleNamePlaceholder')" />
+                      </div>
+                    </div>
+                    <div class="bz-field">
+                      <label class="bz-label">{{ i18n.t('auth.workEmailLabel') }} <span class="req">*</span></label>
+                      <div class="con-input-wrap">
+                        <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="mail" [size]="14" /></span>
+                        <input type="email" class="bz-input con-input--icon" [(ngModel)]="regEmail" name="regEmail" placeholder="name@gmail.com" />
+                      </div>
+                      @if (regEmail.trim() && validateRegisterGmail(regEmail); as gmailErr) {
+                        <p class="con-field-hint--error" role="alert">{{ gmailErr }}</p>
+                      }
+                    </div>
+                  </div>
+
+                  <div class="con-grid-2">
+                    <div class="bz-field">
+                      <label class="bz-label">{{ i18n.t('auth.legalCompanyLabel') }} <span class="req">*</span></label>
+                      <div class="con-input-wrap">
+                        <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="building" [size]="14" /></span>
+                        <input class="bz-input con-input--icon" [(ngModel)]="regLegalName" name="regLegalName" [placeholder]="i18n.t('auth.sampleLegalPlaceholder')" />
+                      </div>
+                    </div>
+                    <div class="bz-field">
+                      <label class="bz-label">{{ i18n.t('auth.mobilePhoneLabel') }} <span class="req">*</span></label>
+                      <input class="bz-input" [(ngModel)]="regPhone" name="regPhone" [placeholder]="i18n.t('auth.samplePhonePlaceholder')" />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-primary bz-btn-touch w-full con-primary-cta"
+                    (click)="nextRegisterStep()"
+                  >
+                    <span>Continue to CIDA &amp; Security</span>
+                    <app-bz-icon name="arrow-right" [size]="15" />
+                  </button>
+                </div>
+              } @else {
+                <div class="con-pane-enter">
+                  <div class="con-grid-2">
+                    <div class="bz-field">
+                      <label class="bz-label">{{ i18n.t('auth.primaryDistrictLabel') }} <span class="req">*</span></label>
+                      <select class="bz-select" [(ngModel)]="regDistrict" name="regDistrict">
+                        <option value="Colombo">{{ i18n.t('auth.districtColombo') }}</option>
+                        <option value="Kandy">{{ i18n.t('auth.districtKandy') }}</option>
+                        <option value="Kurunegala">{{ i18n.t('auth.districtKurunegala') }}</option>
+                        <option value="Galle">{{ i18n.t('auth.districtGalle') }}</option>
+                        <option value="Gampaha">{{ i18n.t('auth.districtGampaha') }}</option>
+                        <option value="Jaffna">{{ i18n.t('auth.districtJaffna') }}</option>
+                      </select>
+                    </div>
+                    <div class="bz-field">
+                      <label class="bz-label">{{ i18n.t('auth.cidaGradeLabel') }}</label>
+                      <select class="bz-select" [(ngModel)]="regCidaGrade" name="regCidaGrade">
+                        <option value="">{{ i18n.t('auth.cidaSelectPlaceholder') }}</option>
+                        <option value="CS2">CS2</option>
+                        <option value="CS1">CS1</option>
+                        <option value="C1">C1</option>
+                        <option value="C2">C2</option>
+                        <option value="C3">C3</option>
+                        <option value="C4">C4</option>
+                        <option value="C5">C5</option>
+                        <option value="C6">C6</option>
+                        <option value="Pending">{{ i18n.t('auth.cidaPendingOption') }}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="con-grid-2">
+                    <div class="bz-field">
+                      <label class="bz-label">{{ i18n.t('auth.brnLabel') }}</label>
+                      <input class="bz-input" [(ngModel)]="regBusinessRegNo" name="regBusinessRegNo" [placeholder]="i18n.t('auth.sampleBrnPlaceholder')" />
+                    </div>
+                    <div class="bz-field">
+                      <label class="bz-label">{{ i18n.t('auth.headOfficeAddressLabel') }}</label>
+                      <input class="bz-input" [(ngModel)]="regHeadOfficeAddress" name="regHeadOfficeAddress" [placeholder]="i18n.t('auth.headOfficePlaceholder')" />
+                    </div>
+                  </div>
+
+                  <div class="con-grid-2">
+                    <div class="bz-field">
+                      <label class="bz-label">{{ i18n.t('auth.passwordLabel') }} <span class="req">*</span></label>
+                      <div class="bz-pw-wrap con-input-wrap">
+                        <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="lock" [size]="14" /></span>
+                        <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input con-input--icon" [(ngModel)]="regPassword" name="regPassword" [placeholder]="i18n.t('auth.min8CharsPlaceholder')" />
+                        <button
+                          type="button"
+                          class="bz-pw-toggle"
+                          [attr.aria-label]="showRegPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                          (click)="showRegPw.set(!showRegPw())"
+                        >
+                          <app-bz-icon [name]="showRegPw() ? 'eye-off' : 'eye'" [size]="16" />
+                        </button>
+                      </div>
+                    </div>
+                    <div class="bz-field">
+                      <label class="bz-label">{{ i18n.t('auth.confirmPasswordLabel') }} <span class="req">*</span></label>
+                      <div class="bz-pw-wrap con-input-wrap">
+                        <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="lock" [size]="14" /></span>
+                        <input [type]="showRegConfirmPw() ? 'text' : 'password'" class="bz-input con-input--icon" [(ngModel)]="regConfirmPassword" name="regConfirmPassword" [placeholder]="i18n.t('auth.repeatPasswordPlaceholder')" />
+                        <button
+                          type="button"
+                          class="bz-pw-toggle"
+                          [attr.aria-label]="showRegConfirmPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                          (click)="showRegConfirmPw.set(!showRegConfirmPw())"
+                        >
+                          <app-bz-icon [name]="showRegConfirmPw() ? 'eye-off' : 'eye'" [size]="16" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  @let regPw = evaluatePasswordStrength(regPassword, 8);
+                  <div class="con-pw-meter">
+                    <div class="con-pw-bars" aria-hidden="true">
+                      <span class="con-pw-bar" [class.is-weak]="regPw.score === 1" [class.is-fair]="regPw.score === 2" [class.is-good]="regPw.score === 3" [class.is-strong]="regPw.score === 4"></span>
+                      <span class="con-pw-bar" [class.is-fair]="regPw.score === 2" [class.is-good]="regPw.score === 3" [class.is-strong]="regPw.score === 4"></span>
+                      <span class="con-pw-bar" [class.is-good]="regPw.score === 3" [class.is-strong]="regPw.score === 4"></span>
+                      <span class="con-pw-bar" [class.is-strong]="regPw.score === 4"></span>
+                    </div>
+                    <div class="con-pw-head">
+                      <strong [class]="'tone-' + regPw.tone">{{ regPw.label }}</strong>
+                      <span class="con-pw-hint">{{ regPw.hint }}</span>
+                    </div>
+                    <div class="con-pw-rules">
+                      <span class="con-pw-rule" [class.is-met]="regPw.hasLength">8+ chars</span>
+                      <span class="con-pw-rule" [class.is-met]="regPw.hasMixedCase">A-Z &amp; a-z</span>
+                      <span class="con-pw-rule" [class.is-met]="regPw.hasNumber">0-9</span>
+                      <span class="con-pw-rule" [class.is-met]="regPw.hasSymbol">Symbol</span>
+                    </div>
+                  </div>
+
+                  <div class="con-wiz-actions">
+                    <button type="button" class="bz-btn bz-btn-secondary" (click)="prevRegisterStep()">
+                      &larr; Back
+                    </button>
+                    <button type="submit" class="bz-btn bz-btn-primary bz-btn-touch con-primary-cta" style="flex: 1;" [disabled]="isSubmitting()">
+                      {{ isSubmitting() ? i18n.t('auth.submittingRegistration') : i18n.t('auth.submitRegistrationBtn') }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </form>
+
+            @if (regStep() === 1) {
+              <div class="bz-divider con-divider--tight">{{ i18n.t('auth.orContinueWith') }}</div>
+
+              <div class="bz-google-wrap">
+                <button type="button" class="bz-google-btn" [disabled]="isGoogleLoading()" (click)="startGoogleSignIn()">
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                    <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.5 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.03v3.14C3.05 21.19 7.21 24 12 24Z"/>
+                    <path fill="#FBBC05" d="M5.03 14.04A7.2 7.2 0 0 1 4.65 12c0-.71.13-1.4.38-2.04V6.82H1.03A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.03 5.18l4-3.14Z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.81 1.03 6.82l4 3.14C6.01 6.94 8.76 4.75 12 4.75Z"/>
+                  </svg>
+                  <span>{{ isGoogleLoading() ? i18n.t('auth.connectingGoogle') : i18n.t('auth.continueGoogle') }}</span>
+                </button>
+                <div #googleGsiOverlay class="bz-google-overlay" [class.is-busy]="isGoogleLoading()" aria-hidden="true"></div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- OTP VERIFICATION VIEW (CON-SCR-004) -->
+        @else if (mode() === 'otp') {
+          <div class="con-pane-enter">
+            <div class="bz-otp-head">
+              <span class="bz-otp-shield con-crest-ring--blue">
+                <app-bz-icon name="shield" [size]="22" />
+              </span>
+              <h2 class="con-auth-heading">{{ i18n.t('auth.otpHeading') }}</h2>
+              <p class="con-auth-copy">{{ i18n.t('auth.otpSub') }}</p>
+
+              <div class="bz-otp-email-pill">
+                <app-bz-icon name="mail" [size]="13" />
+                <span>{{ otpEmail || i18n.t('auth.otpEmailFallback') }}</span>
+                <button type="button" class="bz-otp-change-btn" (click)="editingOtpEmail.set(!editingOtpEmail())">
+                  {{ editingOtpEmail() ? i18n.t('auth.done') : i18n.t('auth.change') }}
+                </button>
+              </div>
+            </div>
+
+            @if (editingOtpEmail()) {
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.verificationEmailLabel') }}</label>
+                <div class="con-input-wrap">
+                  <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="mail" [size]="15" /></span>
+                  <input type="email" class="bz-input con-input--icon" [(ngModel)]="otpEmail" placeholder="name@gmail.com" />
+                </div>
+                @if (otpFromRegister() && otpEmail.trim() && validateRegisterGmail(otpEmail); as otpGmailErr) {
+                  <p class="con-field-hint--error" role="alert">{{ otpGmailErr }}</p>
+                }
+              </div>
+            }
+
+            <div class="bz-field" (paste)="onOtpPaste($event)">
+              <div class="bz-otp-row">
+                @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+                  @if (i === 3) {
+                    <span class="bz-otp-sep" aria-hidden="true">&ndash;</span>
+                  }
+                  <input
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="1"
+                    class="bz-otp-box"
+                    [class.filled]="!!otpDigits[i]"
+                    [ngModel]="otpDigits[i]"
+                    (ngModelChange)="onOtpDigitInput(i, $event, otpInput)"
+                    (keydown)="onOtpKeyDown(i, $event)"
+                    #otpInput
+                    [attr.aria-label]="i18n.t('auth.otpDigitAria', { index: i + 1 })"
+                  />
+                }
+              </div>
+
+              <div class="bz-otp-meta">
+                @if (otpCooldown() > 0) {
+                  <span class="text-xs text-muted">
+                    {{ i18n.t('auth.resendInPrefix') }} <strong class="tabular-nums">0:{{ otpCooldown() < 10 ? '0' + otpCooldown() : otpCooldown() }}</strong>
+                  </span>
+                } @else {
+                  <button type="button" class="bz-otp-change-btn" (click)="resendOtp()">
+                    {{ i18n.t('auth.resendVerificationCode') }}
+                  </button>
+                }
+              </div>
+              @if (otpCooldown() > 0) {
+                <div class="con-ttl-track" aria-hidden="true">
+                  <div class="con-ttl-fill" [style.width.%]="otpCooldownPct()"></div>
+                </div>
+              }
+            </div>
+
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-touch w-full mt-2 mb-2 con-primary-cta"
+              [disabled]="isSubmitting()"
+              (click)="submitOtp()"
+            >
+              {{ isSubmitting() ? i18n.t('auth.verifyingBtn') : i18n.t('auth.verifyActivateBtn') }}
+            </button>
+
+            <div style="text-align: center;">
+              <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" style="color: var(--bz-text-secondary);" (click)="switchMode('signin')">
+                &larr; {{ i18n.t('auth.returnToSignIn') }}
+              </button>
+            </div>
+
+            <div class="bz-otp-trust">
+              <app-bz-icon name="lock" [size]="12" />
+              <span>{{ i18n.t('auth.otpTrustNote') }}</span>
+            </div>
+          </div>
+        }
+
+        <!-- MANDATORY FIRST-LOGIN PASSWORD CHANGE VIEW (CON-SCR-006) -->
+        @else if (mode() === 'forcePasswordChange') {
+          <div class="con-pane-enter">
+            <div class="bz-otp-head">
+              <span class="bz-otp-shield">
+                <app-bz-icon name="lock" [size]="22" />
+              </span>
+              <h2 class="con-auth-heading">{{ i18n.t('auth.forcePwHeading') }}</h2>
+              <p class="con-auth-copy">
+                {{ i18n.t('auth.forcePwSub', { email: pendingForceChangeEmail() || loginEmail }) }}
+              </p>
+            </div>
+
+            <div class="bz-field mt-3">
+              <label class="bz-label">{{ i18n.t('auth.newPersonalPwLabel') }} <span class="req">*</span></label>
+              <div class="bz-pw-wrap con-input-wrap">
+                <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="lock" [size]="15" /></span>
+                <input
+                  [type]="showForcePw() ? 'text' : 'password'"
+                  class="bz-input con-input--icon"
+                  [(ngModel)]="forceNewPw"
+                  [placeholder]="i18n.t('auth.min8CharactersPlaceholder')"
+                />
+                <button
+                  type="button"
+                  class="bz-pw-toggle"
+                  [attr.aria-label]="showForcePw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                  (click)="showForcePw.set(!showForcePw())"
+                >
+                  <app-bz-icon [name]="showForcePw() ? 'eye-off' : 'eye'" [size]="16" />
+                </button>
+              </div>
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label">{{ i18n.t('auth.confirmNewPwLabel') }} <span class="req">*</span></label>
+              <div class="bz-pw-wrap con-input-wrap">
+                <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="lock" [size]="15" /></span>
+                <input
+                  [type]="showForceConfirmPw() ? 'text' : 'password'"
+                  class="bz-input con-input--icon"
+                  [(ngModel)]="forceConfirmPw"
+                  [placeholder]="i18n.t('auth.reenterNewPwPlaceholder')"
+                />
+                <button
+                  type="button"
+                  class="bz-pw-toggle"
+                  [attr.aria-label]="showForceConfirmPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                  (click)="showForceConfirmPw.set(!showForceConfirmPw())"
+                >
+                  <app-bz-icon [name]="showForceConfirmPw() ? 'eye-off' : 'eye'" [size]="16" />
+                </button>
+              </div>
+            </div>
+
+            @if (forceNewPw) {
+              @let forcePwReport = evaluatePasswordStrength(forceNewPw, 8);
+              <div class="con-pw-meter mb-3">
+                <div class="con-pw-bars" aria-hidden="true">
+                  <span class="con-pw-bar" [class.is-weak]="forcePwReport.score === 1" [class.is-fair]="forcePwReport.score === 2" [class.is-good]="forcePwReport.score === 3" [class.is-strong]="forcePwReport.score === 4"></span>
+                  <span class="con-pw-bar" [class.is-fair]="forcePwReport.score === 2" [class.is-good]="forcePwReport.score === 3" [class.is-strong]="forcePwReport.score === 4"></span>
+                  <span class="con-pw-bar" [class.is-good]="forcePwReport.score === 3" [class.is-strong]="forcePwReport.score === 4"></span>
+                  <span class="con-pw-bar" [class.is-strong]="forcePwReport.score === 4"></span>
+                </div>
+                <div class="con-pw-head">
+                  <strong [class]="'tone-' + forcePwReport.tone">{{ forcePwReport.label }}</strong>
+                  <span class="con-pw-hint">{{ forcePwReport.hint }}</span>
+                </div>
+              </div>
+            }
+
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2 con-primary-cta"
+              [disabled]="isSubmitting()"
+              (click)="submitForcePasswordChange()"
+            >
+              {{ isSubmitting() ? i18n.t('auth.updatingBtn') : i18n.t('auth.updatePwActivateBtn') }}
+            </button>
+
+            <button type="button" class="bz-btn bz-btn-secondary w-full" (click)="switchMode('signin')">
+              &larr; {{ i18n.t('auth.returnToSignIn') }}
+            </button>
+          </div>
+        }
+
+        <!-- GOOGLE CONTRACTOR ONBOARDING VIEW -->
+        @else if (mode() === 'googleOnboarding') {
+          <div class="con-pane-enter">
+            <div class="con-card-hero con-card-hero--compact">
+              <div class="con-crest-ring con-crest-ring--emerald" aria-hidden="true">
+                <app-bz-icon name="user-check" [size]="19" />
+              </div>
+              <div>
+                <h2 class="con-auth-heading">{{ i18n.t('auth.googleOnboardHeading') }}</h2>
+                <p class="con-auth-copy">{{ i18n.t('auth.googleOnboardSub') }}</p>
+              </div>
+            </div>
+
+            <div class="con-section-tag">Verified Account &amp; Representative</div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.fullNameLabel') }} <span class="req">*</span></label>
+                <input class="bz-input" [(ngModel)]="googleFullName" name="googleFullName" [placeholder]="i18n.t('auth.sampleNamePlaceholder')" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.googleEmailLabel') }}</label>
+                <input class="bz-input" [value]="googleEmail" disabled />
+              </div>
+            </div>
+
+            <div class="con-section-tag">Company &amp; CIDA Profile</div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.legalCompanyLabel') }} <span class="req">*</span></label>
+                <input class="bz-input" [(ngModel)]="googleLegalName" name="googleLegalName" [placeholder]="i18n.t('auth.sampleLegalPlaceholder')" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.mobilePhoneLabel') }}</label>
+                <input class="bz-input" [(ngModel)]="googlePhone" name="googlePhone" [placeholder]="i18n.t('auth.samplePhonePlaceholder')" />
+              </div>
+            </div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.brnLabel') }}</label>
+                <input class="bz-input" [(ngModel)]="googleBusinessRegNo" name="googleBusinessRegNo" [placeholder]="i18n.t('auth.sampleBrnPlaceholder')" />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.cidaGradeLabel') }}</label>
+                <select class="bz-select" [(ngModel)]="googleCidaGrade" name="googleCidaGrade">
+                  <option value="CS2">CS2</option>
+                  <option value="CS1">CS1</option>
+                  <option value="C1">C1</option>
+                  <option value="C2">C2</option>
+                  <option value="C3">C3</option>
+                  <option value="C4">C4</option>
+                  <option value="C5">C5</option>
+                  <option value="C6">C6</option>
+                  <option value="Pending">{{ i18n.t('auth.cidaPendingOption') }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.primaryDistrictLabel') }} <span class="req">*</span></label>
+                <select class="bz-select" [(ngModel)]="googleDistrict" name="googleDistrict">
+                  <option value="Colombo">{{ i18n.t('auth.districtColombo') }}</option>
+                  <option value="Kandy">{{ i18n.t('auth.districtKandy') }}</option>
+                  <option value="Kurunegala">{{ i18n.t('auth.districtKurunegala') }}</option>
+                  <option value="Galle">{{ i18n.t('auth.districtGalle') }}</option>
+                  <option value="Gampaha">{{ i18n.t('auth.districtGampaha') }}</option>
+                  <option value="Jaffna">{{ i18n.t('auth.districtJaffna') }}</option>
+                </select>
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.headOfficeAddressLabel') }}</label>
+                <input class="bz-input" [(ngModel)]="googleHeadOfficeAddress" name="googleHeadOfficeAddress" [placeholder]="i18n.t('auth.headOfficePlaceholder')" />
+              </div>
+            </div>
+
+            <div class="con-section-tag">Email &amp; Password Sign-In (Optional)</div>
+            <div class="bz-grid bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label">Create Password (Optional)</label>
+                <input
+                  class="bz-input"
+                  type="password"
+                  [(ngModel)]="googlePassword"
+                  name="googlePassword"
+                  placeholder="Min 8 chars — enables email sign-in later"
+                  autocomplete="new-password"
+                />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Confirm Password</label>
+                <input
+                  class="bz-input"
+                  type="password"
+                  [(ngModel)]="googleConfirmPassword"
+                  name="googleConfirmPassword"
+                  placeholder="Re-enter password"
+                  autocomplete="new-password"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2 con-primary-cta"
+              [disabled]="isSubmitting()"
+              (click)="submitGoogleOnboarding()"
+            >
+              {{ isSubmitting() ? i18n.t('auth.creatingWorkspaceBtn') : i18n.t('auth.completeOnboardingBtn') }}
+            </button>
+            <button type="button" class="bz-btn bz-btn-secondary w-full" (click)="switchMode('signin')">
+              {{ i18n.t('auth.cancelReturnSignIn') }}
+            </button>
+          </div>
+        }
+
+        <!-- FORGOT PASSWORD RECOVERY VIEW (CON-SCR-005) -->
+        @else {
+          <div class="con-pane-enter">
+            <div class="con-card-hero">
+              <div class="con-crest-ring" aria-hidden="true">
+                <app-bz-icon name="key" [size]="19" />
+              </div>
+              <h2 class="con-auth-heading">{{ i18n.t('auth.resetHeading') }}</h2>
+              <p class="con-auth-copy">{{ i18n.t('auth.resetSub') }}</p>
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label">{{ i18n.t('auth.registeredWorkEmailLabel') }} <span class="req">*</span></label>
+              <div class="flex-row" style="gap: 8px;">
+                <div class="con-input-wrap" style="flex: 1;">
+                  <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="mail" [size]="15" /></span>
+                  <input class="bz-input con-input--icon" [(ngModel)]="resetEmail" [placeholder]="i18n.t('auth.emailPlaceholder')" />
+                </div>
+                <button type="button" class="bz-btn bz-btn-navy bz-btn-sm" [disabled]="isSubmitting()" (click)="sendResetCode()">
+                  {{ resetCodeSent() ? i18n.t('auth.resendCodeBtn') : i18n.t('auth.sendCodeBtn') }}
+                </button>
+              </div>
+            </div>
+
+            @if (resetCodeSent()) {
+              <div class="bz-field">
+                <label class="bz-label">{{ i18n.t('auth.resetCodeLabel') }} <span class="req">*</span></label>
+                <input
+                  class="bz-input"
+                  [(ngModel)]="resetOtp"
+                  maxlength="6"
+                  [placeholder]="i18n.t('auth.resetCodePlaceholder')"
+                  [readonly]="resetOtpVerified()"
+                />
+              </div>
+
+              @if (!resetOtpVerified()) {
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2 con-primary-cta"
+                  [disabled]="isSubmitting()"
+                  (click)="verifyResetCode()"
+                >
+                  {{ isSubmitting() ? i18n.t('auth.verifyingBtn') : i18n.t('auth.verifyResetCodeBtn') }}
+                </button>
+              } @else {
+                <div class="bz-grid bz-grid-2">
+                  <div class="bz-field">
+                    <label class="bz-label">{{ i18n.t('auth.newPasswordLabel') }} <span class="req">*</span></label>
+                    <div class="bz-pw-wrap">
+                      <input
+                        [type]="showResetPw() ? 'text' : 'password'"
+                        class="bz-input"
+                        [(ngModel)]="resetNewPw"
+                        name="resetNewPw"
+                        autocomplete="new-password"
+                        [placeholder]="i18n.t('auth.min8CharsShort')"
+                      />
+                      <button
+                        type="button"
+                        class="bz-pw-toggle"
+                        [attr.aria-label]="showResetPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                        (click)="showResetPw.set(!showResetPw())"
+                      >
+                        <app-bz-icon [name]="showResetPw() ? 'eye-off' : 'eye'" [size]="16" />
+                      </button>
+                    </div>
+                  </div>
+                  <div class="bz-field">
+                    <label class="bz-label">{{ i18n.t('auth.confirmPasswordLabel') }} <span class="req">*</span></label>
+                    <div class="bz-pw-wrap">
+                      <input
+                        [type]="showResetConfirmPw() ? 'text' : 'password'"
+                        class="bz-input"
+                        [(ngModel)]="resetConfirmPw"
+                        name="resetConfirmPw"
+                        autocomplete="new-password"
+                        [placeholder]="i18n.t('auth.repeatPasswordPlaceholder')"
+                      />
+                      <button
+                        type="button"
+                        class="bz-pw-toggle"
+                        [attr.aria-label]="showResetConfirmPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                        (click)="showResetConfirmPw.set(!showResetConfirmPw())"
+                      >
+                        <app-bz-icon [name]="showResetConfirmPw() ? 'eye-off' : 'eye'" [size]="16" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                @if (resetNewPw) {
+                  @let resetPwReport = evaluatePasswordStrength(resetNewPw, 8);
+                  <div class="con-pw-meter mb-3">
+                    <div class="con-pw-bars" aria-hidden="true">
+                      <span class="con-pw-bar" [class.is-weak]="resetPwReport.score === 1" [class.is-fair]="resetPwReport.score === 2" [class.is-good]="resetPwReport.score === 3" [class.is-strong]="resetPwReport.score === 4"></span>
+                      <span class="con-pw-bar" [class.is-fair]="resetPwReport.score === 2" [class.is-good]="resetPwReport.score === 3" [class.is-strong]="resetPwReport.score === 4"></span>
+                      <span class="con-pw-bar" [class.is-good]="resetPwReport.score === 3" [class.is-strong]="resetPwReport.score === 4"></span>
+                      <span class="con-pw-bar" [class.is-strong]="resetPwReport.score === 4"></span>
+                    </div>
+                    <div class="con-pw-head">
+                      <strong [class]="'tone-' + resetPwReport.tone">{{ resetPwReport.label }}</strong>
+                      <span class="con-pw-hint">{{ resetPwReport.hint }}</span>
+                    </div>
+                  </div>
+                }
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2 con-primary-cta"
+                  [disabled]="isSubmitting()"
+                  (click)="completeReset()"
+                >
+                  {{ isSubmitting() ? i18n.t('auth.updatingBtn') : i18n.t('auth.updatePwSignInBtn') }}
+                </button>
+              }
+            }
+
+            <button type="button" class="bz-btn bz-btn-secondary w-full mt-2" (click)="switchMode('signin')">
+              {{ i18n.t('auth.backToSignInBtn') }}
+            </button>
+          </div>
+        }
+      }
+    </div>
+  </section>
+</div>

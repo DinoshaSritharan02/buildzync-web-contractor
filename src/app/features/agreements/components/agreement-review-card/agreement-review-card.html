@@ -1,0 +1,453 @@
+<div
+  class="bz-card-compact agreement-card mb-4"
+  [class.is-activated]="agreement().isActivated"
+  [class.is-stale]="isStale()"
+>
+  <!-- Main Header -->
+  <div class="ag-card-head">
+    <div class="ag-card-head-left">
+      <div class="ag-status-row">
+        <span
+          class="bz-badge"
+          [ngClass]="{
+            'bz-badge--success': agreement().isActivated,
+            'bz-badge--danger': agreement().status === 'ReturnedForAmendment',
+            'bz-badge--warning': isStale() || (agreement().contractorConfirmation.isConfirmed && !agreement().isActivated),
+            'bz-badge--info': !agreement().isActivated && !isStale() && agreement().status !== 'ReturnedForAmendment'
+          }"
+        >
+          @if (agreement().isActivated) {
+            {{ 'agreements.badgeMutualActivated' | t }}
+          } @else if (isStale()) {
+            {{ 'agreements.badgeReReviewReq' | t }}
+          } @else if (agreement().status === 'ReturnedForAmendment') {
+            {{ 'agreements.badgeReturnedAmendment' | t }}
+          } @else if (agreement().contractorConfirmation.isConfirmed && !agreement().isActivated) {
+            {{ 'agreements.badgeContractorRecorded' | t }}
+          } @else if (agreement().ownerConfirmation.isConfirmed) {
+            {{ 'agreements.badgeOwnerSigned' | t }}
+          } @else {
+            {{ 'agreements.badgePendingContractor' | t }}
+          }
+        </span>
+
+        <span class="ag-ref-pill">
+          {{ agreement().agreementNumber }} (v{{ agreement().version }})
+        </span>
+      </div>
+
+      <div class="agreement-value-block">
+        <span class="agreement-value-label">{{ 'agreements.agreedContractValueLbl' | t }}</span>
+        <h3 class="agreement-value-title">
+          <span class="bz-money">{{ formatMoney(agreement().contractSumLkr) }}</span>
+        </h3>
+      </div>
+
+      <div class="ag-meta-chips">
+        <span class="ag-meta-chip">
+          {{ 'agreements.metaLinkedTo' | t: { qVer: agreement().selectedQuotationVersion } }}
+          <strong>{{ 'agreements.metaMonthsUnit' | t: { months: agreement().durationMonths } }}</strong>
+        </span>
+        <span class="ag-meta-chip">
+          {{ 'agreements.metaRetention' | t }}
+          <strong>{{ agreement().retentionPercentage }}%</strong>
+        </span>
+        <span class="ag-meta-chip">
+          {{ 'agreements.metaDefectsLiability' | t }}
+          <strong>{{ 'agreements.metaMonthsUnit' | t: { months: agreement().defectLiabilityMonths } }}</strong>
+        </span>
+      </div>
+    </div>
+
+    <div class="ag-card-head-right">
+      @if (agreement().isActivated) {
+        <span class="ag-state-pill is-active-project">
+          <span class="ag-state-dot" aria-hidden="true"></span>
+          Active Project
+        </span>
+      } @else if (hasDocument()) {
+        <span class="bz-badge bz-badge--info">Sent to Owner</span>
+      } @else {
+        <span class="bz-badge bz-badge--warning">Upload Agreement PDF</span>
+      }
+    </div>
+  </div>
+
+  <!-- 4-Stage Dual Confirmation Progress Row -->
+  <div class="bz-grid bz-grid-4 mb-3 confirmation-grid">
+    <div class="bz-chip-row is-complete">
+      <div class="ag-step-label">
+        <span class="ag-step-icon is-ok"><app-bz-icon name="check" [size]="12" /></span>
+        <span>{{ 'agreements.step1QuoteSelected' | t }}</span>
+      </div>
+      <strong class="ag-step-val">v{{ agreement().selectedQuotationVersion }}</strong>
+    </div>
+
+    <div class="bz-chip-row is-complete">
+      <div class="ag-step-label">
+        <span class="ag-step-icon is-ok"><app-bz-icon name="shield" [size]="12" /></span>
+        <span>{{ 'agreements.step2CidaVerified' | t }}</span>
+      </div>
+      <strong class="ag-step-val">{{ 'agreements.cidaSp1' | t }}</strong>
+    </div>
+
+    <div
+      class="bz-chip-row"
+      [class.is-complete]="agreement().ownerConfirmation.isConfirmed"
+      [class.is-waiting]="!agreement().ownerConfirmation.isConfirmed"
+    >
+      <div class="ag-step-label">
+        <span class="ag-step-icon" [class.is-ok]="agreement().ownerConfirmation.isConfirmed">
+          <app-bz-icon [name]="agreement().ownerConfirmation.isConfirmed ? 'check' : 'clock'" [size]="12" />
+        </span>
+        <span>{{ 'agreements.step3OwnerSigned' | t }}</span>
+      </div>
+      <strong class="ag-step-val">{{ agreement().ownerConfirmation.isConfirmed ? ('agreements.yes' | t) : ('agreements.wait' | t) }}</strong>
+    </div>
+
+    <div
+      class="bz-chip-row"
+      [class.is-complete]="agreement().contractorConfirmation.isConfirmed"
+      [class.is-waiting]="!agreement().contractorConfirmation.isConfirmed"
+    >
+      <div class="ag-step-label">
+        <span class="ag-step-icon" [class.is-ok]="agreement().contractorConfirmation.isConfirmed">
+          <app-bz-icon [name]="agreement().contractorConfirmation.isConfirmed ? 'check' : 'clock'" [size]="12" />
+        </span>
+        <span>{{ 'agreements.step4ContractorSigned' | t }}</span>
+      </div>
+      <strong class="ag-step-val">{{ agreement().contractorConfirmation.isConfirmed ? ('agreements.yes' | t) : ('agreements.pending' | t) }}</strong>
+    </div>
+  </div>
+
+  <!-- Stale Version Warning Banner (Con-Currency & Exact-Version Check) -->
+  @if (isStale()) {
+    <div class="bz-banner bz-banner--warning mb-3">
+      <app-bz-icon name="tender" [size]="18" />
+      <div class="flex-between w-full align-center flex-wrap gap-2">
+        <div>
+          <strong>{{ 'agreements.staleBannerTitle' | t }}</strong>
+          {{ 'agreements.staleBannerBody' | t: { authVer: agreement().version, revVer: reviewedVersion() } }}
+        </div>
+        <div class="flex-row gap-2 flex-wrap">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            (click)="inspectDocument.emit(resolvedDocName())"
+          >
+            <app-bz-icon name="file" [size]="14" /> {{ 'agreements.inspectVersionBtn' | t: { ver: agreement().version } }}
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-navy bz-btn-sm acknowledge-terms-btn"
+            (click)="onAcknowledgeTerms()"
+          >
+            <app-bz-icon name="check" [size]="14" /> {{ 'agreements.ackTermsBtn' | t: { ver: agreement().version } }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Client-Side Local Validation Diagnostic Notice (Local Pre-Flight) -->
+  @if (lastLocalDiagnostic(); as diag) {
+    <div class="bz-banner bz-banner--warning mb-3 client-diagnostic-banner">
+      <app-bz-icon name="tender" [size]="18" />
+      <div class="w-full">
+        <div class="flex-between flex-wrap gap-1 mb-1">
+          <strong class="text-navy">{{ 'agreements.localDiagTitle' | t }}</strong>
+          <span class="text-xs text-muted">{{ formatDt(diag.timestamp) }}</span>
+        </div>
+        <div class="text-xs" style="line-height: 1.5;">
+          {{ 'agreements.localDiagAttempted' | t }} <strong>v{{ diag.attemptedVersion }}</strong> &middot; {{ 'agreements.localDiagAuthoritative' | t }} <strong>v{{ diag.authoritativeVersion }}</strong>.
+          {{ diag.reason }}
+        </div>
+        <div class="mt-2 flex-row gap-2">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            (click)="inspectDocument.emit(resolvedDocName())"
+          >
+            {{ 'agreements.inspectDocVersionBtn' | t: { ver: diag.authoritativeVersion } }}
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary bz-btn-sm"
+            (click)="acknowledgeVersion.emit(diag.authoritativeVersion)"
+          >
+            {{ 'agreements.ackTermsForVersionBtn' | t: { ver: diag.authoritativeVersion } }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Server-Issued Concurrency Conflict Receipt (Genuine Server Response) -->
+  @if (lastServerRejection(); as srvRej) {
+    <div class="bz-banner bz-banner--danger mb-3 server-rejection-banner">
+      <app-bz-icon name="x" [size]="18" />
+      <div class="w-full">
+        <div class="flex-between flex-wrap gap-1 mb-1">
+          <strong>{{ 'agreements.serverRejectTitle' | t: { status: srvRej.httpStatus || 409 } }}</strong>
+          <span class="text-xs font-mono font-bold">{{ 'agreements.serverCorrId' | t: { id: srvRej.serverCorrelationId } }}</span>
+        </div>
+        <div class="text-xs" style="line-height: 1.5;">
+          {{ 'agreements.serverAttemptedPrefix' | t }} <strong>v{{ srvRej.attemptedVersion }}</strong>{{ 'agreements.serverAuthoritativeMiddle' | t }} <strong>v{{ srvRej.authoritativeVersion }}</strong>.
+          {{ srvRej.reason }}
+        </div>
+        <div class="mt-2">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm"
+            (click)="refreshVersion.emit(agreement().agreementId)"
+          >
+            {{ 'agreements.fetchReviewBtn' | t: { ver: srvRej.authoritativeVersion } }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Contractor Confirmation Audit Receipt Display -->
+  @if (lastConfirmationReceipt(); as rcpt) {
+    <div class="bz-banner bz-banner--success mb-3 audit-receipt-banner">
+      <app-bz-icon name="check" [size]="18" />
+      <div class="w-full">
+        <div class="flex-between flex-wrap gap-1 mb-1">
+          <strong class="text-navy">{{ 'agreements.auditReceiptTitle' | t }}</strong>
+          <span class="text-xs font-mono font-bold text-success">{{ rcpt.receiptId }}</span>
+        </div>
+        <div class="bz-grid bz-grid-4 gap-2 text-xs py-1">
+          <div>
+            <span class="text-muted block">{{ 'agreements.receiptAgreementVersion' | t }}</span>
+            <strong>{{ rcpt.agreementNumber }} (v{{ rcpt.version }})</strong>
+          </div>
+          <div>
+            <span class="text-muted block">{{ 'agreements.receiptSignatoryAuthority' | t }}</span>
+            <strong>{{ rcpt.signatoryName }} ({{ rcpt.signatoryRole }})</strong>
+          </div>
+          <div>
+            <span class="text-muted block">{{ 'agreements.receiptConfirmedAt' | t }}</span>
+            <strong>{{ formatDt(rcpt.confirmedAt) }}</strong>
+          </div>
+          <div>
+            <span class="text-muted block">{{ 'agreements.receiptMutualGate' | t }}</span>
+            <strong [class.text-success]="rcpt.isProjectActivated" [class.text-warning]="!rcpt.isProjectActivated">
+              {{ rcpt.isProjectActivated ? ('agreements.gateActiveUnlocked' | t) : ('agreements.gateAwaitingOwner' | t) }}
+            </strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Mutual Active State Banner (Unlocks Site Address & Links to Dev4) -->
+  @if (agreement().isActivated && agreement().unlockedSiteAddress) {
+    <div class="ag-unlocked-banner mb-3">
+      <div class="ag-unlocked-left">
+        <span class="ag-unlocked-icon">
+          <app-bz-icon name="check" [size]="16" />
+        </span>
+        <div class="ag-unlocked-copy">
+          <div class="ag-unlocked-title">{{ 'agreements.siteAddressUnlockedTitle' | t }}</div>
+          <div class="ag-unlocked-address">{{ agreement().unlockedSiteAddress }}</div>
+        </div>
+      </div>
+      <a
+        [routerLink]="['/contractor/projects', agreement().projectId]"
+        class="bz-btn bz-btn-navy bz-btn-sm active-handoff-btn"
+      >
+        {{ 'agreements.openActiveWorkspaceBtn' | t }}
+      </a>
+    </div>
+  }
+
+  <!-- Collapsible Milestone Payment Schedule Breakdown -->
+  <div class="terms-summary-container mb-3">
+    <div class="ag-terms-head">
+      <button
+        type="button"
+        class="text-xs font-bold text-navy flex-row gap-2 align-center terms-toggle-btn"
+        (click)="toggleMilestones()"
+      >
+        <span>{{ 'agreements.milestoneScheduleTitle' | t: { count: agreement().paymentScheduleSummary.length } }}</span>
+        <span class="toggle-indicator">{{ isMilestonesExpanded() ? ('agreements.hideBreakdown' | t) : ('agreements.viewBreakdown' | t) }}</span>
+      </button>
+      <span class="ag-defect-pill">{{ 'agreements.defectLiabilityMo' | t: { months: agreement().defectLiabilityMonths } }}</span>
+    </div>
+
+    @if (isMilestonesExpanded()) {
+      <div class="milestones-table-wrapper mt-2">
+        <table class="milestones-table text-xs">
+          <thead>
+            <tr>
+              <th style="width: 40px;">{{ 'agreements.colMilestoneNum' | t }}</th>
+              <th>{{ 'agreements.colMilestoneStage' | t }}</th>
+              <th style="width: 80px; text-align: right;">{{ 'agreements.colPct' | t }}</th>
+              <th style="width: 140px; text-align: right;">{{ 'agreements.colAmountLkr' | t }}</th>
+              <th>{{ 'agreements.colScopeDesc' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of agreement().paymentScheduleSummary; track m.milestoneNumber) {
+              <tr>
+                <td>{{ m.milestoneNumber }}</td>
+                <td><strong>{{ m.name }}</strong></td>
+                <td style="text-align: right;">{{ m.percentage }}%</td>
+                <td style="text-align: right;" class="bz-money">{{ formatMoney(m.amountLkr) }}</td>
+                <td class="text-muted">{{ m.description }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <!-- Formal Agreement PDF Document Section -->
+  <div class="ag-doc-panel mb-3">
+    <div class="ag-doc-head">
+      <div class="text-xs font-bold text-navy">Formal Contract Agreement (PDF)</div>
+      @if (hasDocument()) {
+        <span class="bz-badge bz-badge--success">PDF Uploaded</span>
+      } @else {
+        <span class="bz-badge bz-badge--warning">PDF Required</span>
+      }
+    </div>
+
+    @if (hasDocument() && !isReplacingDoc()) {
+      <div class="ag-doc-file-row">
+        <div class="ag-doc-file-meta">
+          <span class="ag-doc-icon-tile">
+            <app-bz-icon name="file" [size]="18" />
+          </span>
+          <div class="min-w-0">
+            <div class="ag-doc-filename">{{ resolvedDocName() }}</div>
+            <div class="text-xs text-muted">
+              {{ formatFileSize(agreement().agreementDocumentSizeBytes) }}
+              @if (agreement().agreementDocumentUploadedAt) {
+                &middot; Uploaded {{ formatDt(agreement().agreementDocumentUploadedAt) }}
+              }
+            </div>
+          </div>
+        </div>
+        <div class="flex-row flex-wrap gap-2">
+          <button
+            type="button"
+            class="bz-btn bz-btn-secondary bz-btn-sm ag-inspect-btn"
+            [title]="'agreements.inspectDocBtn' | t: { name: resolvedDocName() }"
+            (click)="inspectDocument.emit(resolvedDocName())"
+          >
+            <app-bz-icon name="file" [size]="14" />
+            <span class="ag-inspect-label">{{ 'agreements.inspectDocBtn' | t: { name: resolvedDocName() } }}</span>
+          </button>
+          @if (!agreement().isActivated && agreement().status !== 'Cancelled') {
+            <button
+              type="button"
+              class="bz-btn bz-btn-secondary bz-btn-sm"
+              [disabled]="isUploadingDoc()"
+              (click)="toggleReplaceDoc()"
+            >
+              Replace PDF
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (!hasDocument() || isReplacingDoc()) {
+      <div class="ag-upload-drop">
+        <div class="text-xs text-secondary">
+          Upload the signed/formal construction agreement PDF for <strong>{{ agreement().projectTitle }}</strong> so the Project Owner can download, review, and accept it.
+        </div>
+        <input
+          #pdfPicker
+          type="file"
+          accept=".pdf,application/pdf"
+          class="ag-pdf-file-input"
+          (change)="onPdfFileSelected($event)"
+        />
+        <div class="ag-upload-row">
+          <div class="flex-row align-center flex-wrap gap-2">
+            <button
+              type="button"
+              class="bz-btn bz-btn-secondary bz-btn-sm"
+              [disabled]="isUploadingDoc()"
+              (click)="pdfPicker.click()"
+            >
+              Choose PDF File
+            </button>
+            @if (selectedPdfFile(); as picked) {
+              <span class="ag-file-chip">
+                <app-bz-icon name="file" [size]="13" />
+                {{ picked.name }} ({{ formatFileSize(picked.size) }})
+              </span>
+            }
+          </div>
+          <div class="flex-row gap-2">
+            @if (isReplacingDoc()) {
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                [disabled]="isUploadingDoc()"
+                (click)="toggleReplaceDoc()"
+              >
+                Cancel
+              </button>
+            }
+            <button
+              type="button"
+              class="bz-btn bz-btn-primary bz-btn-sm upload-agreement-pdf-btn"
+              [disabled]="!selectedPdfFile() || isUploadingDoc()"
+              (click)="submitSelectedPdf()"
+            >
+              {{ isUploadingDoc() ? 'Uploading PDF...' : 'Upload & Send Agreement PDF' }}
+            </button>
+          </div>
+        </div>
+        @if (localDocError(); as docErr) {
+          <div class="text-xs text-danger">{{ docErr }}</div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Stage Guidance Notice -->
+  @if (!agreement().isActivated && agreement().status !== 'Cancelled') {
+    @if (!hasDocument()) {
+      <div class="ag-flow-hint mb-3">
+        <app-bz-icon name="clock" [size]="16" />
+        <div>
+          <strong>Step 1:</strong> Upload your Agreement PDF and click <strong>Upload &amp; Send Agreement PDF</strong>. The Project Owner will review it and activate the project.
+        </div>
+      </div>
+    } @else if (!agreement().ownerConfirmation.isConfirmed) {
+      <div class="ag-flow-hint is-ready mb-3">
+        <app-bz-icon name="check" [size]="16" />
+        <div>
+          <strong>Agreement PDF Sent to Owner:</strong> Waiting for <strong>{{ agreement().ownerName }}</strong> to review, confirm, and activate the project.
+        </div>
+      </div>
+    }
+  }
+
+  <!-- Error / Success Feedback -->
+  @if (errorMsg(); as err) {
+    <div class="bz-banner bz-banner--danger mb-3 text-xs">{{ err }}</div>
+  }
+  @if (successMsg(); as ok) {
+    <div class="bz-banner bz-banner--success mb-3 text-xs">{{ ok }}</div>
+  }
+
+  @if (agreement().status === 'Cancelled') {
+    <div class="bz-banner bz-banner--danger w-full mt-2">
+      <app-bz-icon name="x" [size]="16" />
+      <div class="w-full">
+        <strong>Award Cancelled</strong>
+        <div class="text-xs mt-1">
+          This agreement is closed.
+        </div>
+      </div>
+    </div>
+  }
+</div>

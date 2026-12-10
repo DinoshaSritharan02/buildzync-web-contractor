@@ -1,0 +1,103 @@
+<div
+  class="bz-overlay bz-overlay--center"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="submit-modal-title"
+  (click)="onBackdropClick($event)"
+>
+  <div class="bz-modal-card">
+    <div class="bz-modal-header">
+      <div class="flex-row gap-2 align-center">
+        <app-bz-icon name="shield" [size]="20" class="text-orange" />
+        <h3 id="submit-modal-title" class="bz-modal-title">{{ 'tenders.submitModalTitle' | t }}</h3>
+      </div>
+      <button
+        type="button"
+        class="bz-modal-close"
+        [attr.aria-label]="'shared.closeDialog' | t"
+        (click)="cancel.emit()"
+      >
+        <app-bz-icon name="x" [size]="16" />
+      </button>
+    </div>
+
+    <div class="bz-modal-body">
+      <p class="text-sm text-secondary mb-3">
+        {{ 'tenders.submitModalLead' | t: { ver: version } }}
+      </p>
+
+      <div class="project-summary-box mb-3">
+        <div class="project-title">{{ projectTitle }}</div>
+        <div class="text-xs text-muted mt-1">{{ 'tenders.submitModalScopeVer' | t: { ver: scopeVersion } }}</div>
+      </div>
+
+      <div class="bz-grid bz-grid-2 mb-3 stats-grid">
+        <div class="stat-cell">
+          <span class="stat-label">{{ 'tenders.submitModalTotalAmount' | t }}</span>
+          <strong class="stat-value text-navy bz-money">{{ formatMoney(totalAmountLkr) }}</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">{{ 'tenders.submitModalBoqLines' | t }}</span>
+          <strong class="stat-value">{{ 'tenders.itemsCount' | t: { count: lineItemsCount } }}</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">{{ 'tenders.submitModalProposedDuration' | t }}</span>
+          <strong class="stat-value">{{ 'tenders.monthsUnit' | t: { count: durationMonths } }}</strong>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">{{ 'tenders.submitModalValidityDate' | t }}</span>
+          <strong class="stat-value">{{ formatDt(validityDate) }}</strong>
+        </div>
+      </div>
+
+      @if (unpricedCount > 0) {
+        <div class="bz-banner bz-banner--warning mb-3">
+          <app-bz-icon name="alert" [size]="18" />
+          <div class="text-xs">
+            <strong>{{ 'tenders.unpricedNoticeTitle' | t }}</strong>
+            {{ 'tenders.unpricedNoticeBody' | t: { count: unpricedCount } }}
+          </div>
+        </div>
+      }
+
+      @if (errorMessage) {
+        <div class="bz-banner bz-banner--danger mb-3" role="alert">
+          <app-bz-icon name="alert" [size]="18" />
+          <div class="text-xs">{{ errorMessage }}</div>
+        </div>
+      }
+
+      <div class="immutability-warning-box mb-3">
+        <div class="flex-row gap-2 align-center">
+          <app-bz-icon name="lock" [size]="16" />
+          <strong class="text-xs">{{ 'tenders.immutableNoticeTitle' | t }}</strong>
+        </div>
+        <p class="text-xs text-secondary mt-1 mb-0">
+          {{ 'tenders.immutableNoticeBody' | t: { nextVer: version + 1 } }}
+        </p>
+      </div>
+    </div>
+
+    <div class="bz-modal-footer">
+      <button
+        type="button"
+        class="bz-btn bz-btn-secondary bz-btn-sm"
+        (click)="cancel.emit()"
+      >
+        {{ 'tenders.cancel' | t }}
+      </button>
+      <button
+        type="button"
+        class="bz-btn bz-btn-primary bz-btn-sm"
+        [disabled]="isSubmitting"
+        (click)="confirm.emit()"
+      >
+        @if (isSubmitting) {
+          {{ 'tenders.submitting' | t }}
+        } @else {
+          {{ 'tenders.confirmSubmitBtn' | t: { ver: version } }}
+        }
+      </button>
+    </div>
+  </div>
+</div>

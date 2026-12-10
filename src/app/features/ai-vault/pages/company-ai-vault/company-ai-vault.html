@@ -1,0 +1,401 @@
+<header class="bz-cmd-banner vault-hero mb-4">
+  <img src="/assets/images/landing/ai_vault_banner.jpg" alt="" aria-hidden="true" fetchpriority="high" class="vault-hero__bg" />
+  <div class="vault-hero__scrim" aria-hidden="true"></div>
+  <div class="vault-hero__content">
+    <div class="flex-between flex-wrap gap-3">
+      <div>
+        <div class="flex-row mb-2" style="gap: 8px; flex-wrap: wrap;">
+          <span class="bz-badge vault-badge-indigo">
+            <app-bz-icon name="spark" [size]="12" /> {{ 'aiVault.privateVaultBadge' | t }}
+          </span>
+          <span class="bz-badge vault-badge-emerald">
+            <app-bz-icon name="lock" [size]="12" /> {{ 'aiVault.tenantIsolatedBadge' | t: { org: orgName() } }}
+          </span>
+        </div>
+        <h1 class="bz-page-title">{{ 'aiVault.pageTitle' | t }}</h1>
+        <p class="bz-page-sub">
+          {{ 'aiVault.pageSubPrefix' | t }} <strong>{{ 'aiVault.pageSubHighlight' | t }}</strong> {{ 'aiVault.pageSubSuffix' | t }}
+        </p>
+      </div>
+      <a routerLink="/contractor/tenders" class="bz-btn bz-btn-primary bz-btn-sm vault-hero-btn">
+        {{ 'aiVault.openTendersBtn' | t }}
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- Top Live Calibration Summary KPIs -->
+<div class="bz-grid bz-grid-4 vault-kpi-grid mb-4">
+  <div class="bz-card-compact vault-kpi-card vault-kpi-card--navy">
+    <div class="bz-micro-lbl">{{ 'aiVault.kpiBaseRate' | t }}</div>
+    <div class="vault-kpi-val" style="color: #0b1324;">
+      {{ formatMoney(baseRatePerSqFt()) }}<span class="text-xs text-muted">{{ 'aiVault.perSqFt' | t }}</span>
+    </div>
+    <div class="text-xs text-muted mt-1">{{ pricingStyleLabel() }}</div>
+  </div>
+
+  <div class="bz-card-compact vault-kpi-card vault-kpi-card--orange">
+    <div class="bz-micro-lbl">{{ 'aiVault.kpiTargetMargin' | t }}</div>
+    <div class="vault-kpi-val" style="color: #ea580c;">
+      {{ rateCardForm.controls.overheadPct.value }}% + {{ rateCardForm.controls.targetProfitMarginPct.value }}%
+    </div>
+    <div class="text-xs text-muted mt-1">{{ 'aiVault.netMarginStrategy' | t }}</div>
+  </div>
+
+  <div class="bz-card-compact vault-kpi-card vault-kpi-card--indigo">
+    <div class="bz-micro-lbl">{{ 'aiVault.kpiIndexedDocs' | t }}</div>
+    <div class="vault-kpi-val" style="color: #4338ca;">
+      {{ 'aiVault.filesCount' | t: { count: indexedDocsCount() } }}
+    </div>
+    <div class="text-xs text-muted mt-1">{{ 'aiVault.pastBoqsRateCards' | t }}</div>
+  </div>
+
+  <div class="bz-card-compact vault-kpi-card vault-kpi-card--emerald">
+    <div class="bz-micro-lbl">{{ 'aiVault.kpiSampleDraft' | t }}</div>
+    <div class="vault-kpi-val" style="color: #059669;">
+      {{ formatCompact(sampleQuotePreviewLkr()) }}
+    </div>
+    <div class="text-xs text-muted mt-1">{{ 'aiVault.liveVaultEstimate' | t }}</div>
+  </div>
+</div>
+
+<!-- Success / Error Toast Banners -->
+@if (saveSuccessMsg()) {
+  <div class="bz-banner bz-banner--success mb-4" role="status">
+    <app-bz-icon name="check" [size]="18" />
+    <span class="text-xs font-semibold">{{ saveSuccessMsg() }}</span>
+  </div>
+}
+
+@if (saveErrorMsg()) {
+  <div class="bz-banner bz-banner--danger mb-4" role="alert">
+    <app-bz-icon name="alert-triangle" [size]="18" />
+    <span class="text-xs font-semibold">{{ saveErrorMsg() }}</span>
+  </div>
+}
+
+@if (uploadSuccessMsg()) {
+  <div class="bz-banner bz-banner--success mb-4" role="status">
+    <app-bz-icon name="check" [size]="18" />
+    <span class="text-xs font-semibold">{{ uploadSuccessMsg() }}</span>
+  </div>
+}
+
+@if (uploadErrorMsg()) {
+  <div class="bz-banner bz-banner--danger mb-4" role="alert">
+    <app-bz-icon name="alert-triangle" [size]="18" />
+    <span class="text-xs font-semibold">{{ uploadErrorMsg() }}</span>
+  </div>
+}
+
+@if (loading()) {
+  <div class="bz-card p-4 text-center text-muted text-sm">
+    <div class="spinner mb-2"></div>
+    {{ 'aiVault.loadingVault' | t }}
+  </div>
+} @else {
+  <div class="bz-grid bz-grid-2" style="align-items: start;">
+    <!-- LEFT: Company Rate Card & Commercial Rules -->
+    <div class="bz-card">
+      <div class="flex-between mb-3">
+        <div>
+          <h2 class="bz-card-title">{{ 'aiVault.rateCardTitle' | t }}</h2>
+          <p class="bz-card-subtitle">{{ 'aiVault.rateCardSub' | t }}</p>
+        </div>
+        <span class="bz-badge" [class]="isVaultConfigured() ? 'bz-badge--success' : 'bz-badge--warning'">
+          {{ isVaultConfigured() ? ('aiVault.vaultActive' | t) : ('aiVault.needsSetup' | t) }}
+        </span>
+      </div>
+
+      <form [formGroup]="rateCardForm">
+        <div class="bz-field">
+          <label class="bz-label">{{ 'aiVault.positioningLbl' | t }}</label>
+          <select class="bz-select" formControlName="pricingStyle">
+            <option value="ValueFocused">{{ 'aiVault.styleValueOption' | t }}</option>
+            <option value="Balanced">{{ 'aiVault.styleBalancedOption' | t }}</option>
+            <option value="LuxuryTurnkey">{{ 'aiVault.styleLuxuryOption' | t }}</option>
+          </select>
+        </div>
+
+        <div class="bz-grid bz-grid-3 mb-3" style="gap: 10px;">
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">{{ 'aiVault.baseRateField' | t }}</label>
+            <input type="number" class="bz-input" formControlName="baseRatePerSqFtLkr" />
+            @if (rateCardForm.controls.baseRatePerSqFtLkr.invalid && rateCardForm.controls.baseRatePerSqFtLkr.touched) {
+              <span class="text-xs text-danger">{{ 'aiVault.baseRateErr' | t }}</span>
+            }
+          </div>
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">{{ 'aiVault.overheadField' | t }}</label>
+            <input type="number" min="2" max="25" class="bz-input" formControlName="overheadPct" />
+            @if (rateCardForm.controls.overheadPct.invalid && rateCardForm.controls.overheadPct.touched) {
+              <span class="text-xs text-danger">{{ 'aiVault.overheadErr' | t }}</span>
+            }
+          </div>
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">{{ 'aiVault.marginField' | t }}</label>
+            <input type="number" min="3" max="45" class="bz-input" formControlName="targetProfitMarginPct" />
+            @if (rateCardForm.controls.targetProfitMarginPct.invalid && rateCardForm.controls.targetProfitMarginPct.touched) {
+              <span class="text-xs text-danger">{{ 'aiVault.marginErr' | t }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="bz-grid bz-grid-3 mb-3" style="gap: 10px;">
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">{{ 'aiVault.masonRateField' | t }}</label>
+            <input type="number" class="bz-input" formControlName="masonDailyRateLkr" />
+          </div>
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">{{ 'aiVault.helperRateField' | t }}</label>
+            <input type="number" class="bz-input" formControlName="helperDailyRateLkr" />
+          </div>
+          <div class="bz-field" style="margin-bottom: 0;">
+            <label class="bz-label">{{ 'aiVault.warrantyField' | t }}</label>
+            <input type="number" min="3" max="60" class="bz-input" formControlName="warrantyMonths" />
+          </div>
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label">{{ 'aiVault.brandsField' | t }}</label>
+          <input
+            class="bz-input"
+            formControlName="preferredFinishBrands"
+            [placeholder]="'aiVault.brandsPlaceholder' | t"
+          />
+        </div>
+
+        <div class="bz-field">
+          <label class="bz-label">{{ 'aiVault.costNotesField' | t }}</label>
+          <textarea
+            class="bz-textarea"
+            rows="3"
+            formControlName="costNotes"
+            [placeholder]="'aiVault.costNotesPlaceholder' | t"
+          ></textarea>
+        </div>
+
+        <!-- Default Inclusions & Exclusions -->
+        <div class="bz-grid bz-grid-2 mb-4" style="gap: 12px;">
+          <div class="bz-card-compact" style="background: #F8FAFC;">
+            <div class="text-xs font-bold mb-2" style="color: var(--bz-success);">{{ 'aiVault.defaultInclusionsTitle' | t }}</div>
+            <div style="display: grid; gap: 6px;" class="mb-2">
+              @for (inc of standardInclusions(); track $index) {
+                <div class="bz-chip-row">
+                  <span class="text-xs">&bull; {{ inc }}</span>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-ghost bz-btn-sm"
+                    style="padding: 2px 6px; min-height: auto;"
+                    (click)="removeInclusion($index)"
+                    [attr.aria-label]="'aiVault.removeInclusionAria' | t"
+                  >
+                    <app-bz-icon name="x" [size]="12" />
+                  </button>
+                </div>
+              }
+            </div>
+            <div class="flex-row" style="gap: 6px;">
+              <input
+                class="bz-input"
+                style="flex: 1; min-height: 34px; font-size: 12px;"
+                [ngModel]="newInclusionInput()"
+                (ngModelChange)="newInclusionInput.set($event)"
+                [ngModelOptions]="{ standalone: true }"
+                [placeholder]="'aiVault.addInclusionPlaceholder' | t"
+                (keydown.enter)="$event.preventDefault(); addInclusion()"
+              />
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                (click)="addInclusion()"
+              >
+                {{ 'aiVault.addBtn' | t }}
+              </button>
+            </div>
+          </div>
+
+          <div class="bz-card-compact" style="background: #F8FAFC;">
+            <div class="text-xs font-bold mb-2" style="color: var(--bz-danger);">{{ 'aiVault.defaultExclusionsTitle' | t }}</div>
+            <div style="display: grid; gap: 6px;" class="mb-2">
+              @for (exc of standardExclusions(); track $index) {
+                <div class="bz-chip-row">
+                  <span style="font-size: 11.5px;">&bull; {{ exc }}</span>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-ghost bz-btn-sm"
+                    style="padding: 2px 6px; min-height: auto;"
+                    (click)="removeExclusion($index)"
+                    [attr.aria-label]="'aiVault.removeExclusionAria' | t"
+                  >
+                    <app-bz-icon name="x" [size]="12" />
+                  </button>
+                </div>
+              }
+            </div>
+            <div class="flex-row" style="gap: 6px;">
+              <input
+                class="bz-input"
+                style="flex: 1; min-height: 34px; font-size: 12px;"
+                [ngModel]="newExclusionInput()"
+                (ngModelChange)="newExclusionInput.set($event)"
+                [ngModelOptions]="{ standalone: true }"
+                [placeholder]="'aiVault.addExclusionPlaceholder' | t"
+                (keydown.enter)="$event.preventDefault(); addExclusion()"
+              />
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                (click)="addExclusion()"
+              >
+                {{ 'aiVault.addBtn' | t }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary w-full"
+          [disabled]="rateCardForm.invalid || isSaving()"
+          (click)="saveProfile()"
+        >
+          <app-bz-icon name="check" [size]="16" />
+          {{ isSaving() ? ('aiVault.savingBtn' | t) : ('aiVault.saveRecalibrateBtn' | t) }}
+        </button>
+      </form>
+    </div>
+
+    <!-- RIGHT: Company Past BOQs, Rate Sheets & AI Indexing -->
+    <div style="display: grid; gap: 16px;">
+      <div class="bz-card">
+        <div class="flex-between mb-3">
+          <div>
+            <h2 class="bz-card-title">{{ 'aiVault.feedBoqsTitle' | t }}</h2>
+            <p class="bz-card-subtitle">
+              {{ 'aiVault.feedBoqsSub' | t }}
+            </p>
+          </div>
+        </div>
+
+        <div class="bz-card-compact mb-4" style="background: #F8FAFC; border: 1px dashed #C7D2FE;">
+          <div class="bz-grid bz-grid-2 mb-2" style="gap: 10px;">
+            <div class="bz-field" style="margin-bottom: 0;">
+              <label class="bz-label">{{ 'aiVault.docTitleField' | t }}</label>
+              <input
+                class="bz-input"
+                [ngModel]="docTitle()"
+                (ngModelChange)="docTitle.set($event)"
+                [placeholder]="'aiVault.docTitlePlaceholder' | t"
+              />
+            </div>
+            <div class="bz-field" style="margin-bottom: 0;">
+              <label class="bz-label">{{ 'aiVault.knowledgeTypeField' | t }}</label>
+              <select
+                class="bz-input"
+                [ngModel]="docType()"
+                (ngModelChange)="docType.set($event)"
+              >
+                <option value="PastBOQ">{{ 'aiVault.docTypePastBoq' | t }}</option>
+                <option value="SupplierRateCard">{{ 'aiVault.docTypeRateCard' | t }}</option>
+                <option value="LabourCostSheet">{{ 'aiVault.docTypeLabourSheet' | t }}</option>
+                <option value="StandardTerms">{{ 'aiVault.docTypeStandardTerms' | t }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bz-field mb-2">
+            <label class="bz-label">{{ 'aiVault.selectFileField' | t }}</label>
+            <div class="flex-row" style="gap: 8px; flex-wrap: wrap;">
+              <input
+                type="file"
+                accept=".pdf,.xlsx,.xls,.csv,.docx,.doc"
+                (change)="onFileSelected($event)"
+              />
+              @if (selectedFileName()) {
+                <span class="bz-badge bz-badge--info">
+                  {{ selectedFileName() }} ({{ selectedFileSize() }})
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="bz-field mb-3">
+            <label class="bz-label">{{ 'aiVault.takeawaysField' | t }}</label>
+            <input
+              class="bz-input"
+              [ngModel]="docCustomNotes()"
+              (ngModelChange)="docCustomNotes.set($event)"
+              [placeholder]="'aiVault.takeawaysPlaceholder' | t"
+            />
+          </div>
+
+          <button
+            type="button"
+            class="bz-btn bz-btn-navy bz-btn-sm"
+            [disabled]="isUploading() || !docTitle().trim()"
+            (click)="uploadTrainingDoc()"
+          >
+            <app-bz-icon name="upload" [size]="15" />
+            {{ isUploading() ? ('aiVault.uploadingBtn' | t) : ('aiVault.uploadIndexBtn' | t) }}
+          </button>
+        </div>
+
+        <div class="bz-micro-lbl mb-2">
+          {{ 'aiVault.indexedDocsHeader' | t: { count: indexedDocsCount() } }}
+        </div>
+        <div style="display: grid; gap: 10px;">
+          @for (doc of indexedDocs(); track doc.id) {
+            <div class="bz-card-compact" style="border-left: 3px solid #4338CA;">
+              <div class="flex-between mb-1">
+                <div class="flex-row" style="gap: 8px;">
+                  <span class="bz-badge" style="background: #EEF2FF; color: #4338CA;">
+                    {{ doc.docType }}
+                  </span>
+                  <strong style="font-size: 13.5px; color: var(--bz-navy);">{{ doc.title }}</strong>
+                </div>
+                <div class="flex-row" style="gap: 6px;">
+                  <span class="bz-badge bz-badge--success">{{ 'aiVault.indexedBadge' | t }}</span>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-ghost bz-btn-sm"
+                    style="padding: 3px 6px; min-height: auto;"
+                    [title]="'aiVault.removeFromVaultTitle' | t"
+                    [attr.aria-label]="'aiVault.removeFromVaultAria' | t"
+                    (click)="confirmDeleteDoc(doc)"
+                  >
+                    <app-bz-icon name="x" [size]="14" />
+                  </button>
+                </div>
+              </div>
+              <div class="text-xs text-muted mb-1">
+                {{ 'aiVault.indexedOnMeta' | t: { fileName: doc.fileName, size: doc.sizeLabel, date: formatDt(doc.uploadedAt) } }}
+              </div>
+              <div class="text-xs" style="color: var(--bz-text-secondary); line-height: 1.4;">
+                {{ doc.parsedSummary }}
+              </div>
+            </div>
+          } @empty {
+            <div class="bz-card-compact text-xs text-muted" style="text-align: center; padding: 22px;">
+              {{ 'aiVault.emptyDocsText' | t }}
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Delete Confirmation Modal -->
+@if (pendingDeleteDoc()) {
+  <app-confirm-modal
+    [title]="'aiVault.deleteModalTitle' | t"
+    [message]="'aiVault.deleteModalMsg' | t: { title: pendingDeleteDoc()?.title ?? '' }"
+    [confirmLabel]="'aiVault.deleteModalConfirm' | t"
+    [tone]="'danger'"
+    [bannerText]="'aiVault.deleteModalBanner' | t"
+    [requireReason]="false"
+    (confirm)="executeDeleteDoc()"
+    (cancel)="cancelDeleteDoc()"
+  />
+}

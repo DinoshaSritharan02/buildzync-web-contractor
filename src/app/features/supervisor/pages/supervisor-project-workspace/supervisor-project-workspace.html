@@ -1,0 +1,737 @@
+<div class="bz-supervisor-workspace-page">
+  <!-- 403 / LOADING / ERROR / UNASSIGNED STATES -->
+  @if (!hasAccess()) {
+    <div class="bz-access-denied-container">
+      <div class="bz-access-denied-card">
+        <div class="bz-denied-icon-wrap">
+          <app-bz-icon name="lock" [size]="48" color="var(--bz-danger)"></app-bz-icon>
+        </div>
+        <h2 class="bz-denied-title">{{ 'supWs.deniedTitle' | t }}</h2>
+        <p class="bz-denied-message">
+          {{ 'supWs.deniedMessage' | t }}
+        </p>
+        <div class="bz-denied-meta">
+          <span class="bz-mono-badge">{{ 'supWs.deniedLevel' | t }}</span>
+          <span class="bz-mono-badge">{{ 'supWs.deniedRole' | t }}</span>
+        </div>
+        <div class="bz-denied-actions">
+          <a routerLink="/supervisor/sites" class="bz-btn-primary">
+            <app-bz-icon name="building" [size]="16"></app-bz-icon>
+            <span>{{ 'supWs.returnSites' | t }}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  } @else if (isLoading() && !project()) {
+    <div class="bz-skeleton-card mb-4" aria-busy="true">
+      <div class="flex-between">
+        <div class="bz-skeleton bz-skeleton-pill"></div>
+        <div class="bz-skeleton bz-skeleton-btn"></div>
+      </div>
+      <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--lg"></div>
+      <div class="bz-skeleton bz-skeleton-line bz-skeleton-line--md"></div>
+      <div class="bz-skeleton bz-skeleton-metric-box"></div>
+    </div>
+  } @else if (loadError() && !project()) {
+    <app-state-feedback
+      state="error"
+      [title]="'shared.serverUnavailableTitle' | t"
+      [message]="loadError()!"
+      [retryable]="true"
+      (retry)="retryLoad()"
+    />
+  } @else if (!project()) {
+    <div class="bz-access-denied-container">
+      <div class="bz-access-denied-card">
+        <div class="bz-denied-icon-wrap">
+          <app-bz-icon name="lock" [size]="48" color="var(--bz-danger)"></app-bz-icon>
+        </div>
+        <h2 class="bz-denied-title">{{ 'supWs.deniedTitle' | t }}</h2>
+        <p class="bz-denied-message">
+          {{ 'supWs.deniedMessage' | t }}
+        </p>
+        <div class="bz-denied-actions">
+          <a routerLink="/supervisor/sites" class="bz-btn-primary">
+            <app-bz-icon name="building" [size]="16"></app-bz-icon>
+            <span>{{ 'supWs.returnSites' | t }}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  } @else {
+    <!-- FEEDBACK ALERT BANNER -->
+    @if (feedbackMessage()) {
+      <div class="bz-feedback-banner mb-3" role="status">
+        <app-bz-icon name="check" [size]="16" color="var(--bz-success)"></app-bz-icon>
+        <span>{{ feedbackMessage() }}</span>
+      </div>
+    }
+
+    <!-- PERMITTED SUPERVISOR EXECUTION WORKSPACE -->
+    <header class="bz-workspace-hero sup-hero mb-4">
+      @if (project()?.coverImageUrl) {
+        <img [src]="project()!.coverImageUrl" alt="" aria-hidden="true" fetchpriority="high" class="sup-hero__bg" />
+      }
+      <div class="sup-hero__scrim" aria-hidden="true"></div>
+      <div class="sup-hero__content">
+        <div class="bz-hero-top">
+          <nav class="bz-breadcrumbs" aria-label="Breadcrumb">
+            <a routerLink="/supervisor/sites" class="hero-back-pill">
+              <app-bz-icon name="arrow-left" [size]="13"></app-bz-icon>
+              <span>{{ 'supWs.breadcrumbSites' | t }}</span>
+            </a>
+            <span class="hero-district-pill">{{ project()?.district }}</span>
+            <app-status-badge [status]="project()?.status || 'ACTIVE'"></app-status-badge>
+          </nav>
+          <div class="bz-hero-badges">
+            <span class="sup-shield-pill">
+              <app-bz-icon name="shield" [size]="13"></app-bz-icon>
+              <span>{{ 'supWs.zeroCommercialBadge' | t }}</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="bz-hero-main">
+          <div class="bz-title-block">
+            <h1 class="bz-hero-title">{{ project()?.name }}</h1>
+            <div class="bz-meta-row">
+              <span class="bz-meta-item">
+                <app-bz-icon name="map-pin" [size]="14"></app-bz-icon>
+                <span>{{ project()?.location }}, {{ project()?.district }}</span>
+              </span>
+              <span class="bz-meta-sep">•</span>
+              <span class="bz-meta-item">
+                <app-bz-icon name="user" [size]="14"></app-bz-icon>
+                <span>{{ 'supWs.clientLbl' | t }} {{ project()?.clientName }}</span>
+              </span>
+              <span class="bz-meta-sep">•</span>
+              <span class="bz-meta-item">
+                <app-bz-icon name="calendar" [size]="14"></app-bz-icon>
+                <span>{{ 'supWs.targetCompletionLbl' | t }} {{ formatDate(project()?.targetCompletionDate || '') }}</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="sup-hero-right">
+            <button
+              type="button"
+              class="sup-hero-chat-btn"
+              (click)="openDirectivesDrawer()"
+              [title]="'supWs.tabChat' | t"
+            >
+              <div class="sup-chat-card-top">
+                <span class="sup-chat-kicker">
+                  <app-bz-icon name="chat" [size]="13"></app-bz-icon>
+                  <span>{{ 'supWs.tabChat' | t }}</span>
+                </span>
+                @if (directives().length > 0) {
+                  <span class="sup-chat-count-pill">{{ directives().length }}</span>
+                }
+              </div>
+              <div class="sup-chat-action-title">{{ 'supWs.chatHeading' | t }} →</div>
+              <div class="sup-chat-sub">Voice notes &amp; direct PM chat</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 4 DAILY PRIORITY ACTION CARDS -->
+    <div class="bz-daily-action-cards mb-4">
+      <div
+        class="bz-action-card bz-card-sky"
+        [class.active]="activeTab() === 'tasks'"
+        (click)="setTab('tasks')"
+      >
+        <div class="bz-action-card-header">
+          <div class="bz-action-icon bz-icon-indigo">
+            <app-bz-icon name="tasks" [size]="18"></app-bz-icon>
+          </div>
+          <span class="bz-action-tag">{{ 'supWs.cardTasksTag' | t }}</span>
+        </div>
+        <div class="bz-action-card-body">
+          <div class="bz-action-stat">{{ 'supWs.cardTasksStat' | t: { open: openTasksCount(), blocked: blockedTasksCount() } }}</div>
+          <div class="bz-action-sub">{{ 'supWs.cardTasksSub' | t }}</div>
+        </div>
+      </div>
+
+      <div
+        class="bz-action-card bz-card-emerald"
+        [class.active]="activeTab() === 'attendance'"
+        (click)="setTab('attendance')"
+      >
+        <div class="bz-action-card-header">
+          <div class="bz-action-icon bz-icon-emerald">
+            <app-bz-icon name="users" [size]="18"></app-bz-icon>
+          </div>
+          <span class="bz-action-tag">{{ 'supWs.cardAttendanceTag' | t }}</span>
+        </div>
+        <div class="bz-action-card-body">
+          <div class="bz-action-stat">{{ 'supWs.cardAttendanceStat' | t: { count: totalAttendanceHeadcount() } }}</div>
+          <div class="bz-action-sub">{{ 'supWs.cardAttendanceSub' | t }}</div>
+        </div>
+      </div>
+
+      <div
+        class="bz-action-card bz-card-orange"
+        [class.active]="activeTab() === 'receipts'"
+        (click)="setTab('receipts')"
+      >
+        <div class="bz-action-card-header">
+          <div class="bz-action-icon bz-icon-sky">
+            <app-bz-icon name="truck" [size]="18"></app-bz-icon>
+          </div>
+          <span class="bz-action-tag">{{ 'supWs.cardReceiptsTag' | t }}</span>
+        </div>
+        <div class="bz-action-card-body">
+          <div class="bz-action-stat">{{ 'supWs.cardReceiptsStat' | t: { count: materialReceipts().length } }}</div>
+          <div class="bz-action-sub">{{ 'supWs.cardReceiptsSub' | t }}</div>
+        </div>
+      </div>
+
+      <div
+        class="bz-action-card bz-card-indigo"
+        [class.active]="showDirectivesDrawer()"
+        (click)="openDirectivesDrawer()"
+      >
+        <div class="bz-action-card-header">
+          <div class="bz-action-icon bz-icon-amber">
+            <app-bz-icon name="chat" [size]="18"></app-bz-icon>
+          </div>
+          <span class="bz-action-tag">{{ 'supWs.tabChat' | t }}</span>
+        </div>
+        <div class="bz-action-card-body">
+          <div class="bz-action-stat">{{ directives().length }} Messages</div>
+          <div class="bz-action-sub">Direct PM &amp; team chat</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP-LEVEL WORKSPACE NAVIGATION (2 Clean Sections) -->
+    <nav class="bz-tabs-nav" aria-label="Project Workspace Sections">
+      <button
+        type="button"
+        class="bz-tab-btn"
+        [class.active]="isExecutionSplitView()"
+        (click)="setTab('tasks')"
+      >
+        <app-bz-icon name="tasks" [size]="16"></app-bz-icon>
+        <span>{{ 'supWs.tabTasks' | t: { count: projectTasks().length } }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="bz-tab-btn"
+        [class.active]="activeTab() === 'drawings'"
+        (click)="setTab('drawings')"
+      >
+        <app-bz-icon name="document" [size]="16"></app-bz-icon>
+        <span>{{ 'supWs.tabDrawings' | t }}</span>
+      </button>
+    </nav>
+
+    <!-- SPLIT-PANE MASTER-DETAIL: LEFT = ASSIGNED TASKS & DIRECTIVES, RIGHT = SELECTED TASK EXECUTION -->
+    @if (isExecutionSplitView()) {
+      <section class="bz-tab-section bz-split-section" aria-labelledby="tab-tasks-heading">
+        <div class="bz-split-header mb-3">
+          <div class="bz-split-title-wrap">
+            <div class="bz-split-icon">
+              <app-bz-icon name="tasks" [size]="18"></app-bz-icon>
+            </div>
+            <div>
+              <div class="bz-split-kicker">FIELD WORKFLOW &middot; TASK EXECUTION</div>
+              <h2 id="tab-tasks-heading" class="bz-section-title">{{ 'supWs.tasksHeading' | t }}</h2>
+              <p class="bz-section-sub">{{ 'supWs.tasksSub' | t }}</p>
+            </div>
+          </div>
+        </div>
+
+        @if (projectTasks().length === 0) {
+          <div class="bz-empty-tab">
+            <app-bz-icon name="tasks" [size]="32" color="var(--bz-text-muted)"></app-bz-icon>
+            <p>{{ 'supWs.noTasksInSite' | t }}</p>
+          </div>
+        } @else {
+          <div class="bz-tasks-split-layout">
+            <!-- LEFT PANE: SITE WORK TASKS & DIRECTIVES LIST -->
+            <aside class="bz-tasks-pane" aria-label="Assigned Work Tasks">
+              <div class="bz-pane-toolbar">
+                <span class="bz-pane-title">Assigned Tasks ({{ projectTasks().length }})</span>
+                <span class="bz-pane-hint">Select a task to run crew &amp; gate logs</span>
+              </div>
+
+              <div class="bz-tasks-list">
+                @for (task of projectTasks(); track task.id; let idx = $index) {
+                  <div
+                    class="bz-task-card bz-task-selectable"
+                    [class.is-selected]="activeExecutionTask()?.id === task.id"
+                    [class.bz-task-blocked]="task.status === 'Blocked'"
+                    [class.bz-task-rework]="isReworkState(task)"
+                    [class.bz-task-awaiting]="task.pmReviewStatus === 'AwaitingReview'"
+                    [class.bz-task-published]="task.pmReviewStatus === 'Published'"
+                    (click)="selectTask(task.id)"
+                    role="button"
+                    tabindex="0"
+                    (keydown.enter)="selectTask(task.id)"
+                  >
+                    <div class="bz-task-card-header">
+                      <div class="bz-task-title-group">
+                        <span class="bz-task-index">#{{ idx + 1 }}</span>
+                        <h3 class="bz-task-name">{{ task.title }}</h3>
+                        @if (task.isRectificationTask) {
+                          <span class="bz-tag bz-tag-returned">Rectification</span>
+                        }
+                      </div>
+
+                      <!-- STATUS BADGES -->
+                      <div class="bz-card-badges">
+                        @if (activeExecutionTask()?.id === task.id) {
+                          <span class="bz-active-pill">Active</span>
+                        }
+                        @if (task.status === 'Accepted') {
+                          <app-status-badge status="Accepted"></app-status-badge>
+                        } @else if (task.pmReviewStatus === 'Returned') {
+                          <span class="bz-tag bz-tag-returned">
+                            <app-bz-icon name="alert-triangle" [size]="12"></app-bz-icon>
+                            <span>{{ 'supWs.returnedForRework' | t }}</span>
+                          </span>
+                        } @else if (task.pmReviewStatus === 'AwaitingReview') {
+                          <span class="bz-tag bz-tag-awaiting">
+                            <app-bz-icon name="clock" [size]="12"></app-bz-icon>
+                            <span>{{ 'supWs.awaitingPmReview' | t }}</span>
+                          </span>
+                        } @else if (task.pmReviewStatus === 'Published') {
+                          <span class="bz-tag bz-tag-published">
+                            <app-bz-icon name="check" [size]="12"></app-bz-icon>
+                            <span>{{ 'supWs.publishedToOwner' | t }}</span>
+                          </span>
+                        } @else {
+                          <app-status-badge [status]="task.status"></app-status-badge>
+                        }
+                      </div>
+                    </div>
+
+                    @if (task.description && task.description.trim()) {
+                      <p class="bz-task-desc">{{ task.description }}</p>
+                    }
+
+                    @if (task.acknowledgedAt || taskPhotos(task).length > 0 || taskDocuments(task).length > 0) {
+                      <div class="bz-task-details">
+                        @if (task.acknowledgedAt) {
+                          <span class="bz-detail-pill bz-acknowledged-pill">
+                            <app-bz-icon name="check" [size]="12"></app-bz-icon>
+                            <span>{{ 'supWs.acknowledgedBySup' | t }}</span>
+                          </span>
+                        }
+                        @if (taskPhotos(task).length > 0) {
+                          <span class="bz-detail-pill bz-photos-pill">
+                            <app-bz-icon name="camera" [size]="12"></app-bz-icon>
+                            <span>{{ 'supWs.photosAttachedCount' | t: { count: taskPhotos(task).length } }}</span>
+                          </span>
+                        }
+                        @if (taskDocuments(task).length > 0) {
+                          <span class="bz-detail-pill bz-photos-pill">
+                            <app-bz-icon name="document" [size]="12"></app-bz-icon>
+                            <span>{{ taskDocuments(task).length }} Doc(s)</span>
+                          </span>
+                        }
+                      </div>
+                    }
+
+                    @if (task.instructionText) {
+                      <div class="bz-directive-banner">
+                        <span class="bz-banner-icon bz-banner-icon--slate">
+                          <app-bz-icon name="clipboard" [size]="13"></app-bz-icon>
+                        </span>
+                        <div>
+                          <strong>PM Execution Directive</strong>
+                          <p class="text-xs text-muted m-0">{{ task.instructionText }}</p>
+                        </div>
+                      </div>
+                    }
+
+                    @if (task.pmReviewStatus === 'Returned' && task.pmReturnReason) {
+                      <div class="bz-rework-banner">
+                        <div class="bz-rework-head">
+                          <app-bz-icon name="alert-triangle" [size]="14" color="var(--bz-danger)"></app-bz-icon>
+                          <strong>{{ 'supWs.pmReturnDirectiveHead' | t }}</strong>
+                        </div>
+                        <p class="bz-rework-msg">{{ task.pmReturnReason }}</p>
+                      </div>
+                    }
+
+                    @if (task.pmReviewStatus === 'AwaitingReview') {
+                      <div class="bz-awaiting-banner">
+                        <span class="bz-banner-icon bz-banner-icon--amber">
+                          <app-bz-icon name="clock" [size]="13"></app-bz-icon>
+                        </span>
+                        <div>
+                          <strong>{{ 'supWs.awaitingBannerTitle' | t }}</strong>
+                        </div>
+                      </div>
+                    }
+
+                    @if (task.pmReviewStatus === 'Published') {
+                      <div class="bz-published-banner">
+                        <span class="bz-banner-icon bz-banner-icon--emerald">
+                          <app-bz-icon name="check" [size]="13"></app-bz-icon>
+                        </span>
+                        <div>
+                          <strong>{{ 'supWs.publishedBannerTitle' | t }}</strong>
+                        </div>
+                      </div>
+                    }
+
+                    @if (task.blockerReason) {
+                      <div class="bz-task-blocker-banner">
+                        <div class="bz-blocker-tag">
+                          <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+                          <span>{{ 'supWs.blockerTag' | t: { category: task.blockerCategory || ('supWs.generalDelay' | t) } }}</span>
+                        </div>
+                        <p class="bz-blocker-text">{{ task.blockerReason }}</p>
+                      </div>
+                    }
+
+                    @if (taskPhotos(task).length > 0 || taskDocuments(task).length > 0) {
+                      <div class="bz-task-footer" (click)="$event.stopPropagation()">
+                        @if (taskPhotos(task).length > 0) {
+                          <div class="bz-task-photos-gallery">
+                            <div class="gallery-thumbs-row">
+                              @for (url of taskPhotos(task); track url) {
+                                <div
+                                  class="task-thumb-item"
+                                  (click)="openLightbox(url, task.title)"
+                                  (keydown.enter)="openLightbox(url, task.title)"
+                                  role="button"
+                                  tabindex="0"
+                                  [attr.aria-label]="'supWs.enlargePhotoAria' | t: { title: task.title }"
+                                >
+                                  <img [src]="url" [alt]="task.title" />
+                                  <span class="zoom-pill">{{ 'supWs.zoomPill' | t }}</span>
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        }
+                        @if (taskDocuments(task).length > 0) {
+                          <div class="flex-row gap-1 flex-wrap mt-2">
+                            @for (doc of taskDocuments(task); track doc.url + doc.fileName) {
+                              <button
+                                type="button"
+                                class="bz-detail-pill"
+                                (click)="openEvidenceDocument(doc)"
+                                [title]="'Open ' + doc.fileName"
+                              >
+                                <app-bz-icon name="document" [size]="12"></app-bz-icon>
+                                <span>{{ doc.fileName }}</span>
+                              </button>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </aside>
+
+            <!-- RIGHT PANE: SELECTED TASK EXECUTION FUNCTIONS -->
+            @if (activeExecutionTask(); as currentTask) {
+              <div class="bz-task-execution-pane">
+                <div class="bz-task-focus-bar">
+                  <div class="bz-task-focus-top">
+                    <span class="bz-focus-eyebrow">
+                      <app-bz-icon name="tasks" [size]="12"></app-bz-icon>
+                      <span>{{ 'supWs.taskWorkspaceBadge' | t }}</span>
+                    </span>
+                    <app-status-badge [status]="currentTask.status"></app-status-badge>
+                    @if (currentTask.assigneeName) {
+                      <span class="bz-detail-pill">
+                        <app-bz-icon name="user" [size]="12"></app-bz-icon>
+                        <span>{{ currentTask.assigneeName }}</span>
+                      </span>
+                    }
+                    <span class="bz-detail-pill ml-auto">
+                      <app-bz-icon name="calendar" [size]="12"></app-bz-icon>
+                      <span>{{ 'supWs.targetLbl' | t }} {{ formatDate(currentTask.dueDate) }}</span>
+                    </span>
+                  </div>
+
+                  <div class="bz-task-focus-main">
+                    <div class="bz-task-focus-info">
+                      <h3 class="bz-task-focus-title m-0">{{ currentTask.title }}</h3>
+                      @if (currentTask.description && currentTask.description.trim() !== currentTask.title.trim()) {
+                        <p class="bz-task-desc m-0 mt-1">{{ currentTask.description }}</p>
+                      }
+                      @if (currentTask.instructionText) {
+                        <div class="bz-directive-inline mt-2">
+                          <strong>PM Directive:</strong> {{ currentTask.instructionText }}
+                        </div>
+                      }
+                    </div>
+
+                    <div class="bz-task-card-actions m-0">
+                      @if (needsAcknowledgement(currentTask)) {
+                        <button type="button" class="bz-action-btn bz-btn-ack" (click)="acknowledgeTask(currentTask.id)">
+                          <app-bz-icon name="check" [size]="14"></app-bz-icon>
+                          <span>{{ 'supWs.ackBtn' | t }}</span>
+                        </button>
+                      } @else if (isReworkState(currentTask)) {
+                        <button type="button" class="bz-action-btn bz-btn-resubmit" (click)="openEvidenceModal(currentTask)">
+                          <app-bz-icon name="camera" [size]="14"></app-bz-icon>
+                          <span>{{ 'supWs.resubmitEvidenceBtn' | t }}</span>
+                        </button>
+                        <button type="button" class="bz-action-btn bz-btn-blocker" (click)="openBlockerModal(currentTask.id)">
+                          <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+                          <span>{{ 'supWs.flagBlockerBtn' | t }}</span>
+                        </button>
+                      } @else if (currentTask.status === 'InProgress') {
+                        <button type="button" class="bz-action-btn bz-btn-complete" (click)="openEvidenceModal(currentTask)">
+                          <app-bz-icon name="camera" [size]="14"></app-bz-icon>
+                          <span>{{ 'supWs.completeAttachBtn' | t }}</span>
+                        </button>
+                        <button type="button" class="bz-action-btn bz-btn-blocker" (click)="openBlockerModal(currentTask.id)">
+                          <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+                          <span>{{ 'supWs.flagBlockerBtn' | t }}</span>
+                        </button>
+                      } @else if (currentTask.status === 'Blocked') {
+                        <button type="button" class="bz-action-btn bz-btn-resolve" (click)="resolveBlocker(currentTask.id)">
+                          <app-bz-icon name="refresh" [size]="14"></app-bz-icon>
+                          <span>{{ 'supWs.resolveResumeBtn' | t }}</span>
+                        </button>
+                      }
+
+                      @if (canViewSubmittedEvidence(currentTask)) {
+                        <button type="button" class="bz-action-btn bz-btn-view-evidence" (click)="openEvidenceModal(currentTask)">
+                          <app-bz-icon name="document" [size]="14"></app-bz-icon>
+                          <span>{{ 'supWs.viewSubmittedEvidenceBtn' | t }}</span>
+                        </button>
+                      }
+                    </div>
+                  </div>
+
+                  <!-- SEGMENTED TASK TOOL TABS -->
+                  <nav class="bz-subtabs-bar" aria-label="Task Execution Tools">
+                    <button
+                      type="button"
+                      class="bz-subtab-btn"
+                      [class.active]="activeTaskSubTab() === 'attendance'"
+                      (click)="setTaskSubTab('attendance')"
+                    >
+                      <app-bz-icon name="users" [size]="15"></app-bz-icon>
+                      <span>{{ 'supWs.tabAttendance' | t }}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="bz-subtab-btn"
+                      [class.active]="activeTaskSubTab() === 'receipts'"
+                      (click)="setTaskSubTab('receipts')"
+                    >
+                      <app-bz-icon name="truck" [size]="15"></app-bz-icon>
+                      <span>{{ 'supWs.tabReceipts' | t }}</span>
+                    </button>
+                  </nav>
+                </div>
+
+                <!-- SELECTED TASK EXECUTION CONTENT -->
+                <div class="bz-execution-body">
+                  @if (activeTaskSubTab() === 'attendance') {
+                    <app-supervisor-attendance
+                      [lockedProjectId]="projectId()"
+                      [lockedTaskId]="currentTask.id"
+                      [hideMilestoneDetails]="true"
+                    ></app-supervisor-attendance>
+                  } @else if (activeTaskSubTab() === 'receipts') {
+                    <app-supervisor-gate-receipts
+                      [lockedProjectId]="projectId()"
+                      [lockedTaskId]="currentTask.id"
+                    />
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <!-- TAB 5: APPROVED SITE DRAWINGS (CON-SCR-030 / CON-SCR-027) -->
+    @if (activeTab() === 'drawings') {
+      <section class="bz-tab-section" aria-labelledby="tab-drawings-heading">
+        <app-supervisor-drawings [lockedProjectId]="projectId()" />
+      </section>
+    }
+
+    <!-- SLIDE-OVER RIGHT DRAWER: SITE-TO-PM DIRECTIVES & TRILINGUAL VOICE BRIDGE -->
+    @if (showDirectivesDrawer()) {
+      <div class="wbs-side-chat-backdrop" (click)="closeDirectivesDrawer()">
+        <aside class="wbs-side-chat-drawer" (click)="$event.stopPropagation()" role="dialog" aria-labelledby="tab-chat-heading">
+          <header class="wbs-side-chat-header">
+            <div class="header-identity">
+              <div class="header-icon-box">
+                <app-bz-icon name="chat" [size]="18"></app-bz-icon>
+              </div>
+              <div class="header-titles">
+                <h2 id="tab-chat-heading" class="drawer-title">{{ 'supWs.chatHeading' | t }}</h2>
+                <div class="drawer-subtitle">{{ 'supWs.chatSub' | t }}</div>
+              </div>
+            </div>
+            <button type="button" class="bz-drawer-close-btn" (click)="closeDirectivesDrawer()" [attr.aria-label]="'shared.close' | t">
+              <app-bz-icon name="x" [size]="18"></app-bz-icon>
+            </button>
+          </header>
+
+          <div class="wbs-side-chat-stream">
+            @for (msg of directives(); track msg.id) {
+              <div class="bz-directive-item">
+                <div class="bz-msg-header">
+                  <span class="bz-msg-sender">{{ msg.sender }}</span>
+                  <span class="bz-msg-role">({{ msg.role }})</span>
+                  <span class="bz-msg-time">{{ msg.time }}</span>
+                </div>
+                <p class="bz-msg-text">{{ msg.message }}</p>
+              </div>
+            }
+            @if (directives().length === 0) {
+              <div class="bz-empty-tab">
+                <app-bz-icon name="chat" [size]="28" color="var(--bz-text-muted)"></app-bz-icon>
+                <p>No internal team messages yet. Send a site update or question to the Contractor PM below.</p>
+              </div>
+            }
+          </div>
+
+          <footer class="wbs-side-chat-footer">
+            @if (commsService.lastChatError()) {
+              <div class="bz-alert bz-alert-danger mb-2 text-xs">
+                <span>{{ commsService.lastChatError() }}</span>
+              </div>
+            }
+            <div class="bz-directive-input-box">
+              <textarea
+                class="bz-directive-input"
+                rows="2"
+                [placeholder]="'supWs.chatPlaceholder' | t"
+                [ngModel]="newDirectiveText()"
+                (ngModelChange)="newDirectiveText.set($event)"
+              ></textarea>
+              <div class="bz-directive-input-footer">
+                <button
+                  type="button"
+                  class="bz-btn-primary"
+                  [disabled]="!newDirectiveText().trim()"
+                  (click)="postDirectiveMessage()"
+                >
+                  <app-bz-icon name="send" [size]="14"></app-bz-icon>
+                  <span>{{ 'supWs.sendDirectiveBtn' | t }}</span>
+                </button>
+              </div>
+            </div>
+          </footer>
+        </aside>
+      </div>
+    }
+  }
+
+  <!-- INLINE BLOCKER MODAL -->
+  @if (blockerModalOpen()) {
+    <div class="bz-overlay bz-overlay--center" (click)="closeBlockerModal()">
+      <div class="bz-modal" (click)="$event.stopPropagation()">
+        <div class="bz-modal-head">
+          <div class="flex-row gap-2">
+            <app-bz-icon name="alert-triangle" [size]="18" color="var(--bz-warning)"></app-bz-icon>
+            <h3 class="bz-modal-title m-0">{{ 'supWs.blockerModalTitle' | t }}</h3>
+          </div>
+          <button
+            type="button"
+            class="bz-btn-ghost text-white"
+            (click)="closeBlockerModal()"
+            [attr.aria-label]="'supWs.closeDialogAria' | t"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="bz-modal-body">
+          <p class="text-xs text-muted mb-3">
+            {{ 'supWs.blockerModalInfo' | t }}
+          </p>
+
+          <div class="bz-form-group mb-3">
+            <label class="bz-form-label" for="blockerCategory">{{ 'supWs.blockerCategoryLbl' | t }}</label>
+            <select
+              id="blockerCategory"
+              class="bz-form-select"
+              [ngModel]="selectedBlockerCategory()"
+              (ngModelChange)="selectedBlockerCategory.set($event)"
+            >
+              <option value="Material Delay">{{ 'supWs.catMaterialDelay' | t }}</option>
+              <option value="Weather Interruption">{{ 'supWs.catWeather' | t }}</option>
+              <option value="Drawing Clarification">{{ 'supWs.catDrawing' | t }}</option>
+              <option value="Labour Shortage">{{ 'supWs.catLabour' | t }}</option>
+              <option value="Safety Concern">{{ 'supWs.catSafety' | t }}</option>
+            </select>
+          </div>
+
+          <div class="bz-form-group">
+            <label class="bz-form-label" for="blockerReason">{{ 'supWs.blockerReasonLbl' | t }}</label>
+            <textarea
+              id="blockerReason"
+              class="bz-form-textarea"
+              rows="4"
+              [placeholder]="'supWs.blockerReasonPlaceholder' | t"
+              [ngModel]="blockerReasonText()"
+              (ngModelChange)="blockerReasonText.set($event)"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="bz-modal-foot">
+          <button type="button" class="bz-btn bz-btn-secondary" (click)="closeBlockerModal()">
+            {{ 'supWs.cancelBtn' | t }}
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-danger"
+            [disabled]="!blockerReasonText().trim()"
+            (click)="submitBlocker()"
+          >
+            <app-bz-icon name="alert-triangle" [size]="14"></app-bz-icon>
+            <span>{{ 'supWs.confirmBlockerBtn' | t }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- TASK EVIDENCE & COMPLETION MODAL (M5-08) -->
+  <app-task-evidence-modal
+    [isOpen]="evidenceModalOpen()"
+    [task]="activeEvidenceTask()"
+    [siteName]="project()?.name || ''"
+    (close)="closeEvidenceModal()"
+    (submitted)="onEvidenceSubmitted($event)"
+  ></app-task-evidence-modal>
+
+  <!-- PHOTO ENLARGEMENT LIGHTBOX MODAL -->
+  @if (lightboxUrl()) {
+    <div class="bz-modal-backdrop" (click)="closeLightbox()">
+      <div class="bz-lightbox-card" (click)="$event.stopPropagation()">
+        <div class="bz-lightbox-head">
+          <span class="bz-lightbox-caption">{{ lightboxCaption() }}</span>
+          <button
+            type="button"
+            class="bz-close-btn"
+            (click)="closeLightbox()"
+            [attr.aria-label]="'supWs.closeLightboxAria' | t"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="bz-lightbox-body">
+          <img [src]="lightboxUrl()!" [alt]="lightboxCaption()" class="bz-lightbox-img" />
+        </div>
+      </div>
+    </div>
+  }
+</div>
