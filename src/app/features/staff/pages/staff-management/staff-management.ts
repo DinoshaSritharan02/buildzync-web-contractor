@@ -85,6 +85,10 @@ export class StaffManagementComponent implements OnInit {
 
   // Drawer & Modal signals
   readonly registerDrawerOpen = signal<boolean>(false);
+  readonly assignDrawerSupervisor = signal<SupervisorAccount | null>(null);
+  readonly assignSelectedProjectIds = signal<string[]>([]);
+  readonly assignFormError = signal<string | null>(null);
+  readonly isAssigning = signal<boolean>(false);
   readonly revokeTargetAssignmentId = signal<string | null>(null);
   readonly selectedAssignmentForRevoke = computed<StaffAssignment | null>(() => {
     const id = this.revokeTargetAssignmentId();
@@ -137,15 +141,67 @@ export class StaffManagementComponent implements OnInit {
   }
 
   // --- Drawer Actions ---
-  openRegisterDrawer(): void {
+  openRegisterDrawer(prefill?: { fullName: string; email: string; phone?: string }): void {
     this.formError.set(null);
-    this.supName.set('');
-    this.supEmail.set('');
-    this.supPhone.set('+94 77 321 8844');
+    this.supName.set(prefill?.fullName ?? '');
+    this.supEmail.set(prefill?.email ?? '');
+    this.supPhone.set(prefill?.phone?.trim() ? prefill.phone : '+94 77 321 8844');
     this.supAvatarPhotos.set([]);
     this.supAvatarFile.set(null);
     this.selectedScopePreset.set('full-execution');
     this.registerDrawerOpen.set(true);
+  }
+
+  unassignedProjectsFor(sup: SupervisorAccount): Project[] {
+    const assigned = new Set(sup.assignedProjectIds ?? []);
+    return this.assignableProjects().filter((p) => !assigned.has(p.id));
+  }
+
+  openAssignDrawer(sup: SupervisorAccount): void {
+    this.assignFormError.set(null);
+    const available = this.unassignedProjectsFor(sup);
+    this.assignSelectedProjectIds.set(available.length > 0 ? [available[0].id] : []);
+    this.assignDrawerSupervisor.set(sup);
+  }
+
+  closeAssignDrawer(): void {
+    this.assignDrawerSupervisor.set(null);
+    this.assignFormError.set(null);
+    this.assignSelectedProjectIds.set([]);
+  }
+
+  toggleAssignProjectSelection(projectId: string): void {
+    this.assignSelectedProjectIds.update((list) =>
+      list.includes(projectId) ? list.filter((id) => id !== projectId) : [...list, projectId],
+    );
+  }
+
+  submitAssignProjects(): void {
+    const sup = this.assignDrawerSupervisor();
+    if (!sup || this.isAssigning()) return;
+
+    const targetUserId = sup.userId ?? sup.id;
+    const projectIds = this.assignSelectedProjectIds();
+    if (projectIds.length === 0) {
+      this.assignFormError.set('Select at least one construction project to assign.');
+      return;
+    }
+
+    this.assignFormError.set(null);
+    this.isAssigning.set(true);
+    void this.staffService
+      .assignSupervisorToProjectsAsync(targetUserId, projectIds)
+      .then((res) => {
+        if (res.ok) {
+          this.closeAssignDrawer();
+          this.successMessage.set(
+            `Assigned ${sup.fullName} to ${projectIds.length} additional project${projectIds.length > 1 ? 's' : ''}.`,
+          );
+        } else {
+          this.assignFormError.set(res.error ?? 'Could not assign supervisor to selected projects.');
+        }
+      })
+      .finally(() => this.isAssigning.set(false));
   }
 
   onAvatarPhotosChange(photos: string[]): void {

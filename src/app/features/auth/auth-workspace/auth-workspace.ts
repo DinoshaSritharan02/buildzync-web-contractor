@@ -50,10 +50,14 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
 
   readonly showLoginPw = signal(false);
   readonly showRegPw = signal(false);
+  readonly showRegConfirmPw = signal(false);
   readonly showInvitePw = signal(false);
   readonly showResetPw = signal(false);
+  readonly showResetConfirmPw = signal(false);
   readonly showForcePw = signal(false);
+  readonly showForceConfirmPw = signal(false);
   readonly resetCodeSent = signal(false);
+  readonly resetOtpVerified = signal(false);
   readonly editingOtpEmail = signal(false);
   readonly otpFromRegister = signal(false);
   readonly otpCooldown = signal(0);
@@ -426,6 +430,10 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
   goToReset(): void {
     this.resetEmail = this.loginEmail;
     this.resetCodeSent.set(false);
+    this.resetOtpVerified.set(false);
+    this.resetOtp = '';
+    this.resetNewPw = '';
+    this.resetConfirmPw = '';
     this.switchMode('reset');
   }
 
@@ -811,7 +819,33 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         return;
       }
       this.resetCodeSent.set(true);
+      this.resetOtpVerified.set(false);
+      this.resetOtp = '';
+      this.resetNewPw = '';
+      this.resetConfirmPw = '';
       this.infoMsg.set(this.i18n.t('auth.msgResetSent', { email: this.resetEmail }));
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  async verifyResetCode(): Promise<void> {
+    this.errorMsg.set('');
+    this.infoMsg.set('');
+    if (this.resetOtp.trim().length !== 6) {
+      this.setAuthError(this.i18n.t('auth.errOtpCodeLen'));
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    try {
+      const res = await this.authService.verifyPasswordReset(this.resetEmail, this.resetOtp);
+      if (!res.ok) {
+        this.setAuthError(res.error || this.i18n.t('auth.errResetVerify'));
+        return;
+      }
+      this.resetOtpVerified.set(true);
+      this.infoMsg.set(this.i18n.t('auth.msgResetVerified'));
     } finally {
       this.isSubmitting.set(false);
     }
@@ -819,12 +853,16 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
 
   async completeReset(): Promise<void> {
     this.errorMsg.set('');
+    if (!this.resetOtpVerified()) {
+      this.setAuthError(this.i18n.t('auth.errResetVerifyFirst'));
+      return;
+    }
     if (this.resetNewPw !== this.resetConfirmPw) {
       this.setAuthError(this.i18n.t('auth.errResetMismatch'));
       return;
     }
 
-    if (this.resetNewPw.trim().length < 6) {
+    if (this.resetNewPw.trim().length < 8) {
       this.setAuthError(this.i18n.t('auth.errResetLen'));
       return;
     }
@@ -837,6 +875,8 @@ export class AuthWorkspaceComponent implements OnInit, OnDestroy {
         return;
       }
       this.loginEmail = this.resetEmail;
+      this.resetCodeSent.set(false);
+      this.resetOtpVerified.set(false);
       this.mode.set('signin');
       this.infoMsg.set(this.i18n.t('auth.msgPwUpdated'));
     } finally {

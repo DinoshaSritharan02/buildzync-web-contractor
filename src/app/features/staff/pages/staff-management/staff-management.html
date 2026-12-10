@@ -216,9 +216,27 @@
                     </button>
                   </div>
                 } @else if (sup.accountStatus === 'Active') {
-                  <span class="text-xs text-muted font-medium">{{ 'staff.activatedText' | t }}</span>
+                  @if (unassignedProjectsFor(sup).length > 0) {
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-secondary bz-btn-xs"
+                      (click)="openAssignDrawer(sup)"
+                      title="Assign this active supervisor to another construction project"
+                    >
+                      + Assign Project
+                    </button>
+                  } @else {
+                    <span class="text-xs text-muted font-medium">{{ 'staff.activatedText' | t }}</span>
+                  }
                 } @else {
-                  <span class="text-xs text-muted font-medium">{{ 'staff.revokedText' | t }}</span>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-secondary bz-btn-xs"
+                    (click)="openRegisterDrawer({ fullName: sup.fullName, email: sup.email, phone: sup.phone })"
+                    title="Send a fresh invitation to restore access for this supervisor"
+                  >
+                    Re-invite
+                  </button>
                 }
               </td>
             </tr>
@@ -453,6 +471,81 @@
         >
           <app-bz-icon name="send" [size]="14" />
           <span>{{ isSubmitting() ? ('staff.dispatching' | t) : ('staff.createAndSendInvite' | t) }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ================= ASSIGN ACTIVE SUPERVISOR TO PROJECTS DRAWER ================= -->
+@if (assignDrawerSupervisor(); as sup) {
+  <div class="bz-drawer-overlay" (click)="closeAssignDrawer()">
+    <div class="bz-drawer" (click)="$event.stopPropagation()">
+      <div class="bz-drawer-head flex-between">
+        <strong class="drawer-title">Assign {{ sup.fullName }} to Projects</strong>
+        <button
+          type="button"
+          class="bz-btn-close-drawer"
+          (click)="closeAssignDrawer()"
+          aria-label="Close assign drawer"
+        >
+          <app-bz-icon name="x" [size]="18" />
+        </button>
+      </div>
+
+      <div class="bz-drawer-body">
+        @if (assignFormError()) {
+          <div class="bz-banner bz-banner--danger mb-3 text-xs">{{ assignFormError() }}</div>
+        }
+
+        <div class="bz-banner bz-banner--info mb-3 text-xs">
+          <div style="line-height: 1.5;">
+            <strong>{{ sup.fullName }}</strong> ({{ sup.email }}) is already active in your organisation. Select additional construction sites below to grant immediate field execution access.
+          </div>
+        </div>
+
+        <div class="form-group mb-3">
+          <label class="form-label text-xs">
+            Available Construction Projects <span class="req">*</span>
+          </label>
+          <div class="project-checkbox-list">
+            @for (p of unassignedProjectsFor(sup); track p.id) {
+              <label class="project-checkbox-item flex-row">
+                <input
+                  type="checkbox"
+                  class="bz-checkbox mr-2"
+                  [checked]="assignSelectedProjectIds().includes(p.id)"
+                  (change)="toggleAssignProjectSelection(p.id)"
+                />
+                <div class="project-checkbox-text">
+                  <strong>{{ p.name }}</strong>
+                  <span class="text-xs text-muted ml-1">&middot; {{ p.district }}</span>
+                </div>
+              </label>
+            } @empty {
+              <div class="text-xs text-muted py-2">
+                This supervisor is already assigned to all active projects in your organisation.
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="bz-drawer-foot flex-row" style="gap: 8px; justify-content: flex-end;">
+        <button
+          type="button"
+          class="bz-btn bz-btn-secondary bz-btn-sm"
+          (click)="closeAssignDrawer()"
+        >
+          {{ 'staff.cancel' | t }}
+        </button>
+        <button
+          type="button"
+          class="bz-btn bz-btn-primary bz-btn-sm"
+          [disabled]="isAssigning() || assignSelectedProjectIds().length === 0"
+          (click)="submitAssignProjects()"
+        >
+          <span>{{ isAssigning() ? 'Assigning...' : 'Assign Selected Projects' }}</span>
         </button>
       </div>
     </div>

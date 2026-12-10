@@ -405,8 +405,13 @@
                   name="invitePassword"
                   [placeholder]="i18n.t('auth.min6CharsPlaceholder')"
                 />
-                <button type="button" class="bz-pw-toggle" (click)="showInvitePw.set(!showInvitePw())">
-                  {{ showInvitePw() ? i18n.t('auth.hide') : i18n.t('auth.show') }}
+                <button
+                  type="button"
+                  class="bz-pw-toggle"
+                  [attr.aria-label]="showInvitePw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                  (click)="showInvitePw.set(!showInvitePw())"
+                >
+                  <app-bz-icon [name]="showInvitePw() ? 'eye-off' : 'eye'" [size]="16" />
                 </button>
               </div>
             </div>
@@ -513,8 +518,13 @@
                     autocomplete="current-password"
                     [placeholder]="i18n.t('auth.passwordPlaceholder')"
                   />
-                  <button type="button" class="bz-pw-toggle" (click)="showLoginPw.set(!showLoginPw())">
-                    {{ showLoginPw() ? i18n.t('auth.hide') : i18n.t('auth.show') }}
+                  <button
+                    type="button"
+                    class="bz-pw-toggle"
+                    [attr.aria-label]="showLoginPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                    (click)="showLoginPw.set(!showLoginPw())"
+                  >
+                    <app-bz-icon [name]="showLoginPw() ? 'eye-off' : 'eye'" [size]="16" />
                   </button>
                 </div>
               </div>
@@ -677,16 +687,29 @@
                       <div class="bz-pw-wrap con-input-wrap">
                         <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="lock" [size]="14" /></span>
                         <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input con-input--icon" [(ngModel)]="regPassword" name="regPassword" [placeholder]="i18n.t('auth.min8CharsPlaceholder')" />
-                        <button type="button" class="bz-pw-toggle" (click)="showRegPw.set(!showRegPw())">
-                          {{ showRegPw() ? i18n.t('auth.hide') : i18n.t('auth.show') }}
+                        <button
+                          type="button"
+                          class="bz-pw-toggle"
+                          [attr.aria-label]="showRegPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                          (click)="showRegPw.set(!showRegPw())"
+                        >
+                          <app-bz-icon [name]="showRegPw() ? 'eye-off' : 'eye'" [size]="16" />
                         </button>
                       </div>
                     </div>
                     <div class="bz-field">
                       <label class="bz-label">{{ i18n.t('auth.confirmPasswordLabel') }} <span class="req">*</span></label>
-                      <div class="con-input-wrap">
+                      <div class="bz-pw-wrap con-input-wrap">
                         <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="lock" [size]="14" /></span>
-                        <input [type]="showRegPw() ? 'text' : 'password'" class="bz-input con-input--icon" [(ngModel)]="regConfirmPassword" name="regConfirmPassword" [placeholder]="i18n.t('auth.repeatPasswordPlaceholder')" />
+                        <input [type]="showRegConfirmPw() ? 'text' : 'password'" class="bz-input con-input--icon" [(ngModel)]="regConfirmPassword" name="regConfirmPassword" [placeholder]="i18n.t('auth.repeatPasswordPlaceholder')" />
+                        <button
+                          type="button"
+                          class="bz-pw-toggle"
+                          [attr.aria-label]="showRegConfirmPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                          (click)="showRegConfirmPw.set(!showRegConfirmPw())"
+                        >
+                          <app-bz-icon [name]="showRegConfirmPw() ? 'eye-off' : 'eye'" [size]="16" />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -859,22 +882,35 @@
                   [(ngModel)]="forceNewPw"
                   [placeholder]="i18n.t('auth.min8CharactersPlaceholder')"
                 />
-                <button type="button" class="bz-pw-toggle" (click)="showForcePw.set(!showForcePw())">
-                  {{ showForcePw() ? i18n.t('auth.hide') : i18n.t('auth.show') }}
+                <button
+                  type="button"
+                  class="bz-pw-toggle"
+                  [attr.aria-label]="showForcePw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                  (click)="showForcePw.set(!showForcePw())"
+                >
+                  <app-bz-icon [name]="showForcePw() ? 'eye-off' : 'eye'" [size]="16" />
                 </button>
               </div>
             </div>
 
             <div class="bz-field">
               <label class="bz-label">{{ i18n.t('auth.confirmNewPwLabel') }} <span class="req">*</span></label>
-              <div class="con-input-wrap">
+              <div class="bz-pw-wrap con-input-wrap">
                 <span class="con-input-icon" aria-hidden="true"><app-bz-icon name="lock" [size]="15" /></span>
                 <input
-                  [type]="showForcePw() ? 'text' : 'password'"
+                  [type]="showForceConfirmPw() ? 'text' : 'password'"
                   class="bz-input con-input--icon"
                   [(ngModel)]="forceConfirmPw"
                   [placeholder]="i18n.t('auth.reenterNewPwPlaceholder')"
                 />
+                <button
+                  type="button"
+                  class="bz-pw-toggle"
+                  [attr.aria-label]="showForceConfirmPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                  (click)="showForceConfirmPw.set(!showForceConfirmPw())"
+                >
+                  <app-bz-icon [name]="showForceConfirmPw() ? 'eye-off' : 'eye'" [size]="16" />
+                </button>
               </div>
             </div>
 
@@ -1050,46 +1086,93 @@
             @if (resetCodeSent()) {
               <div class="bz-field">
                 <label class="bz-label">{{ i18n.t('auth.resetCodeLabel') }} <span class="req">*</span></label>
-                <input class="bz-input" [(ngModel)]="resetOtp" maxlength="6" [placeholder]="i18n.t('auth.resetCodePlaceholder')" />
+                <input
+                  class="bz-input"
+                  [(ngModel)]="resetOtp"
+                  maxlength="6"
+                  [placeholder]="i18n.t('auth.resetCodePlaceholder')"
+                  [readonly]="resetOtpVerified()"
+                />
               </div>
-              <div class="bz-grid bz-grid-2">
-                <div class="bz-field">
-                  <label class="bz-label">{{ i18n.t('auth.newPasswordLabel') }} <span class="req">*</span></label>
-                  <div class="bz-pw-wrap">
-                    <input [type]="showResetPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="resetNewPw" [placeholder]="i18n.t('auth.min6CharsShort')" />
-                    <button type="button" class="bz-pw-toggle" (click)="showResetPw.set(!showResetPw())">
-                      {{ showResetPw() ? i18n.t('auth.hide') : i18n.t('auth.show') }}
-                    </button>
+
+              @if (!resetOtpVerified()) {
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2 con-primary-cta"
+                  [disabled]="isSubmitting()"
+                  (click)="verifyResetCode()"
+                >
+                  {{ isSubmitting() ? i18n.t('auth.verifyingBtn') : i18n.t('auth.verifyResetCodeBtn') }}
+                </button>
+              } @else {
+                <div class="bz-grid bz-grid-2">
+                  <div class="bz-field">
+                    <label class="bz-label">{{ i18n.t('auth.newPasswordLabel') }} <span class="req">*</span></label>
+                    <div class="bz-pw-wrap">
+                      <input
+                        [type]="showResetPw() ? 'text' : 'password'"
+                        class="bz-input"
+                        [(ngModel)]="resetNewPw"
+                        name="resetNewPw"
+                        autocomplete="new-password"
+                        [placeholder]="i18n.t('auth.min8CharsShort')"
+                      />
+                      <button
+                        type="button"
+                        class="bz-pw-toggle"
+                        [attr.aria-label]="showResetPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                        (click)="showResetPw.set(!showResetPw())"
+                      >
+                        <app-bz-icon [name]="showResetPw() ? 'eye-off' : 'eye'" [size]="16" />
+                      </button>
+                    </div>
+                  </div>
+                  <div class="bz-field">
+                    <label class="bz-label">{{ i18n.t('auth.confirmPasswordLabel') }} <span class="req">*</span></label>
+                    <div class="bz-pw-wrap">
+                      <input
+                        [type]="showResetConfirmPw() ? 'text' : 'password'"
+                        class="bz-input"
+                        [(ngModel)]="resetConfirmPw"
+                        name="resetConfirmPw"
+                        autocomplete="new-password"
+                        [placeholder]="i18n.t('auth.repeatPasswordPlaceholder')"
+                      />
+                      <button
+                        type="button"
+                        class="bz-pw-toggle"
+                        [attr.aria-label]="showResetConfirmPw() ? i18n.t('auth.hide') : i18n.t('auth.show')"
+                        (click)="showResetConfirmPw.set(!showResetConfirmPw())"
+                      >
+                        <app-bz-icon [name]="showResetConfirmPw() ? 'eye-off' : 'eye'" [size]="16" />
+                      </button>
+                    </div>
                   </div>
                 </div>
-                <div class="bz-field">
-                  <label class="bz-label">{{ i18n.t('auth.confirmPasswordLabel') }} <span class="req">*</span></label>
-                  <input [type]="showResetPw() ? 'text' : 'password'" class="bz-input" [(ngModel)]="resetConfirmPw" [placeholder]="i18n.t('auth.repeatPasswordPlaceholder')" />
-                </div>
-              </div>
-              @if (resetNewPw) {
-                @let resetPwReport = evaluatePasswordStrength(resetNewPw, 6);
-                <div class="con-pw-meter mb-3">
-                  <div class="con-pw-bars" aria-hidden="true">
-                    <span class="con-pw-bar" [class.is-weak]="resetPwReport.score === 1" [class.is-fair]="resetPwReport.score === 2" [class.is-good]="resetPwReport.score === 3" [class.is-strong]="resetPwReport.score === 4"></span>
-                    <span class="con-pw-bar" [class.is-fair]="resetPwReport.score === 2" [class.is-good]="resetPwReport.score === 3" [class.is-strong]="resetPwReport.score === 4"></span>
-                    <span class="con-pw-bar" [class.is-good]="resetPwReport.score === 3" [class.is-strong]="resetPwReport.score === 4"></span>
-                    <span class="con-pw-bar" [class.is-strong]="resetPwReport.score === 4"></span>
+                @if (resetNewPw) {
+                  @let resetPwReport = evaluatePasswordStrength(resetNewPw, 8);
+                  <div class="con-pw-meter mb-3">
+                    <div class="con-pw-bars" aria-hidden="true">
+                      <span class="con-pw-bar" [class.is-weak]="resetPwReport.score === 1" [class.is-fair]="resetPwReport.score === 2" [class.is-good]="resetPwReport.score === 3" [class.is-strong]="resetPwReport.score === 4"></span>
+                      <span class="con-pw-bar" [class.is-fair]="resetPwReport.score === 2" [class.is-good]="resetPwReport.score === 3" [class.is-strong]="resetPwReport.score === 4"></span>
+                      <span class="con-pw-bar" [class.is-good]="resetPwReport.score === 3" [class.is-strong]="resetPwReport.score === 4"></span>
+                      <span class="con-pw-bar" [class.is-strong]="resetPwReport.score === 4"></span>
+                    </div>
+                    <div class="con-pw-head">
+                      <strong [class]="'tone-' + resetPwReport.tone">{{ resetPwReport.label }}</strong>
+                      <span class="con-pw-hint">{{ resetPwReport.hint }}</span>
+                    </div>
                   </div>
-                  <div class="con-pw-head">
-                    <strong [class]="'tone-' + resetPwReport.tone">{{ resetPwReport.label }}</strong>
-                    <span class="con-pw-hint">{{ resetPwReport.hint }}</span>
-                  </div>
-                </div>
+                }
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2 con-primary-cta"
+                  [disabled]="isSubmitting()"
+                  (click)="completeReset()"
+                >
+                  {{ isSubmitting() ? i18n.t('auth.updatingBtn') : i18n.t('auth.updatePwSignInBtn') }}
+                </button>
               }
-              <button
-                type="button"
-                class="bz-btn bz-btn-primary bz-btn-touch w-full mb-2 con-primary-cta"
-                [disabled]="isSubmitting()"
-                (click)="completeReset()"
-              >
-                {{ isSubmitting() ? i18n.t('auth.updatingBtn') : i18n.t('auth.updatePwSignInBtn') }}
-              </button>
             }
 
             <button type="button" class="bz-btn bz-btn-secondary w-full mt-2" (click)="switchMode('signin')">
