@@ -102,7 +102,7 @@
           type="button"
           class="bz-icon-notif-btn"
           [class.has-unread]="unreadNotificationsCount() > 0"
-          (click)="notifOpen.set(!notifOpen())"
+          (click)="toggleNotifDrawer()"
           [attr.aria-label]="i18n.t('shell.notificationsAria')"
           [title]="i18n.t('shell.notificationsTitle')"
         >
@@ -167,7 +167,7 @@
 
         <div class="bz-notif-footer">
           <a
-            [routerLink]="authContext.isSupervisor() ? '/supervisor/notifications' : '/contractor/notifications'"
+            routerLink="/contractor/notifications"
             class="bz-btn bz-btn-ghost bz-btn-sm bz-notif-all-link"
             (click)="notifOpen.set(false)"
           >

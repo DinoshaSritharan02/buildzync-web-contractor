@@ -22,6 +22,7 @@ import {
   ChatReadLang,
   ChatSenderRole,
   CommunicationOpResult,
+  NotificationCategory,
   SendMessageDto,
 } from '../models/communication.model';
 
@@ -51,8 +52,13 @@ export class CommunicationService {
       })
       .subscribe({
         next: (res) => {
-          const items = Array.isArray(res) ? res : (res?.items ?? []);
-          this.notifications.set(items);
+          const rawItems = Array.isArray(res) ? res : (res?.items ?? []);
+          this.notifications.set(
+            rawItems.map((n) => ({
+              ...n,
+              category: this.normalizeNotificationCategory(n.category),
+            })),
+          );
         },
         error: () => {
           /* keep existing empty/loaded state */
@@ -388,13 +394,47 @@ export class CommunicationService {
    * Resolve notification target route, applying strict RBAC safeguards.
    * Site Supervisors must never be routed into commercial, finance, variation, or tender screens.
    */
+  private normalizeNotificationCategory(raw: string | undefined): NotificationCategory {
+    const key = (raw ?? '').trim().toLowerCase();
+    if (key === 'finance' || key.includes('payment') || key.includes('claim') || key.includes('salary') || key.includes('payroll') || key.includes('remittance')) {
+      return 'Finance';
+    }
+    if (key === 'variations' || key.includes('variation') || key.includes('vo')) {
+      return 'Variations';
+    }
+    if (key === 'tenders' || key.includes('tender') || key.includes('quotation') || key.includes('quote') || key.includes('agreement') || key.includes('invite')) {
+      return 'Tenders';
+    }
+    if (key === 'siteoperations' || key.includes('task') || key.includes('quality') || key.includes('progress') || key.includes('site') || key.includes('material') || key.includes('grn') || key.includes('procurement') || key.includes('handover')) {
+      return 'SiteOperations';
+    }
+    if (key === 'drawings' || key.includes('drawing') || key.includes('document')) {
+      return 'Drawings';
+    }
+    if (key === 'chat' || key.includes('message')) {
+      return 'Chat';
+    }
+    return 'System';
+  }
+
   public resolveNotificationRoute(notification: AppNotification): string {
+    let route = notification.route || '/contractor/dashboard';
+    if (!this.isSupervisor()) {
+      if (route === '/tenders' || route.startsWith('/tenders/')) {
+        route = '/contractor/tenders';
+      } else if (route === '/contractor/company-profile') {
+        route = '/contractor/profile';
+      } else if (route.startsWith('/projects/')) {
+        route = '/contractor' + route;
+      }
+    }
+
     const isCommercialRoute =
-      notification.route.includes('tab=finance') ||
-      notification.route.includes('tab=variations') ||
-      notification.route.includes('/tenders') ||
-      notification.route.includes('/quotations') ||
-      notification.route.includes('/agreements');
+      route.includes('tab=finance') ||
+      route.includes('tab=variations') ||
+      route.includes('/tenders') ||
+      route.includes('/quotations') ||
+      route.includes('/agreements');
 
     if (this.isSupervisor() && isCommercialRoute) {
       // Commercial routes are restricted for Site Supervisors
@@ -403,6 +443,6 @@ export class CommunicationService {
         : '/supervisor/dashboard';
     }
 
-    return notification.route;
+    return route;
   }
 }

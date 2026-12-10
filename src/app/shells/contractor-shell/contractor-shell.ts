@@ -120,6 +120,14 @@ export class ContractorShell implements OnInit {
     ];
   });
 
+  toggleNotifDrawer(): void {
+    const next = !this.notifOpen();
+    this.notifOpen.set(next);
+    if (next && this.authContext.isAuthenticated()) {
+      this.comms.loadNotifications();
+    }
+  }
+
   markAllNotificationsRead(): void {
     this.comms.markAllNotificationsRead();
   }
