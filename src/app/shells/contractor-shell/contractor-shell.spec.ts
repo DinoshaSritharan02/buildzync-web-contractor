@@ -97,6 +97,19 @@ describe('ContractorShell', () => {
     expect(signOutBtn?.textContent).toContain('Sign Out');
   });
 
+  it('should collapse desktop sidebar to icon-only mode when menu toggle button is clicked', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const toggleBtn = compiled.querySelector('.bz-mobile-menu-btn') as HTMLButtonElement | null;
+    expect(toggleBtn).toBeTruthy();
+    expect(component.sidebarCollapsed()).toBe(false);
+
+    toggleBtn?.click();
+    fixture.detectChanges();
+
+    expect(component.sidebarCollapsed()).toBe(true);
+    expect(compiled.querySelector('.bz-shell')?.classList.contains('is-collapsed')).toBe(true);
+  });
+
   it('should render organisation name in topbar title', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.bz-topbar-title')?.textContent).toContain(

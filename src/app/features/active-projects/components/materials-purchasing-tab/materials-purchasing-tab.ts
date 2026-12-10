@@ -1,11 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
+import { ClaimRemittance } from '../../../../shared/models/finance.model';
 import {
   CreateBrandDecisionOptionDto,
   ExternalPurchaseOrder,
@@ -15,6 +17,7 @@ import {
   OwnerBrandDecision,
 } from '../../../../shared/models/procurement.model';
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
+import { FinanceService } from '../../../../shared/services/finance.service';
 import { ProcurementService } from '../../../../shared/services/procurement.service';
 
 export type MaterialsPipelineStage = 'requests' | 'decisions' | 'pos' | 'receipts';
@@ -22,15 +25,17 @@ export type MaterialsPipelineStage = 'requests' | 'decisions' | 'pos' | 'receipt
 @Component({
   selector: 'app-materials-purchasing-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, BzIconComponent, StatusBadgeComponent, TranslatePipe],
+  imports: [CommonModule, FormsModule, BzIconComponent, StatusBadgeComponent, DocumentPreviewModalComponent, TranslatePipe],
   templateUrl: './materials-purchasing-tab.html',
   styleUrls: ['./materials-purchasing-tab.scss'],
 })
 export class MaterialsPurchasingTabComponent implements OnInit {
   readonly projectId = input.required<string>();
+  readonly navigateTab = output<'finance' | 'planning' | 'siteops'>();
 
   private readonly procurementService = inject(ProcurementService);
   private readonly projectsService = inject(ContractorProjectsService);
+  private readonly financeService = inject(FinanceService, { optional: true });
   private readonly auth = inject(AuthContextService);
   private readonly i18n = inject(I18nService);
 
@@ -45,9 +50,12 @@ export class MaterialsPurchasingTabComponent implements OnInit {
 
   ngOnInit(): void {
     this.procurementService.loadProjectProcurement(this.projectId());
+    this.financeService?.loadProjectFinance(this.projectId());
   }
 
   readonly activeFilter = signal<MaterialsPipelineStage>('requests');
+  readonly searchQuery = signal<string>('');
+  readonly subStatusFilter = signal<string>('ALL');
   readonly showPoDrawer = signal<boolean>(false);
   readonly showResolveModal = signal<boolean>(false);
   readonly showRejectReqModal = signal<boolean>(false);
@@ -88,12 +96,28 @@ export class MaterialsPurchasingTabComponent implements OnInit {
   readonly disburseRef = signal<string>('');
   readonly disburseNotes = signal<string>('');
 
+  // Inline Acknowledge Payment Receipt Modal & Slip Preview
+  readonly showAckPaymentModal = signal<boolean>(false);
+  readonly ackTargetReq = signal<MaterialRequest | null>(null);
+  readonly ackTargetRemittance = signal<ClaimRemittance | null>(null);
+  readonly ackAmountLkr = signal<number>(0);
+  readonly ackNoteInput = signal<string>('');
+  readonly previewSlipItem = signal<{
+    title: string;
+    file: string;
+    url?: string;
+    fileAssetId?: string;
+    mimeType?: string;
+  } | null>(null);
+
   readonly actionError = signal<string | null>(null);
   readonly actionSuccess = signal<string | null>(null);
 
   // PO Drawer Form State
+  readonly editingPoId = signal<string | null>(null);
   readonly poTargetReqId = signal<string | null>(null);
   readonly poMilestoneId = signal<string>('');
+  readonly poMilestoneTitle = signal<string>('');
   readonly poMaterialName = signal<string>('');
   readonly poSpec = signal<string>('');
   readonly poUnit = signal<string>('Units');
@@ -150,6 +174,90 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     () => this.receipts().filter((r) => r.pmDisputed).length,
   );
 
+  // Stage-aware Sub-Filters & Search
+  readonly actionNeededReqCount = computed(() =>
+    this.matRequests().filter(
+      (r) => r.status === 'PendingPM' || r.status === 'ApprovedForQuote',
+    ).length,
+  );
+
+  readonly filteredRequests = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const sub = this.subStatusFilter();
+    return this.matRequests().filter((r) => {
+      if (sub === 'ActionNeeded' && r.status !== 'PendingPM' && r.status !== 'ApprovedForQuote') {
+        return false;
+      }
+      if (sub === 'ClientChoice' && !r.requiresOwnerSelection) return false;
+      if (sub === 'StandardRaw' && r.requiresOwnerSelection) return false;
+      if (sub === 'Ordered' && r.status !== 'Ordered' && r.status !== 'Fulfilled') return false;
+      if (sub === 'Rejected' && r.status !== 'Rejected') return false;
+      if (!q) return true;
+      return (
+        r.materialName.toLowerCase().includes(q) ||
+        (r.specification || '').toLowerCase().includes(q) ||
+        (r.taskTitle || '').toLowerCase().includes(q) ||
+        (r.milestoneTitle || '').toLowerCase().includes(q) ||
+        (r.requestedByName || '').toLowerCase().includes(q)
+      );
+    });
+  });
+
+  readonly filteredDecisions = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const sub = this.subStatusFilter();
+    return this.ownerDecisions().filter((d) => {
+      if (sub === 'Pending' && d.status !== 'Pending') return false;
+      if (sub === 'Confirmed' && d.status !== 'Selected' && d.status !== 'Approved' && d.status !== 'Confirmed') {
+        return false;
+      }
+      if (sub === 'Rejected' && d.status !== 'Rejected') return false;
+      if (!q) return true;
+      return (
+        d.title.toLowerCase().includes(q) ||
+        d.decisionCode.toLowerCase().includes(q) ||
+        (d.category || '').toLowerCase().includes(q) ||
+        (d.milestoneTitle || '').toLowerCase().includes(q)
+      );
+    });
+  });
+
+  readonly filteredPurchaseOrders = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const sub = this.subStatusFilter();
+    return this.purchaseOrders().filter((po) => {
+      if (sub === 'Awaiting' && (po.status === 'Delivered' || po.status === 'Closed')) return false;
+      if (sub === 'Delivered' && po.status !== 'Delivered' && po.status !== 'Closed') return false;
+      if (sub === 'ReadyToPay' && (po.receivedQty <= 0 || po.paymentStatus === 'PaidDisbursed' || this.poHasUnresolvedDispute(po))) {
+        return false;
+      }
+      if (sub === 'Disputed' && !this.poHasUnresolvedDispute(po)) return false;
+      if (!q) return true;
+      return (
+        po.poNumber.toLowerCase().includes(q) ||
+        po.materialName.toLowerCase().includes(q) ||
+        po.vendorName.toLowerCase().includes(q) ||
+        (po.milestoneTitle || '').toLowerCase().includes(q)
+      );
+    });
+  });
+
+  readonly filteredReceipts = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const sub = this.subStatusFilter();
+    return this.receipts().filter((rcp) => {
+      if (sub === 'Disputed' && !rcp.pmDisputed) return false;
+      if (sub === 'Accepted' && rcp.pmDisputed) return false;
+      if (!q) return true;
+      return (
+        rcp.deliveryNoteNo.toLowerCase().includes(q) ||
+        rcp.poNumber.toLowerCase().includes(q) ||
+        rcp.materialName.toLowerCase().includes(q) ||
+        (rcp.attestedByName || '').toLowerCase().includes(q)
+      );
+    });
+  });
+
   readonly totalPoCommitmentLkr = computed(() =>
     this.purchaseOrders().reduce((sum, p) => sum + p.totalPoLkr, 0),
   );
@@ -176,18 +284,177 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     return Math.round(q * r * 100) / 100;
   });
 
-  setFilter(filter: MaterialsPipelineStage): void {
+  setFilter(filter: MaterialsPipelineStage, subStatus = 'ALL'): void {
     this.activeFilter.set(filter);
+    this.subStatusFilter.set(subStatus);
     this.actionError.set(null);
     this.actionSuccess.set(null);
   }
 
+  resetSubFilters(): void {
+    this.searchQuery.set('');
+    this.subStatusFilter.set('ALL');
+  }
+
+  goToFinanceTab(): void {
+    this.navigateTab.emit('finance');
+  }
+
+  reqStepIndex(req: MaterialRequest): number {
+    if (req.status === 'Rejected') return 0;
+    if (req.status === 'Ordered' || req.status === 'Fulfilled') return 5;
+    if (req.requiresOwnerSelection) {
+      if (!req.linkedDecisionId) return 1;
+      if (!this.isSelectionConfirmed(req)) return 2;
+      if (!req.linkedClaimId) return 3;
+      if (!this.isPaymentAcknowledged(req)) return 4;
+      return 5;
+    }
+    if (!req.linkedClaimId) return 1;
+    if (!this.isPaymentAcknowledged(req)) return 2;
+    return 3;
+  }
+
+  reqNextActionText(req: MaterialRequest): string {
+    if (req.status === 'Rejected') return 'Declined by Contractor PM';
+    if (req.status === 'Ordered' || req.status === 'Fulfilled') {
+      return 'Order placed — Track supplier arrival & Gate GRN in Stage 3 / Stage 4';
+    }
+    if (req.requiresOwnerSelection) {
+      if (!req.linkedDecisionId) {
+        return 'Next: Publish 2–4 brand options so Owner can choose on Mobile App';
+      }
+      if (!this.isSelectionConfirmed(req)) {
+        return 'Waiting: Owner needs to pick a brand on Mobile before requesting payment';
+      }
+      if (!req.linkedClaimId) {
+        return 'Next: Owner selected brand — Request full payment from Owner';
+      }
+      if (!this.isPaymentAcknowledged(req)) {
+        return 'Next: Confirm Owner payment receipt in Finance before issuing PO';
+      }
+      return 'Next: Payment settled — Issue Supplier Purchase Order (Stage 3)';
+    }
+    if (!req.linkedClaimId) {
+      return 'Next: Request full material payment from Owner';
+    }
+    if (!this.isPaymentAcknowledged(req)) {
+      return 'Next: Owner pays & PM confirms receipt in Finance tab before PO';
+    }
+    return 'Next: Payment settled — Issue Supplier Purchase Order (Stage 3)';
+  }
+
+  goToDecisionForReq(req: MaterialRequest): void {
+    this.setFilter('decisions');
+  }
+
+  hasPoDisburseReadyCount = computed(() =>
+    this.purchaseOrders().filter(
+      (po) => po.receivedQty > 0 && po.paymentStatus !== 'PaidDisbursed' && !this.poHasUnresolvedDispute(po),
+    ).length,
+  );
+
   isSelectionConfirmed(req: MaterialRequest): boolean {
-    return req.selectionStatus === 'OwnerSelected' || req.selectionStatus === 'OwnerConfirmed';
+    if (req.selectionStatus === 'OwnerSelected' || req.selectionStatus === 'OwnerConfirmed') {
+      return true;
+    }
+    if (req.linkedDecisionId) {
+      const dec = this.ownerDecisions().find((d) => d.id === req.linkedDecisionId);
+      if (dec && (dec.status === 'Selected' || dec.status === 'Approved' || dec.status === 'Confirmed')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  canRequestPaymentForReq(req: MaterialRequest): boolean {
+    if (req.linkedClaimId) return false;
+    if (req.requiresOwnerSelection) {
+      return this.isSelectionConfirmed(req);
+    }
+    return true;
   }
 
   isPaymentAcknowledged(req: MaterialRequest): boolean {
+    if (req.advanceRemittance?.contractorAcknowledged) return true;
+    const rem = this.getRemittanceForReq(req);
+    if (rem?.contractorAcknowledged) return true;
     return req.advanceClaimStatus === 'PaidAcknowledged' || req.advanceClaimStatus === 'Paid';
+  }
+
+  getRemittanceForReq(req: MaterialRequest): ClaimRemittance | null {
+    if (req.advanceRemittance) return req.advanceRemittance;
+    if (!req.linkedClaimId || !this.financeService) return null;
+    const claim = this.financeService.getClaimsByProject(this.projectId()).find((c) => c.id === req.linkedClaimId);
+    if (!claim || claim.remittances.length === 0) return null;
+    return claim.remittances.find((r) => !r.contractorAcknowledged) ?? claim.remittances[0];
+  }
+
+  previewPaymentSlip(rem: ClaimRemittance): void {
+    this.previewSlipItem.set({
+      title: `Payment Receipt (${rem.referenceNumber})`,
+      file: rem.receiptFileName || rem.slipFileName || 'owner-payment-receipt.pdf',
+      url: rem.slipUrl || '',
+      fileAssetId: rem.slipFileAssetId || '',
+      mimeType: rem.receiptMimeType || '',
+    });
+  }
+
+  closeSlipPreview(): void {
+    this.previewSlipItem.set(null);
+  }
+
+  openAckPaymentModal(req: MaterialRequest, rem: ClaimRemittance): void {
+    this.actionError.set(null);
+    this.ackTargetReq.set(req);
+    this.ackTargetRemittance.set(rem);
+    this.ackAmountLkr.set(rem.amountSentLkr);
+    this.ackNoteInput.set('');
+    this.showAckPaymentModal.set(true);
+  }
+
+  closeAckPaymentModal(): void {
+    this.showAckPaymentModal.set(false);
+    this.ackTargetReq.set(null);
+    this.ackTargetRemittance.set(null);
+  }
+
+  confirmAckPayment(): void {
+    const req = this.ackTargetReq();
+    const rem = this.ackTargetRemittance();
+    if (!req || !rem || !req.linkedClaimId) return;
+    const actual = Number(this.ackAmountLkr()) || 0;
+    if (actual <= 0) {
+      this.actionError.set('Verified payment amount must be greater than zero LKR.');
+      return;
+    }
+    if (!this.financeService) {
+      this.actionError.set('Finance service unavailable.');
+      return;
+    }
+    const res = this.financeService.verifyBankCredit({
+      claimId: req.linkedClaimId,
+      remittanceId: rem.id,
+      actualAmountLkr: actual,
+      bankTransactionRef: rem.referenceNumber,
+      verificationNote: this.ackNoteInput().trim() || undefined,
+      projectIdFallback: this.projectId(),
+      amountSentFallbackLkr: rem.amountSentLkr,
+    });
+    if (!res.ok) {
+      this.actionError.set(res.error || 'Failed to acknowledge payment receipt.');
+      return;
+    }
+    this.procurementService.markRequestAdvanceVerifiedLocal(
+      req.id,
+      actual,
+      res.data?.officialReceiptNumber,
+    );
+    this.procurementService.loadProjectProcurement(this.projectId());
+    this.closeAckPaymentModal();
+    this.actionSuccess.set(
+      `Payment of ${this.formatMoney(actual)} acknowledged for ${req.materialName}. Purchase Order unlocked & Finance Ledger updated.`,
+    );
   }
 
   canIssuePoForReq(req: MaterialRequest): boolean {
@@ -225,17 +492,36 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     );
   }
 
+  readonly poMilestoneLabel = computed(() => {
+    const direct = this.poMilestoneTitle().trim();
+    if (direct) return direct;
+    const msId = this.poMilestoneId();
+    if (!msId) return 'Auto-assigned Project Stage';
+    return this.projectMilestones().find((m) => m.id === msId)?.title ?? msId;
+  });
+
   openPoDrawer(req?: MaterialRequest): void {
     this.actionError.set(null);
     this.actionSuccess.set(null);
+    this.editingPoId.set(null);
     if (req) {
       if (!this.canIssuePoForReq(req)) {
         const hintKey = this.getPoBlockHintKey(req) ?? 'materials.errOwnerSelectionPending';
         this.actionError.set(this.i18n.t(hintKey));
         return;
       }
+      const resolvedMsId =
+        req.milestoneId ||
+        this.projectMilestones().find((m) => m.status === 'InProgress')?.id ||
+        this.projectMilestones()[0]?.id ||
+        '';
       this.poTargetReqId.set(req.id);
-      this.poMilestoneId.set(req.milestoneId || '');
+      this.poMilestoneId.set(resolvedMsId);
+      this.poMilestoneTitle.set(
+        req.milestoneTitle ||
+          this.projectMilestones().find((m) => m.id === resolvedMsId)?.title ||
+          '',
+      );
       this.poMaterialName.set(req.materialName);
       this.poSpec.set(
         req.selectedOptionName
@@ -244,9 +530,14 @@ export class MaterialsPurchasingTabComponent implements OnInit {
       );
       this.poUnit.set(req.unit);
       this.poQty.set(req.requestedQty);
+      this.activeFilter.set('pos');
     } else {
+      const activeMs =
+        this.projectMilestones().find((m) => m.status === 'InProgress') ??
+        this.projectMilestones()[0];
       this.poTargetReqId.set(null);
-      this.poMilestoneId.set(this.projectMilestones().find((m) => m.status === 'InProgress')?.id ?? this.projectMilestones()[0]?.id ?? '');
+      this.poMilestoneId.set(activeMs?.id ?? '');
+      this.poMilestoneTitle.set(activeMs?.title ?? '');
       this.poMaterialName.set('');
       this.poSpec.set('');
       this.poUnit.set('Units');
@@ -277,6 +568,46 @@ export class MaterialsPurchasingTabComponent implements OnInit {
 
   closePoDrawer(): void {
     this.showPoDrawer.set(false);
+    this.editingPoId.set(null);
+  }
+
+  canEditPo(po: ExternalPurchaseOrder): boolean {
+    return (
+      this.isPm() &&
+      po.status === 'IssuedExternal' &&
+      po.receivedQty === 0 &&
+      po.paymentStatus !== 'PaidDisbursed'
+    );
+  }
+
+  openEditPoDrawer(po: ExternalPurchaseOrder): void {
+    if (!this.canEditPo(po)) return;
+    this.actionError.set(null);
+    this.actionSuccess.set(null);
+    this.editingPoId.set(po.id);
+    this.poTargetReqId.set(po.materialRequestId ?? null);
+    this.poMilestoneId.set(po.milestoneId ?? '');
+    this.poMilestoneTitle.set(
+      po.milestoneTitle ||
+        this.projectMilestones().find((m) => m.id === po.milestoneId)?.title ||
+        '',
+    );
+    this.poMaterialName.set(po.materialName);
+    this.poSpec.set(po.selectedSpecification ?? '');
+    this.poUnit.set(po.unit);
+    this.poQty.set(po.orderedQty);
+    this.poUnitPrice.set(po.unitPriceLkr);
+    this.poDeliveryDate.set(po.expectedDeliveryDate?.slice(0, 10) || new Date().toISOString().slice(0, 10));
+    const savedVendor = this.vendors().find((v) => v.id === po.vendorId || v.name.toLowerCase() === po.vendorName.toLowerCase());
+    if (savedVendor) {
+      this.poVendorId.set(savedVendor.id);
+      this.poCustomVendorName.set('');
+    } else {
+      this.poVendorId.set('__custom__');
+      this.poCustomVendorName.set(po.vendorName);
+    }
+    this.activeFilter.set('pos');
+    this.showPoDrawer.set(true);
   }
 
   confirmIssuePo(): void {
@@ -286,6 +617,27 @@ export class MaterialsPurchasingTabComponent implements OnInit {
     const vendor = this.selectedVendor();
     if (!vendor) {
       this.actionError.set(this.i18n.t('materials.errSelectVendor'));
+      return;
+    }
+
+    const editId = this.editingPoId();
+    if (editId) {
+      const upd = this.procurementService.updatePurchaseOrder(this.projectId(), editId, {
+        vendorId: vendor.id,
+        vendorName: vendor.name,
+        materialName: this.poMaterialName(),
+        specification: this.poSpec(),
+        unit: this.poUnit(),
+        orderedQty: this.poQty(),
+        unitPriceLkr: this.poUnitPrice(),
+        expectedDeliveryDate: this.poDeliveryDate(),
+      });
+      if (upd.ok && upd.data) {
+        this.actionSuccess.set(`Purchase Order ${upd.data.poNumber} updated successfully.`);
+        this.closePoDrawer();
+      } else {
+        this.actionError.set(upd.error || 'Failed to update Purchase Order.');
+      }
       return;
     }
 
@@ -389,29 +741,26 @@ export class MaterialsPurchasingTabComponent implements OnInit {
   openBrandCurateModal(req: MaterialRequest): void {
     this.actionError.set(null);
     this.targetReqForAction.set(req);
-    this.brandTitle.set(`${req.materialName} (${req.requestedQty} ${req.unit})`);
-    this.brandCategory.set(req.selectionCategory?.trim() || 'Finishes');
-    this.brandDesc.set(
-      req.specification ||
-        'Select your preferred brand & specification. Any cost difference above contract baseline is tracked separately as an approved milestone variation.',
-    );
-    this.brandDueDate.set(req.needByDate || new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10));
+    this.brandTitle.set('');
+    this.brandCategory.set('');
+    this.brandDesc.set('');
+    this.brandDueDate.set('');
     this.brandOptions.set([
       {
-        optionName: 'Standard Contract Spec',
-        brand: 'Standard Brand',
+        optionName: '',
+        brand: '',
         supplierName: '',
-        unitCostImpactLkr: 0,
-        description: 'Included in agreed milestone baseline budget',
+        unitCostImpactLkr: undefined as unknown as number,
+        description: '',
         imageUrl: '',
-        isRecommended: true,
+        isRecommended: false,
       },
       {
-        optionName: 'Premium Upgrade Brand',
-        brand: 'Premium Brand',
+        optionName: '',
+        brand: '',
         supplierName: '',
-        unitCostImpactLkr: 15000,
-        description: 'Upgraded finish / brand — adds transparent variation cost',
+        unitCostImpactLkr: undefined as unknown as number,
+        description: '',
         imageUrl: '',
         isRecommended: false,
       },
@@ -432,7 +781,7 @@ export class MaterialsPurchasingTabComponent implements OnInit {
         optionName: '',
         brand: '',
         supplierName: '',
-        unitCostImpactLkr: 0,
+        unitCostImpactLkr: undefined as unknown as number,
         description: '',
         imageUrl: '',
         isRecommended: false,
@@ -511,7 +860,10 @@ export class MaterialsPurchasingTabComponent implements OnInit {
         description: this.brandDesc(),
         category: this.brandCategory() || 'Finishes',
         dueDate: this.brandDueDate(),
-        options: this.brandOptions(),
+        options: this.brandOptions().map((o) => ({
+          ...o,
+          unitCostImpactLkr: Number(o.unitCostImpactLkr) || 0,
+        })),
       },
       (created) => {
         this.actionSuccess.set(
@@ -552,6 +904,12 @@ export class MaterialsPurchasingTabComponent implements OnInit {
   // --- Request Full Material Payment ---
   openAdvanceModal(req: MaterialRequest): void {
     this.actionError.set(null);
+    if (!this.canRequestPaymentForReq(req)) {
+      this.actionError.set(
+        this.i18n.t('materials.awaitingOwnerBrandLbl'),
+      );
+      return;
+    }
     this.targetReqForAction.set(req);
     const linkedPo = this.purchaseOrders().find((p) => p.materialRequestId === req.id);
     this.advanceAmountLkr.set(linkedPo && linkedPo.totalPoLkr > 0 ? linkedPo.totalPoLkr : 0);

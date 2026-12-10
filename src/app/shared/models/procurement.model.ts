@@ -11,6 +11,8 @@
  * unit rates or PO total amounts.
  */
 
+import { ClaimRemittance } from './finance.model';
+
 export type MaterialRequestStatus =
   | 'PendingPM'
   | 'ApprovedForQuote'
@@ -48,6 +50,8 @@ export interface MaterialRequest {
   selectedOptionName?: string | null;
   linkedClaimId?: string | null;
   advanceClaimStatus?: string | null;
+  advanceClaimAmountLkr?: number | null;
+  advanceRemittance?: ClaimRemittance | null;
 }
 
 export interface OwnerBrandDecisionOption {

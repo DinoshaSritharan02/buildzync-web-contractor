@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { UserRole } from '../../../../core/auth/auth.models';
@@ -7,7 +7,11 @@ import { formatDateShort, formatLkr } from '../../../../core/formatters';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
 import { StateFeedbackComponent } from '../../../../shared/components/state-feedback/state-feedback';
+import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
+import { ClaimRemittance, MilestoneClaim } from '../../../../shared/models/finance.model';
+import { FinanceService } from '../../../../shared/services/finance.service';
 import {
   AttendanceStatus,
   AttendanceTaskGroup,
@@ -36,6 +40,8 @@ export type ReportFilterTab = 'ALL' | 'Submitted' | 'InReview' | 'Returned' | 'P
     FormsModule,
     BzIconComponent,
     StateFeedbackComponent,
+    StatusBadgeComponent,
+    DocumentPreviewModalComponent,
     TranslatePipe,
   ],
   templateUrl: './site-ops-workforce-tab.html',
@@ -43,10 +49,12 @@ export type ReportFilterTab = 'ALL' | 'Submitted' | 'InReview' | 'Returned' | 'P
 })
 export class SiteOpsWorkforceTabComponent implements OnInit {
   public readonly projectId = input.required<string>();
+  public readonly navigateTab = output<'finance'>();
 
   public readonly authService = inject(AuthContextService);
   public readonly opsService = inject(SupervisorOperationsService);
   private readonly projectsService = inject(ContractorProjectsService);
+  private readonly financeService = inject(FinanceService, { optional: true });
   readonly i18n = inject(I18nService);
 
   // Date and Filter State
@@ -89,6 +97,56 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
   // Attendance Audit Note Controls (matching CON-SCR-019 prototype)
   public readonly expandedCorrections = signal<Record<string, boolean>>({});
   public readonly correctionReasons = signal<Record<string, string>>({});
+
+  // PM Workforce Salary Claim & Inline Receipt Acknowledge State
+  public readonly showSalaryClaimForm = signal<boolean>(false);
+  public readonly salaryClaimMilestoneId = signal<string>('');
+  public readonly salaryClaimTitle = signal<string>('');
+  public readonly salaryClaimBaseLkr = signal<number | null>(null);
+  public readonly salaryClaimExtraLkr = signal<number | null>(null);
+  public readonly salaryClaimExtraReason = signal<string>('');
+  public readonly showSalaryVerifyModal = signal<boolean>(false);
+  public readonly salaryVerifyClaim = signal<MilestoneClaim | null>(null);
+  public readonly salaryVerifyRemittance = signal<ClaimRemittance | null>(null);
+  public readonly salaryVerifyAmountLkr = signal<number>(0);
+  public readonly salaryVerifyNote = signal<string>('');
+  public readonly salarySlipPreview = signal<{
+    title: string;
+    file: string;
+    url?: string;
+    fileAssetId?: string;
+    mimeType?: string;
+  } | null>(null);
+
+  public readonly salaryClaims = computed<MilestoneClaim[]>(() => {
+    if (!this.isPm() || !this.financeService) return [];
+    return this.financeService
+      .getClaimsByProject(this.projectId())
+      .filter((c) => c.claimCategory === 'LabourDraw');
+  });
+
+  public readonly pendingSalaryVerifyCount = computed<number>(() =>
+    this.salaryClaims().reduce(
+      (sum, c) => sum + c.remittances.filter((r) => !r.contractorAcknowledged && !r.isDiscrepancy).length,
+      0,
+    ),
+  );
+
+  public readonly verifiedUnsettledShiftIds = computed<string[]>(() => {
+    if (!this.isPm() || !this.financeService) return [];
+    return this.financeService
+      .salaryPoolShifts()
+      .filter((s) => s.isMusterVerified !== false)
+      .map((s) => s.id);
+  });
+
+  public readonly verifiedUnsettledWagesLkr = computed<number>(() => {
+    if (!this.isPm() || !this.financeService) return 0;
+    return this.financeService
+      .salaryPoolShifts()
+      .filter((s) => s.isMusterVerified !== false)
+      .reduce((sum, s) => sum + s.calculatedWageLkr, 0);
+  });
 
   // Role Computeds
   public readonly isPm = computed(() => this.authService.isPM());
@@ -263,6 +321,7 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
 
   ngOnInit(): void {
     this.opsService.loadProjectOperations(this.projectId());
+    this.financeService?.loadProjectFinance(this.projectId());
     if (
       this.projectsService.getMilestonesForProject(this.projectId()).length === 0 &&
       this.projectsService.getTasksForProject(this.projectId()).length === 0
@@ -634,5 +693,172 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
 
   formatMoney(centsOrRupees: number): string {
     return formatLkr(centsOrRupees);
+  }
+
+  openSalaryClaimComposer(): void {
+    if (!this.isPm()) return;
+    this.actionError.set(null);
+    this.actionMessage.set(null);
+    const msList = this.projectMilestones();
+    if (!this.salaryClaimMilestoneId() && msList.length > 0) {
+      this.salaryClaimMilestoneId.set(msList.find((m) => m.status === 'InProgress')?.id ?? msList[0].id);
+    }
+    const autoWages = this.verifiedUnsettledWagesLkr() > 0
+      ? this.verifiedUnsettledWagesLkr()
+      : this.estDayWagesLkr();
+    this.salaryClaimTitle.set('');
+    this.salaryClaimBaseLkr.set(autoWages > 0 ? Math.round(autoWages) : null);
+    this.salaryClaimExtraLkr.set(null);
+    this.salaryClaimExtraReason.set('');
+    this.showSalaryClaimForm.set(!this.showSalaryClaimForm());
+  }
+
+  prefillDayWagesIntoSalaryClaim(): void {
+    const wages = this.verifiedUnsettledWagesLkr() > 0
+      ? this.verifiedUnsettledWagesLkr()
+      : this.estDayWagesLkr();
+    if (wages > 0) {
+      this.salaryClaimBaseLkr.set(Math.round(wages));
+    }
+  }
+
+  submitSalaryClaim(): void {
+    this.actionError.set(null);
+    this.actionMessage.set(null);
+    if (!this.isPm() || !this.financeService) return;
+
+    const msId = this.salaryClaimMilestoneId() || this.projectMilestones()[0]?.id || 'ms-general';
+    const msTitle = this.milestoneTitleFor(msId) || 'Site Workforce Stage';
+    const title = this.salaryClaimTitle().trim() || `Salary Claim (${this.selectedDate()}) — ${msTitle}`;
+    const base = Number(this.salaryClaimBaseLkr()) || 0;
+    const extra = Number(this.salaryClaimExtraLkr()) || 0;
+    const reason = this.salaryClaimExtraReason().trim();
+
+    if (base + extra <= 0) {
+      this.actionError.set('Enter a valid Planned or Extra Salary amount above LKR 0.');
+      return;
+    }
+    if (extra > 0 && !reason) {
+      this.actionError.set('Enter a justification note when claiming Extra / Urgent Salary.');
+      return;
+    }
+
+    const res = this.financeService.createClaim({
+      projectId: this.projectId(),
+      milestoneId: msId,
+      claimCategory: 'LabourDraw',
+      title,
+      supportingEvidenceTitle: `Daily Workforce Attendance (${this.selectedDate()})`,
+      plannedBaseCostLkr: base,
+      unforeseenExtraCostLkr: extra,
+      extraCostReason: reason || undefined,
+      isDraft: false,
+    });
+
+    if (!res.ok) {
+      this.actionError.set(res.error || 'Failed to submit salary claim.');
+      return;
+    }
+
+    this.showSalaryClaimForm.set(false);
+    this.salaryClaimTitle.set('');
+    this.salaryClaimBaseLkr.set(null);
+    this.salaryClaimExtraLkr.set(null);
+    this.salaryClaimExtraReason.set('');
+    this.actionMessage.set(
+      `Salary claim "${title}" (${this.formatMoney(base + extra)}) sent to Owner & synced with Finance Ledger.`,
+    );
+  }
+
+  settleVerifiedWorkforcePayroll(): void {
+    if (!this.isPm() || !this.financeService) return;
+    const ids = this.verifiedUnsettledShiftIds();
+    if (ids.length === 0) {
+      this.actionError.set('No muster-verified unsettled shifts found to settle.');
+      return;
+    }
+    const res = this.financeService.settleCrewPayroll(
+      {
+        projectId: this.projectId(),
+        shiftIds: ids,
+        paymentMode: 'Cash',
+        notes: `Daily Workforce payroll settlement (${this.selectedDate()})`,
+      },
+      (settled) => {
+        const amt = settled?.totalPaidLkr ?? this.verifiedUnsettledWagesLkr();
+        this.actionMessage.set(
+          `Settled crew payroll (${this.formatMoney(amt)}) — posted to Finance Expenses.`,
+        );
+      },
+      (err) => {
+        this.actionError.set(err || 'Failed to settle verified crew payroll.');
+      },
+    );
+    if (!res.ok && res.error) {
+      this.actionError.set(res.error);
+    }
+  }
+
+  previewSalarySlip(rem: ClaimRemittance): void {
+    this.salarySlipPreview.set({
+      title: `Salary Payment Receipt (${rem.referenceNumber})`,
+      file: rem.receiptFileName || rem.slipFileName || 'salary-payment-receipt.pdf',
+      url: rem.slipUrl || '',
+      fileAssetId: rem.slipFileAssetId || '',
+      mimeType: rem.receiptMimeType || '',
+    });
+  }
+
+  closeSalarySlipPreview(): void {
+    this.salarySlipPreview.set(null);
+  }
+
+  openSalaryVerifyModal(claim: MilestoneClaim, rem: ClaimRemittance): void {
+    this.actionError.set(null);
+    this.salaryVerifyClaim.set(claim);
+    this.salaryVerifyRemittance.set(rem);
+    this.salaryVerifyAmountLkr.set(rem.amountSentLkr);
+    this.salaryVerifyNote.set('');
+    this.showSalaryVerifyModal.set(true);
+  }
+
+  closeSalaryVerifyModal(): void {
+    this.showSalaryVerifyModal.set(false);
+    this.salaryVerifyClaim.set(null);
+    this.salaryVerifyRemittance.set(null);
+  }
+
+  confirmSalaryPaymentAcknowledge(): void {
+    const claim = this.salaryVerifyClaim();
+    const rem = this.salaryVerifyRemittance();
+    if (!claim || !rem || !this.financeService) return;
+
+    const actual = Number(this.salaryVerifyAmountLkr()) || 0;
+    if (actual <= 0) {
+      this.actionError.set('Verified salary payment amount must exceed zero LKR.');
+      return;
+    }
+
+    const res = this.financeService.verifyBankCredit({
+      claimId: claim.id,
+      remittanceId: rem.id,
+      actualAmountLkr: actual,
+      bankTransactionRef: rem.referenceNumber,
+      verificationNote: this.salaryVerifyNote().trim() || undefined,
+      projectIdFallback: this.projectId(),
+      amountSentFallbackLkr: rem.amountSentLkr,
+    });
+    if (!res.ok) {
+      this.actionError.set(res.error || 'Failed to acknowledge salary payment.');
+      return;
+    }
+    this.closeSalaryVerifyModal();
+    this.actionMessage.set(
+      `Salary payment ${this.formatMoney(actual)} acknowledged (Receipt ${res.data?.officialReceiptNumber ?? ''}) & saved in Finance Payment History.`,
+    );
+  }
+
+  goToFinanceLedger(): void {
+    this.navigateTab.emit('finance');
   }
 }

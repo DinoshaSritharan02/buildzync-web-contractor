@@ -384,6 +384,21 @@ export class FinanceService {
 
     const claim = this.claims().find((c) => c.id === dto.claimId);
     if (!claim) {
+      if (dto.projectIdFallback && !this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+        this.http
+          .post<ClaimRemittance>(`/v1/contractor/payments/${encodeURIComponent(dto.remittanceId)}/verify`, {
+            actualAmountLkr: dto.actualAmountLkr,
+            verificationNote: dto.verificationNote ?? null,
+            notes: dto.bankTransactionRef ?? null,
+          }, { withCredentials: true })
+          .subscribe({
+            next: () => this.loadProjectFinance(dto.projectIdFallback!),
+            error: (err) => {
+              this.lastSyncError.set(this.extractHttpError(err, 'Failed to verify bank credit on server.'));
+            },
+          });
+        return { ok: true };
+      }
       return { ok: false, error: `Claim '${dto.claimId}' not found.` };
     }
 

@@ -67,4 +67,18 @@ describe('ProjectsPortfolioComponent', () => {
     expect(stats.activeCount).toBeGreaterThan(0);
     expect(stats.totalValueFormatted).toContain('LKR');
   });
+
+  it('should create a contractor-originated project with join code and add it to portfolio', () => {
+    component.openCreateModal();
+    component.newTitle = 'Nugegoda Luxury Duplex';
+    component.newDistrict = 'Colombo';
+    component.newLocation = 'High Level Road, Nugegoda';
+    component.newContractLkr = 14000000;
+    component.newOwnerEmail = 'duplex.owner@test.lk';
+    component.submitCreateProject();
+
+    expect(component.createdSuccessProject()).toBeTruthy();
+    expect(component.createdSuccessProject()?.inviteCode).toContain('BZ-');
+    expect(component.allProjects().some((p) => p.name === 'Nugegoda Luxury Duplex')).toBe(true);
+  });
 });

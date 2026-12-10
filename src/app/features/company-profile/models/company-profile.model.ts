@@ -8,6 +8,12 @@ export type BusinessVerificationState =
   | 'Revoked'
   | 'Appealed';
 
+export type VerificationTier =
+  | 'None'
+  | 'IdentityVerified'
+  | 'BusinessVerified'
+  | 'CidaVerified';
+
 export interface PortfolioBuildItem {
   id: string;
   title: string;
@@ -34,7 +40,15 @@ export interface Organisation {
   tradingName: string;
   businessRegNo: string;
   cidaGrade: string;
+  cidaRegNo?: string;
+  cidaSpecialty?: string;
+  cidaExpiresAt?: string | null;
   ownerPmUserId: string;
+  ownerFullName?: string;
+  ownerEmail?: string;
+  ownerPhone?: string;
+  ownerNicNumber?: string;
+  isEmailVerified?: boolean;
   locationSummary: string;
   headOfficeAddress?: string;
   serviceCategories: string[];
@@ -49,6 +63,10 @@ export interface Organisation {
   portfolio: PortfolioBuildItem[];
   verifiedReviews?: VerifiedOwnerReview[];
   verificationState: BusinessVerificationState;
+  verificationTier?: VerificationTier;
+  effectiveVerificationTier?: VerificationTier;
+  isCidaActive?: boolean;
+  isCidaExpired?: boolean;
   verifiedScopeLabel: string;
   verificationExpiresAt: string | null;
 }
@@ -90,10 +108,20 @@ export interface VerificationRequest {
   companyName: string;
   applicantName: string;
   applicantEmail: string;
+  applicantPhone?: string;
+  applicantNicNumber?: string;
   businessRegNo: string;
   cidaGrade: string;
+  cidaRegNo?: string;
+  cidaSpecialty?: string;
+  cidaExpiresAt?: string | null;
   accountStateSnapshot: string;
   verificationState: BusinessVerificationState;
+  requestedTier?: VerificationTier;
+  currentTier?: VerificationTier;
+  effectiveTier?: VerificationTier;
+  isCidaExpired?: boolean;
+  rejectionRationale?: string | null;
   currentEvidenceVersion: number;
   evidenceHistory: VerificationEvidenceVersion[];
   checklist?: VerificationChecklistItem[];
@@ -111,6 +139,27 @@ export interface CompanyProfileUpdateRequest {
   serviceDistricts: string[];
   experienceYears: number;
   coverImageUrl?: string;
+  fullName?: string;
+  nicNumber?: string;
+  phone?: string;
+  legalName?: string;
+  businessRegNo?: string;
+  cidaRegNo?: string;
+  cidaGrade?: string;
+  cidaSpecialty?: string;
+  cidaExpiresAt?: string | null;
+}
+
+export interface VerificationSubmitMetadata {
+  requestedTier?: VerificationTier;
+  fullName?: string;
+  nicNumber?: string;
+  registeredBusinessName?: string;
+  businessRegNo?: string;
+  cidaRegNo?: string;
+  cidaGrade?: string;
+  cidaSpecialty?: string;
+  cidaExpiresAt?: string | null;
 }
 
 export interface ServiceCategory {

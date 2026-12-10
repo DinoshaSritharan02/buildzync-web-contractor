@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { formatDateShort, formatLkr } from '../../../../core/formatters';
@@ -39,6 +40,7 @@ export type WorkspaceTab =
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     RouterLink,
     BzIconComponent,
     StatusBadgeComponent,
@@ -112,6 +114,10 @@ export class ProjectWorkspaceComponent implements OnInit, OnDestroy {
   );
 
   public readonly showChatDrawer = signal<boolean>(false);
+  public readonly copiedJoinCode = signal<boolean>(false);
+  public readonly showInviteModal = signal<boolean>(false);
+  public readonly inviteEmailDraft = signal<string>('');
+  public readonly isUpdatingInvite = signal<boolean>(false);
   public readonly projectMessagesCount = computed<number>(() => {
     return this.comms.getProjectMessages(this.projectId()).length;
   });
@@ -207,5 +213,31 @@ export class ProjectWorkspaceComponent implements OnInit, OnDestroy {
 
   public formatDate(iso: string): string {
     return formatDateShort(iso);
+  }
+
+  public copyWorkspaceJoinCode(code: string): void {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(code);
+    }
+    this.copiedJoinCode.set(true);
+    setTimeout(() => this.copiedJoinCode.set(false), 2000);
+  }
+
+  public openInviteUpdateModal(): void {
+    this.inviteEmailDraft.set(this.project().invitedOwnerEmail || '');
+    this.showInviteModal.set(true);
+  }
+
+  public submitInviteUpdate(regenerateCode = false): void {
+    this.isUpdatingInvite.set(true);
+    this.projectsService
+      .updateOwnerInvite(this.projectId(), {
+        ownerEmail: this.inviteEmailDraft().trim() || undefined,
+        regenerateCode,
+      })
+      .subscribe(() => {
+        this.isUpdatingInvite.set(false);
+        this.showInviteModal.set(false);
+      });
   }
 }

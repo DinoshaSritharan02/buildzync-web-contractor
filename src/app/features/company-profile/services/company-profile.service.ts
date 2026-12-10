@@ -12,6 +12,7 @@ import {
   VerificationEvidenceVersion,
   VerificationFile,
   VerificationRequest,
+  VerificationSubmitMetadata,
 } from '../models/company-profile.model';
 
 const EMPTY_ORGANISATION: Organisation = {
@@ -128,6 +129,7 @@ export class CompanyProfileService {
   async submitVerificationEvidence(
     files: VerificationFile[],
     appealStatement?: string,
+    metadata?: VerificationSubmitMetadata,
   ): Promise<VerificationRequest> {
     const res = await firstValueFrom(
       this.http.post<VerificationRequest>(
@@ -135,6 +137,7 @@ export class CompanyProfileService {
         {
           files,
           appealStatement,
+          ...(metadata ?? {}),
         },
         { withCredentials: true },
       ),
@@ -143,6 +146,13 @@ export class CompanyProfileService {
     this.organisation.update((org) => ({
       ...org,
       verificationState: res.verificationState,
+      businessRegNo: res.businessRegNo || org.businessRegNo,
+      cidaGrade: res.cidaGrade || org.cidaGrade,
+      cidaRegNo: res.cidaRegNo ?? org.cidaRegNo,
+      cidaSpecialty: res.cidaSpecialty ?? org.cidaSpecialty,
+      cidaExpiresAt: res.cidaExpiresAt ?? org.cidaExpiresAt,
+      ownerNicNumber: res.applicantNicNumber ?? org.ownerNicNumber,
+      ownerFullName: res.applicantName || org.ownerFullName,
     }));
     return res;
   }

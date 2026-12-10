@@ -88,6 +88,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   readonly showSubmitModal = signal<boolean>(false);
   readonly showAgreementConfirmModal = signal<boolean>(false);
   readonly isGeneratingAi = signal<boolean>(false);
+  readonly aiErrorMessage = signal<string | null>(null);
   readonly lastAiDraft = signal<GeneratedCompanyQuoteDraft | null>(null);
 
   // Form states
@@ -659,28 +660,54 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     this.quotationsService.createRevision(tender.id, `Created Revision based on v${basedOnVersion}`);
   }
 
-  // AI BOQ Drafter
+  // AI BOQ Drafter (Live Gemini 2.5 Flash via backend Company AI Vault endpoint)
   generateAiDraft(): void {
     const tender = this.selectedTender();
     const org = this.authContext.currentUser();
     if (!tender || !org) return;
 
     this.isGeneratingAi.set(true);
+    this.aiErrorMessage.set(null);
 
-    try {
-      const draft = this.companyAiService.generatePersonalizedBoqDraft({
+    if (this.companyAiService.isFixtureMode()) {
+      try {
+        const draft = this.companyAiService.generatePersonalizedBoqDraft({
+          orgId: org.organisationId || 'org-cont-001',
+          companyName: org.organisationName || 'PrimeBuild Construction Ltd',
+          tender,
+          bidStrategy: this.aiBidStrategy,
+          flagAmbiguousAsUnpriced: this.aiFlagUnpriced,
+        });
+        this.lastAiDraft.set(draft);
+      } finally {
+        this.isGeneratingAi.set(false);
+      }
+      return;
+    }
+
+    this.companyAiService
+      .generatePersonalizedBoqDraftRemote({
         orgId: org.organisationId || 'org-cont-001',
         companyName: org.organisationName || 'PrimeBuild Construction Ltd',
         tender,
         bidStrategy: this.aiBidStrategy,
         flagAmbiguousAsUnpriced: this.aiFlagUnpriced,
+      })
+      .subscribe({
+        next: (draft) => {
+          this.lastAiDraft.set(draft);
+          this.isGeneratingAi.set(false);
+        },
+        error: (err) => {
+          this.isGeneratingAi.set(false);
+          const detail =
+            err?.error?.detail ||
+            err?.error?.message ||
+            err?.message ||
+            'AI BOQ estimator is temporarily unavailable. Check Gemini API configuration or enter BOQ lines manually.';
+          this.aiErrorMessage.set(detail);
+        },
       });
-
-      this.lastAiDraft.set(draft);
-      this.isGeneratingAi.set(false);
-    } catch (e: any) {
-      this.isGeneratingAi.set(false);
-    }
   }
 
   applyAiDraftToEditor(): void {

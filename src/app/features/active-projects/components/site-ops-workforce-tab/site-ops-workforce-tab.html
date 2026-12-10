@@ -669,6 +669,171 @@
         }
       </section>
     </div>
+
+    <!-- PM-ONLY: MILESTONE SALARY CLAIMS & RECEIPT ACKNOWLEDGEMENT (SYNCED TO FINANCE) -->
+    @if (isPm()) {
+      <section class="bz-panel bz-panel--salary mt-4" aria-label="Milestone salary claims and receipts">
+        <div class="bz-panel-head flex-between flex-wrap gap-2">
+          <div>
+            <div class="flex-row items-center gap-2 flex-wrap">
+              <h3 class="bz-panel-title">Daily Workforce Salary Claims &amp; Receipts</h3>
+              @if (pendingSalaryVerifyCount() > 0) {
+                <span class="bz-badge bz-badge-warning">{{ pendingSalaryVerifyCount() }} receipt(s) to acknowledge</span>
+              }
+            </div>
+            <p class="bz-panel-sub">
+              Submit Milestone salary claims after daily attendance and acknowledge Owner payments right here — all history &amp; cost totals automatically sync to Finance.
+            </p>
+          </div>
+          <div class="flex-row gap-2 items-center flex-wrap">
+            <button type="button" class="bz-btn bz-btn-sm bz-btn-secondary" (click)="goToFinanceLedger()">
+              View Salary Ledger in Finance &rarr;
+            </button>
+            @if (verifiedUnsettledShiftIds().length > 0) {
+              <button type="button" class="bz-btn bz-btn-sm bz-btn-outline" (click)="settleVerifiedWorkforcePayroll()">
+                Settle Verified Pool ({{ formatMoney(verifiedUnsettledWagesLkr()) }})
+              </button>
+            }
+            <button type="button" class="bz-btn bz-btn-sm bz-btn-primary" (click)="openSalaryClaimComposer()">
+              <app-bz-icon [name]="showSalaryClaimForm() ? 'x' : 'plus'" [size]="13"></app-bz-icon>
+              <span>{{ showSalaryClaimForm() ? 'Close Salary Form' : 'Request Salary Claim' }}</span>
+            </button>
+          </div>
+        </div>
+
+        @if (showSalaryClaimForm()) {
+          <div class="bz-salary-composer">
+            <div class="bz-salary-grid">
+              <div class="bz-field">
+                <label class="bz-label">Milestone Stage <span class="req">*</span></label>
+                <select class="bz-select bz-select-sm" [ngModel]="salaryClaimMilestoneId()" (ngModelChange)="salaryClaimMilestoneId.set($event)">
+                  @for (ms of projectMilestones(); track ms.id) {
+                    <option [value]="ms.id">{{ ms.title }}</option>
+                  }
+                </select>
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Claim Title (Optional)</label>
+                <input
+                  class="bz-input bz-input-sm"
+                  placeholder="e.g. Substructure Weekly Crew Salary"
+                  [ngModel]="salaryClaimTitle()"
+                  (ngModelChange)="salaryClaimTitle.set($event)"
+                />
+              </div>
+              <div class="bz-field">
+                <div class="flex-between">
+                  <label class="bz-label">Planned Base Salary (LKR)</label>
+                  @if (estDayWagesLkr() > 0 || verifiedUnsettledWagesLkr() > 0) {
+                    <button type="button" class="bz-link-btn" (click)="prefillDayWagesIntoSalaryClaim()">
+                      Use calculated ({{ formatMoney(verifiedUnsettledWagesLkr() > 0 ? verifiedUnsettledWagesLkr() : estDayWagesLkr()) }})
+                    </button>
+                  }
+                </div>
+                <input
+                  type="number"
+                  min="0"
+                  class="bz-input bz-input-sm"
+                  placeholder="0"
+                  [ngModel]="salaryClaimBaseLkr()"
+                  (ngModelChange)="salaryClaimBaseLkr.set($event === '' || $event === null ? null : +$event)"
+                />
+              </div>
+              <div class="bz-field">
+                <label class="bz-label">Extra / Urgent Salary (LKR)</label>
+                <input
+                  type="number"
+                  min="0"
+                  class="bz-input bz-input-sm"
+                  placeholder="0"
+                  [ngModel]="salaryClaimExtraLkr()"
+                  (ngModelChange)="salaryClaimExtraLkr.set($event === '' || $event === null ? null : +$event)"
+                />
+              </div>
+            </div>
+            @if ((salaryClaimExtraLkr() ?? 0) > 0) {
+              <div class="bz-field mt-2">
+                <label class="bz-label">Extra Salary Justification <span class="req">*</span></label>
+                <input
+                  class="bz-input bz-input-sm"
+                  placeholder="Explain extra shifts, urgent concrete pour, or overtime..."
+                  [ngModel]="salaryClaimExtraReason()"
+                  (ngModelChange)="salaryClaimExtraReason.set($event)"
+                />
+              </div>
+            }
+            <div class="flex-between mt-3">
+              <span class="text-xs text-muted">Sends straight to Owner Mobile App &amp; logs in Finance Ledger.</span>
+              <button type="button" class="bz-btn bz-btn-sm bz-btn-primary" (click)="submitSalaryClaim()">
+                <app-bz-icon name="send" [size]="12"></app-bz-icon> Submit Salary Claim to Owner
+              </button>
+            </div>
+          </div>
+        }
+
+        <div class="bz-salary-claims-list mt-3">
+          @for (sc of salaryClaims(); track sc.id) {
+            <div class="bz-salary-claim-card">
+              <div class="flex-between flex-wrap gap-2">
+                <div>
+                  <div class="flex-row items-center gap-2 flex-wrap">
+                    <span class="trade-chip">{{ sc.claimNumber }}</span>
+                    <strong>{{ sc.title }}</strong>
+                    <span class="text-xs text-muted">&middot; {{ sc.milestoneTitle }}</span>
+                  </div>
+                  <div class="text-xs text-muted mt-1">
+                    Base: <strong>{{ formatMoney(sc.plannedBaseCostLkr) }}</strong>
+                    @if (sc.variationExtraCostLkr + sc.unforeseenExtraCostLkr > 0) {
+                      &middot; Extra: <strong class="text-amber-700">+{{ formatMoney(sc.variationExtraCostLkr + sc.unforeseenExtraCostLkr) }}</strong>
+                    }
+                    &middot; Total Claimed: <strong class="text-navy">{{ formatMoney(sc.claimAmountLkr) }}</strong>
+                  </div>
+                </div>
+                <app-status-badge [status]="sc.status" />
+              </div>
+
+              @for (rem of sc.remittances; track rem.id) {
+                <div class="bz-salary-rem-strip mt-2" [class.is-verified]="rem.contractorAcknowledged && !rem.isDiscrepancy">
+                  <div class="flex-between flex-wrap gap-2">
+                    <div class="text-xs">
+                      @if (rem.contractorAcknowledged) {
+                        <strong class="text-success">
+                          ✓ Salary Payment Acknowledged {{ rem.officialReceiptNumber ? '(' + rem.officialReceiptNumber + ')' : '' }}
+                        </strong>
+                        <span class="text-muted"> &middot; {{ formatMoney(rem.amountAcknowledgedLkr ?? rem.amountSentLkr) }} &middot; Saved in Finance</span>
+                      } @else {
+                        <strong>Owner Paid {{ formatMoney(rem.amountSentLkr) }}</strong>
+                        <span class="text-muted"> &middot; {{ rem.bankName }} (Ref: {{ rem.referenceNumber }})</span>
+                      }
+                    </div>
+                    <div class="flex-row gap-2 items-center flex-wrap">
+                      @if (rem.slipUrl || rem.slipFileAssetId || rem.slipFileName) {
+                        <button type="button" class="bz-btn bz-btn-xs bz-btn-secondary" (click)="previewSalarySlip(rem)">
+                          View Receipt
+                        </button>
+                      }
+                      @if (!rem.contractorAcknowledged) {
+                        <button type="button" class="bz-btn bz-btn-xs bz-btn-primary" (click)="openSalaryVerifyModal(sc, rem)">
+                          Acknowledge Payment Receipt
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </div>
+              } @empty {
+                <div class="text-xs text-muted mt-2">
+                  Status: {{ sc.status }} &middot; Awaiting Owner payment &amp; receipt upload on Mobile App.
+                </div>
+              }
+            </div>
+          } @empty {
+            <div class="text-xs text-muted text-center p-3">
+              No milestone salary claims submitted yet. Click <strong>Request Salary Claim</strong> above after verifying attendance.
+            </div>
+          }
+        </div>
+      </section>
+    }
   </div>
 
   <!-- MODAL 1: Return for Correction Modal -->
@@ -813,5 +978,50 @@
         </div>
       </div>
     </div>
+  }
+
+  <!-- MODAL 4: Salary Payment Receipt Acknowledge Modal -->
+  @if (showSalaryVerifyModal() && salaryVerifyClaim(); as scTarget) {
+    <div class="bz-overlay bz-overlay--center" (click)="closeSalaryVerifyModal()">
+      <div class="bz-modal" (click)="$event.stopPropagation()" role="dialog">
+        <div class="bz-modal-head">
+          <h3 class="font-bold text-base m-0 text-white">Acknowledge Owner Salary Payment</h3>
+          <button type="button" class="bz-btn-ghost text-white" (click)="closeSalaryVerifyModal()">
+            <app-bz-icon name="x" [size]="18"></app-bz-icon>
+          </button>
+        </div>
+        <div class="bz-modal-body">
+          <p class="text-xs text-muted mb-2">
+            {{ scTarget.claimNumber }} ({{ scTarget.milestoneTitle }}) &middot; Ref: <strong>{{ salaryVerifyRemittance()?.referenceNumber }}</strong>
+          </p>
+          <div class="bz-field mb-2">
+            <label class="bz-label">Verified Received Amount (LKR) <span class="req">*</span></label>
+            <input type="number" min="1" class="bz-input" [ngModel]="salaryVerifyAmountLkr()" (ngModelChange)="salaryVerifyAmountLkr.set(+$event || 0)" />
+          </div>
+          <div class="bz-field">
+            <label class="bz-label">Verification Note (Optional)</label>
+            <input class="bz-input" [ngModel]="salaryVerifyNote()" (ngModelChange)="salaryVerifyNote.set($event)" placeholder="Receipt confirmed — updates Finance Payment History" />
+          </div>
+        </div>
+        <div class="bz-modal-foot">
+          <button type="button" class="bz-btn bz-btn-ghost" (click)="closeSalaryVerifyModal()">{{ 'siteOps.cancel' | t }}</button>
+          <button type="button" class="bz-btn bz-btn-primary" [disabled]="salaryVerifyAmountLkr() <= 0" (click)="confirmSalaryPaymentAcknowledge()">
+            Confirm &amp; Update Finance Ledger
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 5: Salary Slip Preview -->
+  @if (salarySlipPreview(); as slip) {
+    <app-document-preview-modal
+      [title]="slip.title"
+      [fileName]="slip.file"
+      [downloadUrl]="slip.url ?? ''"
+      [fileAssetId]="slip.fileAssetId ?? ''"
+      [mimeType]="slip.mimeType ?? ''"
+      (close)="closeSalarySlipPreview()"
+    />
   }
 </div>

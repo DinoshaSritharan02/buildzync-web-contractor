@@ -15,13 +15,16 @@
  */
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
+import { DocumentPreviewModalComponent } from '../../../../shared/components/document-preview-modal/document-preview-modal';
 import { StatusBadgeComponent } from '../../../../shared/components/status-badge/status-badge';
+import { ClaimRemittance, MilestoneClaim } from '../../../../shared/models/finance.model';
+import { FinanceService } from '../../../../shared/services/finance.service';
 import {
   CostBreakdownItem,
   CreateVariationDraftDto,
@@ -35,18 +38,21 @@ import { VariationService } from '../../../../shared/services/variation.service'
 @Component({
   selector: 'app-variations-decisions-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, BzIconComponent, StatusBadgeComponent, TranslatePipe],
+  imports: [CommonModule, FormsModule, BzIconComponent, StatusBadgeComponent, DocumentPreviewModalComponent, TranslatePipe],
   templateUrl: './variations-decisions-tab.html',
   styleUrls: ['./variations-decisions-tab.scss'],
 })
 export class VariationsDecisionsTabComponent implements OnInit {
   readonly projectId = input.required<string>();
+  readonly navigateTab = output<'finance'>();
   readonly variationService = inject(VariationService);
+  private readonly financeService = inject(FinanceService, { optional: true });
   private readonly auth = inject(AuthContextService);
   private readonly i18n = inject(I18nService);
 
   ngOnInit(): void {
     this.variationService.loadProjectVariations(this.projectId());
+    this.financeService?.loadProjectFinance(this.projectId());
   }
 
   // Form Signals (Prototype matching)
@@ -83,6 +89,20 @@ export class VariationsDecisionsTabComponent implements OnInit {
   // History / Audit Modal Signals
   readonly showHistoryModal = signal<boolean>(false);
   readonly selectedVariationForHistory = signal<VariationOrder | null>(null);
+
+  // Inline Variation Payment Request & Receipt Acknowledge State
+  readonly showVarVerifyModal = signal<boolean>(false);
+  readonly targetVarClaim = signal<MilestoneClaim | null>(null);
+  readonly targetVarRemittance = signal<ClaimRemittance | null>(null);
+  readonly varVerifyAmountLkr = signal<number>(0);
+  readonly varVerifyNote = signal<string>('');
+  readonly varSlipPreview = signal<{
+    title: string;
+    file: string;
+    url?: string;
+    fileAssetId?: string;
+    mimeType?: string;
+  } | null>(null);
 
   // User Feedback alerts
   readonly actionError = signal<string | null>(null);
@@ -448,5 +468,108 @@ export class VariationsDecisionsTabComponent implements OnInit {
 
   trackByVo(_index: number, vo: VariationOrder): string {
     return vo.id;
+  }
+
+  linkedClaimForVariation(vo: VariationOrder): MilestoneClaim | null {
+    if (!this.financeService) return null;
+    const claims = this.financeService.getClaimsByProject(this.projectId());
+    const voKey = vo.voNumber.toUpperCase();
+    return (
+      claims.find(
+        (c) =>
+          (c.title || '').toUpperCase().includes(voKey) ||
+          (c.extraCostReason || '').toUpperCase().includes(voKey) ||
+          (c.supportingEvidenceTitle || '').toUpperCase().includes(voKey),
+      ) ?? null
+    );
+  }
+
+  requestVariationPaymentClaim(vo: VariationOrder): void {
+    this.clearAlerts();
+    if (!this.isPm() || !this.financeService) return;
+    const amount = Number(vo.assessedCostImpactLkr) || 0;
+    if (amount <= 0) {
+      this.actionError.set('Variation cost impact must be greater than zero LKR to submit a payment claim.');
+      return;
+    }
+    const res = this.financeService.createClaim({
+      projectId: this.projectId(),
+      milestoneId: vo.relatedMilestoneId || 'ms-001',
+      claimCategory: 'MilestoneProgress',
+      title: `${vo.voNumber}: ${vo.title}`,
+      supportingEvidenceTitle: `${vo.voNumber} Approved Variation Order`,
+      plannedBaseCostLkr: 0,
+      variationExtraCostLkr: amount,
+      extraCostReason: `${vo.voNumber} — ${vo.description || vo.title}`,
+      isDraft: false,
+    });
+    if (!res.ok) {
+      this.actionError.set(res.error || 'Failed to submit variation payment claim.');
+      return;
+    }
+    this.actionSuccess.set(
+      `Variation payment claim (${this.formatPlainLkr(amount)}) sent to Owner & synced with Finance Ledger.`,
+    );
+  }
+
+  openVarVerifyModal(claim: MilestoneClaim, rem: ClaimRemittance): void {
+    this.clearAlerts();
+    this.targetVarClaim.set(claim);
+    this.targetVarRemittance.set(rem);
+    this.varVerifyAmountLkr.set(rem.amountSentLkr);
+    this.varVerifyNote.set('');
+    this.showVarVerifyModal.set(true);
+  }
+
+  closeVarVerifyModal(): void {
+    this.showVarVerifyModal.set(false);
+    this.targetVarClaim.set(null);
+    this.targetVarRemittance.set(null);
+  }
+
+  confirmVarPaymentAcknowledge(): void {
+    const claim = this.targetVarClaim();
+    const rem = this.targetVarRemittance();
+    if (!claim || !rem || !this.financeService) return;
+    const actual = Number(this.varVerifyAmountLkr()) || 0;
+    if (actual <= 0) {
+      this.actionError.set('Verified payment amount must exceed zero LKR.');
+      return;
+    }
+    const res = this.financeService.verifyBankCredit({
+      claimId: claim.id,
+      remittanceId: rem.id,
+      actualAmountLkr: actual,
+      bankTransactionRef: rem.referenceNumber,
+      verificationNote: this.varVerifyNote().trim() || undefined,
+      projectIdFallback: this.projectId(),
+      amountSentFallbackLkr: rem.amountSentLkr,
+    });
+    if (!res.ok) {
+      this.actionError.set(res.error || 'Failed to acknowledge variation payment.');
+      return;
+    }
+    this.closeVarVerifyModal();
+    this.actionSuccess.set(
+      `Variation payment ${this.formatPlainLkr(actual)} acknowledged (Receipt ${res.data?.officialReceiptNumber ?? ''}) & saved in Finance Ledger.`,
+    );
+  }
+
+  previewVarSlip(rem: ClaimRemittance): void {
+    this.varSlipPreview.set({
+      title: `Variation Payment Receipt (${rem.referenceNumber})`,
+      file: rem.receiptFileName || rem.slipFileName || 'variation-payment-receipt.pdf',
+      url: rem.slipUrl || '',
+      fileAssetId: rem.slipFileAssetId || '',
+      mimeType: rem.receiptMimeType || '',
+    });
+  }
+
+  closeVarSlipPreview(): void {
+    this.varSlipPreview.set(null);
+  }
+
+  goToFinanceTab(): void {
+    this.navigateTab.emit('finance');
   }
 }

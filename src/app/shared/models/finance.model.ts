@@ -156,6 +156,8 @@ export interface VerifyBankCreditDto {
   bankCreditDate?: string;
   bankTransactionRef?: string;
   verificationNote?: string;
+  projectIdFallback?: string;
+  amountSentFallbackLkr?: number;
 }
 
 export interface RecordPaymentDisputeDto {

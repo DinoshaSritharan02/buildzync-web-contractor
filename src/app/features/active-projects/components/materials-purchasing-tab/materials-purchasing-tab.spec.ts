@@ -46,25 +46,40 @@ describe('MaterialsPurchasingTabComponent (CON-SCR-020 / M6-03)', () => {
     fixture.detectChanges();
   });
 
-  it('should create the component and render title and 4 pipeline step cards', () => {
+  it('should create the component and render unified 4-stage flow bar and filter controls', () => {
     expect(component).toBeTruthy();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.mat-title')?.textContent).toContain(
       'Materials Procurement & Physical GRN Pipeline',
     );
-    const cards = compiled.querySelectorAll('.kpi-card');
-    expect(cards.length).toBeGreaterThanOrEqual(4);
+    expect(compiled.querySelectorAll('.kpi-card').length).toBe(0);
+    expect(compiled.querySelectorAll('.flow-pill').length).toBe(4);
     expect(compiled.querySelectorAll('.mat-hero-stat-pill').length).toBe(3);
-    expect(compiled.querySelectorAll('.kpi-step-tag').length).toBe(4);
+    expect(compiled.querySelector('.mat-search-input')).toBeTruthy();
+    expect(compiled.querySelectorAll('.sub-chip').length).toBeGreaterThanOrEqual(4);
   });
 
-  it('should render 5 KPI summary cards including Damaged/Disputed if discrepancies exist', () => {
+  it('should surface Damaged / Disputed alert button in flow bar and filter Stage 1 / Stage 4 items', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const cards = compiled.querySelectorAll('.kpi-card');
-    expect(cards.length).toBeGreaterThanOrEqual(4);
-    const disputeCard = compiled.querySelector('.kpi-card--dispute');
-    expect(disputeCard).toBeTruthy();
-    expect(disputeCard?.textContent).toContain('Damaged / Disputed');
+    const disputeAlert = compiled.querySelector('.flow-dispute-alert') as HTMLButtonElement | null;
+    expect(disputeAlert).toBeTruthy();
+    expect(disputeAlert?.textContent).toContain('Damaged / Disputed');
+
+    // Search filter narrows visible Stage 1 requisitions
+    component.searchQuery.set('Portland');
+    fixture.detectChanges();
+    expect(component.filteredRequests().length).toBeGreaterThanOrEqual(1);
+    component.searchQuery.set('NON_EXISTENT_MAT_999');
+    fixture.detectChanges();
+    expect(component.filteredRequests().length).toBe(0);
+    component.resetSubFilters();
+    expect(component.searchQuery()).toBe('');
+
+    // Clicking dispute alert jumps directly to receipts with Disputed sub-filter
+    disputeAlert!.click();
+    fixture.detectChanges();
+    expect(component.activeFilter()).toBe('receipts');
+    expect(component.subStatusFilter()).toBe('Disputed');
   });
 
   it('should switch pipeline stage filters when clicking pills', () => {
@@ -155,6 +170,34 @@ describe('MaterialsPurchasingTabComponent (CON-SCR-020 / M6-03)', () => {
 
     const brandCard = cards[1];
     expect(brandCard.textContent).toContain('Curate Brand Options (Owner)');
+    const brandPayBtn = Array.from(brandCard.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Request Full Payment'),
+    ) as HTMLButtonElement | undefined;
+    expect(brandPayBtn?.disabled).toBe(true);
+    expect(component.canRequestPaymentForReq(component.matRequests()[1])).toBe(false);
+
+    // Once Owner responds & selects a brand option, Request Full Payment activates
+    procurementService.hydrateForTesting(
+      [
+        {
+          ...MOCK_MATERIAL_REQUESTS[3],
+          id: 'req-brand-selected',
+          requiresOwnerSelection: true,
+          linkedDecisionId: 'dec-1',
+          selectionStatus: 'OwnerSelected',
+          linkedClaimId: undefined,
+        },
+      ],
+      MOCK_PURCHASE_ORDERS,
+      MOCK_MATERIAL_RECEIPTS,
+      MOCK_EXTERNAL_VENDORS,
+    );
+    fixture.detectChanges();
+    const updatedCard = fixture.nativeElement.querySelector('.mat-item-card') as HTMLElement;
+    const enabledPayBtn = Array.from(updatedCard.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Request Full Payment'),
+    ) as HTMLButtonElement | undefined;
+    expect(enabledPayBtn?.disabled).toBe(false);
   });
 
   it('publishes complete Owner Mobile brand selection fields including category, supplier, recommended flag, cost variance, and notes', () => {
@@ -172,6 +215,13 @@ describe('MaterialsPurchasingTabComponent (CON-SCR-020 / M6-03)', () => {
     fixture.detectChanges();
 
     expect(component.showBrandModal()).toBe(true);
+    expect(component.brandTitle()).toBe('');
+    expect(component.brandDesc()).toBe('');
+    expect(component.brandDueDate()).toBe('');
+    expect(component.brandOptions().every((o) => o.brand === '' && o.optionName === '')).toBe(true);
+    expect(component.isBrandPublishValid()).toBe(false);
+
+    component.brandTitle.set('Porcelain Floor Tiles (400 SqFt)');
     component.brandCategory.set('Tiles');
     component.updateBrandOption(0, {
       brand: 'Rocell',
@@ -346,7 +396,7 @@ describe('MaterialsPurchasingTabComponent (CON-SCR-020 / M6-03)', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const rejectButtons = Array.from(compiled.querySelectorAll('button')).filter((b) =>
+    const rejectButtons = Array.from(compiled.querySelectorAll('.mat-list button')).filter((b) =>
       b.textContent?.includes('Reject'),
     );
     expect(rejectButtons.length).toBe(1);
@@ -372,6 +422,131 @@ describe('MaterialsPurchasingTabComponent (CON-SCR-020 / M6-03)', () => {
 
     expect(component.poHasUnresolvedDispute(component.purchaseOrders().find((p) => p.id === 'po-002')!)).toBe(false);
     expect(compiled.textContent).not.toContain('GRN Discrepancy Unresolved');
+  });
+
+  it('guides PM across pipeline stages and emits navigateTab to Finance when payment confirmation is pending', () => {
+    const tabEvents: string[] = [];
+    const sub = component.navigateTab.subscribe((t) => tabEvents.push(t));
+
+    procurementService.hydrateForTesting(
+      [
+        {
+          ...MOCK_MATERIAL_REQUESTS[3],
+          id: 'req-pay-pending',
+          requiresOwnerSelection: false,
+          linkedClaimId: 'claim-101',
+          advanceClaimStatus: 'Submitted',
+        },
+      ],
+      MOCK_PURCHASE_ORDERS,
+      MOCK_MATERIAL_RECEIPTS,
+      MOCK_EXTERNAL_VENDORS,
+    );
+    component.setFilter('requests');
+    fixture.detectChanges();
+
+    const financeBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.includes('Confirm Payment in Finance'),
+    ) as HTMLButtonElement | undefined;
+    expect(financeBtn).toBeDefined();
+    financeBtn!.click();
+    expect(tabEvents).toEqual(['finance']);
+
+    // Inline Acknowledge inside Materials when Owner remittance is present
+    const financeService = (component as unknown as { financeService: import('../../../../shared/services/finance.service').FinanceService }).financeService;
+    financeService.claims.set([
+      {
+        id: 'claim-rem-01',
+        projectId: 'proj-active-001',
+        claimNumber: 'CLM-099',
+        milestoneId: 'ms-001',
+        milestoneTitle: 'Substructure',
+        claimCategory: 'MaterialAdvance',
+        title: 'Material Full Payment',
+        supportingEvidenceTitle: 'Receipt',
+        evidenceFiles: [],
+        claimAmountLkr: 50000,
+        plannedBaseCostLkr: 50000,
+        variationExtraCostLkr: 0,
+        unforeseenExtraCostLkr: 0,
+        extraCostReason: null,
+        status: 'PaidSent',
+        submittedAt: '2026-12-10T00:00:00Z',
+        verifiedAmountLkr: 0,
+        outstandingBalanceLkr: 50000,
+        remittances: [
+          {
+            id: 'rem-001',
+            claimId: 'claim-rem-01',
+            projectId: 'proj-active-001',
+            referenceNumber: 'SLIP-MAT-01',
+            bankName: 'BOC',
+            paymentMethod: 'BankTransfer',
+            amountSentLkr: 50000,
+            dateSent: '2026-12-10',
+            contractorAcknowledged: false,
+            amountAcknowledgedLkr: null,
+            acknowledgedAt: null,
+            acknowledgedByName: null,
+            isDiscrepancy: false,
+          },
+        ],
+      },
+    ]);
+    procurementService.hydrateForTesting(
+      [
+        {
+          ...MOCK_MATERIAL_REQUESTS[3],
+          id: 'req-inline-ack',
+          requiresOwnerSelection: false,
+          linkedClaimId: 'claim-rem-01',
+          advanceClaimStatus: 'PaidSent',
+          advanceRemittance: {
+            id: 'rem-001',
+            claimId: 'claim-rem-01',
+            projectId: 'proj-active-001',
+            referenceNumber: 'SLIP-MAT-01',
+            bankName: 'BOC',
+            paymentMethod: 'BankTransfer',
+            amountSentLkr: 50000,
+            dateSent: '2026-12-10',
+            contractorAcknowledged: false,
+            amountAcknowledgedLkr: null,
+            acknowledgedAt: null,
+            acknowledgedByName: null,
+            isDiscrepancy: false,
+          },
+        },
+      ],
+      MOCK_PURCHASE_ORDERS,
+      MOCK_MATERIAL_RECEIPTS,
+      MOCK_EXTERNAL_VENDORS,
+    );
+    fixture.detectChanges();
+
+    const ackBtn = Array.from(fixture.nativeElement.querySelectorAll('button')).find((b) =>
+      (b as HTMLButtonElement).textContent?.includes('Acknowledge Payment Receipt'),
+    ) as HTMLButtonElement | undefined;
+    expect(ackBtn).toBeDefined();
+    expect(ackBtn?.classList.contains('bz-btn-primary')).toBe(true);
+    ackBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.showAckPaymentModal()).toBe(true);
+    component.confirmAckPayment();
+    fixture.detectChanges();
+    expect(component.showAckPaymentModal()).toBe(false);
+    expect(component.canIssuePoForReq(component.matRequests()[0])).toBe(true);
+
+    // Clicking disputed GRN pill in Stage 3 jumps to Stage 4 (receipts)
+    component.setFilter('pos');
+    fixture.detectChanges();
+    const disputeJumpBtn = fixture.nativeElement.querySelector('.po-dispute-block-btn') as HTMLButtonElement | null;
+    expect(disputeJumpBtn).toBeTruthy();
+    disputeJumpBtn!.click();
+    expect(component.activeFilter()).toBe('receipts');
+
+    sub.unsubscribe();
   });
 
   it('allows typing a custom external vendor when saved vendors list is empty or in custom mode', () => {

@@ -793,6 +793,111 @@ export class ProcurementService {
     return { ok: true, data: null };
   }
 
+  updatePurchaseOrder(
+    projectId: string,
+    poId: string,
+    dto: Omit<IssuePurchaseOrderDto, 'projectId' | 'materialRequestId' | 'milestoneId'>,
+  ): ProcurementOpResult<ExternalPurchaseOrder> {
+    const user = this.auth.currentUser();
+    if (!user || user.role !== UserRole.ContractorPM) {
+      return { ok: false, error: 'Only Contractor PM can edit Purchase Orders.' };
+    }
+    const existing = this.purchaseOrders().find((p) => p.id === poId && p.projectId === projectId);
+    if (!existing) {
+      return { ok: false, error: 'Purchase Order not found.' };
+    }
+    if (existing.receivedQty > 0 || existing.status !== 'IssuedExternal' || existing.paymentStatus === 'PaidDisbursed') {
+      return { ok: false, error: 'Purchase Order cannot be edited after gate delivery or supplier payment.' };
+    }
+    if (!dto.materialName?.trim() || dto.orderedQty <= 0 || dto.unitPriceLkr <= 0) {
+      return { ok: false, error: 'Material name, ordered quantity > 0, and unit rate > 0 are required.' };
+    }
+
+    const newTotal = Math.round(dto.orderedQty * dto.unitPriceLkr * 100) / 100;
+    const oldTotal = existing.totalPoLkr;
+    const updated: ExternalPurchaseOrder = {
+      ...existing,
+      vendorId: dto.vendorId,
+      vendorName: dto.vendorName.trim(),
+      materialName: dto.materialName.trim(),
+      selectedSpecification: dto.specification?.trim() || undefined,
+      unit: dto.unit?.trim() || existing.unit,
+      orderedQty: dto.orderedQty,
+      unitPriceLkr: dto.unitPriceLkr,
+      totalPoLkr: newTotal,
+      expectedDeliveryDate: dto.expectedDeliveryDate || existing.expectedDeliveryDate,
+    };
+
+    const prevPos = this.purchaseOrders();
+    this.purchaseOrders.update((list) => list.map((p) => (p.id === poId ? updated : p)));
+    if (newTotal !== oldTotal) {
+      this.financeService?.syncPoCommitmentDelta(projectId, existing.milestoneId, newTotal - oldTotal);
+    }
+
+    if (!this.useFixturesOnly && this.http && this.auth.isAuthenticated()) {
+      this.http
+        .patch<ExternalPurchaseOrder>(
+          `/v1/contractor/projects/${encodeURIComponent(projectId)}/procurement/purchase-orders/${encodeURIComponent(poId)}`,
+          {
+            vendorId: dto.vendorId,
+            vendorName: dto.vendorName.trim(),
+            materialName: dto.materialName.trim(),
+            specification: dto.specification?.trim() || undefined,
+            unit: dto.unit?.trim() || existing.unit,
+            orderedQty: dto.orderedQty,
+            unitPriceLkr: dto.unitPriceLkr,
+            expectedDeliveryDate: dto.expectedDeliveryDate || existing.expectedDeliveryDate,
+          },
+          { withCredentials: true },
+        )
+        .subscribe({
+          next: (persisted) => {
+            if (persisted?.id) {
+              this.purchaseOrders.update((list) => list.map((p) => (p.id === poId ? { ...updated, ...persisted } : p)));
+            }
+          },
+          error: (err) => {
+            this.purchaseOrders.set(prevPos);
+            if (newTotal !== oldTotal) {
+              this.financeService?.syncPoCommitmentDelta(projectId, existing.milestoneId, oldTotal - newTotal);
+            }
+            this.lastError.set(this.extractHttpError(err, 'Failed to update Purchase Order on server.'));
+          },
+        });
+    }
+
+    return { ok: true, data: updated };
+  }
+
+  markRequestAdvanceVerifiedLocal(
+    requestId: string,
+    actualAmountLkr: number,
+    officialReceiptNumber?: string,
+  ): void {
+    const now = new Date().toISOString();
+    const user = this.auth.currentUser();
+    this.materialRequests.update((prev) =>
+      prev.map((r) =>
+        r.id === requestId
+          ? {
+              ...r,
+              advanceClaimStatus: 'PaidAcknowledged',
+              advanceRemittance: r.advanceRemittance
+                ? {
+                    ...r.advanceRemittance,
+                    contractorAcknowledged: true,
+                    amountAcknowledgedLkr: actualAmountLkr,
+                    acknowledgedAt: now,
+                    acknowledgedByName: user?.fullName || user?.email || 'Contractor PM',
+                    officialReceiptNumber: officialReceiptNumber ?? r.advanceRemittance.officialReceiptNumber,
+                  }
+                : r.advanceRemittance,
+            }
+          : r,
+      ),
+    );
+  }
+
   /**
    * Contractor PM creates a linked MaterialAdvance Claim to Owner for a Requisition.
    */
@@ -827,6 +932,7 @@ export class ProcurementService {
                 status: r.status === 'PendingPM' ? 'ApprovedForQuote' : r.status,
                 linkedClaimId: fakeClaimId,
                 advanceClaimStatus: 'Submitted',
+                advanceClaimAmountLkr: Math.round(amountLkr),
               }
             : r,
         ),
@@ -850,6 +956,7 @@ export class ProcurementService {
                     status: r.status === 'PendingPM' ? 'ApprovedForQuote' : r.status,
                     linkedClaimId: claim.id,
                     advanceClaimStatus: claim.status,
+                    advanceClaimAmountLkr: claim.claimAmountLkr ?? Math.round(amountLkr),
                   }
                 : r,
             ),

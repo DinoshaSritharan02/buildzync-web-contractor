@@ -133,14 +133,13 @@ describe('CompanyVerificationComponent (CON-SCR-010)', () => {
       expect(component.feedbackMessage()?.text).toContain('under 10 MB');
     });
 
-    it('should stage valid documents up to a maximum of 3 files', () => {
-      const file1 = new File(['data'], 'cert1.pdf', { type: 'application/pdf' });
-      const file2 = new File(['data'], 'cert2.png', { type: 'image/png' });
-      const file3 = new File(['data'], 'cert3.jpg', { type: 'image/jpeg' });
-      const file4 = new File(['data'], 'cert4.pdf', { type: 'application/pdf' });
+    it('should stage valid documents up to a maximum of 8 files', () => {
+      const files = Array.from({ length: 9 }, (_, i) =>
+        new File(['data'], `doc${i + 1}.pdf`, { type: 'application/pdf' }),
+      );
 
-      component.appendEvidenceFiles([file1, file2, file3, file4]);
-      expect(component.stagedFiles().length).toBe(3);
+      component.appendEvidenceFiles(files);
+      expect(component.stagedFiles().length).toBe(8);
       expect(component.feedbackMessage()?.title).toBe('File Limit Exceeded');
     });
 

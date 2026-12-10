@@ -120,6 +120,62 @@
       </div>
     </header>
 
+    @if (!isSupervisor() && (project().privateOwnerLinkStatus === 'PendingOwnerLink' || project().privateOwnerLinkStatus === 'PendingClaim' || project().privateOwnerLinkStatus === 'Declined')) {
+      <section class="owner-link-banner mb-4">
+        <div class="owner-link-banner__left">
+          <span class="owner-link-badge">
+            <app-bz-icon name="key" [size]="14" />
+            <span>{{ project().privateOwnerLinkStatus === 'Declined' ? 'Owner Invite Declined' : 'Awaiting Owner Mobile Connection' }}</span>
+          </span>
+          <p class="owner-link-copy">
+            @if (project().invitedOwnerEmail) {
+              Invited <strong>{{ project().invitedOwnerEmail }}</strong> — once accepted in the Owner Mobile App, all progress, claims, and materials sync live.
+            } @else {
+              Share the Join Code below with your Project Owner so they can connect this project in their BuildZync Mobile App.
+            }
+          </p>
+        </div>
+        <div class="owner-link-banner__actions">
+          @if (project().inviteCode) {
+            <button type="button" class="bz-btn bz-btn-secondary" (click)="copyWorkspaceJoinCode(project().inviteCode!)">
+              <app-bz-icon [name]="copiedJoinCode() ? 'check' : 'copy'" [size]="14" />
+              <span>{{ copiedJoinCode() ? 'Copied ' + project().inviteCode : 'Join Code: ' + project().inviteCode }}</span>
+            </button>
+          }
+          <button type="button" class="bz-btn bz-btn-primary" (click)="openInviteUpdateModal()">
+            <span>Send / Update Owner Email</span>
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (showInviteModal()) {
+      <div class="bz-modal-backdrop" (click)="showInviteModal.set(false)">
+        <div class="bz-modal owner-invite-modal" (click)="$event.stopPropagation()">
+          <h3 class="mb-2">Send or Update Owner Mobile Invite</h3>
+          <p class="text-sm text-muted mb-3">Enter the Owner's mobile account email or generate a fresh Join Code.</p>
+          <label class="owner-invite-label">
+            <span>Owner Email</span>
+            <input
+              type="email"
+              [ngModel]="inviteEmailDraft()"
+              (ngModelChange)="inviteEmailDraft.set($event)"
+              placeholder="owner@gmail.com"
+            />
+          </label>
+          <div class="owner-invite-actions">
+            <button type="button" class="bz-btn bz-btn-secondary" (click)="showInviteModal.set(false)">Cancel</button>
+            <button type="button" class="bz-btn bz-btn-secondary" [disabled]="isUpdatingInvite()" (click)="submitInviteUpdate(true)">
+              Regenerate Code
+            </button>
+            <button type="button" class="bz-btn bz-btn-primary" [disabled]="isUpdatingInvite()" (click)="submitInviteUpdate(false)">
+              Save &amp; Notify Owner
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
     <!-- 7 Execution Workflow Tabs (CON-SCR-017) -->
     <nav class="workflow-tabs-strip mb-4" [attr.aria-label]="'workspace.tabsAria' | t">
       <button
@@ -204,12 +260,12 @@
 
     <!-- Tab 2: Workforce & Muster Roll (CON-SCR-019 / M5-07) -->
     <section class="tab-pane" *ngIf="activeTab() === 'siteops'">
-      <app-site-ops-workforce-tab [projectId]="projectId()" />
+      <app-site-ops-workforce-tab [projectId]="projectId()" (navigateTab)="setTab($event)" />
     </section>
 
     <!-- Tab 3: Materials & Physical GRN (CON-SCR-020 / M6-03) -->
     <section class="tab-pane" *ngIf="activeTab() === 'materials'">
-      <app-materials-purchasing-tab [projectId]="projectId()" />
+      <app-materials-purchasing-tab [projectId]="projectId()" (navigateTab)="setTab($event)" />
     </section>
 
     <!-- Tab 4: Finance & Claims (CON-SCR-021) - PM Only -->
@@ -224,7 +280,7 @@
 
     <!-- Tab 6: Scope Variations (CON-SCR-023) - PM Only -->
     <section class="tab-pane" *ngIf="activeTab() === 'variations' && !isSupervisor()">
-      <app-variations-decisions-tab [projectId]="projectId()" />
+      <app-variations-decisions-tab [projectId]="projectId()" (navigateTab)="setTab($event)" />
     </section>
 
     <!-- Tab 7: Digital Handover (CON-SCR-024 / M8-02) -->

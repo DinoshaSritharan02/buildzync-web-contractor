@@ -105,7 +105,43 @@ export class CompanyAiService implements ICompanyAiEstimatorPort {
     return this.http.post<AiBoqEstimateResponse>(
       `/v1/contractor/projects/${projectId}/ai-estimator/generate-boq`,
       req,
+      { withCredentials: true },
     );
+  }
+
+  /**
+   * Calls the live backend Gemini 2.5 Flash BOQ estimator grounded in the project scope
+   * and this organisation's Company AI Vault rates & knowledge documents.
+   */
+  generatePersonalizedBoqDraftRemote(input: {
+    orgId: string;
+    companyName: string;
+    tender: ContractorTenderPackage;
+    bidStrategy: BidStrategyMode;
+    flagAmbiguousAsUnpriced: boolean;
+  }): Observable<GeneratedCompanyQuoteDraft> {
+    const scope = input.tender.scope;
+    const projectId = input.tender.projectId || input.tender.id;
+    return this.http.post<GeneratedCompanyQuoteDraft>(
+      `/v1/contractor/projects/${encodeURIComponent(projectId)}/ai-estimator/generate-boq`,
+      {
+        invitationId: input.tender.id,
+        bidStrategy: input.bidStrategy,
+        flagAmbiguousAsUnpriced: input.flagAmbiguousAsUnpriced,
+        projectTitle: input.tender.projectTitle,
+        district: scope?.district || 'Colombo',
+        category: scope?.category || 'Residential',
+        sizeDescription: scope?.sizeDescription || '',
+        scopeSummary: scope?.scopeSummary || '',
+        budgetSummary: scope?.isBudgetDisclosed && scope?.ownerBudgetLkr ? `LKR ${scope.ownerBudgetLkr}` : '',
+        assumptions: scope?.scopeSummary || input.tender.projectTitle,
+      },
+      { withCredentials: true },
+    );
+  }
+
+  isFixtureMode(): boolean {
+    return this.useFixturesOnly;
   }
 
   generatePersonalizedBoqDraft(input: {

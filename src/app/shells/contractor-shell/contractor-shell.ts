@@ -39,7 +39,16 @@ export class ContractorShell implements OnInit {
   }
 
   readonly mobileMenuOpen = signal(false);
+  readonly sidebarCollapsed = signal(false);
   readonly notifOpen = signal(false);
+
+  toggleSidebar(): void {
+    if (typeof window !== 'undefined' && window.innerWidth <= 960) {
+      this.mobileMenuOpen.update((v) => !v);
+      return;
+    }
+    this.sidebarCollapsed.update((v) => !v);
+  }
 
   readonly notifications = computed<AppShellNotification[]>(() => {
     if (!this.authContext.isAuthenticated()) {
@@ -110,6 +119,14 @@ export class ContractorShell implements OnInit {
       { label: this.i18n.t('shell.menuSettingsLanguage'), route: '/contractor/settings', icon: 'settings' },
     ];
   });
+
+  toggleNotifDrawer(): void {
+    const next = !this.notifOpen();
+    this.notifOpen.set(next);
+    if (next && this.authContext.isAuthenticated()) {
+      this.comms.loadNotifications();
+    }
+  }
 
   markAllNotificationsRead(): void {
     this.comms.markAllNotificationsRead();
