@@ -398,12 +398,20 @@
                 <div class="flex-row flex-wrap" style="gap: 8px; align-items: center;">
                   <button
                     type="button"
-                    class="bz-btn bz-btn-primary bz-btn-sm"
-                    [disabled]="(grp.totalAccruedLkr <= 0 && grp.settledSalaryLkr <= 0)"
+                    class="bz-btn bz-btn-sm"
+                    [class.bz-btn-primary]="grp.remainingClaimableSalaryLkr > 0"
+                    [class.bz-btn-secondary]="grp.remainingClaimableSalaryLkr <= 0"
+                    [disabled]="grp.remainingClaimableSalaryLkr <= 0"
                     (click)="claimMilestoneSalaryToOwner(grp)"
                   >
-                    <app-bz-icon name="send" [size]="13" />
-                    Send Salary Claim to Owner ({{ formatMoney(grp.totalAccruedLkr > 0 ? grp.totalAccruedLkr : grp.settledSalaryLkr) }})
+                    <app-bz-icon [name]="grp.remainingClaimableSalaryLkr <= 0 && grp.claimedBaseSalaryLkr > 0 ? 'check' : 'send'" [size]="13" />
+                    @if (grp.remainingClaimableSalaryLkr > 0) {
+                      Send Salary Claim to Owner ({{ formatMoney(grp.remainingClaimableSalaryLkr) }})
+                    } @else if (grp.claimedBaseSalaryLkr > 0) {
+                      Salary Claimed ({{ formatMoney(grp.claimedBaseSalaryLkr) }})
+                    } @else {
+                      Send Salary Claim to Owner (LKR 0)
+                    }
                   </button>
                   <button
                     type="button"

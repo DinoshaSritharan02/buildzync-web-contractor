@@ -7,6 +7,7 @@ import {
   ClarificationMessageItem,
   ClarificationMessageReceipt,
   ClarificationMessageRequest,
+  QuotationAttachment,
   QuotationClarification,
   QuotationCreateRequest,
   QuotationDraft,
@@ -85,10 +86,18 @@ export class QuotationsService {
                 amountLkr: ln.amountMinorUnits != null ? Number(ln.amountMinorUnits) / 100 : null,
               };
             });
-          const parseTerms = (rawTerms: any): { inclusions: string[]; exclusions: string[]; lineDescriptions: Record<string, string> } => {
+          const parseTerms = (
+            rawTerms: any,
+          ): {
+            inclusions: string[];
+            exclusions: string[];
+            lineDescriptions: Record<string, string>;
+            attachments: QuotationAttachment[];
+          } => {
             let inclusions: string[] = [];
             let exclusions: string[] = [];
             let lineDescriptions: Record<string, string> = {};
+            let attachments: QuotationAttachment[] = [];
             if (typeof rawTerms === 'string' && rawTerms.trim().startsWith('{')) {
               try {
                 const parsed = JSON.parse(rawTerms);
@@ -97,17 +106,31 @@ export class QuotationsService {
                 if (parsed.lineDescriptions && typeof parsed.lineDescriptions === 'object') {
                   lineDescriptions = parsed.lineDescriptions;
                 }
+                if (Array.isArray(parsed.attachments)) {
+                  attachments = parsed.attachments
+                    .filter((a: any) => a && (a.name || a.fileName))
+                    .map((a: any, idx: number) => ({
+                      id: String(a.id || a.fileAssetId || `att_${idx + 1}`),
+                      fileAssetId: a.fileAssetId ? String(a.fileAssetId) : undefined,
+                      name: String(a.name || a.fileName),
+                      type: (a.type as QuotationAttachment['type']) || 'pdf',
+                      mimeType: a.mimeType ? String(a.mimeType) : undefined,
+                      sizeBytes: Number(a.sizeBytes ?? 0) || 0,
+                      url: a.url ? String(a.url) : undefined,
+                      uploadedAt: a.uploadedAt ? String(a.uploadedAt) : undefined,
+                    }));
+                }
               } catch {
                 // plain payment terms text
               }
             }
-            return { inclusions, exclusions, lineDescriptions };
+            return { inclusions, exclusions, lineDescriptions, attachments };
           };
           const history: QuotationRevisionRecord[] = sorted
             .filter((q) => q.status === 'Submitted')
             .map((q) => {
               const durationMonths = Number(q.proposedDurationMonths ?? 6);
-              const { inclusions, exclusions, lineDescriptions } = parseTerms(q.paymentTermsText);
+              const { inclusions, exclusions, lineDescriptions, attachments } = parseTerms(q.paymentTermsText);
               const qLines = mapLines(q.lines ?? [], lineDescriptions);
               const totalAmountLkr = Number(q.totalBidMinorUnits ?? 0) / 100;
               const startDate = q.proposedStartDate ?? new Date().toISOString().slice(0, 10);
@@ -135,6 +158,7 @@ export class QuotationsService {
                 lineItems: qLines,
                 inclusions,
                 exclusions,
+                attachments,
                 clarifications: [],
                 submittedAt,
                 submittedBy,
@@ -166,7 +190,7 @@ export class QuotationsService {
               Array.isArray(src?.lines) && src.lines.length > 0
                 ? src.lines
                 : (fallbackSrc?.lines ?? []);
-            const { inclusions, exclusions, lineDescriptions } = parseTerms(
+            const { inclusions, exclusions, lineDescriptions, attachments } = parseTerms(
               src?.paymentTermsText ?? fallbackSrc?.paymentTermsText,
             );
             const lines = mapLines(rawLines, lineDescriptions);
@@ -191,6 +215,7 @@ export class QuotationsService {
               lineItems: lines,
               inclusions,
               exclusions,
+              attachments,
               clarifications: [],
               submittedAt: src?.submittedAt ?? fallbackSrc?.submittedAt,
               submittedBy: src?.submittedByUserId ?? fallbackSrc?.submittedByUserId,
@@ -298,6 +323,7 @@ export class QuotationsService {
         inclusions: draft.inclusions || [],
         exclusions: draft.exclusions || [],
         lineDescriptions,
+        attachments: draft.attachments || [],
       }),
     } as any;
   }
@@ -361,6 +387,7 @@ export class QuotationsService {
       lineItems: [],
       inclusions: [],
       exclusions: [],
+      attachments: [],
       clarifications: [],
     };
 
@@ -813,6 +840,7 @@ export class QuotationsService {
       lineItems: current.lineItems.map((li) => ({ ...li, id: `li_v${nextVersion}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}` })),
       inclusions: [...current.inclusions],
       exclusions: [...current.exclusions],
+      attachments: [...(current.attachments ?? [])],
       clarifications: [...current.clarifications],
     };
 

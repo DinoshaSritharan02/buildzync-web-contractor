@@ -36,6 +36,8 @@ export interface MilestoneSalaryGroup {
   pendingAccruedLkr: number;
   totalAccruedLkr: number;
   settledSalaryLkr: number;
+  claimedBaseSalaryLkr: number;
+  remainingClaimableSalaryLkr: number;
   extraSalaryClaimedLkr: number;
 }
 
@@ -176,17 +178,26 @@ export class FinanceClaimsTabComponent implements OnInit {
       const settledSalaryLkr = expenses
         .filter((e) => e.milestoneId === ms.id && e.category === 'Labor')
         .reduce((sum, e) => sum + e.amountLkr, 0);
-      const extraSalaryClaimedLkr = claims
-        .filter(
-          (c) =>
-            c.milestoneId === ms.id &&
-            c.claimCategory === 'LabourDraw' &&
-            c.status !== 'Rejected' &&
-            c.status !== 'Draft',
-        )
-        .reduce((sum, c) => sum + (c.variationExtraCostLkr || 0) + (c.unforeseenExtraCostLkr || 0), 0);
+      const activeSalaryClaims = claims.filter(
+        (c) =>
+          c.milestoneId === ms.id &&
+          c.claimCategory === 'LabourDraw' &&
+          c.status !== 'Rejected' &&
+          c.status !== 'Draft',
+      );
+      const claimedBaseSalaryLkr = activeSalaryClaims.reduce(
+        (sum, c) =>
+          sum +
+          (c.plannedBaseCostLkr ??
+            Math.max(0, (c.claimAmountLkr || 0) - (c.variationExtraCostLkr || 0) - (c.unforeseenExtraCostLkr || 0))),
+        0,
+      );
+      const extraSalaryClaimedLkr = activeSalaryClaims.reduce(
+        (sum, c) => sum + (c.variationExtraCostLkr || 0) + (c.unforeseenExtraCostLkr || 0),
+        0,
+      );
 
-      if (msShifts.length === 0 && settledSalaryLkr === 0 && extraSalaryClaimedLkr === 0) {
+      if (msShifts.length === 0 && settledSalaryLkr === 0 && claimedBaseSalaryLkr === 0 && extraSalaryClaimedLkr === 0) {
         continue;
       }
 
@@ -194,6 +205,8 @@ export class FinanceClaimsTabComponent implements OnInit {
       const pending = msShifts.filter((s) => s.isMusterVerified === false);
       const verifiedAccruedLkr = verified.reduce((sum, s) => sum + s.calculatedWageLkr, 0);
       const pendingAccruedLkr = pending.reduce((sum, s) => sum + s.calculatedWageLkr, 0);
+      const totalAccruedLkr = verifiedAccruedLkr + pendingAccruedLkr;
+      const remainingClaimableSalaryLkr = Math.max(0, totalAccruedLkr + settledSalaryLkr - claimedBaseSalaryLkr);
 
       groups.push({
         milestoneId: ms.id,
@@ -204,8 +217,10 @@ export class FinanceClaimsTabComponent implements OnInit {
         pendingShiftsCount: pending.length,
         verifiedAccruedLkr,
         pendingAccruedLkr,
-        totalAccruedLkr: verifiedAccruedLkr + pendingAccruedLkr,
+        totalAccruedLkr,
         settledSalaryLkr,
+        claimedBaseSalaryLkr,
+        remainingClaimableSalaryLkr,
         extraSalaryClaimedLkr,
       });
     }
@@ -215,8 +230,25 @@ export class FinanceClaimsTabComponent implements OnInit {
       const pending = shifts.filter((s) => s.isMusterVerified === false);
       const verifiedAccruedLkr = verified.reduce((sum, s) => sum + s.calculatedWageLkr, 0);
       const pendingAccruedLkr = pending.reduce((sum, s) => sum + s.calculatedWageLkr, 0);
+      const fallbackMsId = shifts[0].milestoneId || 'ms-general';
+      const fallbackClaimed = claims
+        .filter(
+          (c) =>
+            c.milestoneId === fallbackMsId &&
+            c.claimCategory === 'LabourDraw' &&
+            c.status !== 'Rejected' &&
+            c.status !== 'Draft',
+        )
+        .reduce(
+          (sum, c) =>
+            sum +
+            (c.plannedBaseCostLkr ??
+              Math.max(0, (c.claimAmountLkr || 0) - (c.variationExtraCostLkr || 0) - (c.unforeseenExtraCostLkr || 0))),
+          0,
+        );
+      const totalAccrued = verifiedAccruedLkr + pendingAccruedLkr;
       groups.push({
-        milestoneId: shifts[0].milestoneId || 'ms-general',
+        milestoneId: fallbackMsId,
         milestoneTitle: shifts[0].milestoneTitle || this.i18n.t('finance.defaultStagePill'),
         status: 'InProgress',
         totalShiftsCount: shifts.length,
@@ -224,8 +256,10 @@ export class FinanceClaimsTabComponent implements OnInit {
         pendingShiftsCount: pending.length,
         verifiedAccruedLkr,
         pendingAccruedLkr,
-        totalAccruedLkr: verifiedAccruedLkr + pendingAccruedLkr,
+        totalAccruedLkr: totalAccrued,
         settledSalaryLkr: 0,
+        claimedBaseSalaryLkr: fallbackClaimed,
+        remainingClaimableSalaryLkr: Math.max(0, totalAccrued - fallbackClaimed),
         extraSalaryClaimedLkr: 0,
       });
     }
@@ -724,11 +758,13 @@ export class FinanceClaimsTabComponent implements OnInit {
     this.actionError.set(null);
     this.actionSuccess.set(null);
 
-    const amount = Math.round(
-      group.totalAccruedLkr > 0 ? group.totalAccruedLkr : group.settledSalaryLkr,
-    );
+    const amount = Math.round(group.remainingClaimableSalaryLkr);
     if (amount <= 0) {
-      this.poolError.set('No calculated or settled salary amount available to claim for this milestone.');
+      this.poolError.set(
+        group.claimedBaseSalaryLkr > 0
+          ? `Salary for "${group.milestoneTitle}" (${this.formatMoney(group.claimedBaseSalaryLkr)}) has already been claimed. Log new attendance shifts to claim additional wages.`
+          : 'No calculated or settled salary amount available to claim for this milestone.',
+      );
       return;
     }
 

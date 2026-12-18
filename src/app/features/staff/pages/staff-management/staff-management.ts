@@ -15,9 +15,10 @@
  */
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { LiveSyncService } from '../../../../core/services/live-sync.service';
 import { formatDateShort } from '../../../../core/formatters';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -57,6 +58,8 @@ export class StaffManagementComponent implements OnInit {
   readonly staffService = inject(StaffService);
   private readonly auth = inject(AuthContextService);
   private readonly fileStorage = inject(FileStorageService, { optional: true });
+  private readonly liveSync = inject(LiveSyncService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly i18n = inject(I18nService);
 
   readonly isLoading = this.staffService.loading;
@@ -65,6 +68,11 @@ export class StaffManagementComponent implements OnInit {
 
   ngOnInit(): void {
     this.retryDirectory();
+    this.liveSync.watch(() => {
+      if (!this.registerDrawerOpen() && !this.assignDrawerSupervisor()) {
+        this.retryDirectory();
+      }
+    }, 8000, this.destroyRef);
   }
 
   retryDirectory(): void {
@@ -90,6 +98,7 @@ export class StaffManagementComponent implements OnInit {
   readonly assignFormError = signal<string | null>(null);
   readonly isAssigning = signal<boolean>(false);
   readonly revokeTargetAssignmentId = signal<string | null>(null);
+  readonly revokeTargetSupervisor = signal<SupervisorAccount | null>(null);
   readonly selectedAssignmentForRevoke = computed<StaffAssignment | null>(() => {
     const id = this.revokeTargetAssignmentId();
     if (!id) return null;
@@ -387,6 +396,36 @@ export class StaffManagementComponent implements OnInit {
     } else {
       this.errorMessage.set(result.error ?? this.i18n.t('staff.resendErrorDefault'));
     }
+  }
+
+  // --- Revoke Active Supervisor Access (Contractor PM Tenant Admin Control) ---
+  openRevokeSupervisorModal(sup: SupervisorAccount): void {
+    this.errorMessage.set(null);
+    this.revokeTargetSupervisor.set(sup);
+  }
+
+  closeRevokeSupervisorModal(): void {
+    this.revokeTargetSupervisor.set(null);
+  }
+
+  confirmRevokeSupervisor(reason: string): void {
+    const sup = this.revokeTargetSupervisor();
+    if (!sup) return;
+
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    const targetId = sup.userId ?? sup.id;
+
+    void this.staffService.revokeSupervisorAccessAsync(targetId, reason).then((res) => {
+      if (res.ok) {
+        this.successMessage.set(
+          `Revoked access for ${sup.fullName}. All active sessions and project assignments have been terminated.`,
+        );
+        this.closeRevokeSupervisorModal();
+      } else {
+        this.errorMessage.set(res.error ?? 'Could not revoke supervisor access.');
+      }
+    });
   }
 
   // --- Revoke Assignment Action ---

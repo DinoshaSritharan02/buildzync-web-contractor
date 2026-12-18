@@ -30,6 +30,17 @@ export interface QuotationClarification {
   timestamp: string;
 }
 
+export interface QuotationAttachment {
+  id: string;
+  fileAssetId?: string;
+  name: string;
+  type: 'pdf' | 'image' | 'spreadsheet' | 'document';
+  mimeType?: string;
+  sizeBytes: number;
+  url?: string;
+  uploadedAt?: string;
+}
+
 export interface QuotationDraft {
   id: string;
   tenderId: string;
@@ -46,6 +57,7 @@ export interface QuotationDraft {
   lineItems: BoqLineItem[];
   inclusions: string[];
   exclusions: string[];
+  attachments?: QuotationAttachment[];
   totalAmountLkr: number;
   unpricedLinesCount: number;
   submittedAt?: string;
@@ -94,6 +106,7 @@ export interface QuotationCreateRequest {
   validityDate?: string;
   inclusions?: string[];
   exclusions?: string[];
+  attachments?: QuotationAttachment[];
 }
 
 export interface QuotationDraftUpdate {
@@ -105,6 +118,7 @@ export interface QuotationDraftUpdate {
   validityDate?: string;
   inclusions?: string[];
   exclusions?: string[];
+  attachments?: QuotationAttachment[];
 }
 
 export interface QuotationSubmitConfirmation {

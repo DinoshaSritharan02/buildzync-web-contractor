@@ -1,9 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { SessionService } from '../../core/auth/session.service';
 import { UserRole } from '../../core/auth/auth.models';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { LiveSyncService } from '../../core/services/live-sync.service';
 import { BzIconComponent } from '../../shared/components/bz-icon/bz-icon';
 import { AppNotification } from '../../shared/models/communication.model';
 import { CommunicationService } from '../../shared/services/communication.service';
@@ -31,10 +32,18 @@ export class ContractorShell implements OnInit {
   readonly comms = inject(CommunicationService);
   readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
+  private readonly liveSync = inject(LiveSyncService);
+  private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     if (this.authContext.isAuthenticated()) {
       this.comms.loadNotifications();
+      this.liveSync.watch(
+        () => this.comms.loadNotifications(),
+        25000,
+        this.destroyRef,
+        ['notifications', 'tenders', 'quotes', 'agreements', 'workspace', 'verification'],
+      );
     }
   }
 

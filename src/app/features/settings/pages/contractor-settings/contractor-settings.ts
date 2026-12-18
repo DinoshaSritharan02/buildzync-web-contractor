@@ -29,10 +29,18 @@ export class ContractorSettingsComponent {
   readonly localeSaveSuccess = signal<string | null>(null);
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-  // Change Password state
+  // Change / Set Password state
   pwCurrent = '';
   pwNew = '';
   pwConfirm = '';
+  readonly showCurrentPw = signal(false);
+  readonly showNewPw = signal(false);
+  readonly showConfirmPw = signal(false);
+  readonly showDeactivatePw = signal(false);
+  readonly hasSetPasswordLocally = signal(false);
+  readonly isGoogleOnlyAccount = computed(
+    () => this.auth.currentUser()?.authMethod === 'google' && !this.hasSetPasswordLocally(),
+  );
   readonly pwBusy = signal(false);
   readonly pwError = signal<string | null>(null);
   readonly pwSuccess = signal<string | null>(null);
@@ -73,6 +81,10 @@ export class ContractorSettingsComponent {
     this.pwError.set(null);
     this.pwSuccess.set(null);
 
+    if (!this.isGoogleOnlyAccount() && !this.pwCurrent.trim()) {
+      this.pwError.set('Please enter your current password.');
+      return;
+    }
     if (this.pwNew.length < 8) {
       this.pwError.set('New password must be at least 8 characters.');
       return;
@@ -88,15 +100,29 @@ export class ContractorSettingsComponent {
 
     this.pwBusy.set(true);
     try {
-      const res = await this.authService.changePassword(this.pwCurrent, this.pwNew);
+      const currentToSend = this.isGoogleOnlyAccount() ? '' : this.pwCurrent;
+      const res = await this.authService.changePassword(currentToSend, this.pwNew);
       if (!res.ok) {
         this.pwError.set(res.error || 'Could not update password.');
         return;
       }
+      const wasGoogleOnly = this.isGoogleOnlyAccount();
       this.pwCurrent = '';
       this.pwNew = '';
       this.pwConfirm = '';
-      this.pwSuccess.set('Password updated successfully. Other devices have been signed out.');
+      this.showCurrentPw.set(false);
+      this.showNewPw.set(false);
+      this.showConfirmPw.set(false);
+      if (wasGoogleOnly) {
+        this.hasSetPasswordLocally.set(true);
+        const curUser = this.auth.currentUser();
+        if (curUser) {
+          this.auth.setUser({ ...curUser, authMethod: 'password' });
+        }
+        this.pwSuccess.set('Password set successfully. You can now also sign in with email and password.');
+      } else {
+        this.pwSuccess.set('Password updated successfully. Other devices have been signed out.');
+      }
     } finally {
       this.pwBusy.set(false);
     }

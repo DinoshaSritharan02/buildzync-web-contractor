@@ -15,6 +15,7 @@ export interface AuthUser {
   organisationName?: string;
   assignedProjectIds: string[];
   avatarUrl?: string | null;
+  authMethod?: 'password' | 'google';
 }
 
 export interface AuthSession {

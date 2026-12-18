@@ -8,14 +8,37 @@
 }
 
 .bz-panel--salary {
+  width: 100%;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
-  padding: 18px 20px;
+  padding: 20px 22px;
+}
+
+.bz-salary-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+.bz-salary-panel-title-wrap {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bz-salary-panel-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .bz-salary-composer {
-  margin-top: 12px;
+  margin-top: 14px;
   padding: 14px 16px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -24,7 +47,7 @@
 
 .bz-salary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 10px;
 }
 
@@ -41,17 +64,58 @@
 }
 
 .bz-salary-claims-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 12px;
 }
 
 .bz-salary-claim-card {
   border: 1px solid #e2e8f0;
   border-left: 4px solid #f97316;
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.bz-salary-claim-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.bz-salary-claim-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.bz-salary-claim-title {
+  color: #0f172a;
+  font-size: 13.5px;
+}
+
+.bz-salary-ms-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bz-salary-claim-status {
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .bz-salary-claims-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 .bz-salary-rem-strip {

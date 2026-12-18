@@ -623,6 +623,60 @@ export class StaffService {
   }
 
   /**
+   * Revoke an active SiteSupervisor's organisation-wide access (deactivates account, kills sessions,
+   * and revokes all active project assignments). Contractor PM is the sole administrator for SiteSupervisors.
+   */
+  async revokeSupervisorAccessAsync(
+    targetUserId: string,
+    reason: string,
+  ): Promise<StaffOpResult<void>> {
+    if (!this.isPm()) {
+      return { ok: false, error: 'Unauthorized: Only Contractor PM can revoke supervisor access.' };
+    }
+
+    const trimmedReason = reason.trim();
+    if (trimmedReason.length < 5) {
+      return { ok: false, error: 'Revocation reason must be at least 5 characters.' };
+    }
+
+    if (!this.http || this.useFixturesOnly) {
+      this.supervisors.update((list) =>
+        list.map((s) =>
+          s.id === targetUserId || s.userId === targetUserId
+            ? { ...s, accountStatus: 'Revoked', assignedProjectIds: [], assignedProjectNames: [] }
+            : s,
+        ),
+      );
+      this.assignments.update((list) =>
+        list.map((a) =>
+          a.userId === targetUserId ? { ...a, status: 'Revoked' } : a,
+        ),
+      );
+      return { ok: true };
+    }
+
+    try {
+      await firstValueFrom(
+        this.http.post<{ ok: boolean }>(
+          `${this.apiBaseUrl()}/contractor/supervisors/${encodeURIComponent(targetUserId)}/revoke`,
+          { reason: trimmedReason },
+          {
+            headers: this.authHeaders(),
+            withCredentials: true,
+          },
+        ),
+      );
+      await this.loadDirectory();
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error: this.extractHttpError(err, 'Could not revoke supervisor access.'),
+      };
+    }
+  }
+
+  /**
    * Revoke staff invitation or active project access via backend API.
    */
   async revokeAssignmentAsync(dto: RevokeAssignmentDto): Promise<StaffOpResult<void>> {

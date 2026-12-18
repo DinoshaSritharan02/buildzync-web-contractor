@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { LiveSyncService } from '../../../../core/services/live-sync.service';
 import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/formatters';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
@@ -34,6 +35,8 @@ export class ProjectsPortfolioComponent implements OnInit {
   public readonly auth = inject(AuthContextService);
   private readonly projectsService = inject(ContractorProjectsService);
   private readonly router = inject(Router);
+  private readonly liveSync = inject(LiveSyncService);
+  private readonly destroyRef = inject(DestroyRef);
 
   public readonly searchQuery = signal<string>('');
   public readonly activeFilter = signal<PortfolioFilter>('ALL');
@@ -70,18 +73,28 @@ export class ProjectsPortfolioComponent implements OnInit {
   public newDistrict = 'Colombo';
   public newLocation = '';
   public newStartDate = new Date().toISOString().slice(0, 10);
-  public newExpectedEndDate = new Date(Date.now() + 240 * 86400000).toISOString().slice(0, 10);
-  public newContractLkr = 12000000;
-  public newRetentionPct = 5;
-  public newDlpMonths = 12;
-  public newPaymentTerms = 'Milestone progress billing with agreed retention released after Defect Liability Period.';
+  public newExpectedEndDate = '';
+  public newContractLkr: number | null = null;
+  public newRetentionPct: number | null = null;
+  public newDlpMonths: number | null = null;
+  public newPaymentTerms = '';
   public newOwnerEmail = '';
   public newOwnerName = '';
   public newOwnerPhone = '';
-  public newMilestones: { title: string; plannedLkr: number; targetDate: string }[] = [];
+  public newMilestones: { title: string; plannedLkr: number | null; targetDate: string }[] = [];
 
   ngOnInit(): void {
     this.retryLoad();
+    this.liveSync.watch(
+      () => {
+        if (!this.showCreateModal()) {
+          this.projectsService.loadProjects(true).subscribe();
+        }
+      },
+      20000,
+      this.destroyRef,
+      ['workspace', 'agreements', 'tenders'],
+    );
   }
 
   public retryLoad(): void {
@@ -163,24 +176,21 @@ export class ProjectsPortfolioComponent implements OnInit {
 
   public openCreateModal(): void {
     const start = new Date().toISOString().slice(0, 10);
-    const ms1 = new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
-    const ms2 = new Date(Date.now() + 210 * 86400000).toISOString().slice(0, 10);
     this.newTitle = '';
     this.newProjectType = 'Residential';
     this.newDistrict = 'Colombo';
     this.newLocation = '';
     this.newStartDate = start;
-    this.newExpectedEndDate = new Date(Date.now() + 240 * 86400000).toISOString().slice(0, 10);
-    this.newContractLkr = 12000000;
-    this.newRetentionPct = 5;
-    this.newDlpMonths = 12;
-    this.newPaymentTerms = 'Milestone progress billing with agreed retention released after Defect Liability Period.';
+    this.newExpectedEndDate = '';
+    this.newContractLkr = null;
+    this.newRetentionPct = null;
+    this.newDlpMonths = null;
+    this.newPaymentTerms = '';
     this.newOwnerEmail = '';
     this.newOwnerName = '';
     this.newOwnerPhone = '';
     this.newMilestones = [
-      { title: 'Substructure & Foundation Works', plannedLkr: 4800000, targetDate: ms1 },
-      { title: 'Superstructure, Roof & Finishing', plannedLkr: 7200000, targetDate: ms2 },
+      { title: '', plannedLkr: null, targetDate: '' },
     ];
     this.createFormError.set(null);
     this.projectsService.createProjectError.set(null);
@@ -194,10 +204,9 @@ export class ProjectsPortfolioComponent implements OnInit {
   }
 
   public addStarterMilestone(): void {
-    const target = this.newExpectedEndDate || new Date(Date.now() + 180 * 86400000).toISOString().slice(0, 10);
     this.newMilestones = [
       ...this.newMilestones,
-      { title: '', plannedLkr: 0, targetDate: target },
+      { title: '', plannedLkr: null, targetDate: this.newExpectedEndDate || '' },
     ];
   }
 
@@ -231,6 +240,10 @@ export class ProjectsPortfolioComponent implements OnInit {
       this.createFormError.set('Contract sum (LKR) must be greater than zero.');
       return;
     }
+    if (!this.newStartDate || !this.newExpectedEndDate) {
+      this.createFormError.set('Start date and expected completion date are required.');
+      return;
+    }
     const validMilestones = this.newMilestones
       .filter((m) => m.title.trim().length > 0)
       .map((m) => ({
@@ -252,8 +265,8 @@ export class ProjectsPortfolioComponent implements OnInit {
         startDate: this.newStartDate,
         expectedCompletionDate: this.newExpectedEndDate,
         approvedContractMinorUnits: Math.round(Number(this.newContractLkr) * 100),
-        retentionPct: Number(this.newRetentionPct) || 5,
-        defectLiabilityMonths: Number(this.newDlpMonths) || 12,
+        retentionPct: this.newRetentionPct ?? 0,
+        defectLiabilityMonths: this.newDlpMonths ?? 0,
         paymentTermsText: this.newPaymentTerms.trim(),
         ownerEmail: this.newOwnerEmail.trim() || undefined,
         ownerName: this.newOwnerName.trim() || undefined,

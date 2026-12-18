@@ -799,3 +799,89 @@
 @media (max-width: 640px) {
   .bz-brief-grid, .bz-schedule-bar { grid-template-columns: 1fr; }
 }
+
+// Supporting BOQ Documents & Attachments Card
+.boq-docs-card {
+  border-top: 3px solid #2563EB;
+  background: #FFFFFF;
+}
+
+.boq-upload-trigger {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &.is-disabled {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+.boq-file-input-hidden {
+  display: none;
+}
+
+.boq-attachments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.boq-attachment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--bz-border);
+  border-radius: 10px;
+  background: #F8FAFC;
+}
+
+.boq-attachment-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.boq-att-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #FFF7ED;
+  color: #EA580C;
+
+  &.is-image {
+    background: #EFF6FF;
+    color: #2563EB;
+  }
+}
+
+.boq-att-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.boq-att-name {
+  font-size: 13px;
+  color: var(--bz-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.boq-attachments-empty {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px dashed #CBD5E1;
+  background: #F8FAFC;
+  margin-top: 6px;
+}

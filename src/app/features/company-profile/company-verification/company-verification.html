@@ -300,9 +300,9 @@
         />
       </div>
 
-      <button type="button" class="bz-btn bz-btn-primary" [disabled]="isSaving()" (click)="saveProfile()">
+      <button type="button" class="bz-btn bz-btn-primary" [disabled]="isSavingProfile()" (click)="saveProfile()">
         <app-bz-icon name="check" [size]="15" />
-        {{ isSaving() ? ('companyProfile.savingProfile' | t) : ('companyProfile.saveProfileBtn' | t) }}
+        {{ isSavingProfile() ? ('companyProfile.savingProfile' | t) : ('companyProfile.saveProfileBtn' | t) }}
       </button>
     </div>
 
@@ -478,10 +478,10 @@
         </div>
       }
 
-      <button type="button" class="bz-btn bz-btn-navy w-full mb-3" [disabled]="isSaving()" (click)="submitEvidence()">
+      <button type="button" class="bz-btn bz-btn-navy w-full mb-3" [disabled]="isSubmittingEvidence()" (click)="submitEvidence()">
         <app-bz-icon name="upload" [size]="16" />
         {{
-          isSaving()
+          isSubmittingEvidence()
             ? ('companyProfile.submittingToAdmin' | t)
             : ('companyProfile.submitEvidenceBtn' | t: {
                 version: (verCase()?.currentEvidenceVersion || 0) + 1,
@@ -605,8 +605,8 @@
               <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="showPortfolioForm.set(false)">
                 {{ 'companyProfile.cancel' | t }}
               </button>
-              <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" [disabled]="isSaving()" (click)="addPortfolio()">
-                {{ isSaving() ? ('companyProfile.adding' | t) : ('companyProfile.addShowcaseBtn' | t) }}
+              <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" [disabled]="isAddingPortfolio()" (click)="addPortfolio()">
+                {{ isAddingPortfolio() ? ('companyProfile.adding' | t) : ('companyProfile.addShowcaseBtn' | t) }}
               </button>
             </div>
           </div>

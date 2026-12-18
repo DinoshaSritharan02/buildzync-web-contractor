@@ -7,6 +7,7 @@ import { CompanyAiService } from '../../services/company-ai.service';
 import { AgreementsService } from '../../../agreements/services/agreements.service';
 import { CompanyProfileService } from '../../../company-profile/services/company-profile.service';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { LiveSyncService } from '../../../../core/services/live-sync.service';
 import {
   BidEligibilityStatus,
   ContractorTenderPackage,
@@ -18,9 +19,11 @@ import {
   BidStrategyMode,
   BoqLineItem,
   GeneratedCompanyQuoteDraft,
+  QuotationAttachment,
   QuotationDraft,
   QuotationRevisionRecord,
 } from '../../models/quotations.model';
+import { FileStorageService } from '../../../../shared/services/file-storage.service';
 import { ContractorAgreementConfirmRequest } from '../../../agreements/models/agreements.model';
 import { formatDateShort, formatLkr, formatLkrCompact } from '../../../../core/formatters';
 import { I18nService } from '../../../../core/i18n/i18n.service';
@@ -59,10 +62,13 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   readonly agreementsService = inject(AgreementsService);
   readonly authContext = inject(AuthContextService);
   readonly companyProfileService = inject(CompanyProfileService);
+  private readonly fileStorageService = inject(FileStorageService);
   readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private livePollHandle: ReturnType<typeof setInterval> | null = null;
+  private stopLiveSync: (() => void) | null = null;
+  private readonly liveSync = inject(LiveSyncService);
   private countdownHandle: ReturnType<typeof setInterval> | null = null;
   private isLiveSyncInFlight = false;
   readonly nowTick = signal<number>(Date.now());
@@ -81,6 +87,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   // UI state signals
   readonly previewDoc = signal<string>('');
   readonly previewDocAssetId = signal<string>('');
+  readonly previewDocUrl = signal<string>('');
   readonly decliningInv = signal<boolean>(false);
   readonly isAccepting = signal<boolean>(false);
   readonly isAcknowledging = signal<boolean>(false);
@@ -109,6 +116,9 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
   readonly draftLines = signal<BoqLineItem[]>([]);
   readonly inclusions = signal<string[]>([]);
   readonly exclusions = signal<string[]>([]);
+  readonly boqAttachments = signal<QuotationAttachment[]>([]);
+  readonly isUploadingBoqDoc = signal<boolean>(false);
+  readonly boqDocError = signal<string | null>(null);
 
   readonly searchQuery = signal<string>('');
 
@@ -301,6 +311,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
         this.draftLines.set(q.lineItems.map((li) => ({ ...li })));
         this.inclusions.set([...q.inclusions]);
         this.exclusions.set([...q.exclusions]);
+        this.boqAttachments.set([...(q.attachments ?? [])]);
       }
     });
   }
@@ -332,8 +343,19 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
       this.agreementsService.loadAgreementForTender(targetId).subscribe();
     }
     this.tendersService.fetchTenders().subscribe((list) => {
-      const nextId = this.selectedTenderId() || list[0]?.id;
-      if (nextId && !targetId) {
+      if (targetId) {
+        const exists = list.some((t) => t.id === targetId);
+        if (exists) {
+          this.tendersService.selectTender(targetId);
+          return;
+        }
+      }
+      const firstActionable = list.find(
+        (t) => t.status === 'PendingResponse' || t.status === 'Accepted',
+      );
+      const nextId = firstActionable?.id || this.selectedTenderId() || list[0]?.id;
+      if (nextId) {
+        this.tendersService.selectTender(nextId);
         this.quotationsService.setActiveTenderId(nextId);
         this.quotationsService.loadQuotationFromServer(nextId);
         this.agreementsService.loadAgreementForTender(nextId).subscribe();
@@ -348,10 +370,12 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
         this.tendersService.purgeExpiredTenders(now);
       }, 1000);
       if (this.authContext.isAuthenticated()) {
-        this.livePollHandle = setInterval(() => this.silentLiveSync(), 25000);
-        if (typeof document !== 'undefined') {
-          document.addEventListener('visibilitychange', this.visibilityHandler);
-        }
+        this.stopLiveSync = this.liveSync.watch(
+          () => this.silentLiveSync(),
+          20000,
+          undefined,
+          ['tenders', 'quotes', 'agreements'],
+        );
       }
     }
   }
@@ -360,6 +384,10 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     if (this.countdownHandle) {
       clearInterval(this.countdownHandle);
       this.countdownHandle = null;
+    }
+    if (this.stopLiveSync) {
+      this.stopLiveSync();
+      this.stopLiveSync = null;
     }
     if (this.livePollHandle) {
       clearInterval(this.livePollHandle);
@@ -501,19 +529,22 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     });
   }
 
-  openDocPreview(doc: { name: string; fileAssetId?: string } | string): void {
+  openDocPreview(doc: { name: string; fileAssetId?: string; url?: string } | string): void {
     if (typeof doc === 'string') {
       this.previewDoc.set(doc);
       this.previewDocAssetId.set('');
+      this.previewDocUrl.set('');
     } else {
       this.previewDoc.set(doc.name);
       this.previewDocAssetId.set(doc.fileAssetId || '');
+      this.previewDocUrl.set(doc.url || '');
     }
   }
 
   closeDocPreview(): void {
     this.previewDoc.set('');
     this.previewDocAssetId.set('');
+    this.previewDocUrl.set('');
   }
 
   onLineAmountChange(index: number, raw: number | string | null): void {
@@ -575,6 +606,116 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
     this.exclusions.update((list) => list.filter((_, i) => i !== index));
   }
 
+  isBoqQuoteLocked(): boolean {
+    const inv = this.selectedTender();
+    const q = this.activeQuote();
+    return (
+      this.isInvitationClosed() ||
+      q?.status === 'Submitted' ||
+      inv?.status === 'QuoteSubmitted' ||
+      inv?.status === 'Awarded'
+    );
+  }
+
+  async onBoqDocumentSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    const files = input?.files ? Array.from(input.files) : [];
+    if (input) input.value = '';
+    if (files.length === 0 || this.isBoqQuoteLocked()) return;
+
+    const tender = this.selectedTender();
+    if (!tender) return;
+
+    this.boqDocError.set(null);
+    this.isUploadingBoqDoc.set(true);
+
+    const allowedExts = ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv', '.png', '.jpg', '.jpeg', '.webp'];
+
+    try {
+      const newlyAdded: QuotationAttachment[] = [];
+      for (const file of files) {
+        const lower = file.name.toLowerCase();
+        const ext = lower.includes('.') ? lower.slice(lower.lastIndexOf('.')) : '';
+        if (!allowedExts.includes(ext)) {
+          throw new Error(
+            `Unsupported file type "${file.name}". Please upload PDF, Excel/CSV, Word, or image files.`,
+          );
+        }
+
+        const isImage = ['.png', '.jpg', '.jpeg', '.webp'].includes(ext);
+        const isSheet = ['.xls', '.xlsx', '.csv'].includes(ext);
+        const isPdf = ext === '.pdf';
+        const maxBytes = isImage ? 10 * 1024 * 1024 : 20 * 1024 * 1024;
+        if (file.size > maxBytes) {
+          throw new Error(
+            `"${file.name}" exceeds the ${isImage ? '10 MB' : '20 MB'} upload limit.`,
+          );
+        }
+
+        const attType: QuotationAttachment['type'] = isImage
+          ? 'image'
+          : isSheet
+            ? 'spreadsheet'
+            : isPdf
+              ? 'pdf'
+              : 'document';
+
+        if (this.fileStorageService.canUploadOverHttp() && !this.quotationsService.isFixturesOnly()) {
+          const uploaded = await this.fileStorageService.uploadFile(file, {
+            category: 'TenderAttachment',
+            projectId: tender.projectId,
+            accessClass: 'OwnerShared',
+          });
+          newlyAdded.push({
+            id: uploaded.fileAssetId,
+            fileAssetId: uploaded.fileAssetId,
+            name: uploaded.fileName || file.name,
+            type: attType,
+            mimeType: uploaded.mimeType || file.type || undefined,
+            sizeBytes: uploaded.sizeBytes || file.size,
+            url: uploaded.downloadUrlEndpoint,
+            uploadedAt: new Date().toISOString(),
+          });
+        } else {
+          newlyAdded.push({
+            id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: file.name,
+            type: attType,
+            mimeType: file.type || undefined,
+            sizeBytes: file.size,
+            uploadedAt: new Date().toISOString(),
+          });
+        }
+      }
+
+      if (newlyAdded.length > 0) {
+        this.boqAttachments.update((list) => [...list, ...newlyAdded]);
+        this.saveDraft();
+      }
+    } catch (err: any) {
+      this.boqDocError.set(
+        err?.error?.error || err?.message || 'Failed to upload BOQ supporting document.',
+      );
+    } finally {
+      this.isUploadingBoqDoc.set(false);
+    }
+  }
+
+  removeBoqAttachment(index: number): void {
+    if (this.isBoqQuoteLocked()) return;
+    this.boqDocError.set(null);
+    this.boqAttachments.update((list) => list.filter((_, i) => i !== index));
+    this.saveDraft();
+  }
+
+  formatAttachmentSize(sizeBytes: number): string {
+    if (!sizeBytes || sizeBytes <= 0) return 'Attached';
+    if (sizeBytes >= 1024 * 1024) {
+      return `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+    return `${Math.max(1, Math.round(sizeBytes / 1024))} KB`;
+  }
+
   // Draft Save
   saveDraft(): void {
     const tender = this.selectedTender();
@@ -588,6 +729,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
       lineItems: this.draftLines(),
       inclusions: this.inclusions(),
       exclusions: this.exclusions(),
+      attachments: this.boqAttachments(),
     });
   }
 
@@ -606,6 +748,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
           lineItems: this.draftLines(),
           inclusions: this.inclusions(),
           exclusions: this.exclusions(),
+          attachments: this.boqAttachments(),
         },
         { skipHttp: true },
       );
@@ -633,6 +776,7 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
         lineItems: this.draftLines(),
         inclusions: this.inclusions(),
         exclusions: this.exclusions(),
+        attachments: this.boqAttachments(),
       },
       { skipHttp: true },
     );
@@ -756,6 +900,10 @@ export class TendersQuotationsComponent implements OnInit, OnDestroy {
       if (res.success) {
         this.closeAgreementConfirmModal();
         if (res.receipt?.isProjectActivated) {
+          const activatedProjectId = this.selectedTender()?.projectId;
+          if (activatedProjectId) {
+            this.tendersService.markProjectActivated(activatedProjectId);
+          }
           this.tendersService.fetchTenders().subscribe();
         }
       }

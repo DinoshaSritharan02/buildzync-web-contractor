@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthContextService } from '../../core/auth/auth-context.service';
 import { I18nService } from '../../core/i18n/i18n.service';
+import { LiveSyncService } from '../../core/services/live-sync.service';
 import { BzIconComponent } from '../../shared/components/bz-icon/bz-icon';
 import { StateFeedbackComponent } from '../../shared/components/state-feedback/state-feedback';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge';
@@ -61,6 +62,8 @@ export class ContractorDashboard implements OnInit {
   readonly auth = inject(AuthContextService);
   readonly i18n = inject(I18nService);
   private readonly http = inject(HttpClient, { optional: true });
+  private readonly liveSync = inject(LiveSyncService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly projects = signal<DashboardProjectSummary[]>([]);
   readonly isLoading = signal<boolean>(false);
@@ -76,7 +79,36 @@ export class ContractorDashboard implements OnInit {
   readonly actionQueueItems = signal<DashboardActionQueueItem[]>([]);
 
   readonly resolvedActionQueueItems = computed<DashboardActionQueueItem[]>(() => {
-    const items = this.actionQueueItems();
+    const activeTitles = new Set(
+      this.projects()
+        .filter((p) => {
+          const st = (p.status || '').trim().toLowerCase();
+          return st === 'active' || st === 'handover' || st === 'completed';
+        })
+        .map((p) => p.title.trim().toLowerCase())
+        .filter((t) => t.length > 0),
+    );
+
+    const items = this.actionQueueItems()
+      .filter((item) => {
+        if (!item.id.startsWith('inv-')) return true;
+        const normalizedTitle = item.title
+          .replace(/^Tender Invite:\s*/i, '')
+          .replace(/^Direct 1-on-1 Request:\s*/i, '')
+          .trim()
+          .toLowerCase();
+        return !activeTitles.has(normalizedTitle);
+      })
+      .map((item) => {
+        if (item.id.startsWith('inv-') && item.route === '/contractor/tenders') {
+          const tenderId = item.id.slice(4).trim();
+          if (tenderId) {
+            return { ...item, route: `/contractor/tenders/${tenderId}` };
+          }
+        }
+        return item;
+      });
+
     if (items.length > 0) {
       return items;
     }
@@ -130,21 +162,32 @@ export class ContractorDashboard implements OnInit {
 
   ngOnInit(): void {
     this.loadDashboard();
+    this.liveSync.watch(
+      () => this.loadDashboard(true),
+      20000,
+      this.destroyRef,
+      ['tenders', 'quotes', 'agreements', 'workspace', 'notifications'],
+    );
   }
 
-  loadDashboard(): void {
+  loadDashboard(silent = false): void {
     if (!this.http || !this.auth.isAuthenticated()) {
       return;
     }
 
-    this.isLoading.set(true);
-    this.loadError.set(null);
+    if (!silent) {
+      this.isLoading.set(true);
+      this.loadError.set(null);
+    }
 
     this.http
       .get<DashboardApiResponse>('/v1/contractor/dashboard', { withCredentials: true })
       .subscribe({
         next: (res) => {
-          this.projects.set(res?.projects ?? []);
+          const nextProjects = res?.projects ?? [];
+          if (!silent || JSON.stringify(this.projects()) !== JSON.stringify(nextProjects)) {
+            this.projects.set(nextProjects);
+          }
           this.ownerLinkedCount.set(res?.ownerLinkedCount ?? 0);
           this.awaitingCount.set(res?.awaitingCount ?? 0);
           this.openTendersCount.set(res?.openTendersCount ?? 0);
@@ -152,14 +195,21 @@ export class ContractorDashboard implements OnInit {
           this.activeStaffCount.set(res?.activeStaffCount ?? 0);
           this.openIssuesCount.set(res?.openIssuesCount ?? 0);
           this.actionQueueCount.set(res?.actionQueueCount ?? 0);
-          this.actionQueueItems.set(res?.actionQueueItems ?? []);
-          this.isLoading.set(false);
+          const nextQueue = res?.actionQueueItems ?? [];
+          if (!silent || JSON.stringify(this.actionQueueItems()) !== JSON.stringify(nextQueue)) {
+            this.actionQueueItems.set(nextQueue);
+          }
+          if (!silent) {
+            this.isLoading.set(false);
+          }
         },
         error: () => {
-          this.projects.set([]);
-          this.actionQueueItems.set([]);
-          this.loadError.set(this.i18n.t('shared.serverUnavailableMsg'));
-          this.isLoading.set(false);
+          if (!silent) {
+            this.projects.set([]);
+            this.actionQueueItems.set([]);
+            this.loadError.set(this.i18n.t('shared.serverUnavailableMsg'));
+            this.isLoading.set(false);
+          }
         },
       });
   }
