@@ -37,7 +37,7 @@
   <div class="bz-card-compact vault-kpi-card vault-kpi-card--orange">
     <div class="bz-micro-lbl">{{ 'aiVault.kpiTargetMargin' | t }}</div>
     <div class="vault-kpi-val" style="color: #ea580c;">
-      {{ rateCardForm.controls.overheadPct.value }}% + {{ rateCardForm.controls.targetProfitMarginPct.value }}%
+      {{ rateCardForm.controls.overheadPct.value ?? 0 }}% + {{ rateCardForm.controls.targetProfitMarginPct.value ?? 0 }}%
     </div>
     <div class="text-xs text-muted mt-1">{{ 'aiVault.netMarginStrategy' | t }}</div>
   </div>
@@ -120,21 +120,51 @@
         <div class="bz-grid bz-grid-3 mb-3" style="gap: 10px;">
           <div class="bz-field" style="margin-bottom: 0;">
             <label class="bz-label">{{ 'aiVault.baseRateField' | t }}</label>
-            <input type="number" class="bz-input" formControlName="baseRatePerSqFtLkr" />
+            <input
+              type="number"
+              min="1000"
+              max="50000"
+              class="bz-input"
+              formControlName="baseRatePerSqFtLkr"
+              placeholder="e.g. 7500"
+              (wheel)="preventWheelStep($event)"
+              (keydown)="blockNegativeOrExponent($event)"
+              (input)="clampNonNegative('baseRatePerSqFtLkr')"
+            />
             @if (rateCardForm.controls.baseRatePerSqFtLkr.invalid && rateCardForm.controls.baseRatePerSqFtLkr.touched) {
               <span class="text-xs text-danger">{{ 'aiVault.baseRateErr' | t }}</span>
             }
           </div>
           <div class="bz-field" style="margin-bottom: 0;">
             <label class="bz-label">{{ 'aiVault.overheadField' | t }}</label>
-            <input type="number" min="2" max="25" class="bz-input" formControlName="overheadPct" />
+            <input
+              type="number"
+              min="2"
+              max="25"
+              class="bz-input"
+              formControlName="overheadPct"
+              placeholder="e.g. 8"
+              (wheel)="preventWheelStep($event)"
+              (keydown)="blockNegativeOrExponent($event)"
+              (input)="clampNonNegative('overheadPct')"
+            />
             @if (rateCardForm.controls.overheadPct.invalid && rateCardForm.controls.overheadPct.touched) {
               <span class="text-xs text-danger">{{ 'aiVault.overheadErr' | t }}</span>
             }
           </div>
           <div class="bz-field" style="margin-bottom: 0;">
             <label class="bz-label">{{ 'aiVault.marginField' | t }}</label>
-            <input type="number" min="3" max="45" class="bz-input" formControlName="targetProfitMarginPct" />
+            <input
+              type="number"
+              min="3"
+              max="45"
+              class="bz-input"
+              formControlName="targetProfitMarginPct"
+              placeholder="e.g. 14"
+              (wheel)="preventWheelStep($event)"
+              (keydown)="blockNegativeOrExponent($event)"
+              (input)="clampNonNegative('targetProfitMarginPct')"
+            />
             @if (rateCardForm.controls.targetProfitMarginPct.invalid && rateCardForm.controls.targetProfitMarginPct.touched) {
               <span class="text-xs text-danger">{{ 'aiVault.marginErr' | t }}</span>
             }
@@ -144,15 +174,43 @@
         <div class="bz-grid bz-grid-3 mb-3" style="gap: 10px;">
           <div class="bz-field" style="margin-bottom: 0;">
             <label class="bz-label">{{ 'aiVault.masonRateField' | t }}</label>
-            <input type="number" class="bz-input" formControlName="masonDailyRateLkr" />
+            <input
+              type="number"
+              min="1000"
+              class="bz-input"
+              formControlName="masonDailyRateLkr"
+              placeholder="e.g. 4600"
+              (wheel)="preventWheelStep($event)"
+              (keydown)="blockNegativeOrExponent($event)"
+              (input)="clampNonNegative('masonDailyRateLkr')"
+            />
           </div>
           <div class="bz-field" style="margin-bottom: 0;">
             <label class="bz-label">{{ 'aiVault.helperRateField' | t }}</label>
-            <input type="number" class="bz-input" formControlName="helperDailyRateLkr" />
+            <input
+              type="number"
+              min="1000"
+              class="bz-input"
+              formControlName="helperDailyRateLkr"
+              placeholder="e.g. 3100"
+              (wheel)="preventWheelStep($event)"
+              (keydown)="blockNegativeOrExponent($event)"
+              (input)="clampNonNegative('helperDailyRateLkr')"
+            />
           </div>
           <div class="bz-field" style="margin-bottom: 0;">
             <label class="bz-label">{{ 'aiVault.warrantyField' | t }}</label>
-            <input type="number" min="3" max="60" class="bz-input" formControlName="warrantyMonths" />
+            <input
+              type="number"
+              min="3"
+              max="60"
+              class="bz-input"
+              formControlName="warrantyMonths"
+              placeholder="e.g. 12"
+              (wheel)="preventWheelStep($event)"
+              (keydown)="blockNegativeOrExponent($event)"
+              (input)="clampNonNegative('warrantyMonths')"
+            />
           </div>
         </div>
 
@@ -341,46 +399,44 @@
           </button>
         </div>
 
-        <div class="bz-micro-lbl mb-2">
-          {{ 'aiVault.indexedDocsHeader' | t: { count: indexedDocsCount() } }}
-        </div>
-        <div style="display: grid; gap: 10px;">
-          @for (doc of indexedDocs(); track doc.id) {
-            <div class="bz-card-compact" style="border-left: 3px solid #4338CA;">
-              <div class="flex-between mb-1">
-                <div class="flex-row" style="gap: 8px;">
-                  <span class="bz-badge" style="background: #EEF2FF; color: #4338CA;">
-                    {{ doc.docType }}
-                  </span>
-                  <strong style="font-size: 13.5px; color: var(--bz-navy);">{{ doc.title }}</strong>
+        @if (indexedDocsCount() > 0) {
+          <div class="bz-micro-lbl mb-2">
+            {{ 'aiVault.indexedDocsHeader' | t: { count: indexedDocsCount() } }}
+          </div>
+          <div style="display: grid; gap: 10px;">
+            @for (doc of indexedDocs(); track doc.id) {
+              <div class="bz-card-compact" style="border-left: 3px solid #4338CA;">
+                <div class="flex-between mb-1">
+                  <div class="flex-row" style="gap: 8px;">
+                    <span class="bz-badge" style="background: #EEF2FF; color: #4338CA;">
+                      {{ doc.docType }}
+                    </span>
+                    <strong style="font-size: 13.5px; color: var(--bz-navy);">{{ doc.title }}</strong>
+                  </div>
+                  <div class="flex-row" style="gap: 6px;">
+                    <span class="bz-badge bz-badge--success">{{ 'aiVault.indexedBadge' | t }}</span>
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-ghost bz-btn-sm"
+                      style="padding: 3px 6px; min-height: auto;"
+                      [title]="'aiVault.removeFromVaultTitle' | t"
+                      [attr.aria-label]="'aiVault.removeFromVaultAria' | t"
+                      (click)="confirmDeleteDoc(doc)"
+                    >
+                      <app-bz-icon name="x" [size]="14" />
+                    </button>
+                  </div>
                 </div>
-                <div class="flex-row" style="gap: 6px;">
-                  <span class="bz-badge bz-badge--success">{{ 'aiVault.indexedBadge' | t }}</span>
-                  <button
-                    type="button"
-                    class="bz-btn bz-btn-ghost bz-btn-sm"
-                    style="padding: 3px 6px; min-height: auto;"
-                    [title]="'aiVault.removeFromVaultTitle' | t"
-                    [attr.aria-label]="'aiVault.removeFromVaultAria' | t"
-                    (click)="confirmDeleteDoc(doc)"
-                  >
-                    <app-bz-icon name="x" [size]="14" />
-                  </button>
+                <div class="text-xs text-muted mb-1">
+                  {{ 'aiVault.indexedOnMeta' | t: { fileName: doc.fileName, size: doc.sizeLabel, date: formatDt(doc.uploadedAt) } }}
+                </div>
+                <div class="text-xs" style="color: var(--bz-text-secondary); line-height: 1.4;">
+                  {{ doc.parsedSummary }}
                 </div>
               </div>
-              <div class="text-xs text-muted mb-1">
-                {{ 'aiVault.indexedOnMeta' | t: { fileName: doc.fileName, size: doc.sizeLabel, date: formatDt(doc.uploadedAt) } }}
-              </div>
-              <div class="text-xs" style="color: var(--bz-text-secondary); line-height: 1.4;">
-                {{ doc.parsedSummary }}
-              </div>
-            </div>
-          } @empty {
-            <div class="bz-card-compact text-xs text-muted" style="text-align: center; padding: 22px;">
-              {{ 'aiVault.emptyDocsText' | t }}
-            </div>
-          }
-        </div>
+            }
+          </div>
+        }
       </div>
     </div>
   </div>

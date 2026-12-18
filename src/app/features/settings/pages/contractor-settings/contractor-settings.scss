@@ -120,6 +120,37 @@
   color: #B91C1C;
 }
 
+.pw-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pw-input {
+  width: 100%;
+  padding-right: 40px;
+}
+
+.pw-eye-btn {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: #64748B;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.pw-eye-btn:hover {
+  color: var(--bz-navy, #0F172A);
+  background: #E2E8F0;
+}
+
 .settings-btn-danger {
   background: #DC2626;
   color: #FFFFFF;

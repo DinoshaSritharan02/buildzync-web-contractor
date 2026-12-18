@@ -234,7 +234,10 @@ export class CompanyVerificationComponent implements OnInit {
   readonly showcaseTab = signal<'PORTFOLIO' | 'REVIEWS'>('PORTFOLIO');
   readonly isLoading = signal(false);
   readonly loadError = signal<string | null>(null);
-  readonly isSaving = signal(false);
+  readonly isSavingProfile = signal(false);
+  readonly isSavingCover = signal(false);
+  readonly isSubmittingEvidence = signal(false);
+  readonly isAddingPortfolio = signal(false);
   readonly feedbackMessage = signal<{ type: 'success' | 'warning' | 'danger'; title: string; text: string } | null>(
     null,
   );
@@ -430,7 +433,7 @@ export class CompanyVerificationComponent implements OnInit {
   }
 
   private async persistCoverPhoto(dataUrl: string): Promise<void> {
-    this.isSaving.set(true);
+    this.isSavingCover.set(true);
     try {
       const o = this.org();
       await this.profileService.updateCompanyProfile({
@@ -451,7 +454,7 @@ export class CompanyVerificationComponent implements OnInit {
     } catch (err) {
       this.showFeedback('danger', 'Cover Photo Save Failed', this.extractUploadErrorMessage(err));
     } finally {
-      this.isSaving.set(false);
+      this.isSavingCover.set(false);
     }
   }
 
@@ -501,7 +504,7 @@ export class CompanyVerificationComponent implements OnInit {
       return;
     }
 
-    this.isSaving.set(true);
+    this.isSavingProfile.set(true);
     try {
       const o = this.org();
       await this.profileService.updateCompanyProfile({
@@ -531,7 +534,7 @@ export class CompanyVerificationComponent implements OnInit {
     } catch (err) {
       this.showFeedback('danger', 'Save Failed', this.extractUploadErrorMessage(err));
     } finally {
-      this.isSaving.set(false);
+      this.isSavingProfile.set(false);
     }
   }
 
@@ -639,7 +642,7 @@ export class CompanyVerificationComponent implements OnInit {
       return;
     }
 
-    this.isSaving.set(true);
+    this.isSubmittingEvidence.set(true);
     try {
       let preparedFiles = files;
       if (this.fileStorage?.canUploadOverHttp()) {
@@ -681,7 +684,7 @@ export class CompanyVerificationComponent implements OnInit {
     } catch (err) {
       this.showFeedback('danger', 'Upload Failed', this.extractUploadErrorMessage(err));
     } finally {
-      this.isSaving.set(false);
+      this.isSubmittingEvidence.set(false);
     }
   }
 
@@ -729,7 +732,7 @@ export class CompanyVerificationComponent implements OnInit {
       return;
     }
 
-    this.isSaving.set(true);
+    this.isAddingPortfolio.set(true);
     try {
       await this.profileService.addPortfolioProject({
         title: this.pfTitle.trim(),
@@ -751,7 +754,7 @@ export class CompanyVerificationComponent implements OnInit {
         this.i18n.t('companyProfile.fbShowcaseAddedText'),
       );
     } finally {
-      this.isSaving.set(false);
+      this.isAddingPortfolio.set(false);
     }
   }
 

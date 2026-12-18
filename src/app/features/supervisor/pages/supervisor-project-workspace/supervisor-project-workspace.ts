@@ -3,6 +3,7 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { LiveSyncService } from '../../../../core/services/live-sync.service';
 import { formatDateShort } from '../../../../core/formatters';
 import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -98,6 +99,8 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly fileStorage = inject(FileStorageService, { optional: true });
   private liveSyncTimer: ReturnType<typeof setInterval> | null = null;
+  private stopLiveSync: (() => void) | null = null;
+  private readonly liveSync = inject(LiveSyncService);
 
   public readonly projectId = signal<string>('proj-active-001');
   public readonly selectedTaskId = signal<string | null>(null);
@@ -274,15 +277,23 @@ export class SupervisorProjectWorkspaceComponent implements OnInit, OnDestroy {
       this.activeTaskSubTab.set('attendance');
     }
 
-    // Live-sync field workspace so Supervisor sees PM task updates, POs, drawings & directives in real time
-    this.liveSyncTimer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      if (!(this.auth.isAuthenticated?.() ?? false)) return;
-      this.retryLoad();
-    }, 15000);
+    // State-managed SSE live sync so Supervisor sees PM task updates, POs, drawings & directives immediately
+    this.stopLiveSync = this.liveSync.watch(
+      () => {
+        if (!(this.auth.isAuthenticated?.() ?? false)) return;
+        this.retryLoad();
+      },
+      20000,
+      undefined,
+      ['workspace', 'notifications'],
+    );
   }
 
   ngOnDestroy(): void {
+    if (this.stopLiveSync) {
+      this.stopLiveSync();
+      this.stopLiveSync = null;
+    }
     if (this.liveSyncTimer !== null) {
       clearInterval(this.liveSyncTimer);
       this.liveSyncTimer = null;

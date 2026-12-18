@@ -62,7 +62,9 @@ export class TaskEvidenceModalComponent {
     () => this.currentUser()?.role === UserRole.SiteEngineer,
   );
   public readonly canSubmit = computed(
-    () => this.currentUser()?.role === UserRole.SiteSupervisor,
+    () =>
+      this.currentUser()?.role === UserRole.SiteSupervisor ||
+      this.currentUser()?.role === UserRole.ContractorPM,
   );
 
   // Task Status Computeds
@@ -229,7 +231,10 @@ export class TaskEvidenceModalComponent {
     }
 
     const supervisorName =
-      this.currentUser()?.fullName || 'Sunil Silva (Site Supervisor)';
+      this.currentUser()?.fullName ||
+      (this.currentUser()?.role === UserRole.ContractorPM
+        ? 'Contractor PM (Self)'
+        : 'Sunil Silva (Site Supervisor)');
 
     this.isSubmitting.set(true);
     try {

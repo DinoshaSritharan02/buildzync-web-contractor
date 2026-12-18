@@ -381,6 +381,7 @@ export class AuthService {
           organisationName: exchange.session.user?.organisationName,
           assignedProjectIds: exchange.session.user?.assignedProjectIds ?? [],
           avatarUrl: exchange.session.user?.avatarUrl ?? null,
+          authMethod: 'google' as const,
         },
       };
       this.authContext.setSession(normalizedSession);
@@ -472,10 +473,14 @@ export class AuthService {
         ...req,
         clientPlatform: 'AngularContractor',
       });
-      this.authContext.setSession(session);
+      const googleSession: AuthSession = {
+        ...session,
+        user: { ...session.user, authMethod: 'google' },
+      };
+      this.authContext.setSession(googleSession);
       return {
         ok: true,
-        session,
+        session: googleSession,
         redirectTo: '/contractor/dashboard',
       };
     } catch (err) {

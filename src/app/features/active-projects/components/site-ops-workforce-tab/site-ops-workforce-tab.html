@@ -669,40 +669,50 @@
         }
       </section>
     </div>
+  </div>
 
-    <!-- PM-ONLY: MILESTONE SALARY CLAIMS & RECEIPT ACKNOWLEDGEMENT (SYNCED TO FINANCE) -->
-    @if (isPm()) {
-      <section class="bz-panel bz-panel--salary mt-4" aria-label="Milestone salary claims and receipts">
-        <div class="bz-panel-head flex-between flex-wrap gap-2">
-          <div>
-            <div class="flex-row items-center gap-2 flex-wrap">
-              <h3 class="bz-panel-title">Daily Workforce Salary Claims &amp; Receipts</h3>
-              @if (pendingSalaryVerifyCount() > 0) {
-                <span class="bz-badge bz-badge-warning">{{ pendingSalaryVerifyCount() }} receipt(s) to acknowledge</span>
-              }
-            </div>
-            <p class="bz-panel-sub">
-              Submit Milestone salary claims after daily attendance and acknowledge Owner payments right here — all history &amp; cost totals automatically sync to Finance.
-            </p>
-          </div>
-          <div class="flex-row gap-2 items-center flex-wrap">
-            <button type="button" class="bz-btn bz-btn-sm bz-btn-secondary" (click)="goToFinanceLedger()">
-              View Salary Ledger in Finance &rarr;
-            </button>
-            @if (verifiedUnsettledShiftIds().length > 0) {
-              <button type="button" class="bz-btn bz-btn-sm bz-btn-outline" (click)="settleVerifiedWorkforcePayroll()">
-                Settle Verified Pool ({{ formatMoney(verifiedUnsettledWagesLkr()) }})
-              </button>
+  <!-- PM-ONLY: MILESTONE SALARY CLAIMS & RECEIPT ACKNOWLEDGEMENT (SYNCED TO FINANCE) -->
+  @if (isPm()) {
+    <section class="bz-panel bz-panel--salary mt-4" aria-label="Milestone salary claims and receipts">
+      <div class="bz-salary-panel-head">
+        <div class="bz-salary-panel-title-wrap">
+          <div class="flex-row items-center gap-2 flex-wrap">
+            <h3 class="bz-panel-title m-0">Daily Workforce Salary Claims &amp; Receipts</h3>
+            @if (pendingSalaryVerifyCount() > 0) {
+              <span class="bz-badge bz-badge-warning">{{ pendingSalaryVerifyCount() }} receipt(s) to acknowledge</span>
             }
-            <button type="button" class="bz-btn bz-btn-sm bz-btn-primary" (click)="openSalaryClaimComposer()">
-              <app-bz-icon [name]="showSalaryClaimForm() ? 'x' : 'plus'" [size]="13"></app-bz-icon>
-              <span>{{ showSalaryClaimForm() ? 'Close Salary Form' : 'Request Salary Claim' }}</span>
-            </button>
           </div>
+          <p class="bz-panel-sub m-0">
+            Submit Milestone salary claims after daily attendance and acknowledge Owner payments right here — all history &amp; cost totals automatically sync to Finance.
+          </p>
         </div>
+        <div class="bz-salary-panel-actions">
+          <button type="button" class="bz-btn bz-btn-sm bz-btn-secondary" (click)="goToFinanceLedger()">
+            View Salary Ledger in Finance &rarr;
+          </button>
+          @if (verifiedUnsettledShiftIds().length > 0) {
+            <button type="button" class="bz-btn bz-btn-sm bz-btn-outline" (click)="settleVerifiedWorkforcePayroll()">
+              Settle Verified Pool ({{ formatMoney(verifiedUnsettledWagesLkr()) }})
+            </button>
+          }
+          <button type="button" class="bz-btn bz-btn-sm bz-btn-primary" (click)="openSalaryClaimComposer()">
+            <app-bz-icon [name]="showSalaryClaimForm() ? 'x' : 'plus'" [size]="13"></app-bz-icon>
+            <span>{{ showSalaryClaimForm() ? 'Close Salary Form' : 'Request Salary Claim' }}</span>
+          </button>
+        </div>
+      </div>
 
         @if (showSalaryClaimForm()) {
           <div class="bz-salary-composer">
+            @if (selectedMilestoneSalaryStatus().alreadyClaimedBaseLkr > 0) {
+              <div class="bz-alert" [class.bz-alert-warning]="selectedMilestoneSalaryStatus().remainingClaimableLkr <= 0" [class.bz-alert-info]="selectedMilestoneSalaryStatus().remainingClaimableLkr > 0" style="margin-bottom: 10px; font-size: 12px;">
+                Already Claimed for this stage: <strong>{{ formatMoney(selectedMilestoneSalaryStatus().alreadyClaimedBaseLkr) }}</strong>
+                · Remaining Claimable Base Salary: <strong>{{ formatMoney(selectedMilestoneSalaryStatus().remainingClaimableLkr) }}</strong>
+                @if (selectedMilestoneSalaryStatus().remainingClaimableLkr <= 0) {
+                  <span> — Log new attendance shifts to claim additional base wages.</span>
+                }
+              </div>
+            }
             <div class="bz-salary-grid">
               <div class="bz-field">
                 <label class="bz-label">Milestone Stage <span class="req">*</span></label>
@@ -774,12 +784,12 @@
         <div class="bz-salary-claims-list mt-3">
           @for (sc of salaryClaims(); track sc.id) {
             <div class="bz-salary-claim-card">
-              <div class="flex-between flex-wrap gap-2">
-                <div>
+              <div class="bz-salary-claim-top">
+                <div class="bz-salary-claim-info">
                   <div class="flex-row items-center gap-2 flex-wrap">
                     <span class="trade-chip">{{ sc.claimNumber }}</span>
-                    <strong>{{ sc.title }}</strong>
-                    <span class="text-xs text-muted">&middot; {{ sc.milestoneTitle }}</span>
+                    <strong class="bz-salary-claim-title">{{ sc.title }}</strong>
+                    <span class="bz-salary-ms-pill">{{ sc.milestoneTitle }}</span>
                   </div>
                   <div class="text-xs text-muted mt-1">
                     Base: <strong>{{ formatMoney(sc.plannedBaseCostLkr) }}</strong>
@@ -789,7 +799,9 @@
                     &middot; Total Claimed: <strong class="text-navy">{{ formatMoney(sc.claimAmountLkr) }}</strong>
                   </div>
                 </div>
-                <app-status-badge [status]="sc.status" />
+                <div class="bz-salary-claim-status">
+                  <app-status-badge [status]="sc.status" />
+                </div>
               </div>
 
               @for (rem of sc.remittances; track rem.id) {
@@ -833,8 +845,7 @@
           }
         </div>
       </section>
-    }
-  </div>
+  }
 
   <!-- MODAL 1: Return for Correction Modal -->
   @if (returnModalOpen()) {
