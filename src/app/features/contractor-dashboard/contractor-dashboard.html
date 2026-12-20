@@ -158,7 +158,7 @@
     <section class="bz-card dashboard-panel dashboard-queue">
       <div class="bz-card-header">
         <h2 class="bz-card-title">{{ i18n.t('dashboard.actionQueueTitle') }}</h2>
-        <span class="bz-badge bz-badge--orange">{{ actionQueueCount() }}</span>
+        <span class="bz-badge bz-badge--orange">{{ resolvedActionQueueItems().length }}</span>
       </div>
       <div class="dashboard-queue__list">
         @if (isLoading()) {

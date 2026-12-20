@@ -862,6 +862,81 @@
                 </div>
               </div>
 
+              <!-- Supporting BOQ Documents & Attachments (Shared with Project Owner) -->
+              <div class="bz-card-compact boq-docs-card mb-4">
+                <div class="flex-between flex-wrap gap-2 mb-2">
+                  <div>
+                    <div class="flex-row gap-2 align-center">
+                      <app-bz-icon name="file-text" [size]="15" />
+                      <span class="text-xs font-bold text-navy">SUPPORTING BOQ DOCUMENTS &amp; SCHEDULES</span>
+                      <span class="bz-badge bz-badge--neutral">{{ boqAttachments().length }} {{ boqAttachments().length === 1 ? 'File' : 'Files' }}</span>
+                    </div>
+                    <div class="text-xs text-muted mt-1">
+                      Attach detailed BOQ PDFs, Excel/CSV schedules, or compliance documents. These are delivered directly to the Owner Mobile App.
+                    </div>
+                  </div>
+                  @if (!isBoqQuoteLocked()) {
+                    <label class="bz-btn bz-btn-secondary bz-btn-sm boq-upload-trigger" [class.is-disabled]="isUploadingBoqDoc()">
+                      <app-bz-icon name="upload" [size]="14" />
+                      <span>{{ isUploadingBoqDoc() ? 'Uploading...' : 'Attach BOQ Document' }}</span>
+                      <input
+                        type="file"
+                        class="boq-file-input-hidden"
+                        multiple
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.png,.jpg,.jpeg,.webp"
+                        [disabled]="isUploadingBoqDoc()"
+                        (change)="onBoqDocumentSelected($event)"
+                      />
+                    </label>
+                  }
+                </div>
+
+                @if (boqDocError(); as docErr) {
+                  <div class="bz-banner bz-banner--danger mb-2">{{ docErr }}</div>
+                }
+
+                @if (boqAttachments().length > 0) {
+                  <div class="boq-attachments-list">
+                    @for (att of boqAttachments(); track att.id; let idx = $index) {
+                      <div class="boq-attachment-row">
+                        <div class="boq-attachment-meta">
+                          <span class="boq-att-icon" [class.is-image]="att.type === 'image'">
+                            <app-bz-icon [name]="att.type === 'image' ? 'camera' : 'file-text'" [size]="15" />
+                          </span>
+                          <div class="boq-att-text">
+                            <strong class="boq-att-name">{{ att.name }}</strong>
+                            <span class="text-xs text-muted">{{ formatAttachmentSize(att.sizeBytes) }} &middot; {{ att.type.toUpperCase() }}</span>
+                          </div>
+                        </div>
+                        <div class="flex-row gap-2 align-center">
+                          <button
+                            type="button"
+                            class="bz-btn bz-btn-secondary bz-btn-sm"
+                            (click)="openDocPreview(att)"
+                          >
+                            Preview
+                          </button>
+                          @if (!isBoqQuoteLocked()) {
+                            <button
+                              type="button"
+                              class="chip-remove-btn"
+                              title="Remove document"
+                              (click)="removeBoqAttachment(idx)"
+                            >
+                              <app-bz-icon name="x" [size]="14" />
+                            </button>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div class="boq-attachments-empty text-xs text-muted">
+                    No BOQ documents attached yet. Click <strong>Attach BOQ Document</strong> to include PDF/Excel schedules with your quotation.
+                  </div>
+                }
+              </div>
+
               <!-- Quote Submission Actions -->
               <div class="bz-boq-actions mb-4">
                 <button
@@ -1038,7 +1113,7 @@
     [title]="previewDoc()"
     [fileName]="previewDoc()"
     [fileAssetId]="previewDocAssetId()"
-    [downloadUrl]="agreementsService.activeAgreement()?.agreementDocumentUrl || ''"
+    [downloadUrl]="previewDocUrl() || agreementsService.activeAgreement()?.agreementDocumentUrl || ''"
     (close)="closeDocPreview()"
   />
 }

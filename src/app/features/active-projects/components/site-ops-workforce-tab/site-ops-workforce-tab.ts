@@ -148,6 +148,45 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
       .reduce((sum, s) => sum + s.calculatedWageLkr, 0);
   });
 
+  public readonly selectedMilestoneSalaryStatus = computed<{
+    totalEarnedLkr: number;
+    alreadyClaimedBaseLkr: number;
+    remainingClaimableLkr: number;
+  }>(() => {
+    if (!this.isPm() || !this.financeService) {
+      return { totalEarnedLkr: 0, alreadyClaimedBaseLkr: 0, remainingClaimableLkr: 0 };
+    }
+    const msList = this.projectMilestones();
+    const msId = this.salaryClaimMilestoneId() || msList.find((m) => m.status === 'InProgress')?.id || msList[0]?.id || '';
+    if (!msId) {
+      return { totalEarnedLkr: 0, alreadyClaimedBaseLkr: 0, remainingClaimableLkr: 0 };
+    }
+    const msIds = new Set(msList.map((m) => m.id));
+    const isFirstMs = msList.length > 0 && msList[0].id === msId;
+    const shifts = this.financeService.salaryPoolShifts();
+    const unsettledForMs = shifts
+      .filter((s) => s.milestoneId === msId || (isFirstMs && !msIds.has(s.milestoneId)))
+      .reduce((sum, s) => sum + s.calculatedWageLkr, 0);
+    const settledForMs = this.financeService
+      .getExpensesByProject(this.projectId())
+      .filter((e) => e.milestoneId === msId && e.category === 'Labor')
+      .reduce((sum, e) => sum + e.amountLkr, 0);
+    const totalEarnedLkr = Math.round(unsettledForMs + settledForMs);
+    const alreadyClaimedBaseLkr = Math.round(
+      this.salaryClaims()
+        .filter((c) => c.milestoneId === msId && c.status !== 'Rejected' && c.status !== 'Draft')
+        .reduce(
+          (sum, c) =>
+            sum +
+            (c.plannedBaseCostLkr ??
+              Math.max(0, (c.claimAmountLkr || 0) - (c.variationExtraCostLkr || 0) - (c.unforeseenExtraCostLkr || 0))),
+          0,
+        ),
+    );
+    const remainingClaimableLkr = Math.max(0, totalEarnedLkr - alreadyClaimedBaseLkr);
+    return { totalEarnedLkr, alreadyClaimedBaseLkr, remainingClaimableLkr };
+  });
+
   // Role Computeds
   public readonly isPm = computed(() => this.authService.isPM());
   public readonly isSupervisor = computed(() => this.authService.isSupervisor());
@@ -703,9 +742,10 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
     if (!this.salaryClaimMilestoneId() && msList.length > 0) {
       this.salaryClaimMilestoneId.set(msList.find((m) => m.status === 'InProgress')?.id ?? msList[0].id);
     }
-    const autoWages = this.verifiedUnsettledWagesLkr() > 0
-      ? this.verifiedUnsettledWagesLkr()
-      : this.estDayWagesLkr();
+    const status = this.selectedMilestoneSalaryStatus();
+    const autoWages = status.totalEarnedLkr > 0
+      ? status.remainingClaimableLkr
+      : (this.verifiedUnsettledWagesLkr() > 0 ? this.verifiedUnsettledWagesLkr() : this.estDayWagesLkr());
     this.salaryClaimTitle.set('');
     this.salaryClaimBaseLkr.set(autoWages > 0 ? Math.round(autoWages) : null);
     this.salaryClaimExtraLkr.set(null);
@@ -714,9 +754,10 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
   }
 
   prefillDayWagesIntoSalaryClaim(): void {
-    const wages = this.verifiedUnsettledWagesLkr() > 0
-      ? this.verifiedUnsettledWagesLkr()
-      : this.estDayWagesLkr();
+    const status = this.selectedMilestoneSalaryStatus();
+    const wages = status.totalEarnedLkr > 0
+      ? status.remainingClaimableLkr
+      : (this.verifiedUnsettledWagesLkr() > 0 ? this.verifiedUnsettledWagesLkr() : this.estDayWagesLkr());
     if (wages > 0) {
       this.salaryClaimBaseLkr.set(Math.round(wages));
     }
@@ -736,6 +777,15 @@ export class SiteOpsWorkforceTabComponent implements OnInit {
 
     if (base + extra <= 0) {
       this.actionError.set('Enter a valid Planned or Extra Salary amount above LKR 0.');
+      return;
+    }
+    const status = this.selectedMilestoneSalaryStatus();
+    if (base > 0 && status.totalEarnedLkr > 0 && base > status.remainingClaimableLkr) {
+      this.actionError.set(
+        status.remainingClaimableLkr <= 0
+          ? `Salary for "${msTitle}" (${this.formatMoney(status.alreadyClaimedBaseLkr)}) has already been claimed. Log new attendance shifts or submit an Extra Salary adjustment with justification.`
+          : `Planned Base Salary (${this.formatMoney(base)}) exceeds remaining unclaimed salary (${this.formatMoney(status.remainingClaimableLkr)}) for "${msTitle}".`,
+      );
       return;
     }
     if (extra > 0 && !reason) {

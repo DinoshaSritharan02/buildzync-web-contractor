@@ -3,6 +3,7 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthContextService } from '../../../../core/auth/auth-context.service';
+import { LiveSyncService } from '../../../../core/services/live-sync.service';
 import { formatDateShort, formatLkr } from '../../../../core/formatters';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { BzIconComponent } from '../../../../shared/components/bz-icon/bz-icon';
@@ -70,7 +71,8 @@ export class ProjectWorkspaceComponent implements OnInit, OnDestroy {
   private readonly handoverService = inject(HandoverService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private liveSyncTimer: ReturnType<typeof setInterval> | null = null;
+  private stopLiveSync: (() => void) | null = null;
+  private readonly liveSync = inject(LiveSyncService);
 
   public readonly projectId = signal<string>('');
   public readonly activeTab = signal<WorkspaceTab>('planning');
@@ -144,24 +146,26 @@ export class ProjectWorkspaceComponent implements OnInit, OnDestroy {
       this.activeTab.set(tabParam);
     }
 
-    // Live-sync active workspace across Owner, PM, and Site Supervisor actions (15s interval)
-    this.liveSyncTimer = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      this.syncActiveWorkspace();
-    }, 15000);
+    // State-managed SSE live sync across Owner, PM, and Site Supervisor actions
+    this.stopLiveSync = this.liveSync.watch(
+      () => this.syncActiveWorkspace(),
+      20000,
+      undefined,
+      ['workspace', 'agreements', 'notifications'],
+    );
   }
 
   ngOnDestroy(): void {
-    if (this.liveSyncTimer !== null) {
-      clearInterval(this.liveSyncTimer);
-      this.liveSyncTimer = null;
+    if (this.stopLiveSync) {
+      this.stopLiveSync();
+      this.stopLiveSync = null;
     }
   }
 
   private syncActiveWorkspace(): void {
     const pid = this.projectId();
     if (!pid || !this.auth.isAuthenticated()) return;
-    this.projectsService.loadProjectWorkspace(pid).subscribe();
+    this.projectsService.loadProjectWorkspace(pid, true).subscribe();
     this.comms.loadProjectChat(pid);
     this.comms.loadNotifications();
     const tab = this.activeTab();

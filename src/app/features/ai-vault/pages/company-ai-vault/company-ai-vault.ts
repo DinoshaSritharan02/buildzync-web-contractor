@@ -90,37 +90,31 @@ export class CompanyAiVaultComponent implements OnInit {
   readonly pendingDeleteDoc = signal<CompanyAiVaultDocument | null>(null);
   readonly isDeleting = signal<boolean>(false);
 
-  readonly baseRatePerSqFt = signal<number>(7450);
+  readonly baseRatePerSqFt = signal<number>(0);
   readonly currentPricingStyle = signal<CompanyAiPricingStyle>('Balanced');
 
-  // Reactive Rate Card Form
+  // Reactive Rate Card Form (no hardcoded rate defaults; populated from live DB when configured)
   readonly rateCardForm = new FormGroup({
     pricingStyle: new FormControl<CompanyAiPricingStyle>('Balanced', {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    baseRatePerSqFtLkr: new FormControl<number>(7450, {
-      nonNullable: true,
+    baseRatePerSqFtLkr: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(1000), Validators.max(50000)],
     }),
-    overheadPct: new FormControl<number>(8, {
-      nonNullable: true,
+    overheadPct: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(2), Validators.max(25)],
     }),
-    targetProfitMarginPct: new FormControl<number>(14, {
-      nonNullable: true,
+    targetProfitMarginPct: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(3), Validators.max(45)],
     }),
-    masonDailyRateLkr: new FormControl<number>(4600, {
-      nonNullable: true,
+    masonDailyRateLkr: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(1000)],
     }),
-    helperDailyRateLkr: new FormControl<number>(3100, {
-      nonNullable: true,
+    helperDailyRateLkr: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(1000)],
     }),
-    warrantyMonths: new FormControl<number>(12, {
-      nonNullable: true,
+    warrantyMonths: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(3), Validators.max(60)],
     }),
     preferredFinishBrands: new FormControl<string>('', { nonNullable: true }),
@@ -135,7 +129,8 @@ export class CompanyAiVaultComponent implements OnInit {
   });
 
   readonly sampleQuotePreviewLkr = computed(() => {
-    const rate = this.baseRatePerSqFt() || 7200;
+    const rate = Math.max(0, this.baseRatePerSqFt() || 0);
+    if (rate <= 0) return 0;
     return Math.round((2500 * rate) / 25000) * 25000;
   });
 
@@ -145,9 +140,8 @@ export class CompanyAiVaultComponent implements OnInit {
 
   constructor() {
     this.rateCardForm.controls.baseRatePerSqFtLkr.valueChanges.subscribe((v) => {
-      if (v != null) {
-        this.baseRatePerSqFt.set(Number(v));
-      }
+      const numeric = v == null ? 0 : Math.max(0, Number(v) || 0);
+      this.baseRatePerSqFt.set(numeric);
     });
     this.rateCardForm.controls.pricingStyle.valueChanges.subscribe((s) => {
       if (s) {
@@ -167,19 +161,34 @@ export class CompanyAiVaultComponent implements OnInit {
     this.vaultRepo.getProfile(this.orgId()).subscribe({
       next: (data) => {
         this.profile.set(data);
-        this.baseRatePerSqFt.set(data.baseRatePerSqFtLkr);
-        this.currentPricingStyle.set(data.pricingStyle);
-        this.rateCardForm.patchValue({
-          pricingStyle: data.pricingStyle,
-          baseRatePerSqFtLkr: data.baseRatePerSqFtLkr,
-          overheadPct: data.overheadPct,
-          targetProfitMarginPct: data.targetProfitMarginPct,
-          masonDailyRateLkr: data.masonDailyRateLkr,
-          helperDailyRateLkr: data.helperDailyRateLkr,
-          warrantyMonths: data.warrantyMonths,
-          preferredFinishBrands: data.preferredFinishBrands,
-          costNotes: data.costNotes,
-        });
+        const safeBase = data.isConfigured && data.baseRatePerSqFtLkr > 0 ? data.baseRatePerSqFtLkr : 0;
+        this.baseRatePerSqFt.set(safeBase);
+        this.currentPricingStyle.set(data.pricingStyle || 'Balanced');
+        if (data.isConfigured) {
+          this.rateCardForm.patchValue({
+            pricingStyle: data.pricingStyle,
+            baseRatePerSqFtLkr: data.baseRatePerSqFtLkr > 0 ? data.baseRatePerSqFtLkr : null,
+            overheadPct: data.overheadPct > 0 ? data.overheadPct : null,
+            targetProfitMarginPct: data.targetProfitMarginPct > 0 ? data.targetProfitMarginPct : null,
+            masonDailyRateLkr: data.masonDailyRateLkr > 0 ? data.masonDailyRateLkr : null,
+            helperDailyRateLkr: data.helperDailyRateLkr > 0 ? data.helperDailyRateLkr : null,
+            warrantyMonths: data.warrantyMonths > 0 ? data.warrantyMonths : null,
+            preferredFinishBrands: data.preferredFinishBrands,
+            costNotes: data.costNotes,
+          });
+        } else {
+          this.rateCardForm.patchValue({
+            pricingStyle: data.pricingStyle || 'Balanced',
+            baseRatePerSqFtLkr: null,
+            overheadPct: null,
+            targetProfitMarginPct: null,
+            masonDailyRateLkr: null,
+            helperDailyRateLkr: null,
+            warrantyMonths: null,
+            preferredFinishBrands: data.preferredFinishBrands || '',
+            costNotes: data.costNotes || '',
+          });
+        }
         this.standardInclusions.set([...data.standardInclusions]);
         this.standardExclusions.set([...data.standardExclusions]);
         this.loading.set(false);
@@ -231,6 +240,36 @@ export class CompanyAiVaultComponent implements OnInit {
     }
   }
 
+  preventWheelStep(event: WheelEvent): void {
+    const target = event.target as HTMLInputElement | null;
+    if (target && document.activeElement === target) {
+      target.blur();
+    }
+    event.preventDefault();
+  }
+
+  blockNegativeOrExponent(event: KeyboardEvent): void {
+    if (event.key === '-' || event.key === '+' || event.key === 'e' || event.key === 'E') {
+      event.preventDefault();
+    }
+  }
+
+  clampNonNegative(
+    controlName:
+      | 'baseRatePerSqFtLkr'
+      | 'overheadPct'
+      | 'targetProfitMarginPct'
+      | 'masonDailyRateLkr'
+      | 'helperDailyRateLkr'
+      | 'warrantyMonths',
+  ): void {
+    const ctrl = this.rateCardForm.controls[controlName];
+    const val = ctrl.value;
+    if (val != null && Number(val) < 0) {
+      ctrl.setValue(0);
+    }
+  }
+
   saveProfile(): void {
     if (this.rateCardForm.invalid) {
       this.rateCardForm.markAllAsTouched();
@@ -246,12 +285,12 @@ export class CompanyAiVaultComponent implements OnInit {
       orgId: this.orgId(),
       isConfigured: true,
       pricingStyle: formVal.pricingStyle,
-      baseRatePerSqFtLkr: Number(formVal.baseRatePerSqFtLkr),
-      overheadPct: Number(formVal.overheadPct),
-      targetProfitMarginPct: Number(formVal.targetProfitMarginPct),
-      masonDailyRateLkr: Number(formVal.masonDailyRateLkr),
-      helperDailyRateLkr: Number(formVal.helperDailyRateLkr),
-      warrantyMonths: Number(formVal.warrantyMonths),
+      baseRatePerSqFtLkr: Math.max(0, Number(formVal.baseRatePerSqFtLkr ?? 0)),
+      overheadPct: Math.max(0, Number(formVal.overheadPct ?? 0)),
+      targetProfitMarginPct: Math.max(0, Number(formVal.targetProfitMarginPct ?? 0)),
+      masonDailyRateLkr: Math.max(0, Number(formVal.masonDailyRateLkr ?? 0)),
+      helperDailyRateLkr: Math.max(0, Number(formVal.helperDailyRateLkr ?? 0)),
+      warrantyMonths: Math.max(0, Number(formVal.warrantyMonths ?? 0)),
       preferredFinishBrands: formVal.preferredFinishBrands,
       costNotes: formVal.costNotes,
       standardInclusions: [...this.standardInclusions()],

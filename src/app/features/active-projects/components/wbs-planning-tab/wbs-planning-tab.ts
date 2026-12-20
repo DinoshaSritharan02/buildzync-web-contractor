@@ -14,6 +14,8 @@ import { DualProgressBarComponent } from '../../../../shared/components/svg-char
 import { ContractorProjectsService } from '../../../../shared/services/contractor-projects.service';
 import { CommunicationService } from '../../../../shared/services/communication.service';
 import { FileStorageService } from '../../../../shared/services/file-storage.service';
+import { TaskEvidenceModalComponent } from '../../../supervisor/components/task-evidence-modal/task-evidence-modal';
+import { SupervisorOperationsService } from '../../../supervisor/services/supervisor-operations.service';
 import { ChatMessage } from '../../../../shared/models/communication.model';
 import { Milestone, ProjectTask, TaskEvidenceDocument } from '../../../../shared/models/project.model';
 
@@ -57,6 +59,7 @@ export interface StaffProfileView {
     BzIconComponent,
     StatusBadgeComponent,
     DualProgressBarComponent,
+    TaskEvidenceModalComponent,
     TranslatePipe,
   ],
   templateUrl: './wbs-planning-tab.html',
@@ -66,6 +69,7 @@ export class WbsPlanningTabComponent {
   public readonly auth = inject(AuthContextService);
   private readonly staffService = inject(StaffService);
   private readonly projectsService = inject(ContractorProjectsService);
+  private readonly opsService = inject(SupervisorOperationsService);
   private readonly fileStorage = inject(FileStorageService, { optional: true });
   public readonly comms = inject(CommunicationService);
   private readonly i18n = inject(I18nService);
@@ -123,6 +127,7 @@ export class WbsPlanningTabComponent {
   public readonly returnModalTask = signal<ProjectTask | null>(null);
   public returnReasonDraft = '';
   public readonly inspectModalTaskId = signal<string | null>(null);
+  public readonly evidenceUploadTask = signal<ProjectTask | null>(null);
   public readonly selectedInspectPhoto = signal<string | null>(null);
   public readonly activeInspectTask = computed<ProjectTask | null>(() => {
     const id = this.inspectModalTaskId();
@@ -797,6 +802,37 @@ export class WbsPlanningTabComponent {
         this.aiAssessments.update((current) => ({ ...current, [taskId]: assessment }));
         this.projectsService.recordTaskVisualPrecheck(taskId, res);
       });
+  }
+
+  public canUploadSelfEvidence(task: ProjectTask): boolean {
+    if (!this.isPm() || task.publishedToOwner) return false;
+    const hasEvidence =
+      (task.evidencePhotos && task.evidencePhotos.length > 0) ||
+      (task.evidenceDocuments && task.evidenceDocuments.length > 0) ||
+      task.reportedPercentage >= 100;
+    if (hasEvidence) return false;
+    const currentUserId = this.auth.currentUser()?.id;
+    const hasExternalSupervisor = this.availableSupervisors().some(
+      (s) => s.id !== currentUserId && s.status === 'Active',
+    );
+    return task.assignedSupervisorId === currentUserId || !task.assignedSupervisorId || !hasExternalSupervisor;
+  }
+
+  public openPmEvidenceModal(task: ProjectTask): void {
+    this.opsService.ensureTaskPresent(task);
+    this.evidenceUploadTask.set(task);
+  }
+
+  public closePmEvidenceModal(): void {
+    this.evidenceUploadTask.set(null);
+  }
+
+  public onPmEvidenceSubmitted(updated: ProjectTask): void {
+    this.evidenceUploadTask.set(null);
+    this.projectsService.tasks.update((list) =>
+      list.map((t) => (t.id === updated.id ? updated : t)),
+    );
+    this.projectsService.loadProjectWorkspace(this.projectId()).subscribe();
   }
 
   public openInspectModal(task: ProjectTask): void {

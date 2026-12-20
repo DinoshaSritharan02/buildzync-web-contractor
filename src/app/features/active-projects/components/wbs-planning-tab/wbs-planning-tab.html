@@ -427,9 +427,19 @@
                 {{ 'wbs.returnRevisionBtn' | t }}
               </button>
 
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                *ngIf="canUploadSelfEvidence(task)"
+                (click)="openPmEvidenceModal(task)"
+              >
+                <app-bz-icon name="camera" [size]="14" />
+                <span>Upload Site Evidence</span>
+              </button>
+
               <span
                 class="awaiting-evidence-tag"
-                *ngIf="!task.publishedToOwner && (!task.evidencePhotos || task.evidencePhotos.length === 0) && (!task.evidenceDocuments || task.evidenceDocuments.length === 0) && task.reportedPercentage < 100"
+                *ngIf="!canUploadSelfEvidence(task) && !task.publishedToOwner && (!task.evidencePhotos || task.evidencePhotos.length === 0) && (!task.evidenceDocuments || task.evidenceDocuments.length === 0) && task.reportedPercentage < 100"
               >
                 Awaiting Supervisor Evidence
               </span>
@@ -914,6 +924,15 @@
       </div>
     </div>
   }
+
+  <!-- PM Self-Execution Site Evidence Modal -->
+  <app-task-evidence-modal
+    [task]="evidenceUploadTask()"
+    [isOpen]="!!evidenceUploadTask()"
+    [siteName]="selectedMilestone().title || ''"
+    (close)="closePmEvidenceModal()"
+    (submitted)="onPmEvidenceSubmitted($event)"
+  />
 
   <!-- Evidence Photo Lightbox Modal -->
   <div class="bz-lightbox-overlay" *ngIf="previewPhoto() as photoUrl" (click)="closeLightbox()">

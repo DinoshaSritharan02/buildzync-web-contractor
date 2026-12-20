@@ -88,6 +88,7 @@ export interface ContractorTenderSummary {
   contractorOrgId: string;
   contractorName: string;
   isDirectRequest: boolean;
+  isProjectActivated?: boolean;
   scopeVersion: number;
   acknowledgedScopeVersion: number;
   submissionWindowDays: number;

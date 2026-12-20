@@ -44,16 +44,21 @@ export class ContractorProjectsService {
     return { ...p, status };
   }
 
-  loadProjects(): Observable<Project[]> {
+  loadProjects(silent = false): Observable<Project[]> {
     if (!this.http) {
       return of(this.projects());
     }
-    this.isLoading.set(true);
-    this.error.set(null);
+    if (!silent) {
+      this.isLoading.set(true);
+      this.error.set(null);
+    }
     return this.http.get<ProjectsListResponse>('/v1/contractor/projects', { withCredentials: true }).pipe(
       map((res) => (res?.items ?? []).map((p) => this.normalizeProject(p))),
       tap((items) => {
-        this.projects.set(items);
+        const current = this.projects();
+        if (!silent || JSON.stringify(current) !== JSON.stringify(items)) {
+          this.projects.set(items);
+        }
         if (!this.useFixturesOnly && this.auth) {
           const user = this.auth.currentUser();
           if (
@@ -69,11 +74,15 @@ export class ContractorProjectsService {
             }
           }
         }
-        this.isLoading.set(false);
+        if (!silent) {
+          this.isLoading.set(false);
+        }
       }),
       catchError(() => {
-        this.isLoading.set(false);
-        this.error.set('Unable to load contractor projects from server.');
+        if (!silent) {
+          this.isLoading.set(false);
+          this.error.set('Unable to load contractor projects from server.');
+        }
         return of(this.projects());
       }),
     );
@@ -174,12 +183,14 @@ export class ContractorProjectsService {
       );
   }
 
-  loadProjectWorkspace(projectId: string): Observable<ProjectWorkspaceResponse | null> {
+  loadProjectWorkspace(projectId: string, silent = false): Observable<ProjectWorkspaceResponse | null> {
     if (!this.http || !projectId) {
       return of(null);
     }
-    this.isLoading.set(true);
-    this.error.set(null);
+    if (!silent) {
+      this.isLoading.set(true);
+      this.error.set(null);
+    }
     return this.http
       .get<ProjectWorkspaceResponse>(`/v1/contractor/projects/${encodeURIComponent(projectId)}`, {
         withCredentials: true,
@@ -188,12 +199,15 @@ export class ContractorProjectsService {
         tap((res) => {
           if (res?.project) {
             const normalized = this.normalizeProject(res.project);
-            this.projects.update((list) => {
-              const exists = list.some((p) => p.id === normalized.id);
-              return exists
-                ? list.map((p) => (p.id === normalized.id ? normalized : p))
-                : [normalized, ...list];
-            });
+            const existing = this.projects().find((p) => p.id === normalized.id);
+            if (!existing || JSON.stringify(existing) !== JSON.stringify(normalized)) {
+              this.projects.update((list) => {
+                const exists = list.some((p) => p.id === normalized.id);
+                return exists
+                  ? list.map((p) => (p.id === normalized.id ? normalized : p))
+                  : [normalized, ...list];
+              });
+            }
             if (!this.useFixturesOnly && this.auth) {
               const user = this.auth.currentUser();
               if (
@@ -208,10 +222,10 @@ export class ContractorProjectsService {
               }
             }
           }
-          if (res?.milestones) {
+          if (res?.milestones && (!silent || JSON.stringify(this.milestones()) !== JSON.stringify(res.milestones))) {
             this.milestones.set(res.milestones);
           }
-          if (res?.tasks) {
+          if (res?.tasks && (!silent || JSON.stringify(this.tasks()) !== JSON.stringify(res.tasks))) {
             this.tasks.set(res.tasks);
           } else if (res?.milestones) {
             this.tasks.set(res.milestones.flatMap((m) => m.tasks ?? []));

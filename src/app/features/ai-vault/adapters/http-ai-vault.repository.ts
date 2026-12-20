@@ -72,15 +72,17 @@ export class HttpCompanyAiVaultRepository implements ICompanyAiVaultRepository {
     return this.getProfile(orgId).pipe(
       map((p) => {
         const docsCount = (p.documents ?? []).filter((d) => d.isIndexed).length;
-        const base = p.baseRatePerSqFtLkr || 7200;
-        const mult = 1 + ((p.overheadPct || 8) + (p.targetProfitMarginPct || 12)) / 100;
+        const base = Math.max(0, p.baseRatePerSqFtLkr || 0);
+        const overhead = Math.max(0, p.overheadPct || 0);
+        const margin = Math.max(0, p.targetProfitMarginPct || 0);
+        const mult = 1 + (overhead + margin) / 100;
         return {
           baseRatePerSqFtLkr: base,
           pricingStyle: p.pricingStyle || 'Balanced',
-          overheadPct: p.overheadPct || 8,
-          targetProfitMarginPct: p.targetProfitMarginPct || 12,
+          overheadPct: overhead,
+          targetProfitMarginPct: margin,
           indexedDocsCount: docsCount,
-          sampleEstimateLkr: Math.round(2500 * base * mult),
+          sampleEstimateLkr: base > 0 ? Math.round(2500 * base * mult) : 0,
         };
       }),
     );

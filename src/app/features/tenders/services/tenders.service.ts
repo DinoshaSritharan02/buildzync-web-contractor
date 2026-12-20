@@ -75,9 +75,17 @@ export class TendersService {
   readonly allInvitations = computed(() => {
     const orgId = this.authContext.currentUser()?.organisationId || 'org-cont-001';
     return this.tenderStore().filter(
-      (t) => t.contractorOrgId === orgId && !this.isExpiredPackage(t),
+      (t) => t.contractorOrgId === orgId && !t.isProjectActivated && !this.isExpiredPackage(t),
     );
   });
+
+  markProjectActivated(projectId: string): void {
+    this.tenderStore.update((list) => list.filter((t) => t.projectId !== projectId));
+    const sel = this.selectedTenderId();
+    if (sel && !this.allInvitations().some((t) => t.id === sel)) {
+      this.selectedTenderId.set(this.allInvitations()[0]?.id ?? null);
+    }
+  }
 
   /**
    * Filtered invitations (ALL, TENDER, DIRECT)
@@ -143,6 +151,7 @@ export class TendersService {
             contractorOrgId: itemOrgId,
             contractorName: raw.contractorName || this.authContext.currentUser()?.organisationName || '',
             isDirectRequest: Boolean(raw.isDirectRequest),
+            isProjectActivated: Boolean(raw.isProjectActivated),
             scopeVersion: raw.scopeVersion ?? 1,
             acknowledgedScopeVersion: raw.acknowledgedScopeVersion ?? 1,
             submissionWindowDays: raw.submissionWindowDays ?? 7,
@@ -172,7 +181,7 @@ export class TendersService {
           };
         });
         const filtered = (orgId ? mapped.filter((i) => i.contractorOrgId === orgId) : mapped).filter(
-          (i) => !this.isExpiredPackage(i),
+          (i) => !i.isProjectActivated && !this.isExpiredPackage(i),
         );
         this.tenderStore.set(filtered);
         const sel = this.selectedTenderId();

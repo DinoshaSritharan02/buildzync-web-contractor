@@ -919,6 +919,12 @@ export class SupervisorOperationsService {
     return this.tasks().find((t) => t.id === taskId);
   }
 
+  ensureTaskPresent(task: ProjectTask): void {
+    if (!this.tasks().some((t) => t.id === task.id)) {
+      this.tasks.update((list) => [...list, task]);
+    }
+  }
+
   acknowledgeTask(taskId: string, supervisorName: string): ProjectTask {
     const task = this.getTask(taskId);
     if (!task) {

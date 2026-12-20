@@ -12,7 +12,7 @@ export interface ApiConfig {
 
 export const DEFAULT_API_CONFIG: ApiConfig = {
   baseUrl: environment.apiBaseUrl,
-  timeoutMs: 30000,
+  timeoutMs: 45000,
 };
 
 export const API_CONFIG = new InjectionToken<ApiConfig>('API_CONFIG', {

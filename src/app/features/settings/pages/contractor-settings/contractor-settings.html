@@ -77,9 +77,13 @@
 
         <!-- Change Password Subsection -->
         <div class="security-subpanel">
-          <h3 class="subpanel-title">Change Password</h3>
+          <h3 class="subpanel-title">{{ isGoogleOnlyAccount() ? 'Set a Password' : 'Change Password' }}</h3>
           <p class="text-xs text-muted mb-3">
-            Updating your password automatically signs out other active devices.
+            @if (isGoogleOnlyAccount()) {
+              You signed in with Google. Set a password below if you also want to sign in with email and password.
+            } @else {
+              Updating your password automatically signs out other active devices.
+            }
           </p>
 
           @if (pwError()) {
@@ -89,38 +93,70 @@
             <div class="settings-alert settings-alert--success mb-3" role="status">{{ pwSuccess() }}</div>
           }
 
-          <div class="bz-field mb-2">
-            <label class="bz-label" for="pw-current">Current Password <span class="text-muted text-xs">(blank only if Google-only)</span></label>
-            <input
-              id="pw-current"
-              type="password"
-              class="bz-input"
-              [(ngModel)]="pwCurrent"
-              [disabled]="pwBusy()"
-              placeholder="Current password"
-            />
-          </div>
+          @if (!isGoogleOnlyAccount()) {
+            <div class="bz-field mb-2">
+              <label class="bz-label" for="pw-current">Current Password</label>
+              <div class="pw-input-wrap">
+                <input
+                  id="pw-current"
+                  [type]="showCurrentPw() ? 'text' : 'password'"
+                  class="bz-input pw-input"
+                  [(ngModel)]="pwCurrent"
+                  [disabled]="pwBusy()"
+                  placeholder="Enter current password"
+                />
+                <button
+                  type="button"
+                  class="pw-eye-btn"
+                  (click)="showCurrentPw.set(!showCurrentPw())"
+                  [attr.aria-label]="showCurrentPw() ? 'Hide current password' : 'Show current password'"
+                >
+                  <app-bz-icon [name]="showCurrentPw() ? 'eye-off' : 'eye'" [size]="16" />
+                </button>
+              </div>
+            </div>
+          }
           <div class="bz-field mb-2">
             <label class="bz-label" for="pw-new">New Password (min 8 characters)</label>
-            <input
-              id="pw-new"
-              type="password"
-              class="bz-input"
-              [(ngModel)]="pwNew"
-              [disabled]="pwBusy()"
-              placeholder="Minimum 8 characters"
-            />
+            <div class="pw-input-wrap">
+              <input
+                id="pw-new"
+                [type]="showNewPw() ? 'text' : 'password'"
+                class="bz-input pw-input"
+                [(ngModel)]="pwNew"
+                [disabled]="pwBusy()"
+                placeholder="Minimum 8 characters"
+              />
+              <button
+                type="button"
+                class="pw-eye-btn"
+                (click)="showNewPw.set(!showNewPw())"
+                [attr.aria-label]="showNewPw() ? 'Hide new password' : 'Show new password'"
+              >
+                <app-bz-icon [name]="showNewPw() ? 'eye-off' : 'eye'" [size]="16" />
+              </button>
+            </div>
           </div>
           <div class="bz-field mb-3">
             <label class="bz-label" for="pw-confirm">Confirm New Password</label>
-            <input
-              id="pw-confirm"
-              type="password"
-              class="bz-input"
-              [(ngModel)]="pwConfirm"
-              [disabled]="pwBusy()"
-              placeholder="Re-enter new password"
-            />
+            <div class="pw-input-wrap">
+              <input
+                id="pw-confirm"
+                [type]="showConfirmPw() ? 'text' : 'password'"
+                class="bz-input pw-input"
+                [(ngModel)]="pwConfirm"
+                [disabled]="pwBusy()"
+                placeholder="Re-enter new password"
+              />
+              <button
+                type="button"
+                class="pw-eye-btn"
+                (click)="showConfirmPw.set(!showConfirmPw())"
+                [attr.aria-label]="showConfirmPw() ? 'Hide confirm password' : 'Show confirm password'"
+              >
+                <app-bz-icon [name]="showConfirmPw() ? 'eye-off' : 'eye'" [size]="16" />
+              </button>
+            </div>
           </div>
           <button
             type="button"
@@ -128,7 +164,7 @@
             [disabled]="pwBusy()"
             (click)="submitChangePassword()"
           >
-            {{ pwBusy() ? 'Updating...' : 'Update Password' }}
+            {{ pwBusy() ? 'Updating...' : (isGoogleOnlyAccount() ? 'Set Password' : 'Update Password') }}
           </button>
         </div>
       </section>
@@ -157,14 +193,24 @@
           }
           <div class="bz-field mb-2">
             <label class="bz-label" for="deact-pw">Current Password</label>
-            <input
-              id="deact-pw"
-              type="password"
-              class="bz-input"
-              [(ngModel)]="deactivatePassword"
-              [disabled]="deactivateBusy()"
-              placeholder="Enter password (leave blank if Google-only)"
-            />
+            <div class="pw-input-wrap">
+              <input
+                id="deact-pw"
+                [type]="showDeactivatePw() ? 'text' : 'password'"
+                class="bz-input pw-input"
+                [(ngModel)]="deactivatePassword"
+                [disabled]="deactivateBusy()"
+                placeholder="Enter password (leave blank if Google-only)"
+              />
+              <button
+                type="button"
+                class="pw-eye-btn"
+                (click)="showDeactivatePw.set(!showDeactivatePw())"
+                [attr.aria-label]="showDeactivatePw() ? 'Hide password' : 'Show password'"
+              >
+                <app-bz-icon [name]="showDeactivatePw() ? 'eye-off' : 'eye'" [size]="16" />
+              </button>
+            </div>
           </div>
           <div class="bz-field mb-3">
             <label class="bz-label" for="deact-confirm-text">Or type DEACTIVATE (for Google-only accounts)</label>

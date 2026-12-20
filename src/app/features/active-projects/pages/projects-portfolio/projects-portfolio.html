@@ -386,15 +386,15 @@
               <div class="form-grid-3">
                 <label class="form-field">
                   <span>Contract Sum (LKR) *</span>
-                  <input type="number" min="1000" [(ngModel)]="newContractLkr" />
+                  <input type="number" min="1000" [(ngModel)]="newContractLkr" placeholder="e.g. 12000000" />
                 </label>
                 <label class="form-field">
                   <span>Retention %</span>
-                  <input type="number" min="0" max="25" step="0.5" [(ngModel)]="newRetentionPct" />
+                  <input type="number" min="0" max="25" step="0.5" [(ngModel)]="newRetentionPct" placeholder="e.g. 5" />
                 </label>
                 <label class="form-field">
                   <span>DLP Period (Months)</span>
-                  <input type="number" min="0" max="60" [(ngModel)]="newDlpMonths" />
+                  <input type="number" min="0" max="60" [(ngModel)]="newDlpMonths" placeholder="e.g. 12" />
                 </label>
                 <label class="form-field">
                   <span>Start Date *</span>
@@ -406,7 +406,7 @@
                 </label>
                 <label class="form-field">
                   <span>Payment Terms Summary</span>
-                  <input type="text" [(ngModel)]="newPaymentTerms" />
+                  <input type="text" [(ngModel)]="newPaymentTerms" placeholder="e.g. Milestone progress billing with retention" />
                 </label>
               </div>
             </div>
@@ -422,15 +422,15 @@
               <div class="form-grid-3">
                 <label class="form-field">
                   <span>Owner Email (Mobile Account)</span>
-                  <input type="email" [(ngModel)]="newOwnerEmail" placeholder="owner@gmail.com" />
+                  <input type="email" [(ngModel)]="newOwnerEmail" placeholder="owner@example.com" />
                 </label>
                 <label class="form-field">
                   <span>Owner Full Name</span>
-                  <input type="text" [(ngModel)]="newOwnerName" placeholder="Mr. Kamal Perera" />
+                  <input type="text" [(ngModel)]="newOwnerName" placeholder="Enter owner full name" />
                 </label>
                 <label class="form-field">
                   <span>Owner Phone</span>
-                  <input type="tel" [(ngModel)]="newOwnerPhone" placeholder="+94 77 123 4567" />
+                  <input type="tel" [(ngModel)]="newOwnerPhone" placeholder="+94 7X XXX XXXX" />
                 </label>
               </div>
             </div>
@@ -445,8 +445,8 @@
                   </div>
                 </div>
                 <div class="milestones-actions">
-                  <span class="alloc-pill" [class.is-balanced]="allocatedMilestonesTotalLkr() === newContractLkr">
-                    Allocated: LKR {{ allocatedMilestonesTotalLkr() | number }} / {{ newContractLkr | number }}
+                  <span class="alloc-pill" [class.is-balanced]="(newContractLkr ?? 0) > 0 && allocatedMilestonesTotalLkr() === newContractLkr">
+                    Allocated: LKR {{ allocatedMilestonesTotalLkr() | number }} / {{ (newContractLkr ?? 0) | number }}
                   </span>
                   <button type="button" class="mini-btn" (click)="splitMilestonesEqually()">Split Equally</button>
                   <button type="button" class="mini-btn mini-btn--primary" (click)="addStarterMilestone()">+ Add Stage</button>

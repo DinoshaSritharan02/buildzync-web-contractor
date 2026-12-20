@@ -48,8 +48,12 @@ export class SessionService {
     if (!this.authContext.currentUser()) return;
     try {
       await firstValueFrom(this.refreshSession());
-    } catch {
-      this.authContext.clearSession();
+    } catch (error: unknown) {
+      const status = (error as { status?: number } | null)?.status;
+      if (status === 401 || status === 403) {
+        this.authContext.clearSession();
+      }
+      // Preserve session on transient timeout (408), offline (0), or Render cold-start (5xx).
     }
   }
 

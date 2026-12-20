@@ -90,10 +90,19 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
                 });
                 return next(retryReq);
               }),
-              catchError(() => {
-                authContext.clearSession();
-                void router.navigate(['/auth']);
-                return throwError(() => apiError);
+              catchError((refreshError: unknown) => {
+                const refreshStatus = (refreshError as { status?: number } | null)?.status;
+                if (refreshStatus === 401 || refreshStatus === 403) {
+                  authContext.clearSession();
+                  void router.navigate(['/auth']);
+                  return throwError(() => apiError);
+                }
+                // Keep session alive on transient timeout (408), network blip (0), or server wake-up (5xx).
+                return throwError(() =>
+                  refreshError && typeof refreshError === 'object' && 'status' in refreshError
+                    ? refreshError
+                    : parseHttpError(0, refreshError),
+                );
               })
             );
           }
